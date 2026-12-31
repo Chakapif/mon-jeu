@@ -815,6 +815,35 @@ func _script_avec(source: String) -> GDScript:
 	return script
 
 
+# La nuit pose son coffre quatorze secondes après l'aube : l'étape l'attend, puis attend qu'on l'ouvre.
+func _tester_le_coffre_qui_tarde(d: Deroulement) -> void:
+	var avant := current_scene
+	var scene: Node3D = _script_avec("extends Node3D\nvar nuit: Node3D\n").new()
+	root.add_child(scene)
+	current_scene = scene
+	scene.nuit = _script_avec("extends Node3D\nvar coffre: Node3D\nvar reglages := {\"recompense\": {\"apres_s\": 14}}\n").new()
+	scene.add_child(scene.nuit)
+	var script: Node = CoffreDuMatin.new()
+	root.add_child(script)
+	script.set_physics_process(false)
+	script.commencer(d, d.etape_en_cours())
+	for i in 14:
+		script._physics_process(1.0)
+	_verifier(d.etape_en_cours().get("id", "") == "coffre", "quatorze secondes sans coffre : il peut encore venir, on l'attend")
+	scene.nuit.coffre = _script_avec("extends Node3D\nvar _vide := false\n").new()
+	scene.nuit.add_child(scene.nuit.coffre)
+	for i in 60:
+		script._physics_process(1.0)
+	_verifier(d.etape_en_cours().get("id", "") == "coffre", "il est là, plein : l'étape attend qu'on l'ouvre")
+	scene.nuit.coffre._vide = true
+	script._physics_process(1.0)
+	_verifier(d.etape_en_cours().get("id", "") == "roland", "vidé : la suite (%s)" % d.etape_en_cours().get("id", ""))
+	script.queue_free()
+	current_scene = avant
+	scene.queue_free()
+	await process_frame
+
+
 # --- La pierre, graver.gd ------------------------------------------------------------------
 
 func _tester_la_pierre() -> void:
@@ -824,6 +853,10 @@ func _tester_la_pierre() -> void:
 	d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
 	var sauvegarde := root.get_node("Sauvegarde")
 	var mur_avant := Compte.mur(sauvegarde.compte).size()
+	d.preparer(11)
+	for avant: String in ["defile", "gue", "village", "route", "nuit"]:
+		d.finir_etape(avant)
+	await _tester_le_coffre_qui_tarde(d)
 	d.preparer(11)
 	for avant: String in ["defile", "gue", "village", "route", "nuit"]:
 		d.finir_etape(avant)

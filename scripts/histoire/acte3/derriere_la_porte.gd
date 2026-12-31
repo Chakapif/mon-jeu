@@ -7,8 +7,7 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   « monde »   où il faut aller (data/mondes.json) ;
 ##   « dedans »  phrases dites en y arrivant ;
 ##   « vaincu »  l'expression du journal qui dit le combat gagné ; sans elle, voir suffit.
-##   « laisser » vrai : revenu sans avoir gagné, l'étape passe quand même (« dit_laisse »).
-## L'étape est faite au retour. Revenu sans avoir gagné, sans « laisser » : la porte reste ouverte,
+## L'étape est faite au retour. Revenu sans avoir gagné : la porte reste ouverte,
 ## rien n'est compté. Les duels (Benkei, Talos, Garlon) sont des essais : en partant, ils rendent la partie
 ## d'avant, mémoire du monde comprise. La victoire vue ici s'y note donc de nouveau au retour ; et
 ## deroulement.gd, sur_duel_gagne(), la garde dans cette partie d'avant : elle y est aussi si le jeu
@@ -23,7 +22,7 @@ func _au_debut() -> void:
 	_passage = PassageMonde.de(self)
 	_passage.parti.connect(_sur_depart)
 	_passage.revenu.connect(_sur_retour)
-	if _passage.nom == str(etape["monde"]):  # il a passé la porte pendant l'étape facultative d'avant
+	if _passage.nom == str(etape["monde"]):  # il a passé la porte pendant l'étape d'avant
 		_sur_depart(null, _passage.nom)
 
 
@@ -69,13 +68,7 @@ func _sur_retour(_heros: Node3D, nom: String) -> void:
 		deroulement.memoire().noter(_cle())  # l'étape finit à l'image suivante (_vivre)
 	if nom != str(etape["monde"]) or not a_son_tour() or deroulement.memoire().sait(_cle()):
 		return
-	if etape.get("laisser", false):
-		noter("revenu de %s sans avoir gagné : laissé, l'histoire continue" % nom)
-		deroulement.memoire().noter("passe:%s/%s" % [id_quete, id_etape], "laissé")
-		dire(etape.get("dit_laisse", []))
-		finir("retour de %s" % nom)
-	else:
-		noter("revenu de %s sans avoir gagné : la porte reste ouverte" % nom)
+	noter("revenu de %s sans avoir gagné : la porte reste ouverte" % nom)
 
 
 func _vivre(_delta: float) -> void:
