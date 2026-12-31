@@ -866,7 +866,7 @@ func _jouer_l_histoire() -> void:
 				_noter("ROUGE : étape %s : ne dit pas où aller (%s)" % [cle, ou])
 			vus_ecran += 1 if ecran else 0
 			vus_carte += 1 if carte else 0
-			if _reprise_de == "relais" and _ennemi_eveille(30.0) == null and not _sur_une_autre_carte() and not _dans_un_monde() \
+			if _reprise_de == "relais" and not numero in [14, 16, 17] and _ennemi_eveille(30.0) == null and not _sur_une_autre_carte() and not _dans_un_monde() \
 					and _part_de_vie() > 0.7 and _joueur.is_on_floor():
 				await _garder_le_calme()
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
@@ -934,10 +934,13 @@ func _jouer_l_histoire() -> void:
 			_ligne_traversee(id_q, true, "")
 			if _traversee != "":
 				_ligne_tableau(fiche)
-			await _prendre_l_epee()
-			if _facon == null and _traversee != "":
-				await _placer_les_points()
-			await _garder_la_partie(numero, id_q)
+			# La 13 finit quand Vorndrak arrive, la 16 et la 17 sont le même combat : rien entre les deux,
+			# ni sac, ni talents, ni partie quittée puis rouverte (quitter là compte comme une mort).
+			if _traversee == "" or not numero in EN_PLEIN_COMBAT:
+				await _prendre_l_epee()
+				if _facon == null and _traversee != "":
+					await _placer_les_points()
+				await _garder_la_partie(numero, id_q)
 		else:
 			rouges.append("pas finie")
 		ligne["bloque"] = " ; ".join(rouges)
@@ -947,7 +950,9 @@ func _jouer_l_histoire() -> void:
 			jamais.append(numero)
 		if arret != "" and bloque_a == "":
 			bloque_a = "quête %d (%s), %s" % [numero, fiche["titre"], arret]
-		if der.situation(fiche) == "finie" and _planche == "":
+		if der.situation(fiche) == "finie" and _traversee != "" and numero in EN_PLEIN_COMBAT:
+			_noter("quête %d finie en plein combat : il enchaîne, sans quitter ni enregistrer" % numero)
+		elif der.situation(fiche) == "finie" and _planche == "":
 			# La mort voulue, une fois, dans une partie neuve seulement : sur l'essai, elle repart de zéro.
 			if not _mort_faite and not _sans_aide and _depuis <= 1 and _partie_de_depart == "":
 				await _mourir(ligne)
@@ -997,6 +1002,7 @@ const PILOTES_DE_LIEU := {"orages": "res://scripts/lieux/orages/pilote_orages.gd
 	"tumulus": "res://scripts/lieux/tumulus/pilote_tumulus.gd"}
 const PILOTE_GARM := "res://scripts/mondes/garm/pilote_garm.gd"
 const LIEU_MAX_S := 600.0
+const EN_PLEIN_COMBAT := [13, 16, 17]  # finies sans que le combat s'arrête
 ## Un pilote de lieu ne sert qu'aux quêtes qui visent ce lieu (le numéro au début de la clé d'étape).
 const QUETES_DES_LIEUX := {"orages": ["07"], "tumulus": ["09"]}
 const PLATEFORMES := {"air": "res://scripts/boss_final/air/pilote_griffon.gd", "eau": "res://scripts/boss_final/eau/pilote_kraken.gd",
