@@ -141,6 +141,15 @@ func _toucher(visee: Variant, part: float) -> void:
 		marquer_le_coup(null, visee, global_position)
 
 
+func _ce_qu_il_faisait() -> String:
+	var heros: Node3D = nuit.heros()
+	var loin := "le héros à %.0f m" % heros.global_position.distance_to(global_position) if heros != null else "sans héros"
+	var la: Variant = _point_vise() if _vise > 0.0 else null
+	if la != null:
+		return "archer, il visait %s à %.0f m, %s" % [_qui(_cible), global_position.distance_to(la), loin]
+	return "archer, il ne visait rien, " + loin
+
+
 func _qui(visee: Variant) -> String:
 	if visee is Vector3:
 		return "l'armée"

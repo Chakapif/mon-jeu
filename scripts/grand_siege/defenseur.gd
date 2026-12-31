@@ -53,6 +53,9 @@ var _puis := Etat.DEBOUT      # ce qu'il y sera
 var _regarde := Vector3.INF
 var _alerte := 0.0
 var _geste_avant := 0.0       # où en était son geste « coupe », de 0 à 1, à l'image d'avant
+var _face := ""               # contre qui il se bat, pour le journal de sa chute
+var _frappe_par := {}         # qui l'a frappé depuis qu'il est debout : combien de coups
+var _dernier := ""            # le dernier qui l'a frappé
 
 
 func _ready() -> void:
@@ -66,6 +69,7 @@ func _ready() -> void:
 		_lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
 	_prendre_en_main()
 	cible = CibleDeMission.poser(self, "un défenseur", int(_regles["vie"]), 0.35)
+	cible.touchee.connect(_frappe)
 	cible.detruite.connect(func(_de: Node3D) -> void: _tomber())
 	ZoneACliquer.poser(self, Vector3(1.8, 1.2, 1.8), 2.8, _texte, _relever)
 	_jouer("attente")
@@ -151,6 +155,7 @@ func _tenir(delta: float) -> void:
 		if ennemi.global_position.distance_to(global_position) < (FACE_A if proche == null else proche.global_position.distance_to(global_position)):
 			proche = ennemi
 	var simple: Variant = nuit.flot.le_plus_pres(global_position, FACE_A) if proche == null else null
+	_face = (get_node("/root/Debug").id_de(proche) if proche != null else "le soldat %d de la foule" % simple.numero) if proche != null or simple != null else ""
 	if proche != null or simple != null:
 		_tourner((proche.global_position if proche != null else simple.ou) - global_position, delta)
 		_se_battre(proche, simple)
@@ -233,14 +238,39 @@ func _jouer(geste: String) -> void:
 # --- À terre ---------------------------------------------------------------------------
 
 func _tomber() -> void:
+	var faisait := _ce_qu_il_faisait()
 	etat = Etat.A_TERRE
 	if _feu != null:
 		_feu.force = 0.0
 	_jouer("mort")
-	nuit.noter("un défenseur tombe à %s" % _ou_il_est())
+	nuit.noter("un défenseur tombe à %s, en (%.1f, %.1f) : achevé par %s ; %s ; %s" % [_ou_il_est(), global_position.x, global_position.z,
+		_dernier if _dernier != "" else "?", _coups_recus(), faisait])
+	_frappe_par.clear()
 	nuit.compter_un_coup("tombés des nôtres", false)
 	nuit.son("defenseur_tombe", global_position)
 	tombe.emit()
+
+
+# Un coup reçu : un vrai ennemi par son nom ; un soldat du flot frappe sans nom (flot.gd).
+func _frappe(_pv: int, de: Node3D) -> void:
+	_dernier = get_node("/root/Debug").id_de(de) if de != null else "la foule"
+	_frappe_par[_dernier] = int(_frappe_par.get(_dernier, 0)) + 1
+
+
+func _coups_recus() -> String:
+	var parts: Array[String] = []
+	for qui: String in _frappe_par:
+		parts.append("%s ×%d" % [qui, _frappe_par[qui]])
+	return "frappé par " + ", ".join(parts) if not parts.is_empty() else "aucun coup reçu"
+
+
+## Ce qu'il faisait quand il est tombé ; l'archer dit autre chose (archer.gd).
+func _ce_qu_il_faisait() -> String:
+	var heros: Node3D = nuit.heros()
+	var loin := "le héros à %.0f m" % heros.global_position.distance_to(global_position) if heros != null else "sans héros"
+	if etat == Etat.COURT:
+		return "il courait, " + loin
+	return ("il se battait contre %s, " % _face if _face != "" else "personne devant lui, ") + loin
 
 
 func _ou_il_est() -> String:

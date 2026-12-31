@@ -69,6 +69,9 @@ func _tout() -> void:
 	# Choix provisoire : un poste tenu par les nôtres seuls tue vraiment, cinq par minute au moins.
 	_verifier(par_minute >= 5.0, "seuls, ils tuent pour de vrai : %d tués en %.0f s, %.1f par minute" % [avec["tues"], avec["s"], par_minute])
 	_verifier(avec["tombes"] > 0, "ils prennent des coups et tombent : %d à terre" % avec["tombes"])
+	var chutes := _dit("un défenseur tombe à")
+	_verifier(chutes.size() > 0 and chutes.all(func(l: String) -> bool: return "achevé par" in l and ("frappé par" in l or "aucun coup" in l) and ("le héros à" in l or "sans héros" in l)),
+		"le journal dit qui l'achève, qui l'a frappé et ce qu'il faisait : « %s »" % (chutes[0] if chutes.size() > 0 else ""))
 	_verifier(avec["renforts"] > 0 and avec["renforts"] <= int(regles["renforts"]["nombre"]), "la réserve monte prendre la place des tombés : %d renforts partis, pas plus que la réserve (%d)" % [avec["renforts"], int(regles["renforts"]["nombre"])])
 	var frappe: float = regles["frappe_part"]
 	var arc: float = regles["arc"]["part"]
