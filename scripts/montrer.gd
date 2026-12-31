@@ -136,7 +136,7 @@ static func fabriquer(ou: Node3D, fiche: Dictionary, geste := "") -> Dictionary:
 		return _poser_le_sorcier(ou, fiche)
 	var vrai := _modele_du_jeu(fiche)
 	if not ResourceLoader.exists(vrai["fichier"]):
-		push_warning("montrer.gd : modèle absent, %s" % vrai["fichier"])
+		push_warning("montrer.gd : modèle absent, %s « %s »" % [fiche.get("id", "?"), vrai["fichier"]])
 		return {}
 	var corps: Node3D = (load(vrai["fichier"]) as PackedScene).instantiate()
 	if fiche.has("dragon") and vrai["fichier"] == load(DRAGON).MODELES["vorndrak"]["scene"]:
@@ -156,9 +156,11 @@ static func _modele_du_jeu(fiche: Dictionary) -> Dictionary:
 		return {"fichier": load(BOSS).fichier_du_corps(boss, boss["modele"])}
 	if fiche.has("dragon"):
 		var dragon: GDScript = load(DRAGON)
-		var sien: String = dragon.corps_du_jeu(dragon.get_property_default_value(&"modele"))
+		var sien: String = dragon.corps_du_jeu(dragon.MODELE_DEFAUT)
+		if not dragon.MODELES.has(sien):
+			return {"fichier": ""}  # fabriquer() le dit et ne pose rien
 		var modele: Dictionary = dragon.MODELES[sien]
-		var vrai := {"fichier": modele["scene"], "echelle": dragon.echelle_du_corps(sien, dragon.get_property_default_value(&"envergure"))}
+		var vrai := {"fichier": modele["scene"], "echelle": dragon.echelle_du_corps(sien, dragon.ENVERGURE_DEFAUT)}
 		if not modele.has("sol"):
 			vrai["monte_m"] = float(modele["centre"]) * float(vrai["echelle"])  # il ne sait que voler
 		return vrai
