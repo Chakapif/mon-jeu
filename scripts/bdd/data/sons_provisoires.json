@@ -1,6 +1,15 @@
 {
 	"_lisez_moi": "Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. Ils remplissent les emplacements vides ; un évènement de sons.json n'est remplacé que si le provisoire porte « remplace » (il revient quand le système s'éteint). Pour mettre le vrai son : déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.",
 	"evenements": {
+		"ambiance_cour_de_garm": {
+			"fichiers": [
+				"res://assets/sons/provisoires/ambiance_cour_de_garm_1.ogg",
+				"res://assets/sons/provisoires/ambiance_cour_de_garm_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -14,
+			"bus": "Ambiance"
+		},
 		"boule_de_feu": {
 			"fichiers": [
 				"res://assets/sons/provisoires/boule_de_feu_1.ogg",
@@ -176,6 +185,17 @@
 			"provisoire": true,
 			"volume_db": 0
 		},
+		"dragon_se_pose": {
+			"fichiers": [
+				"res://assets/sons/provisoires/dragon_se_pose_1.ogg",
+				"res://assets/sons/provisoires/dragon_se_pose_2.ogg",
+				"res://assets/sons/provisoires/dragon_se_pose_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.05,
+			"portee": 120
+		},
 		"forme_du_vide": {
 			"fichiers": [
 				"res://assets/sons/provisoires/forme_du_vide_1.ogg"
@@ -220,12 +240,116 @@
 			"portee": 60,
 			"remplace": true
 		},
+		"gardien_orages_eveil": {
+			"fichiers": [
+				"res://assets/sons/provisoires/gardien_orages_eveil_1.ogg",
+				"res://assets/sons/provisoires/gardien_orages_eveil_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.05,
+			"portee": 90
+		},
+		"gardien_orages_frappe": {
+			"fichiers": [
+				"res://assets/sons/provisoires/gardien_orages_frappe_1.ogg",
+				"res://assets/sons/provisoires/gardien_orages_frappe_2.ogg",
+				"res://assets/sons/provisoires/gardien_orages_frappe_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.06,
+			"portee": 70
+		},
+		"garm_pas": {
+			"fichiers": [
+				"res://assets/sons/provisoires/garm_pas_1.ogg",
+				"res://assets/sons/provisoires/garm_pas_2.ogg",
+				"res://assets/sons/provisoires/garm_pas_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.1,
+			"portee": 45
+		},
+		"garm_reveil": {
+			"fichiers": [
+				"res://assets/sons/provisoires/garm_reveil_1.ogg",
+				"res://assets/sons/provisoires/garm_reveil_2.ogg",
+				"res://assets/sons/provisoires/garm_reveil_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.05,
+			"portee": 80
+		},
 		"malediction": {
 			"fichiers": [
 				"res://assets/sons/provisoires/malediction_1.ogg"
 			],
 			"provisoire": true,
 			"volume_db": -4
+		},
+		"navire_cloche": {
+			"fichiers": [
+				"res://assets/sons/provisoires/navire_cloche_1.ogg",
+				"res://assets/sons/provisoires/navire_cloche_2.ogg",
+				"res://assets/sons/provisoires/navire_cloche_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 2,
+			"hauteur": 0.03,
+			"portee": 220
+		},
+		"navire_grince": {
+			"fichiers": [
+				"res://assets/sons/provisoires/navire_grince_1.ogg",
+				"res://assets/sons/provisoires/navire_grince_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -6,
+			"portee": 70
+		},
+		"ombre_apparait": {
+			"fichiers": [
+				"res://assets/sons/provisoires/ombre_apparait_1.ogg",
+				"res://assets/sons/provisoires/ombre_apparait_2.ogg",
+				"res://assets/sons/provisoires/ombre_apparait_3.ogg"
+			],
+			"provisoire": true,
+			"volume_db": -2,
+			"hauteur": 0.06,
+			"portee": 30
+		},
+		"phare_feu_prend": {
+			"fichiers": [
+				"res://assets/sons/provisoires/phare_feu_prend_1.ogg",
+				"res://assets/sons/provisoires/phare_feu_prend_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.05,
+			"portee": 90
+		},
+		"porte_chateau_ferme": {
+			"fichiers": [
+				"res://assets/sons/provisoires/porte_chateau_ferme_1.ogg",
+				"res://assets/sons/provisoires/porte_chateau_ferme_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.05,
+			"portee": 70
+		},
+		"porte_chateau_ouvre": {
+			"fichiers": [
+				"res://assets/sons/provisoires/porte_chateau_ouvre_1.ogg",
+				"res://assets/sons/provisoires/porte_chateau_ouvre_2.ogg"
+			],
+			"provisoire": true,
+			"volume_db": 0,
+			"hauteur": 0.05,
+			"portee": 60
 		},
 		"sauron_destruction": {
 			"fichiers": [

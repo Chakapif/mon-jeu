@@ -18,15 +18,16 @@ const INTERVALLE_ARCS := 0.07
 @export var duree_fermeture := 0.25
 ## Évènements de la table des sons (un évènement absent est seulement signalé).
 @export var sons_ouverture: Array[String] = ["portail_ouverture"]
-@export var sons_crepitement: Array[String] = ["portail_boucle"]
 @export var sons_fermeture: Array[String] = ["portail_fermeture"]
 
-## Vrai : l'ovale reste là, éteint : ni arcs, ni lumière, ni crépitement. Réveillé, il
-## crépite de nouveau un moment.
+## Vrai : l'ovale reste là, éteint : ni arcs, ni lumière. Réveillé, il refait une fois le
+## son de son ouverture. Il ne crépite jamais en boucle : un portail reste ouvert des
+## minutes, et le même son répété passait pour une attaque, ou un bruit sans fin.
 var endormi := false:
 	set(valeur):
-		if endormi and not valeur:
-			_crepiter_de_nouveau("se réveille")
+		if endormi and not valeur and is_inside_tree():
+			get_node("/root/Debug").noter("portail", "se réveille : " + _pour_le_journal())
+			_jouer(sons_ouverture)
 		endormi = valeur
 		if _lumiere != null:
 			_lumiere.visible = not valeur
@@ -36,11 +37,6 @@ var _corps: Node3D
 var _arcs: ImmediateMesh
 var _lumiere: OmniLight3D
 var _attente := 0.0
-var _crepitement := 0.0
-## Secondes où il crépite encore. Il ne crépite qu'en s'ouvrant ou en se réveillant : un
-## portail reste ouvert des minutes, et le même son de sort, sans fin, passait pour une
-## attaque (« crepite_portail_s » de sons.json ; portail_crocs.gd a sa propre durée).
-var _crepite_encore := 0.0
 
 
 func _ready() -> void:
@@ -76,7 +72,6 @@ func ouvrir() -> void:
 	get_node("/root/Debug").noter("portail", "s'ouvre : " + _pour_le_journal())
 	visible = true
 	set_process(true)
-	_crepiter_de_nouveau("")
 	_eclair(sons_ouverture)
 	_corps.scale = Vector3(0.02, 0.02, 1.0)
 	_lumiere.light_energy = 0.0
@@ -112,7 +107,6 @@ func _process(delta: float) -> void:
 	if endormi:
 		return
 	_attente -= delta
-	_crepiter(delta)
 	if _attente > 0.0:
 		return
 	_attente = INTERVALLE_ARCS
@@ -139,29 +133,6 @@ func _process(delta: float) -> void:
 func _eclair(sons_joues: Array[String]) -> void:
 	EffetsSorts.eclair(get_parent(), global_position + Vector3(0.0, 25.0, 0.0), global_position)
 	_jouer(sons_joues)
-
-
-# À chaque image, ouvert et éveillé : le crépitement, le temps voulu, puis le silence.
-func _crepiter(delta: float) -> void:
-	if _crepite_encore <= 0.0:
-		return
-	_crepite_encore -= delta
-	if _crepite_encore <= 0.0:
-		get_node("/root/Debug").noter("portail", "se tait, toujours ouvert : " + _pour_le_journal())
-		return
-	_crepitement -= delta
-	if _crepitement <= 0.0:
-		_crepitement = 0.9
-		_jouer(sons_crepitement)
-
-
-# [param pourquoi] : au journal (vide : la ligne de l'ouverture suffit).
-func _crepiter_de_nouveau(pourquoi: String) -> void:
-	var sons := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sons")
-	_crepite_encore = float(sons.reglages.get("crepite_portail_s", 4.0)) if sons != null else 4.0
-	_crepitement = 0.0
-	if pourquoi != "" and is_inside_tree():
-		get_node("/root/Debug").noter("portail", "%s : %s, crépite %.0f s" % [pourquoi, _pour_le_journal(), _crepite_encore])
 
 
 func _jouer(evenements: Array[String]) -> void:

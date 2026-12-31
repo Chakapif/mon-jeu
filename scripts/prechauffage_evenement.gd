@@ -128,7 +128,6 @@ func _portails() -> void:
 	for sorte: Array in [["vide", Color(0.45, 0.65, 1.0)], ["braise", Color(1.0, 0.35, 0.3)]]:
 		var porte: Portail = PortailCrocs.nouveau(sorte[0])
 		porte.couleur = sorte[1]
-		porte.sons_crepitement = [] as Array[String]
 		add_child(porte)
 		porte.scale = Vector3.ONE * 0.05
 		porte.visible = true

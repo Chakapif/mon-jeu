@@ -83,7 +83,8 @@ func _ready() -> void:
 	if not _deja_creux:
 		_percer(_batiment.get_node("Mesh"), _volumes())
 	for piece: GeometryInstance3D in $Salle.find_children("*", "GeometryInstance3D", true, false):
-		piece.visibility_range_end = distance_interieur
+		if piece.visibility_range_end <= 0.0 or piece.visibility_range_end > distance_interieur:  # un meuble peut s'effacer plus près
+			piece.visibility_range_end = distance_interieur
 	# Le dragon mène le joueur au premier nœud de ce groupe : celui des îles.
 	for zone in find_children("*", "Area3D"):
 		zone.remove_from_group(&"tremplin")

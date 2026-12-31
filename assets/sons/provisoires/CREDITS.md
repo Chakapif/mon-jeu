@@ -8,6 +8,8 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 
 | Fichier | Titre d'origine | Auteur | Licence | Page |
 |---|---|---|---|---|
+| `ambiance_cour_de_garm_1.ogg` | Winter Winds | UrsaDaBear | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/400992/ |
+| `ambiance_cour_de_garm_2.ogg` | Wind_Arctic_Storm_Breeze-021.wav | erothebest | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/407029/ |
 | `boule_de_feu_1.ogg` | Designed Fire - Swooshes - Bursts, evolving | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421879/ |
 | `boule_de_feu_2.ogg` | fire-whoosh.wav | hnhnh | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/244926/ |
 | `boule_de_feu_impact_1.ogg` | Designed Fire - Impacts - Complex | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421881/ |
@@ -32,6 +34,9 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `cri_attaque_infernal_1.ogg` | Roar.wav | waxsocks | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/410343/ |
 | `cri_attaque_squelette_1.ogg` | Skulls.wav | Garold | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/166737/ |
 | `dernier_mot_1.ogg` | Energy explosion 1 | ihitokage | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413220/ |
+| `dragon_se_pose_1.ogg` | Landing_Forest_1.wav | KieranKeegan | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/422751/ |
+| `dragon_se_pose_2.ogg` | Lintu, lentoonlähtö, siivet / Bird, takeoff, wings flapping, a big bird, capercaillie | YleArkisto | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/388973/ |
+| `dragon_se_pose_3.ogg` | Body fall_02.wav | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/346694/ |
 | `forme_du_vide_1.ogg` | Ominous whispers.wav | xtrgamr | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/257784/ |
 | `foudre_1.ogg` | Electricity 4 | PureAudioNinja | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/341612/ |
 | `foudre_2.ogg` | Welding_Electric Sparks.wav | weaveofkev | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/396240/ |
@@ -42,7 +47,32 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `foudre_effet_1.ogg` | peal of thunder close | bastipictures | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/243778/ |
 | `foudre_effet_2.ogg` | thunderclap_unprocessed.flac | Theon144 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/195738/ |
 | `foudre_effet_3.ogg` | Thunder clap 03 | Marth8880 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/199943/ |
+| `gardien_orages_eveil_1.ogg` | Short Increasing Rumble | epicdude959 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/431390/ |
+| `gardien_orages_eveil_2.ogg` | Explosion and Rubble/Debris | CkSned | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/132929/ |
+| `gardien_orages_frappe_1.ogg` | Big impact.wav | AudioPapkin | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/430977/ |
+| `gardien_orages_frappe_2.ogg` | Heavy Impacts | RICHERlandTV | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/232358/ |
+| `gardien_orages_frappe_3.ogg` | Body fall_01.wav | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/346695/ |
+| `garm_pas_1.ogg` | bmb0.wav | suzenako | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388553/ |
+| `garm_pas_2.ogg` | bmb1.wav | suzenako | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/388552/ |
+| `garm_pas_3.ogg` | Body fall_04.wav | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/346692/ |
+| `garm_reveil_1.ogg` | BEARGrowl_05.wav | tberger2168 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/416862/ |
+| `garm_reveil_2.ogg` | BEARGrowl_01.wav | tberger2168 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/416861/ |
+| `garm_reveil_3.ogg` | SRSFX_LargeBeast_LongGrunts.wav | StephenSaldanha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/186673/ |
 | `malediction_1.ogg` | Four_Voices_Whispering.wav | geoneo0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/143902/ |
+| `navire_cloche_1.ogg` | Ship Bell Single Ring | Sojan | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/353233/ |
+| `navire_cloche_2.ogg` | River Cloud II shipsbell.wav | vumseplutten1709 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/200289/ |
+| `navire_cloche_3.ogg` | HF-Request Harbor Bell [remix]Glaneurdesonsriver.wav | hello_flowers | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/31107/ |
+| `navire_grince_1.ogg` | creaking sailing boat.wav | jimsim | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/411087/ |
+| `navire_grince_2.ogg` | SHIP SOUND REQUEST!.wav | hello_flowers | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/31006/ |
+| `ombre_apparait_1.ogg` | Shadows | carmsie | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/271634/ |
+| `ombre_apparait_2.ogg` | WindWhistleReverb2.wav | ciaranm758 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/422863/ |
+| `ombre_apparait_3.ogg` | RavenWhoosh1a.wav | AlanCat | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/392404/ |
+| `phare_feu_prend_1.ogg` | Torch - Ignite flame on | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/386379/ |
+| `phare_feu_prend_2.ogg` | Designed Fire - Swooshes - Blowing, sizzling | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421882/ |
+| `porte_chateau_ferme_1.ogg` | door metal big heavy close kinda slam thud echo offmic.wav | kyles | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/406197/ |
+| `porte_chateau_ferme_2.ogg` | big-gate-close.wav | newagesoup | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/339369/ |
+| `porte_chateau_ouvre_1.ogg` | Door Open Close Heavy Wooden Hard Loud Creak Seal Theatre | LampEight | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/402465/ |
+| `porte_chateau_ouvre_2.ogg` | Gate-Heavy-OpenClose-WAV.wav | Omnisis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/336888/ |
 | `sauron_destruction_1.ogg` | « Destruction ! », **voix de synthèse** (Supertonic 3, voix M5), plus grave, doublée, déformée (`outils/voix/cri_de_sauron.py`) | Supertone Inc. (le modèle) | OpenRAIL-M (faite par une machine) | https://huggingface.co/Supertone/supertonic-3 |
 | `siege_belier_1.ogg` | Punching a Door | Kodack | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/256857/ |
 | `siege_belier_2.ogg` | door knocking pounding.wav | ghaelen | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/336391/ |

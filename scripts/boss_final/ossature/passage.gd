@@ -43,7 +43,6 @@ func _ready() -> void:
 	_portail.endormi = verrouille
 	if colonne != Vector2.ZERO:
 		_portail.sons_ouverture = ["portail_grave_ouverture"]
-		_portail.sons_crepitement = ["portail_grave_boucle"]
 		_portail.sons_fermeture = ["portail_grave_fermeture"]
 	add_child(_portail)
 	if colonne != Vector2.ZERO:
