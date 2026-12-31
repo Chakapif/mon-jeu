@@ -28,6 +28,10 @@ var _hors_barre: Array = []
 ## La dernière vraie barre qui n'était pas vide, gardée dans la partie : de quoi la remettre
 ## si elle se retrouve vide ou trouée (reparer()).
 var _bonne: Array = []
+## À donner avant de lire une partie : une barre plus ancienne (/barre), pour celle qui n'a pas
+## de copie. Ce que la lecture a remis (reparer()) est dans « remis ».
+var modele: Array = []
+var remis: Array = []
 
 ## La barre prêtée par une façon de jouer (facons_de_jouer.gd) : elle se montre et se lance
 ## à la place de la vraie, qui ne bouge pas. Jamais sauvegardée.
@@ -270,22 +274,22 @@ func vers_dictionnaire() -> Dictionary:
 ## reste vide (sauf si toute la barre l'est : elle a été abîmée). Si quelque chose est remis ou si elle était
 ## toute vide, plus aucun sort n'est tenu « sorti » : les autres reprendront les cases libres
 ## (combler(), ou l'arbre de talents). Renvoie les sorts remis.
-func reparer(modele: Array = []) -> Array:
+func reparer() -> Array:
 	if est_pretee() or _sorts_connus.is_empty():
 		return []
 	var vide := _barre.all(func(id_sort: String) -> bool: return id_sort == "")
 	var reference: Array = _bonne if not _bonne.is_empty() else modele
-	var remis: Array = []
+	var rendus: Array = []
 	for i in mini(reference.size(), _barre.size()):
 		var id_sort := str(reference[i])
 		if _barre[i] == "" and a_appris(id_sort) and not id_sort in _barre and (vide or not id_sort in _hors_barre):
 			_barre[i] = id_sort
-			remis.append(id_sort)
-	if vide or not remis.is_empty():
+			rendus.append(id_sort)
+	if vide or not rendus.is_empty():
 		_hors_barre.clear()
-	if not remis.is_empty():
+	if not rendus.is_empty():
 		change.emit()
-	return remis
+	return rendus
 
 
 ## Les sorts appris hors de la barre, et que le joueur n'en a pas sortis, dans les cases libres.
@@ -333,4 +337,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	for id_sort in ecartes if ecartes is Array else []:
 		if id_sort is String and a_appris(id_sort) and id_sort not in _barre and id_sort not in _hors_barre:
 			_hors_barre.append(id_sort)
+	# Ici, avant que la classe ou l'arbre remplisse une case : elle doit être lue comme écrite.
+	remis = reparer()
+	modele = []
 	change.emit()

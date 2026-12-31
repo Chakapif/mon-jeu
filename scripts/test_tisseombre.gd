@@ -178,7 +178,8 @@ func _ailleurs(carte: String) -> void:
 	print("\n-- %s : rien ne change --" % carte)
 	await _banc.ouvrir(carte)
 	_verifier(not Tisseombre.actif() and not _banc.scene.has_node("FaconsDeJouer"), "ni système, ni façon de jouer")
-	_verifier((Tisseombre.SORTS + [Tisseombre.DISPERSION]).all(func(id: String) -> bool: return Catalogue.obtenir_capacite(id).is_empty()), "aucun de ses sorts")
+	# Le jeu les connaît partout (une partie d'essai ouverte ici ne les perd pas) ; ce héros, non.
+	_verifier((Tisseombre.SORTS + [Tisseombre.DISPERSION]).all(func(id: String) -> bool: return not _donnees.personnage.sorts.a_appris(id)), "aucun de ses sorts")
 	_verifier(_banc.combat.facon == null and not _donnees.personnage.sorts.est_pretee(), "aucune barre prêtée")
 
 
