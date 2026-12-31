@@ -26,10 +26,17 @@
 		},
 		"pierres": {
 			"source": "Sketchfab, Rocks (4 pieces), Kathrin&Christian (CC-BY 4.0) : une des quatre",
-			"_": "« au_sol » : l'objet d'objets.json que les objets réalistes posent par terre avec le nouveau (« au_sol » de objets_realistes.json).",
-			"au_sol": "pierre",
+			"_": "« objets_realistes » : où objets_realistes.json pose le nouveau (« au_sol » ou « modeles », puis l'objet d'objets.json).",
+			"objets_realistes": ["au_sol", "pierre"],
 			"modeles": {
 				"res://assets/objets/pierre.glb": "res://assets/objets/pierre_de_rocher.glb"
+			}
+		},
+		"pieces": {
+			"source": "Sketchfab, Gold_dragon_coin_001_RAG, RadioactiveAG (CC-BY 4.0) : sept en tas",
+			"objets_realistes": ["modeles", "piece"],
+			"modeles": {
+				"res://assets/objets/piece.glb": "res://assets/objets/piece_au_dragon.glb"
 			}
 		},
 		"cloches": {

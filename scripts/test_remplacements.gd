@@ -104,10 +104,12 @@ func _lancer() -> void:
 			for ancien: String in famille["modeles"]:
 				_verifier(texte.contains('"%s"' % ancien) and texte.contains("Remplacements.chemin("),
 					"%s : charge %s par Remplacements.chemin()" % [script.get_file(), ancien.get_file()])
-		if famille.has("au_sol"):
+		if famille.has("objets_realistes"):
+			var ou: Array = famille["objets_realistes"]
+			var pose: Variant = ObjetsRealistes.fiche()[ou[0]][ou[1]]
 			for ancien: String in famille["modeles"]:
-				_verifier(ObjetsRealistes.fiche()["au_sol"][famille["au_sol"]]["modele"] == famille["modeles"][ancien],
-					"%s par terre : les objets réalistes posent %s" % [famille["au_sol"], famille["modeles"][ancien].get_file()])
+				_verifier((pose if pose is String else pose["modele"]) == famille["modeles"][ancien],
+					"%s (%s) : les objets réalistes posent %s" % [ou[1], ou[0], famille["modeles"][ancien].get_file()])
 		if famille.has("etals"):
 			# La carte garde l'ancien ; les objets réalistes posent le nouveau à chaque place.
 			var etals: Dictionary = ObjetsRealistes.fiche()["etals"]

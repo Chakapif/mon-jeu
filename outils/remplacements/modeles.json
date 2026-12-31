@@ -15,6 +15,10 @@
 	"pierres": {
 		"pierre": { "source": "$REMPLACEMENTS_SOURCES/rocks_4_pieces/scene.gltf", "piece": "Object_4", "uv": [0, 0.5, 0.5, 1], "images": "$REMPLACEMENTS_SOURCES/rocks_4_pieces/quart", "copies": [[0, 0, 0, 90]], "min": [-0.191, 0, -0.156], "max": [0.238, 0.24, 0.178], "triangles": 1500, "etirement_max": 1.3 }
 	},
+	"_pieces": "« Gold_dragon_coin_001_RAG » (Sketchfab, RadioactiveAG, CC-BY 4.0), dézippé dans $REMPLACEMENTS_SOURCES/gold_dragon_coin : sept pièces en tas, comme l'ancien.",
+	"pieces": {
+		"piece": { "source": "$REMPLACEMENTS_SOURCES/gold_dragon_coin/scene.gltf", "couche": 90, "copies": [[-0.036, 0, 0.012, 0], [0.024, 0, -0.024, 40], [0.04, 0, 0.024, 80], [-0.008, 0.003, -0.036, 120], [0, 0.006, 0, 160], [-0.028, 0.009, -0.012, 200], [0.016, 0.012, 0.012, 240]], "min": [-0.18, -0.063, -0.182], "max": [0.205, 0.01, 0.144], "triangles": 1200, "etirement_max": 1.3, "cote_images": 256 }
+	},
 	"maison": {
 		"lanterne_de_bois": { "source": "$REMPLACEMENTS_SOURCES/wooden_lantern_01/wooden_lantern_01.gltf", "_": "accrochée par son anse là où pendait l'ancienne, le dos au mur, la vitre de face", "copies": [[0, 0, 0, 180]], "min": [-0.111, -0.434, -0.235], "max": [0.111, 0.096, 0.0], "triangles": 900, "etirement_max": 1.05, "cote_images": 512, "format_images": "AUTO" }
 	},
