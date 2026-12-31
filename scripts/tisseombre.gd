@@ -17,7 +17,7 @@ extends Node
 ##   coupant (la même touche, un appui, même étourdi) ou en tuant la cible marquée.
 ## -> EPUISE quelques secondes, puis HORS.
 ##
-## Il n'a pas de bouclier : Dispersion le remplace. Quelques secondes, rien ne l'atteint
+## Pris par /facon, il n'a pas de bouclier : Dispersion le remplace. Quelques secondes, rien ne l'atteint
 ## (part_recue, limiter, insaisissable : ni coup, ni étourdissement, ni recul ; seule une
 ## mort imposée, le vide, passe), il ne fait rien d'autre que marcher (interdit), et la
 ## barre comme la puissance s'arrêtent (_est_figee).
@@ -144,6 +144,8 @@ func _ready() -> void:
 	_eveiller(false)
 	if _donnees.get("talents") != null:
 		_donnees.talents.change.connect(_sur_l_arbre)
+		# Une façon rendue (/heros style normal) : ses points sont toujours là, il se réveille.
+		facons.change.connect(func(_id: String) -> void: _sur_l_arbre.call_deferred())
 		_sur_l_arbre.call_deferred()
 
 
@@ -157,9 +159,8 @@ func _sur_l_arbre() -> void:
 	if not appris.is_empty() and _combat.facon == null and _donnees.personnage.est_vivant():
 		_combat.facon = self
 		_par_l_arbre = true
-		if _combat.bouclier_leve():
-			_combat.interrompre()
-		_poser_les_vus()
+		if _vus.is_empty():
+			_poser_les_vus()
 		_eveiller(true)
 		_noter("éveillé par son arbre : " + ", ".join(appris))
 	elif appris.is_empty() and _par_l_arbre and _combat.facon == self:
@@ -286,9 +287,10 @@ func refus(capacite: Dictionary) -> String:
 	return ""
 
 
-## Dispersé, il ne fait rien d'autre que marcher. Il ne lève jamais de bouclier.
+## Dispersé, il ne fait rien d'autre que marcher. Dans le style complet, il ne lève jamais de
+## bouclier ; éveillé par son arbre, il garde le sien, comme tout héros (sans_bouclier()).
 func interdit(capacite: Dictionary) -> bool:
-	return disperse() and not talents.permise_dispersee(capacite) or capacite.get("effet", "") == "blocage"
+	return disperse() and not talents.permise_dispersee(capacite) or capacite.get("effet", "") == "blocage" and sans_bouclier()
 
 
 ## Ce qui passe de chaque coup reçu, les dorés comme les autres.
@@ -312,8 +314,9 @@ func insaisissable() -> bool:
 
 
 ## Vrai : ni bouclier ni parade, une salve dorée ne compte que sur le dash (salve_doree.gd).
+## Faux quand un point de sa branche l'a éveillé : sa barre est à lui, sa parade aussi.
 func sans_bouclier() -> bool:
-	return true
+	return not _par_l_arbre
 
 
 func disperse() -> bool:

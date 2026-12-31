@@ -124,7 +124,7 @@ func _manche(combien: int, graine: int, avec_forme := false) -> Dictionary:
 			mort = true
 			break
 		plus_bas = minf(plus_bas, float(p.obtenir_pv()) / p.obtenir_pv_max())
-		var vivants: Array = _banc.ennemis.filter(func(e: Node3D) -> bool: return is_instance_valid(e) and e.is_inside_tree() and e.est_vivant())
+		var vivants: Array = _banc.ennemis.filter(func(e: Variant) -> bool: return is_instance_valid(e) and e.is_inside_tree() and e.est_vivant())
 		if vivants.is_empty():
 			fini = true
 			break
