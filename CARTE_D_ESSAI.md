@@ -3785,7 +3785,7 @@ La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en
 |---|---|---|---|
 | Où mène le portail (combat_final ou mondes) | combat_final | combat_final | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Combat derrière le portail : annonce, vue qui se ferme, retour, portail refermé par la mort | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "mort_referme": true, "attend_encore_s": 120.0 } | { "retour_m": 5.0, "annonce_a_m": 16.0, "annonce_s": [0.7, 1.5, 0.8], "vu_entrer_m": 35.0, "menace_m": [13.0, 1.5], "mort_referme": true, "attend_encore_s": 120.0 } | `scripts/bdd/data/lieux_vivants/sorcier.json` |
-| Mondes derrière le portail (noms de mondes.json) | ["arene_vide", "pont_des_sabres"] | ["arene_vide", "pont_des_sabres"] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+| Mondes derrière le portail (noms de mondes.json) | ["pont_des_sabres"] | ["pont_des_sabres"] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Temps avant qu'il revienne (s) | [300.0, 480.0] | [300.0, 480.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Temps où le portail reste ouvert (s) | [180.0, 240.0] | [180.0, 240.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Largeur et hauteur du portail (m) | [5.0, 7.0] | [5.0, 7.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
