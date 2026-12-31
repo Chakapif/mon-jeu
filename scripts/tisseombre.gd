@@ -168,8 +168,7 @@ func _sur_l_arbre() -> void:
 
 ## Ses sorts selon son arbre (talents_tisseombre.gd) : un point mis ou repris, la barre suit.
 func relire_la_barre() -> void:
-	# Il ne prête plus de barre : celle du héros reste, et un prêt d'un autre (le fusil) aussi.
-	if _combat.facon != self or not _donnees.personnage.sorts.est_pretee():
+	if not _donnees.personnage.sorts.est_pretee():  # éveillé par l'arbre : la barre est à lui
 		return
 	var cases: Array = talents.barre(reglages()["barre"])
 	if cases != _donnees.personnage.sorts.obtenir_barre():
@@ -184,8 +183,7 @@ func prendre() -> String:
 	_combat.facon = self
 	if _combat.bouclier_leve():  # il n'en a pas : celui qui était levé se baisse
 		_combat.interrompre()
-	# Rien de prêté : un point par sort qu'il ne sait pas, dans les cases libres de sa barre.
-	_noter("sorts donnés par l'arbre : " + ", ".join(_donnees.talents.donner_les_sorts_de(SYSTEME)))
+	_donnees.personnage.sorts.preter(talents.barre(reglages()["barre"]))
 	# Rien de prêté : il joue avec son équipement à lui (equipement.rendre(), plus bas, ne
 	# rend que la tenue prêtée par une version d'avant, dans une partie déjà ouverte).
 	if _vus.is_empty():

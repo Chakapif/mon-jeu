@@ -77,10 +77,13 @@ func _tisseombre_puis_fusil(heros: Array) -> void:
 		_lignes.clear()
 		_verifier(_facons.prendre("tisseombre") == "", "/facon tisseombre")
 		await _images()
-		_verifier(not _sorts.est_pretee(), "Tisseombre : rien n'est prêté")
-		_verifier(_garde(heros), "ses sorts restent à leur case %s" % [_barre()])
-		_verifier(_sorts.a_appris("trait_du_vide") and "trait_du_vide" in _barre() + _sorts.obtenir_hors_barre(),
-			"le trait du Vide est appris, par un point de l'arbre %s" % [_barre()])
+		_verifier(_garde(heros), "Tisseombre : ses sorts restent à leur case dans sa vraie barre %s" % [_sorts.barre_a_lui()])
+		var t: RefCounted = _donnees.talents
+		for talent: Dictionary in t.talents("tisseombre"):
+			if t.refus(talent["id"]) == "":
+				t.mettre(talent["id"])
+		await _images()
+		_verifier(_garde(heros), "des points dans l'onglet Tisseombre : sa vraie barre gardée %s" % [_sorts.barre_a_lui()])
 		await _relire("Tisseombre")
 		_verifier(_garde(heros) and not _sorts.est_pretee(), "relue en Tisseombre : en héros, sa barre gardée %s" % [_barre()])
 		_facons.prendre("tisseombre")
@@ -96,7 +99,7 @@ func _tisseombre_puis_fusil(heros: Array) -> void:
 	if tisse != null:
 		_verifier(_facons.prendre("tisseombre") == "", "du fusil au Tisseombre")
 		await _images(10)
-		_verifier(not _sorts.est_pretee() and _barre() == avec_tisse, "la barre revient telle quelle %s" % [_barre()])
+		_verifier(_sorts.barre_a_lui() == avec_tisse, "sa vraie barre ne bouge pas %s" % [_sorts.barre_a_lui()])
 		_verifier(_facons.prendre("soldat") == "", "et de nouveau le fusil")
 		await _images(10)
 	await _relire("fusil")
@@ -166,7 +169,7 @@ func _partie_abimee() -> void:
 	var barre := _barre()
 	_verifier(not "" in barre, "ouverte : plus une case vide %s" % [barre])
 	_verifier(barre[0] == "coup_puissant" and barre[3] == "dash" and barre[4] == "blocage",
-		"les sorts d'avant qu'il sait encore reprennent leur case %s" % [barre])
+		"les sorts d'avant qu'il sait encore reprennent leur case, dans le même ordre %s" % [barre])
 	_verifier("soin" in barre and "trait_du_vide" in barre, "puis les autres, appris : %s" % [barre])
 	_verifier(_lignes.any(func(l: String) -> bool: return "barre remise" in l), "au journal, la barre remise")
 	var annonce: Node = _carte.get_node("Hud").annonce_talents

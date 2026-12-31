@@ -265,9 +265,10 @@ func vers_dictionnaire() -> Dictionary:
 
 
 ## La barre vide ou trouée alors que des sorts sont appris : chaque case vide reprend le sort
-## qu'elle avait dans la dernière bonne barre (sinon dans [param modele]), s'il est encore
-## appris ; puis, si quelque chose a été remis ou si elle était toute vide, les autres sorts
-## appris prennent les cases libres. Une case remplie ne bouge pas. Renvoie les sorts remis.
+## qu'elle avait dans la dernière bonne barre (sinon dans [param modele]), même case, s'il est
+## encore appris. Une case remplie ne bouge pas. Si quelque chose est remis ou si elle était
+## toute vide, plus aucun sort n'est tenu « sorti » : les autres reprendront les cases libres
+## (combler(), ou l'arbre de talents). Renvoie les sorts remis.
 func reparer(modele: Array = []) -> Array:
 	if est_pretee() or _sorts_connus.is_empty():
 		return []
@@ -280,17 +281,26 @@ func reparer(modele: Array = []) -> Array:
 			_barre[i] = id_sort
 			remis.append(id_sort)
 	if vide or not remis.is_empty():
-		for id_sort: String in _sorts_connus.keys():
-			var case := _barre.find("")
-			if case < 0:
-				break
-			if not id_sort in _barre and (vide or not id_sort in _hors_barre):
-				_barre[case] = id_sort
-				remis.append(id_sort)
+		_hors_barre.clear()
 	if not remis.is_empty():
-		_hors_barre = _hors_barre.filter(func(id_sort: String) -> bool: return not id_sort in _barre)
 		change.emit()
 	return remis
+
+
+## Les sorts appris hors de la barre, et que le joueur n'en a pas sortis, dans les cases libres.
+## Renvoie ceux qui y sont entrés.
+func combler() -> Array:
+	var entres: Array = []
+	for id_sort: String in _sorts_connus.keys():
+		var case := _barre.find("")
+		if case < 0 or est_pretee():
+			break
+		if not id_sort in _barre and not id_sort in _hors_barre:
+			_barre[case] = id_sort
+			entres.append(id_sort)
+	if not entres.is_empty():
+		change.emit()
+	return entres
 
 
 ## Remplace le contenu actuel par celui lu dans [param donnees]. Un identifiant
