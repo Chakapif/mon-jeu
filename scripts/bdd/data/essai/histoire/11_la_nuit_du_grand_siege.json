@@ -176,7 +176,7 @@
 			"exemple": "[carte] il part de essai pour grand_siege, avec sa partie",
 			"journal": "Ceux qui restent t'attendent dans la gorge.",
 			"reglages": {
-				"attente_s": 3.0
+				"attente_s": 12.0
 			},
 			"lieu": [
 				105,

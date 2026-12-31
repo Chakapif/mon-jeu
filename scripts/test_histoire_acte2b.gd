@@ -378,7 +378,7 @@ func _tester_le_siege_en_deux_temps() -> void:
 	_verifier(d.cle_de_l_etape() == "11_la_nuit_du_grand_siege/defile" and siege.retenues.has("quete_11") and not siege.partir(), "sur la route de la gorge, le départ attend encore")
 	for etape_de_route: String in ["defile", "gue", "village"]:
 		d.finir_etape(etape_de_route)
-	await _attendre(6.0)
+	await _attendre(15.0)
 	_verifier(siege.retenues.is_empty() and siege.parti, "la route faite, le siège part tout seul vers la gorge")
 	for motif in ["\\[histoire\\] passage : vague 3 sur 10 tenue \\(vague 3 du siège\\)", "\\[histoire\\] la grande porte a cédé",
 			"\\[histoire\\] passage : vague 10 sur 10 tenue \\(la porte a cédé\\)", "\\[histoire\\] mercenaires du siège recrutés par Thibault",
