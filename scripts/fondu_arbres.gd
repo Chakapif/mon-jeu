@@ -184,7 +184,7 @@ func _genants_vus(heros: Node3D) -> Array:
 
 
 ## Ce qui reste et cacherait le héros : la caméra vient devant (#1739). La longueur du bras à ne
-## pas dépasser : la plus grande d'où toute sa silhouette (pieds, poitrine, épée levée, au milieu
+## pas dépasser : la plus grande d'où le plus possible de sa silhouette (pieds, poitrine, épée levée, au milieu
 ## et de chaque côté) se voit, par les vrais
 ## triangles de ce qui reste (sa boîte ne dit pas s'il cache), en raccourcissant de PAS_M. INF :
 ## rien ne le cache au bout du bras, ou rien n'y gagne (elle ne finit pas dans sa tête).
@@ -211,15 +211,23 @@ func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
 			for cote: float in [-1.0, 0.0, 1.0]:
 				points.append(pieds + Vector3.UP * haut + droite * cote)
 		var t := longueur
+		var au_bout := 0          # points cachés depuis le bout du bras
+		var moins := points.size() + 1
 		while t > COURT_M:
 			var cache := _ce_qui_cache(restent, points, origine + sens * t)
-			if cache.is_empty():
-				break
 			if qui.is_empty():
-				qui = cache
+				qui = cache[1]
+				au_bout = cache[0]
+			if cache[0] < moins:
+				moins = cache[0]
+				longueur_vue = t
+			if moins == 0:
+				break
 			t -= PAS_M
-		if not qui.is_empty() and t > COURT_M:
-			longueur_vue = t
+		# Dans un coin, un côté de sa silhouette est dans le mur : jamais tout. Elle vient quand
+		# même, là d'où il se voit le mieux, si elle y gagne vraiment.
+		if longueur_vue == longueur or moins > 0 and au_bout - moins < GAIN_POINTS:
+			longueur_vue = INF
 	# Tenue « decor_garde_s » après avoir cessé de le cacher : le bras qui tremble d'une image à
 	# l'autre ne la fait pas aller et venir.
 	if longueur_vue != INF:
@@ -240,15 +248,22 @@ func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
 
 const PAS_M := 0.25
 const COURT_M := 0.6
+const GAIN_POINTS := 3  # sur les neuf de sa silhouette
 
 
-static func _ce_qui_cache(restent: Array, points: Array, camera: Vector3) -> String:
-	for lui: Array in restent:
-		var vers_lui: Transform3D = lui[1]
-		for point: Vector3 in points:
+## Combien de ces points sont cachés, et par qui (le premier trouvé).
+static func _ce_qui_cache(restent: Array, points: Array, camera: Vector3) -> Array:
+	var combien := 0
+	var qui := ""
+	for point: Vector3 in points:
+		for lui: Array in restent:
+			var vers_lui: Transform3D = lui[1]
 			if not (lui[0] as TriangleMesh).intersect_segment(vers_lui * point, vers_lui * camera).is_empty():
-				return lui[2]
-	return ""
+				combien += 1
+				if qui.is_empty():
+					qui = lui[2]
+				break
+	return [combien, qui]
 
 
 var _approchee := ""  # ce qui l'a fait approcher, ou vide
