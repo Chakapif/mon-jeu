@@ -23,6 +23,8 @@ const SEPARES_M := 28.0       # passé un carrefour, là où les courants ne se 
 # courte.
 const EN_ROUTE := ["coup_puissant", "lancer_poignards", "coup_rapide"]
 const A_L_AISE_M := 18.5      # assez près pour tout lancer, trop loin pour ses crispations
+const FREIN_AVANT_M := 30.0   # un oursin qui attend, plus près : arrivera-t-il trop tôt ?
+const Oursins := preload("res://scripts/boss_final/eau/oursins_a_frapper.gd")
 
 ## Ce qu'il a fait, pour le bilan du test : coups sur un oursin, dashs pour s'échapper.
 var coups := 0
@@ -274,6 +276,7 @@ func _frapper_l_oursin(delta: float) -> void:
 	var choix := _attaque_prete(rang)
 	if choix == "":
 		_pret = 0.0
+		_freiner_si_trop_tot(rang)
 		return
 	_pret += delta
 	if _pret < reaction * 0.5:
@@ -284,6 +287,20 @@ func _frapper_l_oursin(delta: float) -> void:
 		_pret = -float(Catalogue.obtenir_capacite(choix)["delai_recharge"])  # parti dans le vide
 	elif _combat.lancer(choix):
 		coups += 1
+
+
+# Un oursin qui attend ne l'arrête plus : arrivé avant qu'une attaque revienne, il le
+# passerait. Il freine (reculer), sauf si la gueule le tire.
+func _freiner_si_trop_tot(rang: int) -> void:
+	if _p.oursins.elans[rang].etat != Oursins.Etat.ATTEND or _c.tire > 0.3:
+		return
+	var o = _p.oursins.liste[rang]
+	var loin := _metres_jusqu_a(o.branche, o.distance)
+	var revient := INF
+	for id: String in attaques:
+		revient = minf(revient, _combat.recharge_restante(id))
+	if loin < FREIN_AVANT_M and revient > 0.0 and loin / maxf(_vitesse(), 1.0) < revient + reaction:
+		Input.action_press("reculer")
 
 
 # Le premier sur sa route qu'on peut encore frapper, ou -1.

@@ -27,3 +27,8 @@ Modifications : allégés, salis, assemblés, reliés aux os et aux gestes de Ka
 - « Old viking wooden shield », par rakutin : bouclier. https://sketchfab.com/3d-models/old-viking-wooden-shield-2b6ae51fbc5e4349a47c63f9f0497fae
 - « Medieval Bow (Game Model) », par Michael Makivic : arc. https://sketchfab.com/3d-models/medieval-bow-game-model-4909c74fb03645ac99ca11ddfd036c2a
 - « Quiver and Arrows », par gabdore : carquois et flèches. https://sketchfab.com/3d-models/quiver-and-arrows-c37ece27d1c04aa68f45b813e7a2e04e
+
+3. Les haches du seigneur draugr et de son garde, choisies par l’utilisateur le 30/12/2026 : deux modèles de Sketchfab, licence CC-BY 4.0, lue dans le license.txt de chaque archive.
+Modifications : allégées (moins de 6 000 triangles, images en WebP de 512 px), mises debout, la prise à l’origine, à la taille de la main (outils/squelettes/hache_en_main.py).
+- « Viking War Axe », par Zeyad Hamed (Zeyad Ibrahim Hamed) : hache du seigneur draugr (hache-du-seigneur.glb). https://sketchfab.com/3d-models/viking-war-axe-6fdf114a593e40788ab78ab39a784093
+- « [Free] Ornate Nordic Axe », par For Everall : hache de son garde (hache-du-garde.glb). https://sketchfab.com/3d-models/free-ornate-nordic-axe-c973782dca6d4e129ef1d8b0c12cd6e4

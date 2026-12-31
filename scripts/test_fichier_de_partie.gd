@@ -93,7 +93,8 @@ func _nouvelles() -> Array:
 		if SUIVIES.any(func(debut: String) -> bool: return texte.begins_with(debut)) \
 				and not texte.begins_with("[ennemi] entraide") \
 				and not texte.begins_with("[butin] disparu sans être pris") \
-				and not texte.ends_with(", gardien du loup"):  # l'un a son test, les autres arrivent quand ils veulent
+				and not "sans hasard" in texte \
+				and not texte.ends_with(", gardien du loup"):  # l'un a son test (le butin sans hasard : test_gains_fixes.gd), les autres arrivent quand ils veulent
 			suivies.append(_numero_d_objet.sub(texte, "", true))
 	_lues = toutes.size()
 	return suivies
@@ -183,6 +184,7 @@ func _tester_fouille() -> void:
 	var prendre := func(id: String, rarete: String, quantite: int) -> bool:
 		corps.global_position = moi.global_position + Vector3(1.0, 0.0, 0.0)
 		corps.butin = {"id": id, "rarete": rarete, "quantite": quantite}
+		corps.autres_butins = []  # sans hasard, le corps porte aussi ses pièces : un objet à la fois ici
 		return fouille.fouiller(corps)
 	# Sur la carte d'essai, un objet trouvé porte aussi son niveau.
 	_epee = _prevoir("epee", "rare")
@@ -239,7 +241,7 @@ func _tester_suivi() -> void:
 	var lignes: Array = []
 	for ligne in FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false):
 		ligne = _numero_d_objet.sub(ligne, "", true)
-		if numero.search(ligne) != null:
+		if numero.search(ligne) != null and not "sans hasard" in ligne:  # le butin sans hasard : test_gains_fixes.gd
 			lignes.append(ligne.get_slice("[INFO] ", 1))
 	var attendus := ["[ennemi] apparu : %s, vie %d, arme Skeleton_Blade + Skeleton_Shield_Large_A%s, en %s, vague 7"
 			% [id, ennemi.pv_max, ", corps squelette-bouclier" if Catalogue.systeme_actif("squelettes_realistes") else "", ici], "[ennemi] entraide : %s en %s appelle, viennent %s" % [id, ici, _debug.id_de(autre)],

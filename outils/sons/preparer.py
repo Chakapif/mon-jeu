@@ -116,7 +116,8 @@ def ecrire_table():
     json.dump({"_lisez_moi": LISEZ_MOI, "evenements": table},
               open(os.path.join(dossier, "sons_provisoires.json"), "w", encoding="utf8"), ensure_ascii=False, indent="\t")
 LISEZ_MOI = ("Les sons provisoires (système « sons_provisoires », carte d'essai et grand siège). Même forme que sons.json. "
-             "Ils remplissent les emplacements vides, sans jamais remplacer un évènement de sons.json. Pour mettre le vrai son : "
+             "Ils remplissent les emplacements vides ; un évènement de sons.json n'est remplacé que si le provisoire porte « remplace » "
+             "(il revient quand le système s'éteint). Pour mettre le vrai son : "
              "déposer un fichier du même nom dans assets/sons/provisoires/. Écrit par outils/sons/preparer.py.")
 for nom in (seuls or list(choix)):   # dans l'ordre demandé
     f = choix[nom]

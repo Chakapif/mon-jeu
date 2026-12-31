@@ -199,6 +199,7 @@ func _tenir_l_arme(bibliotheque: AnimationLibrary, visee: String) -> void:
 ## Accroche armes et boucliers aux os : ils suivent ainsi les animations. Une
 ## arme qui a un "objet" se tient comme lui dans les mains du héros.
 func _equiper(modele: Node) -> void:
+	_changer_d_arme(modele)
 	if donnees.get("armes_dans_le_modele", false):
 		return
 	var squelettes := modele.find_children("*", "Skeleton3D", true, false)
@@ -217,6 +218,31 @@ func _equiper(modele: Node) -> void:
 		piece.position = Vector3(place[0], place[1], place[2])
 		ArmeEnMain.redresser(piece, objet if objet.has("rotation_degres") else _fiche(objet))
 		attache.add_child(piece)
+
+
+## « arme_en_main » : une autre arme dans la main d'un modèle sculpté avec les siennes. Les
+## maillages de « cache » (son arme d'origine) disparaissent ; la nouvelle va sur l'os « os »,
+## debout comme celles de KayKit (outils/squelettes/hache_en_main.py), « rotation_degres » en plus.
+func _changer_d_arme(modele: Node) -> void:
+	var arme: Dictionary = donnees.get("arme_en_main", {})
+	if arme.is_empty():
+		return
+	for nom in arme.get("cache", []):
+		for maille: Node in modele.find_children(str(nom), "MeshInstance3D", true, false):
+			(maille as MeshInstance3D).visible = false
+	var squelettes := modele.find_children("*", "Skeleton3D", true, false)
+	var scene := load(str(arme["modele"])) as PackedScene
+	if squelettes.is_empty() or scene == null or squelettes[0].find_bone(str(arme["os"])) < 0:
+		push_warning("pnj.gd : arme impossible à mettre en main pour '%s' : %s" % [id_pnj, arme])
+		return
+	var attache := BoneAttachment3D.new()
+	attache.name = "ArmeEnMain"
+	attache.bone_name = str(arme["os"])
+	squelettes[0].add_child(attache)
+	var piece := scene.instantiate() as Node3D
+	var angles: Array = arme.get("rotation_degres", [0, 0, 0])
+	piece.rotation_degrees = Vector3(angles[0], angles[1], angles[2])
+	attache.add_child(piece)
 
 
 func _jouer(nom: String, depuis_le_debut := false) -> void:

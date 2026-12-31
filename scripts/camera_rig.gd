@@ -51,7 +51,7 @@ const VITESSE_RECUL := 15.0   # m/s, quand il y a de nouveau de la place
 # --- Réglages modifiables dans l'Inspecteur (nœud CameraPivot) ------------
 @export var sensibilite: float = 0.003          # radians par pixel de souris
 @export var pitch_min_deg: float = -60.0        # limite basse (caméra haute)
-@export var pitch_max_deg: float = 20.0         # limite haute (caméra basse)
+@export var pitch_max_deg: float = 20.0         # limite haute du bras (caméra basse)
 @export var zoom_min: float = 2.0               # longueur minimale du bras
 @export var zoom_max: float = 8.0               # longueur maximale du bras
 @export var zoom_pas: float = 0.5               # pas de zoom par cran de molette
@@ -113,6 +113,8 @@ var _capturee := false   # le système a bien capturé la souris (pas sans fenê
 var _serree := 0.0       # 0 : de la place derrière le héros ; 1 : dos au mur
 var _retenue := INF      # longueur du bras à ne pas dépasser (m)
 var _montee_notee := false
+var _leve := 0.0         # radians : la caméra levée en plus du bras, pour voir au-dessus
+var _leve_note := false
 
 func _ready() -> void:
 	# Au démarrage, la souris est visible et non capturée.
@@ -162,6 +164,9 @@ func _process(delta: float) -> void:
 
 # Après le bras, qui vient de placer la caméra (process_physics_priority).
 func _physics_process(delta: float) -> void:
+	# Levée seulement le bras au plus bas : un script qui a remis le bras ailleurs la rabaisse.
+	if _leve != 0.0 and pitch_pivot.rotation.x < deg_to_rad(pitch_max_deg) - 0.001:
+		_lever(0.0)
 	var court := Catalogue.reglage("camera_bras_court_m")
 	var place := _place_derriere(court)
 	if place >= court and _serree == 0.0 and _retenue == INF:
@@ -183,8 +188,11 @@ func _physics_process(delta: float) -> void:
 	var hauteur := part * _libre(Vector3.UP, Catalogue.reglage("camera_montee_m"))
 	pitch_pivot.position.y = move_toward(pitch_pivot.position.y, hauteur,
 		VITESSE_MONTEE * delta * (1.0 if hauteur > pitch_pivot.position.y else 3.0))
+	# Les yeux levés exprès au-dessus du bras (_leve) : elle ne regarde plus plus bas.
 	var regard := pitch_pivot.rotation.x
-	spring_arm.rotation.x = part * (minf(regard, deg_to_rad(Catalogue.reglage("camera_regard_bas_deg"))) - regard)
+	var levee := _leve / maxf(deg_to_rad(Catalogue.reglage("camera_regard_haut_deg") - pitch_max_deg), 0.001)
+	spring_arm.rotation.x = part * (1.0 - clampf(levee, 0.0, 1.0)) \
+		* (minf(regard, deg_to_rad(Catalogue.reglage("camera_regard_bas_deg"))) - regard)
 	_noter_la_montee()
 
 # Une ligne au journal de partie à chaque fois qu'elle est montée.
@@ -268,14 +276,36 @@ func _guidee(lacet: float, tangage: float, crans: int) -> bool:
 	return guide.is_valid() and guide.call(lacet, tangage, crans)
 
 ## Tourne la caméra (radians). [param avec_le_heros] : le cap tourne d'autant.
+## Le bras est borné pour ne pas passer sous le sol ni au-dessus de la tête. Plus haut que
+## sa limite basse, la caméra seule se lève, jusqu'à « camera_regard_haut_deg » : on voit
+## au-dessus de soi, la caméra restant où elle est.
 func tourner(yaw: float, pitch: float, avec_le_heros: bool) -> void:
 	rotation.y += yaw
-	# Borné pour ne pas passer sous le sol ni au-dessus de la tête.
-	pitch_pivot.rotation.x = clampf(
-		pitch_pivot.rotation.x + pitch, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg)
-	)
+	var bras_max := deg_to_rad(pitch_max_deg)
+	var haut := maxf(bras_max, deg_to_rad(Catalogue.reglage("camera_regard_haut_deg")))
+	var leve := _leve if pitch_pivot.rotation.x >= bras_max - 0.001 else 0.0
+	var regard := clampf(pitch_pivot.rotation.x + leve + pitch, deg_to_rad(pitch_min_deg), haut)
+	pitch_pivot.rotation.x = minf(regard, bras_max)
+	_lever(regard - pitch_pivot.rotation.x)
 	if avec_le_heros:
 		_joueur.tourner(yaw)
+
+## Combien la caméra est levée en plus du bras (radians).
+func levee() -> float:
+	return _leve
+
+func _lever(angle: float) -> void:
+	if angle == _leve:
+		return
+	_leve = angle
+	_camera.rotation.x = angle
+	if angle == 0.0:
+		_leve_note = false
+	elif angle > deg_to_rad(30.0) and not _leve_note:
+		_leve_note = true
+		var debug := get_node("/root/Debug")
+		debug.noter("camera", "regarde au-dessus du héros : %d° au-dessus de l'horizon, en %s" % [
+			roundi(rad_to_deg(pitch_pivot.rotation.x + angle)), debug.lieu(_joueur.global_position)])
 
 ## Le héros prend la direction de la caméra. Le chevalier s'y tourne en douceur.
 func aligner_le_heros() -> void:

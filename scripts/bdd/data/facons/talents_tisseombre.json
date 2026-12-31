@@ -7,13 +7,13 @@
 	"points": [
 		{ "id": "trait", "donne": "trait_du_vide", "nom": "Le trait", "choix": {
 			"percant": { "nom": "Perçant", "effet": "Le trait traverse sa cible et touche aussi celle de derrière.", "derriere_m": 8.0, "ecart_m": 1.5 },
-			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit relance sa malédiction à zéro, mais ne rend plus de mana." },
+			"tisseur": { "nom": "Tisseur", "effet": "Un trait sur un ennemi maudit relance ses 6 s de malédiction, mais ne rend plus de mana." },
 			"jete": { "nom": "Jeté", "effet": "Le trait part sans préparation, même en courant, mais il ne rend plus rien." }
 		} },
 		{ "id": "etendre", "donne": "malediction", "nom": "La malédiction s'étend", "choix": {
 			"contagion": { "nom": "Contagion", "effet": "Quand elle finit, elle saute sur l'ennemi le plus proche au lieu de s'éteindre.", "rayon_m": 10.0 },
-			"double": { "nom": "Double", "effet": "Chaque malédiction prend aussi l'ennemi le plus proche de la cible, chacune moitié moins longue.", "rayon_m": 8.0, "duree_fois": 0.5 },
-			"ancree": { "nom": "Ancrée", "effet": "Elle ne passe plus au voisin, mais ronge deux fois plus vite ses dernières secondes.", "dernieres_s": 4.0, "morsure_fois": 0.5 }
+			"double": { "nom": "Double", "effet": "Chaque malédiction prend aussi l'ennemi le plus proche de la cible : deux de 3 s au lieu d'une de 6 s.", "rayon_m": 8.0, "duree_fois": 0.5 },
+			"ancree": { "nom": "Ancrée", "effet": "Elle ne passe plus au voisin, mais ronge deux fois plus vite ses 2 dernières secondes.", "dernieres_s": 2.0, "morsure_fois": 0.5 }
 		} },
 		{ "id": "eclater", "demande": ["malediction"], "nom": "La malédiction éclate", "choix": {
 			"eclatement": { "nom": "Éclatement", "effet": "L'ennemi maudit qui meurt éclate et maudit tous ceux qui sont près de lui.", "rayon_m": 5.0 },

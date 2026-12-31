@@ -20,6 +20,7 @@
 			-104.0
 		],
 		"arrivee_m": 12.0,
+		"aube_s": 6.0,
 		"vide_s": 300.0,
 		"vide_depart_m": 140.0,
 		"vide_fin_m": 3.0,
@@ -61,13 +62,15 @@
 	"etapes": [
 		{
 			"id": "aube",
-			"type": "aller",
+			"type": "attendre",
+			"trace": "\\[histoire\\] passage : l'aube",
+			"exemple": "[histoire] passage : l'aube",
+			"secours": false,
 			"lieu": [
 				67.0,
 				0.0,
 				-104.0
 			],
-			"rayon_m": 12.0,
 			"journal": "Le lac, à l'aube. L'eau y est noire.",
 			"ou": "au bord du lac"
 		},

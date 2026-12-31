@@ -74,7 +74,7 @@ func _ready() -> void:
 	_creer_la_barre()
 	# Les places des portions sont celles de la carte d'essai, pas d'un autre monde.
 	var carte: String = get_node("/root/Sauvegarde").carte
-	if carte == "essai":
+	if carte in reglages.get("cartes_des_portions", []):
 		var provisions := Provisions.new()
 		add_child(provisions)
 		provisions.configurer(reglages.get("posees", []), _noter)

@@ -9,7 +9,7 @@ extends RefCounted
 
 const Signes := preload("res://scripts/signes/signes.gd")
 const METAL := preload("res://scripts/signes/chiffres.gdshader")
-const SORTES: Array[String] = ["auto", "sort", "fort", "critique", "mot", "en_vol", "en_vol_critique"]
+const SORTES: Array[String] = ["auto", "sort", "fort", "critique", "mot", "en_vol", "en_vol_critique", "soin"]
 const CONTOUR := 0.16  # part de la taille
 const OMBRE := 0.42    # la même, pour l'ombre douce qui le détache d'un fond clair
 

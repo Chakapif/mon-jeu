@@ -497,20 +497,21 @@ func avancer(delta: float) -> void:
 			return
 		if _vif != null and hauteur_en_reserve() < ELAN_UTILE:
 			_vif.expliquer("sans_elan")
-		var voulu := _allure
 		if _vif != null:
-			voulu *= _vif.facteur_des_touches()
 			if _vif.accelere():
 				chute -= float(reglages["vif"]["chute_avance"])  # aller plus vite se paie
-		_vitesse = move_toward(_vitesse, voulu,
-			reglages["acceleration_plane"] * delta)
-		var verticale := _verticale_voulue(chute)
-		var souplesse: float = _joueur.gravite
-		if verticale != chute or _joueur.velocity.y < chute:
-			souplesse = reglages["reactivite_pique"]
-		_joueur.velocity = Vector3(devant.x * _vitesse,
-			move_toward(_joueur.velocity.y, verticale, souplesse * delta),
-			devant.z * _vitesse)
+			_joueur.velocity = _vif.vitesse_du_planeur(devant, chute, _joueur.velocity, delta, _vitesse,
+				reglages["acceleration_plane"])
+			_vitesse = Vector2(_joueur.velocity.x, _joueur.velocity.z).length()
+		else:
+			_vitesse = move_toward(_vitesse, _allure, reglages["acceleration_plane"] * delta)
+			var verticale := _verticale_voulue(chute)
+			var souplesse: float = _joueur.gravite
+			if verticale != chute or _joueur.velocity.y < chute:
+				souplesse = reglages["reactivite_pique"]
+			_joueur.velocity = Vector3(devant.x * _vitesse,
+				move_toward(_joueur.velocity.y, verticale, souplesse * delta),
+				devant.z * _vitesse)
 
 	_joueur.move_and_slide()
 	if etat == Etat.PLANE:
@@ -593,7 +594,7 @@ func _fin_du_plane(devant: Vector3, delta: float) -> String:
 
 # La vitesse verticale demandée par le regard : [param chute] sans piqué.
 func _verticale_voulue(chute: float) -> float:
-	var part := _vif.demande("zone_planeur") if _vif != null else _demande_du_regard()
+	var part := _demande_du_regard()
 	if part < 0.0:
 		return lerpf(chute, -float(reglages["chute_pique"]), -part)
 	if part == 0.0:
@@ -618,6 +619,8 @@ func _demande_du_regard() -> float:
 
 ## Les mètres que la jauge permet encore de remonter.
 func hauteur_en_reserve() -> float:
+	if _vif != null:
+		return _vif.reserve_du_planeur()
 	var normale := float(reglages["vitesse_plane"])
 	return float(reglages["part_regagnee"]) * maxf(_allure * _allure - normale * normale, 0.0) \
 		/ (2.0 * _joueur.gravite)
@@ -629,6 +632,8 @@ func jauge() -> float:
 		return _vif.jauge()
 	if etat != Etat.PLANE:
 		return 0.0
+	if _vif != null:
+		return _vif.jauge_du_planeur()
 	return clampf(inverse_lerp(reglages["vitesse_plane"], reglages["vitesse_pique"], _allure), 0.0, 1.0)
 
 
@@ -644,6 +649,11 @@ func pique_possible() -> bool:
 # aussi en planant : hauteur + réserve ne fait que baisser, il finit par se poser.
 # [param chute] : ce que l'on perd en planant (m/s).
 func _echanger(montee: float, delta: float, chute: float) -> void:
+	if _vif != null:
+		_vif.echanger_en_planant(montee, chute * delta, delta, _bilan, reglages)
+		_bilan["jauge"] = maxf(_bilan["jauge"], jauge())
+		_bilan["duree"] += delta
+		return
 	var normale := float(reglages["vitesse_plane"])
 	var carre := _allure * _allure
 	var en_plus := -montee - chute * delta
@@ -651,15 +661,11 @@ func _echanger(montee: float, delta: float, chute: float) -> void:
 		_bilan["remonte"] += montee
 		carre -= 2.0 * _joueur.gravite * montee / float(reglages["part_regagnee"])
 	elif en_plus > 0.0 and Catalogue.systeme_actif("pique"):
-		_bilan["pique"] += maxf(-montee, 0.0)
+		_bilan["pique"] += en_plus  # ce qu'il descend de plus qu'en planant : pas la chute ordinaire
 		carre += 2.0 * _joueur.gravite * en_plus
 	_allure = clampf(sqrt(maxf(carre, 0.0)), normale, maxf(normale, reglages["vitesse_pique"]))
 	if en_plus <= 0.001:
 		_allure = move_toward(_allure, normale, float(reglages["ralentissement_plane"]) * delta)
-	if _vif != null:
-		_vif.suivre_le_planeur(montee, chute * delta)
-		if _vif.freine():
-			_allure = move_toward(_allure, normale, float(reglages["vif"]["frein"]) * delta)
 	_bilan["jauge"] = maxf(_bilan["jauge"], jauge())
 	_bilan["duree"] += delta
 
@@ -850,7 +856,7 @@ func _planer() -> void:
 	_repere = _joueur.global_position
 	_temps_repere = 0.0
 	if _vif != null:
-		_vif.commencer_le_planeur()
+		_vif.commencer_le_planeur(reglages)
 	_ouvrir_l_aile()
 	_vent.emitting = true
 
@@ -1106,6 +1112,9 @@ func _pencher(ancien_cap: float, delta: float) -> void:
 
 # Le nez suit la trajectoire : plus bas en piqué, relevé en remontant.
 func _inclinaison_du_pique() -> float:
+	if _vif != null:
+		var pente: float = _vif.pente_du_planeur()
+		return deg_to_rad(reglages["inclinaison_pique_degres"] if pente > 0.0 else reglages["inclinaison_remontee_degres"]) * pente
 	var chute := -float(reglages["chute_par_seconde"])
 	var verticale := _joueur.velocity.y
 	if verticale < chute:

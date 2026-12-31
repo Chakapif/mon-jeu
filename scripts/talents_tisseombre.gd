@@ -434,7 +434,7 @@ func apres_le_dernier_mot(cible: Node3D, tue: bool) -> void:
 		var suivant := _plus_proche(cible.global_position, float(regle("dernier_mot")["rayon_m"]), [cible], false)
 		if suivant != null:
 			_joue("dernier_mot", "%s achevé, il repart sur %s" % [_id(cible), _id(suivant)])
-			_t._dire_le_dernier_mot(suivant)
+			_t._dire_le_dernier_mot(suivant, false)
 	elif not tue and a("dernier_mot", "sentence"):
 		_sentence = cible
 		_joue("dernier_mot", "%s survit et reste marqué" % _id(cible))

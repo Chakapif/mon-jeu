@@ -138,18 +138,28 @@ func _marcher(lieu: Node3D, points: Array, nom: String, arrive_m: float, max_s: 
 	for point: Vector3 in points:
 		var but: Vector3 = lieu.to_global(point) if lieu != null else point
 		var immobile := 0
-		var avant := _joueur.global_position
+		var avant := lieu.to_local(_joueur.global_position) if lieu != null else _joueur.global_position
 		var images := 0
 		while Vector2(_joueur.global_position.x - but.x, _joueur.global_position.z - but.z).length() > arrive_m:
 			var vers := but - _joueur.global_position
 			_joueur.tourner(angle_difference(_joueur.cap, atan2(vers.x, vers.z)))
 			await physics_frame
-			immobile = immobile + 1 if _joueur.global_position.distance_to(avant) < 0.01 else 0
-			avant = _joueur.global_position
+			# Un lieu qui avance (le navire) : le but le suit, et buter se lit sur lui.
+			if lieu != null:
+				but = lieu.to_global(point)
+			var ici := lieu.to_local(_joueur.global_position) if lieu != null else _joueur.global_position
+			immobile = immobile + 1 if ici.distance_to(avant) < 0.01 else 0
+			avant = ici
 			images += 1
 			if immobile > 60 or images > max_s * 60.0:
-				print("    %s : arrêté en %s, à %.1f m de %s, %s" % [nom, _joueur.global_position.snappedf(0.01),
-					Vector2(vers.x, vers.z).length(), but.snappedf(0.01), "BUTE" if immobile > 60 else "trop long"])
+				var contre := []
+				for k in _joueur.get_slide_collision_count():
+					var choc := _joueur.get_slide_collision(k)
+					var quoi: Object = choc.get_collider()
+					contre.append("%s (%s)" % [(quoi as Node).name if quoi is Node else "?", choc.get_normal().snappedf(0.01)])
+				print("    %s : arrêté en %s%s, à %.1f m de %s, %s, contre %s" % [nom, _joueur.global_position.snappedf(0.01),
+					" (%s dans le lieu)" % lieu.to_local(_joueur.global_position).snappedf(0.01) if lieu != null else "",
+					Vector2(vers.x, vers.z).length(), but.snappedf(0.01), "BUTE" if immobile > 60 else "trop long", contre])
 				ok = false
 				break
 		if not ok:
@@ -217,6 +227,23 @@ func _l_eglise() -> Node3D:
 
 func _etape() -> String:
 	return str(_histoire.deroulement.etape_en_cours().get("id", ""))
+
+
+# Le repère de l'objectif (minimap et grande carte) à moins de 2 m de [param ou], deux fois
+# à 1,5 s d'écart : il suit ce qui bouge.
+func _repere_sur(ou: Callable) -> bool:
+	for fois in 2:
+		var pres := func() -> bool:
+			var but := get_first_node_in_group("but_histoire") as Node3D
+			var la: Vector3 = ou.call()
+			return but != null and Vector2(but.global_position.x - la.x, but.global_position.z - la.z).length() < 2.0
+		if not await _attendre(pres, 1.5):
+			var but := get_first_node_in_group("but_histoire") as Node3D
+			print("    le repère : %s, attendu %s" % [but.global_position.snappedf(0.1) if but != null else "aucun", (ou.call() as Vector3).snappedf(0.1)])
+			return false
+		if fois == 0:
+			await _images(90)
+	return true
 
 
 func _a_dit(debut: String) -> bool:
@@ -463,9 +490,59 @@ func _tester_le_navire(cale: Node3D) -> void:
 	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "le navire est là")
 	if navire.pont == null:
 		return
-	_poser(navire.pont.to_global(Vector3(-1.9, 5.7, -8.4)))  # contre la trappe
+	# Au pied du phare, là où l'étape montre la grève, rien ne la finit : seulement monter à bord.
+	var phare: Node3D = _acte.phare
+	var lieu := Vector3(-121.0, 0.0, -168.0)
+	var a_cote := lieu
+	for k in 16:
+		a_cote = lieu + Vector3(7.0, 0.0, 0.0).rotated(Vector3.UP, k * TAU / 16.0)
+		if Vector2(a_cote.x - phare.global_position.x, a_cote.z - phare.global_position.z).length() > float(phare.reglages["tour"]["rayon_m"]) + 3.0:
+			break
+	_poser_au_sol(a_cote)
+	await _images(150)
+	_verifier(_etape() == "cloche", "à 7 m du lieu de l'étape, au pied du phare, sans monter : on attend encore le navire (%s)" % _etape())
+	# Raté : il repart sans lui. Une phrase, l'objectif annonce son retour, et il repasse au
+	# plus tard en 3 min (l'attente est abrégée ici) ; une cloche au large quand la brume monte.
+	var regle: Dictionary = _acte.reglages["navire"]
+	var signes_s := float(horloge.reglages["evenements"]["navire"]["signes_s"]) if horloge.get("reglages") is Dictionary else 60.0
+	navire._repartir_au_large()  # ce qu'il fait au bout de son trajet
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] dit :  : " + str(regle["phrase_rate"])), 3.0), "raté : une phrase le dit")
+	_verifier(await _attendre(func() -> bool: return _ecran.objectif_ecrit() != "" and _a_dit("[histoire] cale : pas de navire, l'objectif : " + str(regle["ou_rate"])), 3.0), "raté : l'objectif dit qu'il repassera")
+	_verifier(cale._appel_dans > 0.0 and cale._appel_dans + signes_s <= 180.0, "il repasse en moins de 3 min (%.0f s + %.0f s de brume)" % [cale._appel_dans, signes_s])
+	cale._appel_dans = 0.2
+	_verifier(await _attendre(func() -> bool: return horloge.etat("navire") == "signes", 5.0), "la brume l'annonce")
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : une cloche au large"), 3.0), "une cloche au large, une fois")
+	for i in 400:
+		if horloge.etat("navire") != "signes":
+			break
+		horloge.avancer(0.5)
+		await physics_frame
+	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "il repasse")
+	if navire.pont == null:
+		return
+	# Comme un joueur, la touche avancer tenue : de la grève, dans l'eau jusqu'au pied du mât
+	# cassé, le long du mât jusqu'au pont, par l'escalier côté côte jusqu'au pont arrière,
+	# puis jusqu'à la trappe ; F. Le navire avance pendant ce temps, les points le suivent.
+	# Les coups ne sont pas l'essai.
+	var pont: Node3D = navire.pont
+	_joueur.get_node("CombatJoueur").intouchable = true
+	var pied_du_mat := pont.to_global(Vector3(12.5, 0.0, 3.0))
+	# Ce que voit le joueur : la phrase et l'objectif nomment le mât, le repère y est et suit le navire.
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] dit :  : Son grand mât"), 3.0), "une phrase nomme le mât brisé")
+	_verifier(_a_dit("[histoire] cale : l'objectif, au pied du mât brisé"), "l'objectif va au pied du mât")
+	_verifier(await _repere_sur(func() -> Vector3: return pont.to_global(Vector3(12.5, 0.0, 3.0))), "le repère est au pied du mât, et le suit")
+	pied_du_mat = pont.to_global(Vector3(12.5, 0.0, 3.0))
+	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
+	await _images(10)
+	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0),
+		Vector3(2.9, 0.0, 1.8), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, -4.5), Vector3(1.0, 0.0, -7.0)],
+		"de la grève à la trappe, par le mât", 0.8, 40.0), "à pied et à la nage, de la grève jusqu'à la trappe, par le mât cassé")
+	_verifier(navire.a_bord, "à bord")
 	_verifier(await _jusqu_a("cale", 5.0), "à bord : la trappe")
-	_verifier(navire.trappe.clic_droit(), "on arrache les planches")
+	_verifier(await _repere_sur(func() -> Vector3: return navire.trappe.global_position), "à bord, le repère est sur la trappe")
+	await _f_au_clavier()
+	_verifier(navire.trappe.arrache or _etape() != "cale", "F : on arrache les planches")
+	_joueur.get_node("CombatJoueur").intouchable = false
 	_verifier(await _jusqu_a("soeur", 30.0), "la trappe ouverte : quelqu'un se relève")
 	_verifier(await _attendre(func() -> bool: return cale.soeur != null, 6.0), "la sœur d'Isaure sort la dernière")
 	if cale.soeur != null:

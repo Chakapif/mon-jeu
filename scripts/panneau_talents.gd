@@ -387,6 +387,12 @@ func _page(branche: Dictionary) -> ScrollContainer:
 	var lignes := VBoxContainer.new()
 	lignes.add_theme_constant_override("separation", ECART)
 	page.add_child(lignes)
+	if branche.has("regle"):  # ce qui vaut pour toute la branche, en une ligne
+		var regle := Label.new()
+		regle.name = "Regle"
+		regle.text = branche["regle"]
+		regle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lignes.add_child(regle)
 	if _groupes(branche["id"]).is_empty():
 		var vide := Label.new()
 		vide.name = "Vide"

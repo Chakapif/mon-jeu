@@ -24,6 +24,8 @@ const ARMES_DUES := "armes_du_neant"  # CLE_ARMES de combat_final.gd, dans le «
 const RANGE_S := 8.0  # l'écran blanc de la victoire s'efface d'abord
 const SUIVI_S := 3.0  # après l'entrée, le temps où l'on cherche l'image la plus longue
 
+static var _possible := -1  # -1 : pas encore regardé
+
 var _combat: Node
 var _a_nous := false      # créé ici : c'est à nous de le retirer
 var _lecture: LectureDeFond
@@ -39,7 +41,9 @@ func _ready() -> void:
 
 
 static func possible() -> bool:
-	return ResourceLoader.exists(CODE) and ResourceLoader.exists(SORCIER)
+	if _possible < 0:  # demandé à chaque pas de physique près du portail : une seule fois sur le disque
+		_possible = int(ResourceLoader.exists(CODE) and ResourceLoader.exists(SORCIER))
+	return _possible == 1
 
 
 ## Lit le combat sans arrêter le jeu. L'appeler plusieurs fois ne fait rien de plus.

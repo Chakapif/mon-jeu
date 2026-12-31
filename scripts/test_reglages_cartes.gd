@@ -6,6 +6,8 @@ extends SceneTree
 ## Règles : les mécanismes sont communs, une carte ne contient que ce qui est
 ## posé, ce qui est activé et ses réglages différents ; rien n'existe en double.
 
+## Les données d'une chose de la carte d'essai seulement : pas de fichier commun à comparer.
+const SEULS := ["osric.json"]
 const Cartes := preload("res://scripts/cartes.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const DONNEES := "res://scripts/bdd/data/"
@@ -350,6 +352,8 @@ func _controler_une_couche(couche: String, premiere: bool) -> void:
 		var ici = JSON.parse_string(FileAccess.get_file_as_string(fichier))
 		if couche.begins_with(Monde.PREFIXE) and (fichier.get_file() in FICHIERS_D_UN_MONDE or not FileAccess.file_exists(DONNEES + fichier.get_file())):
 			continue  # les données du monde lui-même : elles ne changent rien à la carte d'essai
+		if fichier.get_file() in SEULS and not FileAccess.file_exists(DONNEES + fichier.get_file()):
+			continue  # ce qu'il décrit n'existe que sur cette carte
 		if (fichier.get_base_dir() + "/").begins_with(DONNEES + couche + "/histoire/"):
 			continue  # ses fiches n'existent que sur cette carte (scripts/histoire/recit.gd)
 		var commun = JSON.parse_string(FileAccess.get_file_as_string(DONNEES + fichier.get_file()))
@@ -362,6 +366,8 @@ func _controler_une_couche(couche: String, premiere: bool) -> void:
 						inutiles.append("%s.%s" % [difference.get("id"), cle])
 		elif ici is Dictionary and commun is Dictionary:
 			for cle in ici:
+				if str(cle).begins_with("_"):
+					continue  # une remarque pour qui lit le fichier
 				if not commun.has(cle) or premiere and _egal(commun[cle], ici[cle]):
 					inutiles.append(cle)
 		else:

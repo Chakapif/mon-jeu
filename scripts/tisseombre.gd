@@ -9,8 +9,10 @@ extends Node
 ## dans data/force_des_sorts.json. L'écran est ecran_tisseombre.gd, le corps et les fils
 ## signes_tisseombre.gd : ils suivent les signaux.
 ##
-## HORS -> FORME : la touche de la forme, avec assez de mana. La barre de mana devient la
-##   barre du Vide : elle se vide de plus en plus vite, les sorts la remplissent.
+## Il garde son équipement. HORS : ses sorts coûtent de la mana comme les autres.
+## HORS -> FORME : la touche de la forme, avec assez de mana. Le temps de la forme seulement,
+##   la barre de mana devient la barre du Vide : elle se vide de plus en plus vite, les sorts
+##   la remplissent.
 ## FORME -> ABANDON : la même touche, tenue. Barre à zéro, on meurt. On en sort vivant en
 ##   coupant (la même touche, un appui, même étourdi) ou en tuant la cible marquée.
 ## -> EPUISE quelques secondes, puis HORS.
@@ -96,6 +98,10 @@ var _mana_ecrite := 0
 var _mana_max := 0
 var _prochaine_ecriture := 0.0
 var _maudits: Array = []      # {cible, ou, reste, morsure}
+var _mot_paye := 0            # la vie déjà payée pour ce Dernier mot, relances comprises
+var _nourri := 0              # vie rendue par la malédiction, pas encore montrée
+var _nourri_depuis := 0.0
+var _nourri_par := {}         # les ennemis rongés pendant ce temps
 var _faits := 0               # dégâts faits depuis l'entrée, pour le journal
 var _disperse := 0.0          # secondes de Dispersion qui restent
 ## Son arbre : ce que chaque choix change (talents_tisseombre.gd).
@@ -162,7 +168,8 @@ func _sur_l_arbre() -> void:
 
 ## Ses sorts selon son arbre (talents_tisseombre.gd) : un point mis ou repris, la barre suit.
 func relire_la_barre() -> void:
-	if not _donnees.personnage.sorts.est_pretee():  # éveillé par l'arbre : la barre est à lui
+	# Il ne prête plus de barre : celle du héros reste, et un prêt d'un autre (le fusil) aussi.
+	if _combat.facon != self or not _donnees.personnage.sorts.est_pretee():
 		return
 	var cases: Array = talents.barre(reglages()["barre"])
 	if cases != _donnees.personnage.sorts.obtenir_barre():
@@ -179,10 +186,8 @@ func prendre() -> String:
 		_combat.interrompre()
 	# Rien de prêté : un point par sort qu'il ne sait pas, dans les cases libres de sa barre.
 	_noter("sorts donnés par l'arbre : " + ", ".join(_donnees.talents.donner_les_sorts_de(SYSTEME)))
-	# Avant les signes : ils se posent sur le corps habillé.
-	var tenue := _tenue()
-	_donnees.personnage.equipement.preter(tenue)
-	_noter("tenue prêtée : " + ", ".join(tenue.values()))
+	# Rien de prêté : il joue avec son équipement à lui (equipement.rendre(), plus bas, ne
+	# rend que la tenue prêtée par une version d'avant, dans une partie déjà ouverte).
 	if _vus.is_empty():
 		_poser_les_vus()
 	_par_l_arbre = false
@@ -223,33 +228,6 @@ func rendre() -> void:
 	_eveiller(false)
 	_noter("rendormi : plus aucun point dans sa branche" if _par_l_arbre else "style rendu")
 	_par_l_arbre = false
-
-
-# Emplacement -> objet prêté. Chaque pièce a la rareté et le niveau de celle qu'elle remplace :
-# la façon de jouer ne donne ni ne retire de force. Un emplacement vide reçoit une pièce
-# commune à son niveau. Un bâton ou une robe déjà à lui reste sur lui, avec son enchantement.
-func _tenue() -> Dictionary:
-	var p: Personnage = _donnees.personnage
-	var prete := {}
-	for place: String in reglages()["tenue"]:
-		var id: String = reglages()["tenue"][place]
-		if not Equipement.emplacements().has(place) or Catalogue.obtenir_objet(id).is_empty():
-			continue
-		var sien := p.equipement.a_lui(place)
-		var objet: Dictionary = Butin.objet_possede(sien)
-		if objet["id"] == id or place == "arme" and Caracteristiques.de_l_arme(sien) == Caracteristiques.INTELLIGENCE:
-			prete[place] = sien
-			continue
-		var rarete: String = Butin.RARETE_COMMUNE
-		var niveau := p.obtenir_niveau()
-		if sien != "" and Butin.a_un_niveau(sien):
-			rarete = str(Catalogue.obtenir_objet(sien)["rarete"])
-			if Catalogue.rarete_a_part(rarete):  # divine : le mieux qui existe à son niveau
-				rarete = "legendaire"
-			else:
-				niveau = int(objet.get("niveau", 1))
-		prete[place] = Butin.cle(id, rarete, niveau, Caracteristiques.INTELLIGENCE if Caracteristiques.actif() else "")
-	return prete
 
 
 func _eveiller(oui: bool) -> void:
@@ -384,9 +362,11 @@ func allure() -> float:
 	return minf(1.0 + float(forme["allure_par_s"]) * _temps, float(forme["allure_max"])) if en_forme() else 1.0
 
 
-## Ce que Dernier mot prendrait maintenant, en points de vie.
-func prix_du_dernier_mot() -> int:
-	return roundi(_donnees.personnage.obtenir_pv_max() * float(reglages()["dernier_mot"]["part_de_vie"]))
+## Ce que Dernier mot prend, en points de vie : « part_de_vie » de sa vie maximale, fois la part
+## de vie qui reste à la cible après le coup. Sans [param reste] : le plus qu'il puisse coûter.
+func prix_du_dernier_mot(reste_a_la_cible := 1.0) -> int:
+	return roundi(_donnees.personnage.obtenir_pv_max() * float(reglages()["dernier_mot"]["part_de_vie"])
+		* clampf(reste_a_la_cible, 0.0, 1.0))
 
 
 ## Fait l'effet de [param capacite] ; faux s'il n'est pas d'ici.
@@ -449,6 +429,7 @@ func _physics_process(delta: float) -> void:
 			dispersion.emit(false)
 			talents.dispersion_finie()
 	_mordre(delta)
+	_montrer_la_vie_rendue(delta)
 	if etat == Etat.EPUISE:
 		_epuise -= delta
 		if _epuise <= 0.0:
@@ -576,8 +557,42 @@ func _sur_coup_donne(_cible: Node3D, sort: String, _voulu: int, pris: int, evite
 		return
 	if en_forme():
 		_faits += pris
+	if sort == MALEDICTION and pris > 0:
+		_nourrir(_cible, pris)
 	if sort == TRAIT and (pris > 0 or evite == CoupDonne.MANNEQUIN) and talents.trait_touche(_cible):
 		_rendre(float(reglages()["rend"][TRAIT]))
+
+
+# Ce que la malédiction a vraiment ôté lui revient en vie (« vie_rendue »), sans passer son
+# maximum : un ennemi presque mort ne rend que ce qui lui restait, un intouchable rien.
+func _nourrir(cible: Node3D, pris: int) -> void:
+	var p: Personnage = _donnees.personnage
+	if not p.est_vivant():
+		return
+	var avant := p.obtenir_pv()
+	p.modifier_pv(roundi(pris * float(reglages()["malediction"]["vie_rendue"])))
+	_nourri += p.obtenir_pv() - avant
+	_nourri_par[cible.get_instance_id()] = true
+
+
+# Regroupé : un seul chiffre vert au-dessus du héros, une seule ligne au journal.
+func _montrer_la_vie_rendue(delta: float) -> void:
+	if _nourri_par.is_empty():
+		return
+	_nourri_depuis += delta
+	if _nourri_depuis < float(reglages()["malediction"]["vie_regroupee_s"]):
+		return
+	if _nourri > 0:
+		var scene := get_tree().current_scene
+		var chiffres: Node = scene.get_node_or_null("ChiffresDegats") if scene != null else null
+		if chiffres != null:
+			chiffres.soin(_joueur, _nourri)
+		_noter("la malédiction le nourrit : +%d de vie en %.1f s, %d ennemi%s rongé%s (%d/%d)" % [_nourri,
+			_nourri_depuis, _nourri_par.size(), "s" if _nourri_par.size() > 1 else "", "s" if _nourri_par.size() > 1 else "",
+			_donnees.personnage.obtenir_pv(), _donnees.personnage.obtenir_pv_max()])
+	_nourri = 0
+	_nourri_depuis = 0.0
+	_nourri_par.clear()
 
 
 # Un de ses sorts, sous les yeux d'un habitant qui a quelque chose à en dire : une fois par
@@ -763,7 +778,11 @@ func _payer(pv: int, cause: String) -> void:
 
 # --- Les sorts --------------------------------------------------------------------------
 
-func _dire_le_dernier_mot(cible: Node3D) -> void:
+## [param premier] : faux quand un talent le relance (Chaîne) ; le prix d'un même lancer, relances
+## comprises, ne passe jamais prix_du_dernier_mot().
+func _dire_le_dernier_mot(cible: Node3D, premier := true) -> void:
+	if premier:
+		_mot_paye = 0
 	var coup: int = talents.coup_du_dernier_mot(cible, _combat._degats("degats"))
 	get_node("/root/Debug").annoncer_coup(DERNIER_MOT)
 	var donnes := CoupDonne.porter(cible, coup)
@@ -775,8 +794,12 @@ func _dire_le_dernier_mot(cible: Node3D) -> void:
 		_noter("dernier mot : achevé, rien à payer")
 		talents.apres_le_dernier_mot(cible, true)
 		return
-	var prix := prix_du_dernier_mot()
-	_noter("dernier mot : il survit, %d de vie perdus sur %d" % [prix, _donnees.personnage.obtenir_pv()])
+	var fiche: Personnage = cible.get("personnage")
+	var reste_a_la_cible := float(fiche.obtenir_pv()) / maxi(fiche.obtenir_pv_max(), 1) if fiche != null else 1.0
+	var prix := mini(prix_du_dernier_mot(reste_a_la_cible), prix_du_dernier_mot() - _mot_paye)
+	_mot_paye += prix
+	_noter("dernier mot : il survit à %d %% de sa vie, %d de vie payés sur %d (au plus %d)" % [roundi(reste_a_la_cible * 100.0),
+		prix, _donnees.personnage.obtenir_pv(), prix_du_dernier_mot()])
 	talents.apres_le_dernier_mot(cible, false)
 	_payer(prix, "Dernier mot")
 

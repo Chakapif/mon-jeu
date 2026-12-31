@@ -18,6 +18,7 @@ const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const Prechauffage := preload("res://scripts/prechauffage.gd")
+const Ouverture := preload("res://scripts/ouverture.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
@@ -167,6 +168,8 @@ func _ready() -> void:
 		add_child(load("res://scenes/lieux/tombe_du_geant.tscn").instantiate())
 	if Catalogue.systeme_actif("lieu_village_abandonne"):
 		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_champs_des_morts"):  # les squelettes dorment sous terre, carte d'essai
+		add_child(load("res://scenes/lieux/champ_des_morts.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
@@ -259,6 +262,7 @@ func _ready() -> void:
 		add_child(degats_de_chute)
 	if not Catalogue.lister_erreurs().is_empty():
 		add_child(AlerteDonnees.new(Catalogue.lister_erreurs()))
+	add_child(Ouverture.new())
 	var prechauffage := Prechauffage.new()
 	prechauffage.pivot = $Player/CameraPivot
 	add_child(prechauffage)

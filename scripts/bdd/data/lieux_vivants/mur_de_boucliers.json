@@ -1,0 +1,211 @@
+{
+	"_lisez_moi": "Un vieux champ de bataille (scripts/lieux/champ/champ_des_morts.gd), carte d'essai. Mètres, secondes, degrés. x, z : son milieu ; rayon_m : les ennemis dont le poste est à moins de ça sont couchés sous terre. Ils se relèvent le héros à leur distance de vue + avance_m, ou frappés ; sortie_s : le temps de sortir du sol, sous_terre_m : leur profondeur. Pièces : decor_de_lieu.gd ; « usees » : rouillées ; vu_m : au-delà, on ne les dessine plus ; details : 1, autant que les autres modèles, 0,3, moins dès qu'on s'éloigne. tombes : [x, z, rayon, hauteur] d'une butte de terre remuée, des os à côté. Tiré au sort une fois (graine fixe). Choix provisoires : nom, places, distances, son.",
+	"nom": "Le mur de boucliers",
+	"systeme": "lieu_champs_des_morts",
+	"_place": "Groupe 4 (postes 4 à 6, posés là par deplacements_ennemis.json), à 19 m d'un bûcher des feux : des boucliers tombés en rang, quelques épées.",
+	"x": 32.0,
+	"z": -86.0,
+	"cap_deg": 0.0,
+	"rayon_m": 8.0,
+	"arrivee_m": [
+		0.0,
+		0.0,
+		24.0
+	],
+	"depart": "dort",
+	"etapes": {
+		"dort": {}
+	},
+	"cherche_toutes_les_s": 0.1,
+	"avance_m": 6.0,
+	"sous_terre_m": 2.0,
+	"sortie_s": 1.6,
+	"son": "porte_ouvre",
+	"clairiere_m": 1.5,
+	"usees": [
+		"epee",
+		"epee_deux_mains",
+		"hache",
+		"lance",
+		"bouclier_rond",
+		"ecu"
+	],
+	"vu_m": 55.0,
+	"details": 0.3,
+	"modeles": {
+		"bouclier_rond": {
+			"fichier": "res://assets/armes_heros/bouclier_rond.glb"
+		},
+		"crane": {
+			"fichier": "res://assets/chateau_nord/objets/crane.glb"
+		},
+		"ecu": {
+			"fichier": "res://assets/armes_heros/ecu.glb"
+		},
+		"epee": {
+			"fichier": "res://assets/armes_heros/epee.glb"
+		}
+	},
+	"pieces": [
+		{
+			"modele": "bouclier_rond",
+			"x": 5.3,
+			"z": 4.2,
+			"tour_deg": 235,
+			"penche_deg": [
+				-68,
+				-5
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": -0.2,
+			"z": 6.9,
+			"tour_deg": 237,
+			"penche_deg": [
+				-100,
+				4
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": -5.6,
+			"z": 4.3,
+			"tour_deg": 43,
+			"penche_deg": [
+				-104,
+				8
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": -2.6,
+			"z": 3.3,
+			"tour_deg": 290,
+			"penche_deg": [
+				-83,
+				-7
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": -6.2,
+			"z": -2.1,
+			"tour_deg": 59,
+			"penche_deg": [
+				-82,
+				-8
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": -1.3,
+			"z": 2.2,
+			"tour_deg": 74,
+			"penche_deg": [
+				-66,
+				-2
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "bouclier_rond",
+			"x": 5.4,
+			"z": -0.3,
+			"tour_deg": 219,
+			"penche_deg": [
+				-71,
+				4
+			],
+			"enfonce": 0.02
+		},
+		{
+			"modele": "ecu",
+			"x": -2.4,
+			"z": -2.6,
+			"tour_deg": 34,
+			"penche_deg": [
+				-79,
+				0
+			],
+			"enfonce": 0.0,
+			"echelle": 0.55
+		},
+		{
+			"modele": "ecu",
+			"x": -3.7,
+			"z": -0.3,
+			"tour_deg": 163,
+			"penche_deg": [
+				-98,
+				0
+			],
+			"enfonce": 0.0,
+			"echelle": 0.55
+		},
+		{
+			"modele": "ecu",
+			"x": 1.7,
+			"z": -5.5,
+			"tour_deg": 37,
+			"penche_deg": [
+				-80,
+				0
+			],
+			"enfonce": 0.0,
+			"echelle": 0.55
+		},
+		{
+			"modele": "ecu",
+			"x": 3.7,
+			"z": 2.3,
+			"tour_deg": 10,
+			"penche_deg": [
+				-83,
+				0
+			],
+			"enfonce": 0.0,
+			"echelle": 0.55
+		},
+		{
+			"modele": "epee",
+			"x": -2.3,
+			"z": -5.4,
+			"tour_deg": 164,
+			"penche_deg": [
+				180,
+				-2
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "epee",
+			"x": 5.1,
+			"z": -5.8,
+			"tour_deg": 24,
+			"penche_deg": [
+				170,
+				6
+			],
+			"enfonce": -0.95
+		},
+		{
+			"modele": "crane",
+			"x": -2.2,
+			"z": -7.5,
+			"tour_deg": 152,
+			"penche_deg": [
+				-6,
+				3
+			],
+			"enfonce": 0.04,
+			"echelle": 0.26
+		}
+	],
+	"tombes": []
+}

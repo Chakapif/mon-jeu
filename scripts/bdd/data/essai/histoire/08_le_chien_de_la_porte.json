@@ -199,7 +199,7 @@
 				},
 				{
 					"qui": "melusine",
-					"texte": "Il y a une porte derrière le camp des morts, sous la neige. Les morts la cherchent.",
+					"texte": "Il y a une porte derrière le champ des morts, sous la neige. Les morts la cherchent.",
 					"voix": ""
 				},
 				{
@@ -244,7 +244,7 @@
 					]
 				}
 			],
-			"journal": "Des ruines sous la neige, derrière le camp des morts.",
+			"journal": "Des ruines sous la neige, derrière le champ des morts.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -262,7 +262,7 @@
 				0,
 				-6
 			],
-			"ou": "aux ruines sous la neige, derrière le camp des morts"
+			"ou": "aux ruines sous la neige, derrière le champ des morts"
 		},
 		{
 			"id": "garm",
@@ -471,7 +471,7 @@
 		"melusine": [
 			{
 				"si": {},
-				"texte": "Derrière le camp des morts. Là où la neige ne fond pas.",
+				"texte": "Derrière le champ des morts. Là où la neige ne fond pas.",
 				"voix": ""
 			}
 		],

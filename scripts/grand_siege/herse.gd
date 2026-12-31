@@ -7,6 +7,8 @@ extends Node3D
 ## vue d'œil, et une brute vient la soulever. Tant que la brute la porte, les autres passent
 ## dessous, et le métal plie. La brute abattue, la herse retombe sur ceux qui sont dessous, le
 ## héros compris. Pliée jusqu'au bout, elle est enfoncée.
+## Qui bute contre elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers.
+## Le seigneur des morts va droit à elle et la fait tomber en quelques coups.
 ## Réglages : « herse » dans nuit.json.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
@@ -20,6 +22,8 @@ const DEMI_LARGE := 2.0     # m : le passage
 const APPROCHE_S := 0.7
 
 enum Etat { HAUTE, BASSE, SOULEVEE, ENFONCEE }
+## Le groupe que lit la barre de vie au survol (barre_de_solidite.gd).
+const SOLIDITES := &"solidites"
 
 ## Le chemin s'est ouvert ou fermé : chacun revoit où il va.
 signal bougee
@@ -40,6 +44,14 @@ var _brute_dans := 0.0
 var _porte_depuis := 0.0
 var _use := 0.0
 var _mouvement: Tween
+## Ceux qu'elle arrête et qui la frappent : ennemi -> les réglages de sa mission d'avant, ou
+## null s'il n'en avait pas (il chassait le héros).
+var _arretes := {}
+var _coups_du_chef := 0
+var _z_grille := 0.0
+var _secousse: Tween
+var _frappee_a := -1  # ms, son dernier coup
+var _zone_du_treuil: Area3D
 
 
 func _ready() -> void:
@@ -47,16 +59,18 @@ func _ready() -> void:
 	_regles = nuit.reglages["herse"]
 	_seuil = Vector3(_regles["ou"][0], _regles["ou"][1], _regles["ou"][2])
 	_grille = Forteresse.poser(self, "herse", _seuil + Vector3.UP * RELEVEE_M)
+	_z_grille = _grille.position.z
 	_preparer_le_metal()
 	var repere := Node3D.new()
 	repere.position = _seuil
 	add_child(repere)
 	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), 1.4)
-	cible.touchee.connect(func(_pv: int, _de: Node3D) -> void: _plier())
+	cible.touchee.connect(_sur_un_coup)
 	cible.detruite.connect(func(_de: Node3D) -> void: _ceder())
 	var t: Array = _regles["treuil"]
 	var treuil := Forteresse.poser(self, "etai", Vector3(t[0], t[1], t[2]))
-	ZoneACliquer.poser(treuil, Vector3(1.4, 2.2, 1.4), 3.2, _texte, _treuil)
+	_zone_du_treuil = ZoneACliquer.poser(treuil, Vector3(1.4, 2.2, 1.4), 3.2, _texte, _treuil)
+	add_to_group(SOLIDITES)
 
 
 ## Vrai si elle barre le passage.
@@ -74,8 +88,85 @@ func pas(delta: float) -> void:
 	match etat:
 		Etat.BASSE:
 			_faire_venir_la_brute(delta)
+			_arreter_ceux_qui_butent()
 		Etat.SOULEVEE:
 			_tenir_en_l_air(delta)
+
+
+# --- Ceux qu'elle arrête ---------------------------------------------------------------
+
+func _chef() -> CharacterBody3D:
+	var lui: CharacterBody3D = nuit.suite.seigneur if nuit.suite != null else null
+	return lui if is_instance_valid(lui) and lui.est_vivant() else null
+
+
+# Devant elle, dans le passage.
+func _bute(ou: Vector3) -> bool:
+	return ou.z < _seuil.z and ou.z > _seuil.z - float(_regles["butee_m"]) \
+		and absf(ou.x - _seuil.x) < DEMI_LARGE + 0.5 and absf(ou.y - _seuil.y) < 3.0
+
+
+# Le héros derrière elle, qui bute contre elle la frappe ; le chef y va, où qu'il soit.
+func _arreter_ceux_qui_butent() -> void:
+	var heros: CharacterBody3D = nuit.heros()
+	if heros != null and heros.global_position.z < _seuil.z:
+		_laisser_aller("le héros est de leur côté")
+		return
+	var chef := _chef()
+	for ennemi: CharacterBody3D in nuit.vivants():
+		if ennemi == brute or _arretes.has(ennemi) or not ennemi.is_physics_processing():
+			continue
+		var la := _bute(ennemi.global_position)
+		if la or ennemi == chef and ennemi.global_position.z < _seuil.z and ennemi.global_position.z > 0.0:
+			_arreter(ennemi, ennemi == chef)
+
+
+func _arreter(ennemi: CharacterBody3D, chef: bool) -> void:
+	var avant = null
+	if ennemi.marche == null:
+		Mission.donner(ennemi, cible, {"repere_m": 0.0, "rancune_s": 0.0})
+	elif "reglages" in ennemi.marche and ennemi.marche.has_method("oublier"):
+		avant = ennemi.marche.reglages.duplicate()
+		ennemi.marche.reglages["repere_m"] = 0.0  # le héros au travers ne le détourne plus
+		ennemi.marche.reglages["rancune_s"] = 0.0
+		ennemi.marche.oublier()
+		ennemi.marche.viser(cible)
+	else:
+		return  # une autre route que la sienne : on n'y touche pas
+	if chef:
+		var par_coup := ceilf(float(cible.pv_max) / float(_regles["chef"]["coups"]))
+		ennemi.marche.reglages["degats"] = par_coup / maxf(ennemi.force, 0.01)
+	_arretes[ennemi] = avant
+	var debug := get_node("/root/Debug")
+	nuit.noter("%s %s la herse et la frappe (%s)" % [debug.id_de(ennemi),
+		"va droit à" if chef else "bute contre", debug.id_et_lieu(ennemi)])
+
+
+# Elle ne les arrête plus : chacun reprend ce qu'il faisait.
+func _laisser_aller(pourquoi: String) -> void:
+	if _arretes.is_empty():
+		return
+	var rendus := 0
+	# Des listes, pas le dictionnaire : une clé effacée du jeu y ferait tourner la boucle sans fin.
+	var eux := _arretes.keys()
+	var avants := _arretes.values()
+	for i in eux.size():
+		if not is_instance_valid(eux[i]) or not eux[i].est_vivant():
+			continue
+		rendus += 1
+		_rendre.call_deferred(eux[i], avants[i])
+	_arretes.clear()
+	nuit.noter("la herse ne les arrête plus (%s) : %d ennemi(s) reprennent leur chemin" % [pourquoi, rendus])
+
+
+# Après son pas : son propre coup a pu la faire tomber, il finit ce pas avec sa mission.
+func _rendre(ennemi: CharacterBody3D, avant) -> void:
+	if not is_instance_valid(ennemi) or not ennemi.est_vivant():
+		return
+	if avant == null:
+		Mission.retirer(ennemi)
+	elif ennemi.marche != null and "reglages" in ennemi.marche:
+		ennemi.marche.reglages = avant
 
 
 # --- La brute --------------------------------------------------------------------------
@@ -129,6 +220,7 @@ func _empoigner() -> void:
 	brute.set_physics_process(false)  # elle ne fait plus que porter
 	brute.modele_racine.global_rotation.y = 0.0
 	brute._jouer(brute.anim_poursuite)
+	_laisser_aller("la brute la soulève")
 	var pas := brute.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)  # ses derniers mètres
 	pas.tween_property(brute, "global_position", _prise(), APPROCHE_S)
 	pas.tween_callback(func() -> void:
@@ -212,6 +304,7 @@ func lacher() -> void:
 
 func remonter() -> void:
 	etat = Etat.HAUTE
+	_laisser_aller("elle remonte")
 	_glisser(RELEVEE_M, 1.6, Tween.EASE_IN_OUT)
 	nuit.noter("la herse remonte")
 	bougee.emit()
@@ -277,6 +370,36 @@ func _plier() -> void:
 		nuit.noter("la herse plie : il lui reste %d %%" % roundi(100.0 * (1.0 - part)))
 
 
+# Un coup : une ligne au journal. Celui du chef se voit : elle tremble, le fer se tord.
+func _sur_un_coup(pv: int, de: Node3D) -> void:
+	_frappee_a = Time.get_ticks_msec()
+	var chef := de != null and de == _chef()
+	if chef:
+		_coups_du_chef += 1
+		_forger(1.0 - float(pv) / cible.pv_max)
+		_secouer(float(_regles["chef"]["secousse_m"]))
+		Poussiere.souffler(self, _seuil + Vector3(0, 1.6, -0.2), Vector3(1.6, 1.0, 0.3), 10, 1.0, Vector3(0, -0.5, 1.2), 1.4)
+		nuit.son("herse_frappee", _seuil)
+	else:
+		_plier()
+	if de == brute and etat == Etat.SOULEVEE:
+		return  # le poids qui la plie : « la herse plie » suffit
+	var qui: String = get_node("/root/Debug").id_de(de) if de != null else "?"
+	if chef:
+		nuit.noter("le seigneur frappe la herse, coup %d : le fer se tord, il lui reste %d %%" % [
+			_coups_du_chef, roundi(100.0 * pv / cible.pv_max)])
+	else:
+		nuit.noter("la herse prend un coup de %s : il lui reste %d %%" % [qui, roundi(100.0 * pv / cible.pv_max)])
+
+
+func _secouer(de_m: float) -> void:
+	if _secousse != null:
+		_secousse.kill()
+	_secousse = create_tween()
+	_secousse.tween_property(_grille, "position:z", _z_grille + de_m, 0.06).set_trans(Tween.TRANS_QUAD)
+	_secousse.tween_property(_grille, "position:z", _z_grille, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
 # Poussée vers la cour haute, un creux là où ils frappent, les barreaux qui s'écartent, le bas qui remonte.
 func _forger(part: float) -> void:
 	_pli = part
@@ -307,9 +430,35 @@ func _ceder() -> void:
 	var chute := create_tween().set_parallel()
 	chute.tween_property(_grille, "rotation:x", deg_to_rad(84.0), 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	chute.tween_property(_grille, "position:y", _seuil.y + 0.1, 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_laisser_aller("elle est enfoncée")
 	if tenait and _la_brute_vit():  # les bras libres, elle entre avec les autres
 		brute.set_physics_process(true)
 		brute.marche.viser(nuit.suite.but(brute))
 	nuit.noter("la herse est enfoncée")
 	nuit.son("porte_tombe", _seuil)
 	bougee.emit()
+
+
+# --- Sa vie, au survol (barre_de_solidite.gd) ------------------------------------------
+
+## Ce que montre sa barre, lu dans sa vie : {nom, vie, max, solidite, etat, texte}.
+func solidite(_point: Vector3) -> Dictionary:
+	var etat_dit := "intacte" if cible.pv >= cible.pv_max else "éventrée" if cible.pv <= 0 else "abîmée"
+	var comment: String = {
+		Etat.HAUTE: "levée : elle n'arrête personne",
+		Etat.BASSE: "baissée : elle tient le passage",
+		Etat.SOULEVEE: "une brute la soulève, elle plie",
+		Etat.ENFONCEE: "enfoncée",
+	}[etat]
+	return {"nom": "La herse du second mur", "vie": cible.pv, "max": cible.pv_max, "etat": etat_dit,
+		"solidite": comment, "texte": _zone_du_treuil.invite() if _zone_du_treuil.a_portee() else ""}
+
+
+## Secondes depuis son dernier coup ; INF sinon.
+func frappee_il_y_a() -> float:
+	return INF if _frappee_a < 0 or etat == Etat.ENFONCEE else (Time.get_ticks_msec() - _frappee_a) / 1000.0
+
+
+## Où sa barre se tient quand on la frappe : au-dessus du passage.
+func milieu_de_la_vie() -> Vector3:
+	return to_global(_seuil) + Vector3.UP * RELEVEE_M
