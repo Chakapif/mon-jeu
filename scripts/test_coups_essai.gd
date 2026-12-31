@@ -63,6 +63,9 @@ func _charger(chemin: String) -> void:
 		Catalogue.forcer_systeme("arbre_talents", false)
 		root.get_node("Joueur").relire_donnees()
 	root.get_node("Joueur").personnage.restaurer_tout()
+	# Les squelettes de la carte dorment sous terre dans les champs des morts : on ne les vise
+	# pas, et le héros proche les relève et les fait marcher. Ici la cible doit rester là.
+	Catalogue.forcer_systeme("lieu_champs_des_morts", false)
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
@@ -577,7 +580,10 @@ func _enchainer_les_dashs() -> void:
 			await _placer_joueur(PLAINE)
 		await physics_frame
 	var bilan: float = (stats.mana_courante - depart) / 60.0
-	_verifier(dashs >= 28 and bilan >= 0.0, "%d dashs en une minute : mana %d -> %d sur %d (%+.1f par seconde)" % [
+	# La mana compte (mana_des_sorts.json) : le dash garde un petit prix fixe, se sauver ne
+	# coûte presque rien. Une minute de dashs prend au plus 15 % de la barre.
+	_verifier(dashs >= 28 and depart - stats.mana_courante <= 0.15 * stats.mana_max,
+		"%d dashs en une minute : mana %d -> %d sur %d (%+.1f par seconde, au plus 15 %% de la barre)" % [
 		dashs, depart, stats.mana_courante, stats.mana_max, bilan])
 
 
