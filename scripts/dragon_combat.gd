@@ -65,6 +65,7 @@ var _allure := Vector3.ZERO
 var _cap := 0.0
 var _roulis := 0.0
 var _temps_duel := 0.0
+var _sans_sol := false   # duel en vol : rien à moins de 80 m sous lui, au journal une fois
 var _squelette: Skeleton3D
 var _os_tete := -1
 var _tete_locale := Vector3.ZERO ## la tête, vue du milieu du corps
@@ -170,6 +171,8 @@ func _vol() -> Node:
 ## Le joueur est en l'air après le tremplin de combat : vol, puis descente,
 ## jusqu'à ce qu'il touche le sol.
 func en_vol_de_combat() -> bool:
+	if duel != null and duel.vol_aux_tornades():
+		return true  # tout le duel aux tornades compte comme un vol, même retombé au sol
 	var vol := _vol()
 	if vol == null or not vol_compte:
 		return false
@@ -211,7 +214,8 @@ func _combattre(delta: float) -> void:
 		cible.plancher = maxi(cible.plancher, 1)
 	if duel != null:
 		cible.plancher = duel.plancher_de_vorndrak()  # aucun palier : chaque coup compte
-		cible.fois = float(duel.reglages["duel_en_vol"]["en_vol_fois"]) if en_vol else 1.0
+		var heros_en_l_air: bool = duel.tornades.en_l_air(_joueur) if duel.vol_aux_tornades() else en_vol
+		cible.fois = float(duel.reglages["duel_en_vol"]["en_vol_fois"]) if heros_en_l_air else 1.0
 	var au_palier: bool = en_vol and cible.plancher > 0 \
 			and cible.personnage.obtenir_pv() <= cible.plancher
 	if au_palier and not _palier_note:
@@ -322,8 +326,15 @@ func _but_du_duel(delta: float, fiche: Dictionary) -> Vector3:
 	var but := _poste + Vector3.UP.cross(sens) * float(fiche["ecart_lateral_m"]) \
 			* sin(TAU * _temps_duel / float(fiche["periode_ecart_s"]))
 	but.y = joueur.y + 1.0 - (duel.vol.plus_bas() if duel != null else 0.0)
-	var sol: Vector3 = _attaques._sol(but)
-	if sol.y < joueur.y + 5.0:
+	# Rien à moins de 80 m dessous : aucun sol à garder sous lui. Le prendre pour son propre
+	# point le faisait monter de « hauteur_min_m » au-dessus du joueur, hors de portée d'épée,
+	# et plus le joueur montait vers lui, plus il montait. Hors du duel, rien ne change.
+	var sol: Variant = _attaques.sol_sous(but) if duel != null else _attaques._sol(but)
+	if (sol == null) != _sans_sol:
+		_sans_sol = sol == null
+		if _sans_sol:
+			duel.noter("Vorndrak en vol : aucun sol à moins de 80 m sous lui, il reste à la hauteur du joueur")
+	if sol != null and sol.y < joueur.y + 5.0:
 		but.y = maxf(but.y, sol.y + (duel.vol.reglage("hauteur_min_m") if duel != null else float(fiche["garde_sol_m"])))
 	return but
 
@@ -383,11 +394,12 @@ func _attaquer(delta: float) -> void:
 	if _geste == "":
 		_recul = maxf(_recul - delta / 0.3, 0.0)
 	# Ni pendant la montée, ni pendant la descente, ni au sol.
-	if not (_duel and _transit >= 1.0 and vol != null and vol.has_method("en_vol_de_combat")
-			and vol.en_vol_de_combat()):
+	var aux_tornades: bool = duel != null and duel.vol_aux_tornades()
+	if not (_duel and _transit >= 1.0 and (aux_tornades or vol != null and vol.has_method("en_vol_de_combat")
+			and vol.en_vol_de_combat())):
 		_arreter_les_attaques()
 		_attente_geste = float(fiches["premiere_s"])
-		if duel != null and (vol == null or not vol.has_method("en_vol_de_combat") or not vol.en_vol_de_combat()):
+		if duel != null and not aux_tornades and (vol == null or not vol.has_method("en_vol_de_combat") or not vol.en_vol_de_combat()):
 			duel.vol.arreter()
 		return
 	_suivre_les_boules(fiches["crachat"])

@@ -80,12 +80,17 @@ func voler(delta: float) -> void:
 	tout_relacher()
 	var volant: Node = _duel.combat
 	var vol: Node = _heros.get_node("VolPlane")
+	if not Etourdissement.est_etourdi(_heros) and is_instance_valid(volant.cible) and _duel.vol_aux_tornades():
+		_voler_aux_tornades(vol, volant)
+		return
 	if Etourdissement.est_etourdi(_heros) or not vol.en_vol_de_combat() or not is_instance_valid(volant.cible):
 		return
 	_parer_les_runes()
 	var ici := _heros.global_position
 	var cible: Vector3 = volant.cible.global_position
 	var sol: Vector3 = _duel.attaques._sol(ici)
+	if _duel.attaques.sol_sous(ici) == null:  # très haut : le sol ne le presse plus de monter
+		sol = ici + Vector3.DOWN * 80.0
 	var attaque: Node = _duel.vol
 	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= reaction):
 		_marcher_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)
@@ -118,6 +123,69 @@ func voler(delta: float) -> void:
 		_faire_face(cible)
 	_combat.lancer("coup_puissant")
 	_combat.lancer("coup_rapide")
+
+
+## Il plane : trop bas, ou Vorndrak trop haut, il file vers la tornade la plus proche qu'il
+## peut atteindre ; dedans, il monte jusqu'au-dessus de Vorndrak, puis sort vers lui ; au sol,
+## il rejoint à pied le souffle chaud le plus proche, en s'écartant des tornades (elles
+## blessent à pied). Sinon il se bat comme en vol (voler()), en planant.
+var bas_m := 14.0          ## sous cette hauteur, il va remonter
+var au_dessus_m := 8.0     ## dans une tornade, il sort à tant au-dessus de Vorndrak
+var _remonte := false      # il est parti vers une tornade
+
+
+func _voler_aux_tornades(vol: Node, volant: Node) -> void:
+	var tornades: Node = _duel.tornades
+	var ici := _heros.global_position
+	var cible: Vector3 = volant.cible.global_position
+	var hauteur: float = ici.y - _duel.attaques._hauteur_du_sol(ici.x, ici.z)
+	var porteuse: Node3D = tornades.qui_porte(_heros)
+	var ciblage: Node = _heros.get_node("Ciblage")
+	if ciblage.cible_actuelle() != volant.cible:
+		ciblage.attaquer(volant.cible)
+	if porteuse != null:
+		_remonte = false
+		# Dedans : il tire en montant ; assez haut, il sort vers lui.
+		_faire_face(cible)
+		_combat.lancer("coup_puissant")
+		_combat.lancer("coup_rapide")
+		if ici.y >= cible.y + au_dessus_m or ici.y >= porteuse.sommet() - 2.0:
+			_marcher_vers(cible)
+		return
+	var proche: Node3D = _tornade_proche(tornades, ici)
+	if not vol.actif():  # au sol : à pied jusqu'au souffle chaud le plus proche, loin des tornades
+		if tornades.jete(_heros):
+			return
+		var souffle: Node3D = tornades.souffle_proche(ici)
+		var danger := proche != null and Bulle.distance_a_plat(ici, proche.pied()) < float(tornades.reglages["rayon_m"]) + 6.0
+		if danger:
+			_marcher_vers(ici + (ici - proche.pied()) * Vector3(1, 0, 1))
+		elif souffle != null:
+			_marcher_vers(souffle.pied())
+		return
+	_remonte = _remonte or hauteur < bas_m or cible.y > ici.y + 10.0
+	if _remonte and proche != null:
+		_marcher_vers(proche.pied())
+		return
+	# Assez haut : il se bat en planant, comme en vol.
+	var attaque: Node = _duel.vol
+	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= reaction):
+		_marcher_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)
+		return
+	if Bulle.distance_a_plat(ici, cible) > 2.5:
+		_marcher_vers(cible)
+	else:
+		_faire_face(cible)
+	_combat.lancer("coup_puissant")
+	_combat.lancer("coup_rapide")
+
+
+func _tornade_proche(tornades: Node, ici: Vector3) -> Node3D:
+	var meilleure: Node3D = null
+	for tornade: Node3D in tornades.vives():
+		if meilleure == null or Bulle.distance_a_plat(ici, tornade.pied()) < Bulle.distance_a_plat(ici, meilleure.pied()):
+			meilleure = tornade
+	return meilleure
 
 
 # De quel côté on sort le plus vite d'une trajectoire droite.
