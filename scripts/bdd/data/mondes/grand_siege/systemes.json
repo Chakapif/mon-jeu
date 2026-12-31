@@ -49,5 +49,6 @@
 	"bois": false,
 	"pierre": false,
 	"galerie": false,
-	"boss_final": false
+	"boss_final": false,
+	"nourriture": false
 }

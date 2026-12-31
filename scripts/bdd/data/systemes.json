@@ -206,6 +206,7 @@
 	"maison_realiste": false,
 	"canon_realiste": false,
 	"lit_de_repos": false,
+	"nourriture": false,
 	"petites_barres": false,
 	"barres_en_haut": false,
 	"cethiel_resculpte": false,
