@@ -1,0 +1,5 @@
+[
+ {"id": "ble", "nom": "Le blé", "couleur": "#b07d12", "source": "03-histoire/conflits.md#Le blé", "liens": [["ville-hrafnar", "ville-arvance", "Les Hrafnar pillent les champs"], ["ville-arvance", "ville-hrafnar", "Un baron leur vend du blé en cachette"], ["ville-arzour", "ville-arvance", "Arzour prête de l'argent"], ["ville-arzour", "ville-hrafnar", "Arzour prête de l'argent"], ["ville-mornuit", "ville-hrafnar", "Mornuit promet la fin de la faim"]]},
+ {"id": "eau", "nom": "L'eau", "couleur": "#1f6f9c", "source": "03-histoire/conflits.md#L'eau", "liens": [["barrage", "ville-iarou", "Tsurugikawa retient le fleuve"], ["camp-kokhtal", "ville-iarou", "Kokhtal porte l'eau et la vend"]]},
+ {"id": "morts", "nom": "Les morts", "couleur": "#5a5560", "source": "03-histoire/conflits.md#Les morts", "liens": [["village-varechs", "ville-mornuit", "Les Varechs vendent des morts"], ["ville-arzour", "village-varechs", "Arzour ferme les yeux"], ["keris", "village-varechs", "Les Kéris coulent les navires"], ["village-tudvaen", "keris", "Les Tudvaen comprennent et se taisent"]]}
+]

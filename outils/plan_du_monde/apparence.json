@@ -1,0 +1,44 @@
+{
+  "fonds": {
+    "gris": "#cbcac6",
+    "mer": "#a5c2d3",
+    "eau": "#4f8db3",
+    "encre": "#2c2a28"
+  },
+  "matieres": {
+    "foret": ["#7f9a63", "#4c6436", "Forêt"],
+    "foret-morte": ["#8f8a80", "#57524a", "Forêt morte"],
+    "bambous": ["#a3b86a", "#667a35", "Bambous"],
+    "marais": ["#8fae9f", "#4d7263", "Marais"],
+    "glace": ["#e4eef2", "#7fa0ae", "Sources chaudes"],
+    "cerisiers": ["#e6b3bb", "#a5616d", "Cerisiers"],
+    "herbes-rouges": ["#c8705a", "#8a3d2b", "Herbes rouges"],
+    "canyon": ["#d9a05e", "#96632a", "Canyon"],
+    "clairiere": ["#a9cf7a", "#5f8a35", "Clairière vivante"],
+    "laves": ["#6d6864", "#33302e", "Falaises de lave"],
+    "rizieres": ["#b9cf96", "#71893f", "Rizières"],
+    "roseaux": ["#b7c47c", "#74803c", "Bords du fleuve"],
+    "vergers": ["#d3bd62", "#8b7826", "Vergers et vignes"],
+    "ilot": ["#cbcac6", "#77736d", "Îlot"],
+    "montagne": ["#a99b88", "#6c5f50", "Montagnes"],
+    "autre": ["#c9b98f", "#6b5d38", "Autre"]
+  },
+  "chemins": {
+    "caravane": ["#a8501c", 5.5, "17 8"],
+    "chemin": ["#4a3524", 4, "9 6"],
+    "mer": ["#2f5f7f", 3, "2 9"],
+    "fantome": ["#1f3340", 3.4, "14 7 2 7"]
+  },
+  "signes": {
+    "porte": "<path d=\"M-12 11V-3A12 12 0 0 1 12 -3V11Z\" fill=\"#2b2622\" stroke=\"#fffaf0\" stroke-width=\"2.4\"/><path d=\"M0 -13V11M-5 1H-3M3 1H5\" stroke=\"#e8b85a\" stroke-width=\"2\"/>",
+    "salle-abandonnee": "<path d=\"M-12 11V-3A12 12 0 0 1 12 -3V11Z\" fill=\"#a7a29a\" stroke=\"#2b2622\" stroke-width=\"2.4\" stroke-dasharray=\"4 3\"/><path d=\"M-3 -13L2 -5L-3 1L3 11\" stroke=\"#2b2622\" stroke-width=\"2.2\" fill=\"none\"/>",
+    "ermites": "<path d=\"M-12 11L0 -13L12 11Z\" fill=\"#fffaf0\" stroke=\"#2b2622\" stroke-width=\"2.4\"/><circle cy=\"4\" r=\"4\" fill=\"#e39a2d\"/>",
+    "tombes": "<path d=\"M-14 11V3H14V11Z M-9 3V-12H-3V3Z M3 3V-8H9V3Z\" fill=\"#d8d3c8\" stroke=\"#2b2622\" stroke-width=\"2\"/>",
+    "elfes": "<circle r=\"14\" fill=\"#fffaf0\" stroke=\"#2f6b3a\" stroke-width=\"2.6\"/><path d=\"M0 9C-9 3 -7 -6 0 -10C7 -6 9 3 0 9ZM0 9V-3\" fill=\"#5da35a\" stroke=\"#22502b\" stroke-width=\"1.6\"/>",
+    "trolls": "<circle r=\"14\" fill=\"#fffaf0\" stroke=\"#5a4632\" stroke-width=\"2.6\"/><path d=\"M-8 6C-9 -6 -5 -9 0 -9S9 -6 8 6Z\" fill=\"#7d8a6a\" stroke=\"#3b3226\" stroke-width=\"1.6\"/><path d=\"M-4 6V0M4 6V0\" stroke=\"#fffaf0\" stroke-width=\"2.6\"/><path d=\"M-4 -4h1M3 -4h1\" stroke=\"#2b2622\" stroke-width=\"2.4\"/>",
+    "pavillon": "<path d=\"M-9 13V-15\" stroke=\"#fffaf0\" stroke-width=\"6\"/><path d=\"M-9 13V-15\" stroke=\"#1d1b1a\" stroke-width=\"2.6\"/><path d=\"M-8 -15H13L9 -8L13 -1H-8Z\" fill=\"#1d1b1a\" stroke=\"#fffaf0\" stroke-width=\"1.2\"/><circle cx=\"1\" cy=\"-8.8\" r=\"3\" fill=\"#fffaf0\"/><path d=\"M-2.6 -4H4.6\" stroke=\"#fffaf0\" stroke-width=\"1.6\"/>",
+    "a-foret": "<circle r=\"4.6\" cy=\"-2\" fill=\"#5f7b45\"/><circle r=\"2.6\" cx=\"-1.2\" cy=\"-3.4\" fill=\"#86a366\"/>",
+    "a-foret-morte": "<g stroke=\"#4d4841\" stroke-width=\"1.3\" fill=\"none\"><path d=\"M0 4V-6M0 -1L-3.5 -4.5M0 -2.5L3 -5.5\"/></g>",
+    "a-bambous": "<g stroke=\"#5f7430\" stroke-width=\"1.5\" fill=\"none\"><path d=\"M-2 4V-6M2 4V-5M-2 -3L-5 -5M2 -2L5 -4\"/></g>"
+  }
+}
