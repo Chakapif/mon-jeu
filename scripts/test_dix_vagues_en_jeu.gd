@@ -43,20 +43,22 @@ func _tenues() -> int:
 func _ouvrir_la_carte() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _secondes(3.0)
-	get_first_node_in_group("joueur").get_node("CombatJoueur").intouchable = true
+	var heros := get_first_node_in_group("joueur") as CharacterBody3D
+	heros.get_node("CombatJoueur").intouchable = true
+	heros.global_position = Vector3(81.0, 0.5, 9.0)  # dans la cour, au repère de l'étape
 
 
-# Abat ce que la vague a posé, jusqu'à [param voulues] vagues tenues.
+# Abat ceux de la vague, et eux seuls, jusqu'à [param voulues] vagues tenues.
 func _tenir(voulues: int) -> void:
 	for i in 900:
 		if _tenues() >= voulues:
 			return
 		var vagues := get_first_node_in_group("vagues")
 		if vagues != null and vagues.en_cours():
-			for e: Node in get_nodes_in_group("ennemis"):
-				if e.has_method("est_vivant") and e.est_vivant() and e.get("personnage") != null:
-					e.personnage.definir_pv(0)
-					_abattus += 1
+			for e: Variant in vagues.ennemis_vivants():
+				if is_instance_valid(e) and e.est_vivant():
+					e.subir_degats(10000000)
+					_abattus += int(not e.est_vivant())
 		await _secondes(0.5)
 
 
