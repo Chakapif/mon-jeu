@@ -92,6 +92,7 @@
 		"niveau": {"famille": "personnage", "exemple": "/niveau 10", "systeme": "styles", "a_la_place": "/heros niveau={mot}"},
 		"gloire": {"famille": "personnage", "exemple": "/gloire", "cachee": true, "groupe": "technique"},
 		"facon": {"famille": "personnage", "exemple": "/facon tisseombre", "systeme": "actions_essai", "cachee": true, "groupe": "heros", "mots": {"style normal": "/facon normal", "style soldat": "/facon soldat", "style tisseombre": "/facon tisseombre"}},
+		"forme_minute": {"famille": "personnage", "exemple": "/forme_minute", "systeme": "tisseombre", "phrase": "la forme du Vide d'une minute, à l'essai : un héros prêt et un boss debout", "cachee": true, "groupe": "heros"},
 		"hostile": {"famille": "personnage", "exemple": "/hostile 3", "systeme": "actions_essai", "cachee": true, "groupe": "heros"},
 		"avion": {"famille": "personnage", "exemple": "/avion", "systeme": "actions_essai", "cachee": true, "groupe": "technique"},
 		"ulti": {"famille": "personnage", "exemple": "/ulti"},

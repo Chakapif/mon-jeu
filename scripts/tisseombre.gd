@@ -120,6 +120,7 @@ var _par_l_arbre := false     # éveillé par un point de sa branche, sans /faco
 ## La forme du Vide d'une minute (« forme_d_une_minute ») : « partout », ou par son bouton sur
 ## la carte d'essai, jusqu'au style rendu. Faux : la forme d'avant.
 var minute := false
+var _su_par_le_bouton := false  # le bouton lui a appris tous ses sorts, jusqu'au style rendu
 
 
 static func actif() -> bool:
@@ -178,11 +179,13 @@ func _commande_minute(_mots: PackedStringArray) -> String:
 	var panneau := get_tree().get_first_node_in_group("panneau_f1")
 	if not actif() or Catalogue._derniere_couche() != "essai" or panneau == null:
 		return "La forme d'une minute ne s'essaie que sur la carte d'essai."
+	var deja: bool = talents.tout_su
 	talents.tout_su = true
 	var refus: String = get_parent().prendre(SYSTEME)
 	if refus != "":
-		talents.tout_su = false
+		talents.tout_su = deja
 		return refus
+	_su_par_le_bouton = not deja
 	minute = true
 	relire_la_barre()
 	var regle: Dictionary = reglages()["forme_d_une_minute"]
@@ -279,8 +282,9 @@ func rendre() -> void:
 	_donnees.personnage.equipement.rendre()
 	_hud.rendre_la_mana()
 	_eveiller(false)
-	if minute and not _minute_partout():  # le bouton lui avait appris tous ses sorts
+	if _su_par_le_bouton:
 		talents.tout_su = false
+		_su_par_le_bouton = false
 	minute = _minute_partout()
 	_noter("rendormi : plus aucun point dans sa branche" if _par_l_arbre else "style rendu")
 	_par_l_arbre = false
