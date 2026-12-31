@@ -811,6 +811,9 @@ func _jouer_l_histoire() -> void:
 				_partie_de_depart.get_file(), ", ".join(_faites_avant), id_q])
 		if not _debut_de_quete.has(id_q):
 			_debut_de_quete[id_q] = _temps
+		if _traversee != "" and id_q.begins_with("15_"):
+			_cle_en_cours = der.cle_de_l_etape()
+			await _placer_les_points(true)
 		if _reprise_de != "" and not _points_au_depart:
 			_points_au_depart = true  # une partie reprise juste avant la 14 ou la 16 : la barre se règle maintenant, au calme
 			_cle_en_cours = der.cle_de_l_etape()
@@ -4722,6 +4725,11 @@ func _placer_les_points(au_depart := false) -> void:
 	# une fois sur deux (047096 perdu, 047133 gagné à dix-neuf secondes près).
 	var sans_case: bool = _traversee != "" and talents.rang("fleche_explosive") > 0 \
 			and not "fleche_explosive" in _personnage().sorts.obtenir_barre()
+	# Dès la 15, l'Éventail à la place de la Roulade : les examens du Ver (16) se rataient de peu
+	# (047758, 047760). Pas avant : la Roulade sert contre Cethiel (13).
+	var eventail: bool = _traversee != "" and _cle_en_cours.get_slice("_", 0) in ["15", "16"] and talents.rang("tir_en_eventail") > 0 \
+			and not "tir_en_eventail" in _personnage().sorts.obtenir_barre()
+	sans_case = sans_case or eventail
 	if not sans_case and (talents.points_restants() <= 0 or _talent_a_prendre(talents) == ""):
 		return
 	if _temps - _coup_recu_a < 6.0 or _ennemi_a_ses_trousses(30.0) != null:
@@ -4765,6 +4773,8 @@ func _placer_les_points(au_depart := false) -> void:
 		_noter("point placé : %s (%d restants)" % [choix, talents.points_restants()])
 	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
 	await _mettre_dans_la_barre(panneau, "fleche_explosive", ["boule_de_feu", "tir_en_eventail"])
+	if eventail:
+		await _mettre_dans_la_barre(panneau, "tir_en_eventail", ["roulade", "boule_de_feu"])
 	if panneau.visible:
 		await _appuyer(KEY_N)
 
