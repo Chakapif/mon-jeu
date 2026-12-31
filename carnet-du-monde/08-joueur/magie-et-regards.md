@@ -18,6 +18,52 @@
 - **« En sécurité » n'est pas « aimé »** : on ne nous attaque pas à vue, c'est tout.
 - **État** : idée, proposée le 31/12/2026, pas choisie
 
+## Les traces du Vide
+- **Quoi** : l'exception à la règle des témoins. Plus un Tisseombre a tenu longtemps en forme du Vide, plus son corps est marqué. Tout le monde le voit, même là où il n'a jamais rien fait.
+- **Pourquoi** : la branche la plus puissante se paie, et ce prix-là se porte sur soi.
+- **Lié à** : [la réputation](../09-systemes/reputation.md), [talents et sorts](./talents-et-sorts.md)
+- **État** : décidée (le principe)
+
+## Ce que les traces changent
+| Qui | Ce qu'il fait en les voyant |
+|---|---|
+| Mornuit | on le respecte |
+| Arvance | on l'enferme |
+| Les morts conscients | ils le reconnaissent |
+| L'Ordre du Repos | il le cherche |
+
+- **À quoi elles ressemblent** : à choisir. Le violet et le noir, réservés au Néant, sont ici à leur place.
+- **Les cacher** : des gants, une capuche, la nuit. Cela marche de loin, pas de près.
+- **À la mort** : le héros suivant a un corps neuf, donc aucune trace.
+- **Lié à** : M33
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
+## Voir dans le Vide
+- **Quoi** : en forme du Vide, le Tisseombre voit ce que les autres ne voient pas.
+- **Lié à** : [où cela sert](#où-voir-dans-le-vide-servirait)
+- **État** : décidée (le principe)
+
+## Où voir dans le Vide servirait
+| Endroit | Ce qu'il verrait |
+|---|---|
+| Les murs d'Arvance | les trolls endormis, pris dans la pierre |
+| Les pierres dressées des Tudvaen | lesquelles dorment, lesquelles ne sont que des pierres |
+| Le mur du fond, chez les nains | ce qui cogne : un mort, ou un troll |
+| La salle abandonnée des nains | par où c'est passé |
+| Le village vide | les derniers instants de ceux qui y vivaient |
+| Le champ de bataille et la brume | les deux armées, et qui a trahi |
+| Un étal de nuit | ce qui reste de conscience au marchand |
+| Une lanterne dans un bois | s'il y a quelqu'un derrière, ou un piège d'inquisiteur |
+| Les arbres de Nokor Roeus | les morts qu'ils gardent |
+| La mer, du pont d'un bateau | les lumières de Kéris, et les pirates qui marchent au fond |
+| Une vieille ruine | un passage que les autres prennent pour un mur |
+| Le bord de la route, près de Maëlle | **à décider** : ce qui est revenu avec elle |
+
+- **La règle** : rien d'indispensable n'est visible seulement ainsi. Les autres joueurs trouvent la même chose autrement : un indice, un habitant, du temps.
+- **Le prix** : regarder longtemps, c'est rester en forme, donc se marquer davantage.
+- **Attention, Maëlle** : s'il la regarde ainsi dès la première scène, il apprend la fin du jeu. L'histoire a déjà une réponse possible : quand on se sert de ce pouvoir devant elle, elle recule. Elle pourrait donc s'éloigner avant qu'on voie. Voir M25.
+- **État** : idée, proposée le 31/12/2026, pas choisie
+
 ## Comment la nouvelle voyage
 - **À la vitesse des gens** : de village en village dans un pays soudé. Dans un pays morcelé, elle s'arrête à la vallée d'à côté. Une caravane l'emporte plus loin.
 - **Elle se déforme** : on peut être accueilli pour plus, ou pour pire, que ce qu'on a fait.

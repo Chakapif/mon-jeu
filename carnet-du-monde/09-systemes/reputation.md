@@ -10,6 +10,12 @@
 - **Quoi** : voler, aider, tuer, épargner, lancer un sort. Si quelqu'un l'a vu, ça se sait. Sinon, non.
 - **État** : décidée
 
+## Une réputation qu'on porte sur soi
+- **Quoi** : les traces du Vide, sur le corps d'un Tisseombre. Personne n'a besoin d'avoir vu quoi que ce soit : on le lit sur lui.
+- **La différence avec les faits** : un fait se raconte, se déforme et s'oublie. Une trace reste, et elle est la même partout.
+- **Lié à** : [les traces du Vide](../08-joueur/magie-et-regards.md)
+- **État** : décidée (le principe)
+
 ## Des faits, pas des points
 - **Quoi** : chaque lieu habité garde une courte liste de faits.
 

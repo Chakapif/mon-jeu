@@ -11,7 +11,7 @@
 - **État** : idée
 
 ## La route des caravanes
-- **Quoi** : une route qui fait le tour des six régions extérieures, de ville en ville, sur environ 16 km. Les nomades marchands la suivent.
+- **Quoi** : une route qui fait le tour des six régions extérieures, de ville en ville, sur 16 à 17 km. Les nomades marchands la suivent.
 - **Ce que ça demande** : assez large pour des chariots, avec des ponts, des cols et des places de camp près des villes.
 - **Lié à** : [Kokhtal](../05-habitants/peuples/8-kokhtal.md), [le découpage](./decoupage.md)
 - **État** : idée, proposée le 31/12/2026, pas choisie
