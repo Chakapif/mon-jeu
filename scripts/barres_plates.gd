@@ -171,6 +171,14 @@ var _vue_passe := Transform3D()  # la caméra à la passe d'avant
 var _fov_passe := 0.0
 var _taille_passe := Vector2.ZERO
 var _vue_bougee := true
+var _souris_vue := Vector2.INF   # la souris, suivie par ses mouvements (la demander au système coûte cher)
+var _tisse_ok := false
+var _coulisses := StringName(Coulisses.GROUPE)
+var _case_px := 0.0
+var _case_cible_px := 0.0
+var _haut_px := 0.0
+var _haut_cible_px := 0.0
+const ATTAQUES := [Ennemi.Etat.POURSUITE, Ennemi.Etat.ATTAQUE, Ennemi.Etat.TOUCHE]
 var _fournisseurs: Array = []
 
 
@@ -227,6 +235,10 @@ func _ready() -> void:
 			"distance_pleine_m", "distance_max_m", "distance_fondu_m", "echelle_loin", "opacite_autres", "largeur_cible_px",
 			"largeur_px", "incantation_cible_px", "incantation_px", "loin_marge_m"]:
 		_r[cle] = float(reglages[cle])
+	_case_px = _r["case_effet_px"]
+	_case_cible_px = _r["case_effet_cible_px"]
+	_haut_px = _r["hauteur_px"]
+	_haut_cible_px = _r["hauteur_cible_px"]
 	_noms_allumes = noms_actifs()
 	_noms_voulus = noms_voulus()
 	layer = int(reglages["calque"])
@@ -282,7 +294,7 @@ func _process(delta: float) -> void:
 	_chrono("glissement")
 	_sale = _sale or _change
 	# Le survol : quand la souris bouge, ou à chaque passe si les barres ont bougé dessous.
-	var souris := dessin.get_local_mouse_position()
+	var souris := _souris_vue
 	if souris != _souris or passe and _sale:
 		_souris = souris
 		var avant := survolee
@@ -312,6 +324,7 @@ func _placer(camera: Camera3D) -> void:
 	var cible := _cible()
 	_tisse = get_tree().get_first_node_in_group(Tisseombre.GROUPE)
 	_fournisseurs = get_tree().get_nodes_in_group(GROUPE_EFFETS)
+	_tisse_ok = is_instance_valid(_tisse) and _tisse.has_method(&"reste_de_malediction")
 	var rayons := int(reglages["rayons_par_passe"])
 	_lunette = _noms_allumes and _dans_la_lunette()
 	if camera != null:
@@ -428,7 +441,7 @@ func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
 	if barre.nom:
 		return _sans_nom(barre, camera)
 	var ennemi := barre.ennemi
-	if ennemi.has_method("est_vivant") and not ennemi.est_vivant():
+	if ennemi.has_method(&"est_vivant") and not ennemi.est_vivant():
 		return "mort"
 	if camera == null:
 		return "sans caméra"
@@ -437,7 +450,7 @@ func _sans_barre(barre: Barre, camera: Camera3D, cible: Node3D) -> String:
 		return geo
 	if not barre.ancre.visible or not ennemi.is_visible_in_tree():
 		return "sans barre"  # barre_vie_ennemi.gd : vie à 0, épargné, vie en haut de l'écran
-	if ennemi.is_in_group("boss") or ennemi.has_meta(&"barre_en_haut") or Coulisses.y_est(ennemi):
+	if ennemi.is_in_group(&"boss") or ennemi.has_meta(&"barre_en_haut") or _en_coulisses(ennemi):
 		return "boss"
 	return ""
 
@@ -474,14 +487,23 @@ func _calculer_place(barre: Barre, camera: Camera3D, ou: Vector3, est_cible: boo
 	return ""
 
 
+# Comme Coulisses.y_est, avec le nom du groupe gardé.
+func _en_coulisses(noeud: Node) -> bool:
+	while noeud != null:
+		if noeud.is_in_group(_coulisses):
+			return true
+		noeud = noeud.get_parent()
+	return false
+
+
 # "" si ce nom se montre à cette passe, sinon pourquoi pas.
 func _sans_nom(barre: Barre, camera: Camera3D) -> String:
 	var gens := barre.ennemi
 	if not _noms_voulus:
 		return "cachés dans Options"
-	if not gens.is_visible_in_tree() or Coulisses.y_est(gens):
+	if not gens.is_visible_in_tree() or _en_coulisses(gens):
 		return "caché"
-	if gens.get("en_dialogue") == true:
+	if gens.get(&"en_dialogue") == true:
 		return "en dialogue"
 	if _lunette:
 		return "lunette"
@@ -553,7 +575,7 @@ func _mesurer(barre: Barre, _camera: Camera3D, est_cible: bool) -> void:
 	if not barre.immobile:
 		_mesurer_la_place(barre, est_cible)
 	barre.opacite_visee = barre.opacite_place
-	var personnage = barre.ennemi.get("personnage")
+	var personnage = barre.ennemi.get(&"personnage")
 	if personnage != null:
 		var pv: int = personnage.obtenir_pv()
 		if pv != barre.pv:
@@ -618,8 +640,14 @@ func _empiler(montrees: Array) -> void:
 	var bonus := float(reglages["bonus_garde_m"])
 	for barre: Barre in montrees:
 		barre.rang = _importance(barre) + (bonus if barre.forme == PLEINE else 0.0)
-	var ordre := montrees.duplicate()
-	ordre.sort_custom(func(a: Barre, b: Barre) -> bool: return a.rang > b.rang)
+	# Trié sans fonction de comparaison (bien plus vite) : (-rang, place dans la liste).
+	var cles: Array[Vector2] = []
+	for i in montrees.size():
+		cles.append(Vector2(-montrees[i].rang, i))
+	cles.sort()
+	var ordre: Array = []
+	for cle: Vector2 in cles:
+		ordre.append(montrees[int(cle.y)])
 	_ordre = ordre
 	var ecart := float(reglages["ecart_px"])
 	var ecart_mince := float(reglages["ecart_mince_px"])
@@ -712,8 +740,12 @@ func _trouver_place(posees: Array[Rect2], x: float, bas: float, taille: Vector2,
 			essais.append(autre.position.y)  # juste au-dessus de lui
 		if autre.end.y + hauteur > bas and autre.end.y + hauteur - bas <= descente:
 			essais.append(autre.end.y + hauteur)  # juste au-dessous, encore au-dessus de la tête
-	essais.sort_custom(func(a: float, b: float) -> bool: return absf(a - bas) < absf(b - bas))  # du plus près de l'ancre au plus loin
+	var proches: Array[Vector2] = []  # (écart à l'ancre, hauteur) : du plus près au plus loin
 	for fond: float in essais:
+		proches.append(Vector2(absf(fond - bas), fond))
+	proches.sort()
+	for proche: Vector2 in proches:
+		var fond := proche.y
 		for decale: float in [0.0, -cote, cote]:
 			var bloc := Rect2(gauche + decale, fond - hauteur, largeur, hauteur)
 			var libre := true
@@ -742,8 +774,7 @@ func _seau(barre: Barre) -> int:
 	if barre.nom:
 		return 2
 	var ennemi := barre.ennemi
-	var attaque: bool = not barre.coup.is_empty() or ennemi is Ennemi \
-		and ennemi.etat in [Ennemi.Etat.POURSUITE, Ennemi.Etat.ATTAQUE, Ennemi.Etat.TOUCHE]
+	var attaque: bool = not barre.coup.is_empty() or ennemi is Ennemi and ennemi.etat in ATTAQUES
 	return 1 if attaque else 0
 
 
@@ -787,9 +818,9 @@ func _glisser(camera: Camera3D, delta: float, tout: bool) -> void:
 			barre.vie = barre.rect
 			continue
 		var dessus := 0.0 if barre.effets.is_empty() else \
-			roundf(_r["case_effet_cible_px" if barre.est_cible else "case_effet_px"] * barre.echelle) + 2.0
+			roundf((_case_cible_px if barre.est_cible else _case_px) * barre.echelle) + 2.0
 		barre.vie = Rect2(barre.rect.position + Vector2(0.0, dessus), Vector2(barre.rect.size.x,
-			roundf(_r["hauteur_cible_px" if barre.est_cible else "hauteur_px"] * barre.echelle)))
+			roundf((_haut_cible_px if barre.est_cible else _haut_px) * barre.echelle)))
 
 
 # Un pas de glissement, au plus [param pas_max] pixels ; tout près, il arrive.
@@ -874,6 +905,8 @@ func _sur_clic(evenement: InputEvent) -> void:
 # Un clic sur une barre pendant qu'une fenêtre est ouverte : il va à ce qui est dessous,
 # et le journal dit pourquoi la barre ne l'a pas pris.
 func _input(evenement: InputEvent) -> void:
+	if evenement is InputEventMouse:
+		_souris_vue = (dessin.make_input_local(evenement) as InputEventMouse).position
 	var clic := evenement as InputEventMouseButton
 	if clic == null or not clic.pressed or not clic.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		return
@@ -904,12 +937,12 @@ func _coup_prepare(barre: Barre) -> Dictionary:
 	if not is_instance_valid(barre.annonce) and _passe % 30 == 0:
 		barre.annonce = ennemi.get_node_or_null("CoupAnnonce")  # posé après lui
 	var annonce: Node = barre.annonce if is_instance_valid(barre.annonce) else null
-	if annonce != null and float(annonce.get("annonce")) > 0.0:
-		var fiche: Dictionary = annonce.get("fiche")
+	if annonce != null and float(annonce.get(&"annonce")) > 0.0:
+		var fiche: Dictionary = annonce.get(&"fiche")
 		var total := maxf(float(fiche.get("annonce_s", 1.0)), 0.01)
 		return {"part": 1.0 - clampf(float(annonce.annonce) / total, 0.0, 1.0),
 			"parable": bool(fiche.get("parable", false)), "nom": str(fiche.get("nom", "Gros coup"))}
-	var brute = ennemi.get("coup_leve")
+	var brute = ennemi.get(&"coup_leve")
 	if brute is Node and is_instance_valid(brute) and brute.has_method("leve") and brute.leve():
 		var total := maxf(float((brute.get("_fiche") as Dictionary).get("leve_s", 1.0)), 0.01)
 		return {"part": 1.0 - clampf(brute.retombe_dans() / total, 0.0, 1.0), "parable": false, "nom": "Hache levée"}
@@ -919,13 +952,13 @@ func _coup_prepare(barre: Barre) -> Dictionary:
 # Ce que le héros a posé sur lui : la malédiction du Tisseombre, et tout autre fournisseur.
 func _effets_sur(ennemi: Node3D) -> Array:
 	var effets: Array = []
-	if is_instance_valid(_tisse) and _tisse.has_method("reste_de_malediction"):
+	if _tisse_ok:
 		var reste: float = _tisse.reste_de_malediction(ennemi)
 		if reste > 0.0:
 			effets.append({"icone": _icone(str(Catalogue.obtenir_capacite(Tisseombre.MALEDICTION).get("icone", ""))),
 				"reste": reste, "duree": float(Tisseombre.reglages()["malediction"]["duree_s"])})
 	for fournisseur: Node in _fournisseurs:
-		if is_instance_valid(fournisseur) and fournisseur.has_method("effets_sur"):
+		if is_instance_valid(fournisseur) and fournisseur.has_method(&"effets_sur"):
 			effets.append_array(fournisseur.effets_sur(ennemi))
 	return effets
 
