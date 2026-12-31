@@ -329,12 +329,13 @@ func _deferlante() -> void:
 		var lignes := _traces.size()
 		var mana := _p.obtenir_mana()
 		var parti: bool = _combat.lancer(Tisseombre.DEFERLANTE)
+		var paye: int = mana - _p.obtenir_mana()
 		await _secondes(0.8)
 		var maudits: int = autour.filter(func(a: Node3D) -> bool: return _t.est_maudit(a)).size()
 		_verifier(parti and maudits == n and not _t.est_maudit(loin) and _maudit_reste(e) > 5.0,
 			"%d ennemi%s : %d maudit%s d'un coup pour 6 s (%.1f s), pas celui qui est à 17 m" % [n, "s" if n > 1 else "", maudits,
 			"s" if maudits > 1 else "", _maudit_reste(e)])
-		_verifier(_p.obtenir_mana() <= mana - int(fiche["cout_mana"]) + 5, "elle coûte sa mana (%d, puis %d)" % [mana, _p.obtenir_mana()])
+		_verifier(paye == int(fiche["cout_mana"]), "elle coûte sa mana, aussitôt (%d payés, %d voulus)" % [paye, int(fiche["cout_mana"])])
 		_verifier(_traces.slice(lignes).any(func(l: String) -> bool: return l.begins_with("[tisseombre] déferlante : %d ennemi" % n)), "le journal le dit")
 		if n == 3:
 			_verifier(not _combat.lancer(Tisseombre.DEFERLANTE) and _combat.recharge_restante(Tisseombre.DEFERLANTE) > 9.0,
