@@ -961,8 +961,9 @@ func _glisser_le_zoom(delta: float) -> void:
 	var ici := grossit()
 	if is_equal_approx(ici, voulu):
 		return
-	var suivant := ici * pow(voulu / ici, clampf(delta / float(reglages["vue"]["lunette_glisse_s"]), 0.0, 1.0))
-	if absf(suivant - voulu) < 0.02:
+	# Presque tout le chemin en lunette_glisse_s, puis il s'y pose.
+	var suivant := ici * pow(voulu / ici, clampf(3.0 * delta / float(reglages["vue"]["lunette_glisse_s"]), 0.0, 1.0))
+	if absf(suivant / voulu - 1.0) < 0.01:
 		suivant = voulu
 	_zoom[arme] = suivant
 	_calculer_la_lunette()
