@@ -30,6 +30,7 @@ const ROUTE_MAX_S := 420.0
 const CARTE_MAX_S := 90.0
 const NUIT_MAX_S := 1500.0
 const ROLAND_MAX_S := 240.0
+const PIERRE_M := 2.2          # graver.gd en demande 2,5
 const PORTEE_TIR := 22.0       # dans la forteresse, on ne voit pas plus loin
 const TROP_PRES := 3.4         # le coup d'un squelette peut porter (grand_siege/pilote.gd, DANGER)
 const ATTENDRE := Vector3(4.0, 9.05, 0.8)   # grand_siege/pilote.gd, « attendre » : sur le mur
@@ -67,6 +68,9 @@ var _cle := ""
 var _echec := ""
 var _depart := 0.0
 var _pierre: Node3D = null
+var _depart_pierre := Vector3.INF
+var _pierre_pres_a := 0.0
+var _remonte := false
 var _derniere_ligne := -100.0
 var _vivres
 var _bloquees := {}          # idée -> jusqu'à quand il ne la tente plus (bloqué en chemin)
@@ -108,6 +112,8 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 			_echec = await _trouver_la_nuit()
 		"roland":
 			_pierre = null
+			_depart_pierre = Vector3.INF
+			_remonte = false
 	return true
 
 
@@ -496,8 +502,28 @@ func _une_image_de_pierre() -> void:
 		_pierre = script.get("_pierre") if script != null else null
 		if _pierre != null:
 			_noter("la pierre est en %s, à %.1f m" % [_pierre.global_position.snappedf(0.1), _heros.global_position.distance_to(_pierre.global_position)])
-	if _pierre != null and _heros.global_position.distance_to(_pierre.global_position) > 1.6:
-		_marcher(_pierre.global_position)
+	if _pierre == null:
+		return
+	# Elle se pose à la hauteur du héros, quatre mètres devant : sur l'escalier de la cour haute, elle
+	# reste en l'air. Dessous, il est trop loin d'elle (2,5 m, hauteur comprise) ; il s'arrête donc dès
+	# qu'il est à portée, et s'il l'a dépassée il remonte d'où il vient (047000, quatre minutes dessous).
+	var loin: float = _heros.global_position.distance_to(_pierre.global_position)
+	if loin <= PIERRE_M:
+		_pierre_pres_a = _temps
+		return
+	if _depart_pierre == Vector3.INF:
+		_depart_pierre = _heros.global_position
+		_pierre_pres_a = _temps
+	if _temps - _pierre_pres_a > 6.0:
+		_remonte = true
+		_pierre_pres_a = _temps
+	if _remonte:
+		if _heros.global_position.distance_to(_depart_pierre) > 1.2 and _temps - _pierre_pres_a < 6.0:
+			_marcher(_depart_pierre)
+			return
+		_remonte = false
+		_pierre_pres_a = _temps
+	_marcher(_pierre.global_position)
 
 
 # --- Outils ------------------------------------------------------------------------------
