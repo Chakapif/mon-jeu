@@ -27,6 +27,13 @@ var _sans_monter := ""
 var _textes := {}
 
 
+func _init() -> void:
+	super()
+	for mot: String in OS.get_cmdline_user_args():
+		if mot.begins_with("photos="):  # sans carte graphique, une image dessinée prend deux à cinq secondes
+			RenderingServer.render_loop_enabled = false
+
+
 func _verifier(ok: bool, texte: String) -> void:
 	_dire(("[OK]    " if ok else "[ECHEC] ") + texte)
 	if not ok:
