@@ -2254,7 +2254,8 @@ func _aller_vers(cible: Node3D, distance: float, limite := 30.0, a_pied := false
 		current_scene.add_child(marque)
 		var depuis := _temps
 		var loin_s := maxf(limite, _distance(cible) / 2.5)
-		while is_instance_valid(cible) and _distance(cible) > 15.0 and _temps - depuis < loin_s and not _fini_sur_mort:
+		while is_instance_valid(cible) and _distance(cible) > 15.0 and _temps - depuis < loin_s and not _fini_sur_mort \
+				and not _etape_changee():
 			await _se_defendre(cible)
 			marque.global_position = _prochain_pas(cible.global_position)
 			var avant_pas := _joueur.global_position
@@ -2454,7 +2455,8 @@ func _ouvrir_une_porte_proche() -> bool:
 ## (sans cela il marche en se faisant frapper dans le dos). Pas la cible elle-même.
 func _se_defendre(cible: Node3D) -> void:
 	for i in 6:
-		var e := _ennemi_eveille(14.0 if _est_a_distance() else 8.0)
+		# L'étape passée, il ne va plus chercher les combats : seulement ce qui est sur lui.
+		var e := _ennemi_eveille(5.0 if _etape_changee() else (14.0 if _est_a_distance() else 8.0))
 		if e == null or e == cible or _fini_sur_mort:
 			return
 		if not e.has_method("est_vivant") or not e.est_vivant():
@@ -2499,6 +2501,13 @@ func _se_reposer() -> void:
 		" (un ennemi le voit)" if _ennemi_eveille(20.0) != null else ""])
 
 
+## L'étape que le pilote joue n'est plus celle de l'histoire (finie pendant qu'il marchait).
+func _etape_changee() -> bool:
+	if _cle_en_cours == "" or not is_instance_valid(_histoire) or _histoire.get("deroulement") == null:
+		return false
+	return _histoire.deroulement.cle_de_l_etape() != _cle_en_cours
+
+
 ## À pied jusqu'à [param ou], par le chemin des ennemis (la traversée : jamais de déplacement direct).
 func _marcher_vers(ou: Vector3, limite: float) -> bool:
 	var marque := Node3D.new()
@@ -2506,7 +2515,7 @@ func _marcher_vers(ou: Vector3, limite: float) -> bool:
 	marque.global_position = ou
 	var depuis := _temps
 	var avant := _joueur.global_position
-	while _distance(marque) > 1.5 and _temps - depuis < limite and not _fini_sur_mort:
+	while _distance(marque) > 1.5 and _temps - depuis < limite and not _fini_sur_mort and not _etape_changee():
 		await _se_defendre(null)
 		marque.global_position = _prochain_pas(ou)
 		await _aller_vers(marque, 1.0, 2.0, true)
