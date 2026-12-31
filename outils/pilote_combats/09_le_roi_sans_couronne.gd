@@ -29,7 +29,22 @@ var _vue: Node3D = null      # la cible montrée (clic gauche), pour ne pas recl
 
 
 func debut(p, etape: Dictionary) -> bool:
-	if str(etape.get("id", "")) != "roi":
+	au_but = false
+	_fuit = false
+	combattre_en_chemin = true
+	var id := str(etape.get("id", ""))
+	if id == "tumulus":
+		# Fait à « rayon_m » du milieu du tumulus (aller_au_lieu.gd).
+		var lieu := lieu_vivant(p, str(etape.get("lieu_vivant", "tumulus")))
+		var point := _point_de(etape)
+		if lieu == null and point == Vector3.INF:
+			p._noter("tumulus : ni lieu ni point, le pilote commun joue l'étape")
+			return false
+		aller_au_but(p, lieu, point, float(etape.get("rayon_m", 30.0)) * 0.6, "le tumulus")
+		return true
+	if id == "armee":
+		return await _l_armee(p, etape)
+	if id != "roi":
 		return false
 	_lieu = _le_tumulus(p)
 	if _lieu == null:
@@ -45,6 +60,9 @@ func debut(p, etape: Dictionary) -> bool:
 
 
 func image(p, _etape: Dictionary) -> bool:
+	if au_but:
+		_fuir_s_il_le_faut(p)
+		return tenir_le_but(p)
 	if not heros_vivant(p) or not is_instance_valid(_lieu) or _lieu.etape == "ouvert":
 		lacher(p)
 		return false
@@ -73,9 +91,77 @@ func image(p, _etape: Dictionary) -> bool:
 
 func fin(p, _etape: Dictionary) -> void:
 	lacher(p)
+	if au_but:
+		p._noter("tumulus, au but%s : %s ; fait : %s" % [" (il a fui)" if _fuit else "", chiffres(p), JSON.stringify(_faits)])
+		return
 	var roi: Node = _lieu.cerveau if is_instance_valid(_lieu) else null
 	p._noter("tumulus, roi : %s ; étape du lieu « %s », acte %s ; fait : %s" % [chiffres(p), _lieu.etape if is_instance_valid(_lieu) else "?",
 		roi.acte if roi != null else "?", JSON.stringify(_faits)])
+
+
+# --- L'armée : sortir, se battre, fuir ----------------------------------------------------
+# l_armee_se_reveille.gd : elle se lève quand il est sorti (« sortie_m ») ; l'étape est faite
+# quand tous sont tombés, ou qu'il est à « fuite_m » du tumulus. Il sort par le couloir, va au
+# repère du but (« lieu »), combat ceux qui se lèvent ; sous FUIR_SOUS de sa vie, il fuit au-delà
+# de « fuite_m », comme un joueur qui ne veut pas mourir.
+
+const FUIR_SOUS := 0.35
+
+var _fuit := false
+var _fuite_m := 95.0
+
+
+static func _point_de(etape: Dictionary) -> Vector3:
+	if etape.get("lieu") is Array:
+		return Vector3(float(etape["lieu"][0]), 0.0, float(etape["lieu"][2]))
+	return Vector3.INF
+
+
+func _l_armee(p, etape: Dictionary) -> bool:
+	_lieu = _le_tumulus(p)
+	var point := _point_de(etape)
+	if _lieu == null or point == Vector3.INF:
+		p._noter("tumulus, armée : ni tumulus ni repère, le pilote commun joue l'étape")
+		return false
+	_fuite_m = float(etape.get("fuite_m", 95.0))
+	var dedans := _a_plat(_lieu.to_local(p._joueur.global_position)).length() < float(_lieu.fiche["butte"]["seuil_m"][0][0]) - 0.5
+	if dedans:
+		await _sortir(p)
+	aller_au_but(p, null, point, 2.5, "l'armée du tumulus : dehors, au repère")
+	return true
+
+
+func _sortir(p) -> void:
+	var depuis: float = p._temps
+	var seuil: Array = _lieu.fiche["butte"]["seuil_m"]
+	var repere: Node3D = _lieu.get("butte") if _lieu.get("butte") is Node3D else _lieu
+	for local: Vector3 in [Vector3(0.0, 0.0, float(seuil[1][0])), Vector3(0.0, 0.0, float(seuil[0][0])),
+			Vector3(0.0, 0.0, float(seuil[0][0]) + 4.0)]:
+		var point: Vector3 = repere.to_global(local)
+		while heros_vivant(p) and p._temps - depuis < ENTREE_S and _a_plat(point - p._joueur.global_position).length() > 1.2:
+			var vers: Vector3 = point - p._joueur.global_position
+			p._orienter(vers)
+			tenir(p, KEY_W, absf(angle_difference(float(p._joueur.get("cap")), atan2(vers.x, vers.z))) < 0.8)
+			await p.physics_frame
+	lacher(p)
+	p._noter("tumulus : sorti par le couloir en %d s, héros à %.0f m du milieu" % [roundi(p._temps - depuis),
+		_a_plat(p._joueur.global_position - _lieu.global_position).length()])
+
+
+func _fuir_s_il_le_faut(p) -> void:
+	if _fuit or not is_instance_valid(_lieu) or not heros_vivant(p) or vie(p) >= vie_max(p) * FUIR_SOUS:
+		return
+	_fuit = true
+	combattre_en_chemin = false
+	lacher(p)
+	cible = null
+	var loin := _a_plat(p._joueur.global_position - _lieu.global_position)
+	var sens := loin.normalized() if loin.length() > 1.0 else Vector3.BACK
+	_but = null
+	_but_point = _lieu.global_position + sens * (_fuite_m + 15.0)
+	_but_m = 5.0
+	_compter("fuite")
+	p._noter("tumulus, armée : vie %d / %d, il fuit à %.0f m du tumulus" % [vie(p), vie_max(p), _fuite_m + 15.0])
 
 
 # --- Entrer -----------------------------------------------------------------------------
