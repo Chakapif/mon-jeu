@@ -241,8 +241,10 @@ func _cliquer(delta: float, objet: Node, pres: float) -> void:
 func _cliquer_pour(delta: float, nom: String) -> void:
 	var p: Array = _nuit.reglages["preparatifs"][nom]["ou"]
 	var ou := Vector3(p[0], p[1], p[2])
-	for zone in _nuit.preparatifs.find_children("ZoneACliquer", "", true, false):
-		if zone.global_position.distance_to(ou) < 0.3 and zone.texte.call() != "":
+	# Étayer se fait à la zone de la grande porte, qui s'étend jusqu'à sa place (preparatifs.gd).
+	var a_la_porte := nom == "etayer"
+	for zone in (_nuit.porte if a_la_porte else _nuit.preparatifs).find_children("ZoneACliquer", "", true, false):
+		if (a_la_porte or zone.global_position.distance_to(ou) < 0.3) and zone.texte.call() != "":
 			if aller(Navigation.pour(_nuit).au_plus_pres(ou), delta, 1.6):
 				zone.clic_droit()
 			return
