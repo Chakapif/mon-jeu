@@ -228,6 +228,8 @@ func _toit() -> void:
 		var chemin: PackedVector3Array = carte.chemin(_corps.global_position, duel.attaques.but_du_mur(_corps.global_position))
 		var ferme := chemin.is_empty()
 		for p: Vector3 in chemin:
+			if duel.attaques._hauteur_du_sol(p.x, p.z) > p.y + 1.5:
+				continue  # le feu est posé sur le toit, au-dessus du passage
 			ferme = ferme or duel._feux().any(func(feu: Node) -> bool: return feu.menace(p, duel.attaques._horloge, 0.5))
 		bloque = bloque + 1 if ferme else 0
 		pire = maxi(pire, bloque)
