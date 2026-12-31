@@ -10,6 +10,8 @@ const Montrer := preload("res://scripts/montrer.gd")
 const DOSSIER := "res://assets/interface/montreur/"
 const TAILLE := Vector2i(144, 108)
 const MARGE := 1.08          # autour de sa sphère : rien n'est coupé par le bord
+const FOND := Color("#2b2723")
+const SOMBRE := 0.2          # clarté moyenne de ce qui n'est pas le fond, au-dessous on éclaire plus
 
 
 func _initialize() -> void:
@@ -24,7 +26,7 @@ func _lancer() -> void:
 	var air := WorldEnvironment.new()
 	air.environment = Environment.new()
 	air.environment.background_mode = Environment.BG_COLOR
-	air.environment.background_color = Color("#2b2723")
+	air.environment.background_color = FOND
 	air.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	air.environment.ambient_light_color = Color("#aebccb")
 	air.environment.ambient_light_energy = 0.8
@@ -48,15 +50,45 @@ func _lancer() -> void:
 		var vise := boite.get_center()
 		# Tout entier dans l'image, quel que soit son côté : sa sphère tient dans l'angle de vue.
 		var recul := boite.size.length() / 2.0 / sin(deg_to_rad(camera.fov) / 2.0) * MARGE
-		camera.look_at_from_position(vise + Vector3(0.45, 0.6 if fiche.has("objet") else 0.18, 0.9).normalized() * recul, vise)
-		for i in 3:
-			await process_frame
-		var image := root.get_texture().get_image()
+		var vers := Vector3(0.45, 0.18, 0.9)
+		if fiche.has("objet"):
+			# Une arme couchée, vue d'en haut et de travers : sa longueur remplit la largeur.
+			var long := maxf(boite.size.x, boite.size.z)
+			vers = Vector3(0.0, 0.8, 0.6) if boite.size.x >= boite.size.z else Vector3(0.6, 0.8, 0.0)
+			var demi_large := atan(tan(deg_to_rad(camera.fov) / 2.0) * float(root.size.x) / float(root.size.y))
+			recul = maxf(long / 2.0 / tan(demi_large), boite.size.y) * MARGE
+		camera.look_at_from_position(vise + vers.normalized() * recul, vise)
+		var image := await _photo()
+		if _clarte(image) < SOMBRE:  # un corps noir dans le noir : plus de lumière, pour lui seul
+			soleil.light_energy *= 2.0
+			air.environment.ambient_light_energy *= 2.0
+			image = await _photo()
+			soleil.light_energy /= 2.0
+			air.environment.ambient_light_energy /= 2.0
 		image.resize(TAILLE.x, TAILLE.y, Image.INTERPOLATE_LANCZOS)
 		image.save_webp(DOSSIER + fiche["id"] + ".webp", true, 0.82)
 		fait["corps"].free()
 	print("petites images faites : ", DirAccess.get_files_at(DOSSIER).size())
 	quit()
+
+
+func _photo() -> Image:
+	for i in 3:
+		await process_frame
+	return root.get_texture().get_image()
+
+
+# La clarté moyenne de ce qui n'est pas le fond.
+static func _clarte(image: Image) -> float:
+	var total := 0.0
+	var vus := 0
+	for y in range(0, image.get_height(), 4):
+		for x in range(0, image.get_width(), 4):
+			var point := image.get_pixel(x, y)
+			if absf(point.r - FOND.r) + absf(point.g - FOND.g) + absf(point.b - FOND.b) > 0.06:
+				total += point.get_luminance()
+				vus += 1
+	return total / vus if vus > 0 else 1.0
 
 
 # La pierre qui porte une arme dans l'arène (montrer.gd) : une boîte posée à côté de l'objet.
