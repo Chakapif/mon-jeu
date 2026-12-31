@@ -3,17 +3,29 @@ extends RefCounted
 ## commun.gd — Ce que partagent les combats des quêtes, pour le pilote de l'alpha
 ## =============================================================================
 ## Un fichier par quête dans ce dossier, « <id de la quête>.gd » (04_le_phare.gd…), qui étend
-## celui-ci. Ce que le pilote (outils/pilote_alpha.gd) en attend :
-##   sait(cle) -> bool                 cette étape (« 04_le_phare/gardien »), il sait la jouer ;
-##   jouer(p, der, cle) -> String      il la joue, et dit ce qu'il a fait (une ligne pour la table) ;
-## [p] est le pilote lui-même : ses gestes de joueur seulement (_touche, _appuyer, _clic, _viser,
-## _aller_vers, _combattre, _attendre) et ce qu'il lit (_distance, _personnage, _joueur, _camera).
-## Rien n'est écrit dans le jeu : ni position, ni vie, ni dégâts, ni étape. Une étape qu'il ne
-## finit pas reste au pilote, qui la dit (PILOTE ou JEU).
-## Au journal du pilote, une ligne à chaque geste qui compte (p._noter), avec les valeurs.
+## celui-ci ; le pilote (outils/pilote_alpha.gd) l'appelle comme le dit outils/LISEZMOI.md,
+## « Les combats des quêtes » : debut(), image() à chaque image, fin().
+## Ici, un combat de joueur, image par image : tourné vers la cible avec A et D, W tenu tant
+## qu'elle est hors de portée de l'arme, un clic droit sur elle pour engager l'arme (le tir ou
+## le coup part seul), et la touche 1 de temps en temps. Rien n'est écrit dans le jeu.
+## Au journal du pilote, une ligne au début et à la fin de chaque combat, avec les valeurs.
 
-var _pv_min := -1
+## Ce qu'il voit de l'arme : une arbalète ou un arc tire à cette portée (coup_automatique.gd,
+## le tir simple), une arme de contact frappe à celle-là.
+const PORTEE_TIR := 12.0
+const PORTEE_CONTACT := 1.6
+const CLIC_S := 2.0       # il reclique sur la cible si elle n'est pas engagée, au plus toutes les 2 s
+const TOUCHE_1_S := 1.2
+
+var cible: Node3D = null
+var rester := false        # vrai : il ne marche pas vers elle (le bord d'une tour)
+var _debut := 0.0
+var _w := false
+var _clic_a := -100.0
+var _un_a := -100.0
+var _clics := 0
 var _pv_debut := -1
+var _pv_min := -1
 
 
 ## Le nœud de la carte dont le script finit par [param fin] (« histoire_acte1b/phare.gd »).
@@ -44,30 +56,98 @@ func vie_max(p) -> int:
 	return int(p._personnage().obtenir_pv_max())
 
 
-func suivre_la_vie(p) -> void:
-	var v := vie(p)
-	_pv_debut = v if _pv_debut < 0 else _pv_debut
-	_pv_min = v if _pv_min < 0 else mini(_pv_min, v)
+func portee(p) -> float:
+	var arme := str(p._personnage().equipement.obtenir("arme")).get_slice(":", 0)
+	return PORTEE_TIR if arme.begins_with("arc") or arme.begins_with("arbalete") else PORTEE_CONTACT
 
 
-## Les chiffres d'un combat : « vie 412 → 120 (plus bas 88) sur 520, cible 0 / 300, 41 s ».
-func chiffres(p, cible: Variant, debut: float) -> String:
-	var reste := "à terre"
-	if vivant(cible) and cible.get("personnage") != null:
-		reste = "%d / %d" % [cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max()]
-	return "vie %d → %d (plus bas %d) sur %d ; cible %s ; %d s" % [_pv_debut, vie(p), _pv_min, vie_max(p), reste,
-		roundi(p._temps - debut)]
+func distance(p, n: Node3D) -> float:
+	var vers := n.global_position - p._joueur.global_position
+	return Vector2(vers.x, vers.z).length()
 
 
-## Se bat contre [param cible] comme un joueur (le combat du pilote : marcher à portée, clic
-## droit pour engager, la touche 1), jusqu'à sa mort, celle du héros, l'étape changée, ou
-## [param limite_s]. Vrai si elle est à terre.
-func abattre(p, der, cle: String, cible: Node3D, limite_s := 240.0) -> bool:
-	var debut: float = p._temps
-	while vivant(cible) and heros_vivant(p) and not p._fini_sur_mort and p._temps - debut < limite_s:
-		if der != null and cle != "" and der.cle_de_l_etape() != cle and not vivant(cible):
-			break
-		suivre_la_vie(p)
-		await p._combattre(cible)
-		suivre_la_vie(p)
-	return not vivant(cible)
+## Attendre [param secondes] de jeu (seulement dans debut() ou fin(), qui peuvent attendre).
+func attendre(p, secondes: float) -> void:
+	for i in ceili(secondes * 60.0):
+		await p.physics_frame
+
+
+## Il se met contre [param qui] : ce sera la cible des images suivantes.
+func viser(p, qui: Node3D, pourquoi: String) -> void:
+	cible = qui
+	_debut = p._temps
+	_clics = 0
+	_pv_debut = vie(p)
+	_pv_min = _pv_debut
+	p._noter("combat : %s, « %s » à %.1f m (%s) ; vie %d / %d ; arme « %s », portée %.1f m%s" % [pourquoi, _nom(qui), distance(p, qui),
+		_vie_de(qui), _pv_debut, vie_max(p), p._personnage().equipement.obtenir("arme"), portee(p), ", sans bouger" if rester else ""])
+
+
+## Une image de combat. Faux quand la cible est à terre (ou partie) : il lâche les touches.
+func frapper(p) -> bool:
+	if not vivant(cible) or not heros_vivant(p):
+		lacher(p)
+		return false
+	_pv_min = mini(_pv_min, vie(p))
+	var vers := cible.global_position - p._joueur.global_position
+	var d := Vector2(vers.x, vers.z).length()
+	var tourne: bool = p._orienter(vers)
+	var loin := d > portee(p) * 0.85
+	tenir(p, KEY_W, loin and not rester)
+	if tourne and d <= portee(p) + 0.5:
+		var t: float = p._temps
+		if t - _clic_a > CLIC_S and not _engagee(p):
+			_clic_a = t
+			_clics += 1
+			var ecran: Vector3 = cible.global_position + Vector3.UP
+			if not p._camera.is_position_behind(ecran):
+				p._clic(p._camera.unproject_position(ecran), MOUSE_BUTTON_RIGHT)  # sans attendre : il tourne seul
+		if t - _un_a > TOUCHE_1_S:
+			_un_a = t
+			p._appuyer(KEY_1)
+	return true
+
+
+## La ligne de fin d'un combat : « vie 412 → 120 (plus bas 88) sur 520 ; cible à terre ; 41 s ; 3 clics ».
+func chiffres(p) -> String:
+	return "vie %d → %d (plus bas %d) sur %d ; « %s » %s ; %d s ; %d clic(s) pour l'engager" % [_pv_debut, vie(p), _pv_min, vie_max(p),
+		_nom(cible), "à terre" if not vivant(cible) else "debout, " + _vie_de(cible), roundi(p._temps - _debut), _clics]
+
+
+func tenir(p, touche: Key, oui: bool) -> void:
+	if touche == KEY_W:
+		if oui == _w:
+			return
+		_w = oui
+	p._touche(touche, oui)
+
+
+func lacher(p) -> void:
+	tenir(p, KEY_W, false)
+	p._lacher_les_pivots()
+
+
+func _engagee(p) -> bool:
+	var ciblage: Node = p._joueur.get_node_or_null("Ciblage")
+	return ciblage != null and ciblage.cible_actuelle() == cible and _arme_engagee(p)
+
+
+func _arme_engagee(p) -> bool:
+	for n: Node in p._joueur.find_children("*", "Node", true, false):
+		if n.get("engagee") != null and n.get_script() != null and n.get_script().resource_path.ends_with("coup_automatique.gd"):
+			return bool(n.get("engagee"))
+	return true  # pas de coup automatique : la cible choisie suffit
+
+
+static func _nom(n: Variant) -> String:
+	if not is_instance_valid(n):
+		return "?"
+	if n.get("personnage") != null and n.personnage.has_method("obtenir_nom"):
+		return str(n.personnage.obtenir_nom())
+	return String(n.name)
+
+
+static func _vie_de(n: Variant) -> String:
+	if not is_instance_valid(n) or n.get("personnage") == null:
+		return "vie ?"
+	return "vie %d / %d" % [n.personnage.obtenir_pv(), n.personnage.obtenir_pv_max()]
