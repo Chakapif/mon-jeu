@@ -194,16 +194,22 @@ func relever() -> void:
 	etat = Etat.DEBOUT
 	nuit.noter("un défenseur est relevé à %s" % poste.fiche["nom"])
 	releve.emit()
-	if nuit.suite.mur_tombe:
+	if nuit.suite.repli.annonce:
 		se_replier()
 
 
 # --- Le repli --------------------------------------------------------------------------
 
 func se_replier() -> void:
-	if etat != Etat.DEBOUT:
+	if etat != Etat.DEBOUT or _herse_devant_lui():
 		return
 	_courir_a(a_la_salle, Etat.A_LA_SALLE)
+
+
+# Resté du mauvais côté de la herse baissée : il ne passe pas au travers, il tient où il est.
+func _herse_devant_lui() -> bool:
+	var herse: Node3D = nuit.suite.herse
+	return global_position.z < herse.cible.global_position.z and not herse.laisse_passer()
 
 
 ## Le jour se lève : il va là-bas, au bord du second mur.
@@ -230,6 +236,10 @@ func _sol_sous(ici: Vector3) -> float:
 
 
 func _courir(delta: float) -> void:
+	if _puis == Etat.A_LA_SALLE and _herse_devant_lui() and global_position.z > nuit.suite.herse.cible.global_position.z - 2.5:
+		nuit.noter("un défenseur trouve la herse baissée : il reste dehors")
+		etat = Etat.DEBOUT
+		return
 	_jouer("course")
 	var reste := float(_regles["course_m_s"]) * delta
 	while reste > 0.0 and _point < _route.size():

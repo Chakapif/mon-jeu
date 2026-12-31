@@ -8,7 +8,7 @@
 
 Ce qui diffère du texte ci-dessous :
 - la grande salle n'a pas d'intérieur : le dernier carré se joue sur son parvis ;
-- la herse ne tombe que si le héros la lâche au treuil, et il peut la relever ;
+- le héros ne touche pas à la herse (31/12) : un des nôtres crie le repli, compte, puis « Baissez la herse ! », et elle tombe 12 s après le mur, héros rentré ou non (`repli.gd`) ;
 - l'aube vient à 12 minutes, une minute plus tôt si le feu du signal a été allumé ;
 - trois postes pris font reculer plus tôt, sans perdre la nuit ;
 - pas encore faits : les défenseurs à relever, les archers d'en bas, les renforts à pied, les sons.

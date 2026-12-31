@@ -10,6 +10,7 @@ extends Node3D
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const Herse := preload("res://scripts/grand_siege/herse.gd")
+const Repli := preload("res://scripts/grand_siege/repli.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
@@ -17,6 +18,7 @@ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 var nuit: Node3D
 var mur_tombe := false
 var herse: Node3D
+var repli: Node3D
 var cible_salle: Node3D
 var cible_barricade: Node3D
 var seigneur: CharacterBody3D
@@ -40,6 +42,9 @@ func _ready() -> void:
 	herse.nuit = nuit
 	herse.bougee.connect(_revoir_les_buts)
 	add_child(herse)
+	repli = Repli.new()
+	repli.nuit = nuit
+	add_child(repli)
 	var salle: Dictionary = _regles["salle"]
 	cible_salle = CibleDeMission.poser(_repere(_point(salle["ou"])), "la porte de la grande salle", int(salle["vie"]), 1.0)
 	cible_salle.touchee.connect(func(_pv: int, _de: Node3D) -> void: _montrer_la_salle())
@@ -69,6 +74,7 @@ func pas(delta: float) -> void:
 	nuit.sol.set_shader_parameter("mine", 0.0 if mur_tombe else clampf(
 		(nuit.heure - float(mine["tremble_s"])) / 25.0, 0.0, 1.0))
 	_prevenir_de_la_chute(delta)
+	repli.pas(delta)
 	if not mur_tombe and nuit.heure >= chute_s():
 		_faire_tomber_le_mur()
 	_entree_dans -= delta
@@ -147,9 +153,12 @@ func _faire_tomber_le_mur() -> void:
 		heros.get_node("CombatJoueur").recevoir_part_de_vie(float(_regles["mine"]["souffle_part"]), "le souffle de la mine")
 		nuit.noter("le souffle de la mine a pris le héros")
 	nuit.armee.avancer(float(_regles["mine"]["foule_m"]), 14.0)
-	for homme: Node3D in nuit.defenseurs:
-		homme.se_replier()
 	nuit.noter("le mur tombe")
+	if nuit.heure > chute_s() + float(nuit.reglages["repli"]["apres_le_mur_s"]):
+		repli.passer()  # un essai qui part de plus loin
+		for homme: Node3D in nuit.defenseurs:
+			homme.se_replier()
+	repli.annoncer(0.0)  # d'habitude, c'est fait : le pan qui tremble l'a dit
 	nuit.son("mur_tombe", ou)
 
 
@@ -170,6 +179,7 @@ func _prevenir_de_la_chute(delta: float) -> void:
 		_grain_dans = 0.0
 		nuit.noter("le pan de la mine tremble, il tombe dans %.1f s" % reste)
 		nuit.son("mur_tremble", _pan().global_position)
+		repli.annoncer(reste)
 	var force: float = 0.05 * (1.0 - 0.6 * reste / float(mine["annonce_s"]))
 	_pan().get_node("Modele").position = Vector3(sin(nuit.heure * 61.0), 0.0, sin(nuit.heure * 47.0)) * force
 	_grain_dans -= delta
@@ -223,7 +233,10 @@ func _faire_monter(delta: float) -> void:
 
 ## Pour un essai : le mur est tombé, la herse aussi, ils sont devant et leur brute arrive.
 func ouvrir_sur_la_herse() -> void:
+	repli.passer()
 	_faire_tomber_le_mur()
+	for homme: Node3D in nuit.defenseurs:
+		homme.se_replier()
 	herse.lacher()
 	for i in 4:
 		nuit.envoyer(nuit.creer_un_soldat(Vector3(-14.0 + i * 1.3, 0.1, 41.5), "devant la herse"), null)
@@ -316,6 +329,8 @@ func faire_lever_le_jour(delta: float) -> void:
 		for i in nuit.defenseurs.size():
 			nuit.defenseurs[i].voir_l_aube(_point(nuit.reglages["defenseurs"]["aube"]) + Vector3(i * 3.1, 0, 0.7 * (i % 2)))
 	_aube += delta
+	if herse.barre():  # un héros resté dehors peut rentrer
+		herse.remonter()
 	if nuit.ciel != null:
 		var part := clampf(maxf(_aube / 22.0, nuit.charge.jour()), 0.0, 1.0)
 		nuit.ciel.aube(part)
