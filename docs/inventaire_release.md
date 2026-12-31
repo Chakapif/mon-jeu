@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 80 sur le chemin de l'histoire, 34 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 82 sur le chemin de l'histoire, 32 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
