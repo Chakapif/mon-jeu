@@ -14,6 +14,7 @@ const PRES_M := 25.0
 const DEDANS_M := 0.15    # plus que ce qu'un pas laisse : il ne peut pas y être entré en marchant
 const POUSSE_M := 0.12    # descendu d'autant en une image, sans tomber : on l'a poussé
 const TOUCHE_M := 0.08    # séparés à l'instant par le moteur : ils se touchent encore
+const PENTE := 0.5        # par-dessus lui : son milieu plus haut que la moitié de leur écart à plat
 const RAYON := 0.35
 const HAUTEURS := [0.35, 0.85, 1.35]  # sa capsule, de bas en haut
 
@@ -46,7 +47,7 @@ func _physics_process(_delta: float) -> void:
 	for corps in get_tree().get_nodes_in_group("ennemis"):
 		if corps is CollisionObject3D and corps.collision_layer & PERSONNAGES and corps not in _laisses \
 				and (pousse or corps.collision_mask == 0) and corps.global_position.distance_squared_to(ici) < PRES_M * PRES_M \
-				and _enfonce(corps, ici) > (-RAYON if pousse else DEDANS_M):
+				and _enfonce(corps, ici, true) > (-RAYON if pousse else DEDANS_M):
 			_laisses.append(corps)
 			_heros.add_collision_exception_with(corps)
 	for i in range(_laisses.size() - 1, -1, -1):
@@ -62,18 +63,26 @@ func _physics_process(_delta: float) -> void:
 func _touche_par_un_corps(ici: Vector3) -> bool:
 	return get_tree().get_nodes_in_group("ennemis").any(func(corps: Node) -> bool:
 		return corps is CollisionObject3D and corps.collision_layer & PERSONNAGES and corps not in _laisses \
-			and corps.global_position.distance_squared_to(ici) < PRES_M * PRES_M and _enfonce(corps, ici) > -TOUCHE_M)
+			and corps.global_position.distance_squared_to(ici) < PRES_M * PRES_M and _enfonce(corps, ici, true) > -TOUCHE_M)
 
 
-# De combien le héros, en [param ici], est dans ce corps (m) ; négatif : l'écart qui les sépare.
-func _enfonce(corps: CollisionObject3D, ici: Vector3) -> float:
+# De combien le héros, en [param ici], est dans ce corps (m) ; négatif : l'écart qui les sépare. -INF si
+# [param du_dessus] et que ce corps ne vient pas par-dessus lui : à côté, il l'arrête comme avant (un
+# nœud de racines sur le dos du Ver).
+func _enfonce(corps: CollisionObject3D, ici: Vector3, du_dessus := false) -> float:
 	var plus := -INF
+	var vers_lui := Vector3.ZERO
 	for forme in corps.get_children():
 		if not forme is CollisionShape3D or forme.disabled or forme.shape == null:
 			continue
 		var vers: Transform3D = forme.global_transform.affine_inverse()
 		for haut: float in HAUTEURS:
-			plus = maxf(plus, RAYON - _loin_de(forme.shape, vers * (ici + Vector3.UP * haut)))
+			var dedans := RAYON - _loin_de(forme.shape, vers * (ici + Vector3.UP * haut))
+			if dedans > plus:
+				plus = dedans
+				vers_lui = ici + Vector3.UP * haut - forme.global_position
+	if du_dessus and vers_lui.y > -PENTE * Vector2(vers_lui.x, vers_lui.z).length():
+		return -INF
 	return plus
 
 
