@@ -401,7 +401,8 @@ func _foret() -> void:
 	var places := {}
 	for paquet: MultiMeshInstance3D in current_scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
 		if paquet.multimesh != null and paquet.multimesh.instance_count > 40 and places.size() < 3:
-			var arbre := paquet.global_transform * paquet.multimesh.get_instance_transform(paquet.multimesh.instance_count / 2)
+			var arbre := paquet.global_transform * Arbres.lire_dans(paquet.multimesh.buffer, paquet.multimesh.instance_count,
+				paquet.multimesh.instance_count / 2)
 			places["entre les arbres de %s" % paquet.name] = _debout_pres_de(arbre.origin, 2.5)
 	var rochers: Node3D = current_scene.get_node_or_null("Essais/Rochers")
 	if rochers != null:
