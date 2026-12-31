@@ -92,19 +92,19 @@ func _lancer() -> void:
 			cible.collision_mask, [_heros.get_rid()]))
 		var bloque: bool = not corps.is_empty() and not corps_ennemi.is_empty() \
 			and corps["position"].distance_to(ceinture) < 1.0 and corps_ennemi["position"].distance_to(ceinture) < 1.0
-		# La cible à 60 m, droit devant ; un arbre ou une butte la cache-t-il, on tourne un peu, dans le champ de la fente.
-		var raison := ""
-		var droit_devant := ""
-		var angle_trouve := INF
-		for angle: float in ANGLES:
-			raison = await _tirer(combat, longue_vue, cible, repere.global_position, vers.rotated(Vector3.UP, deg_to_rad(angle)))
-			if angle == 0.0:
-				droit_devant = raison
-			if raison == "":
-				angle_trouve = angle
-				break
-		if raison != "":
-			raison = "droit devant, " + droit_devant
+		# La cible à 60 m, droit devant : le héros la touche, et l'ennemi qui y est le touche. Un arbre ou une butte de la
+		# carte la cache-t-il, on tourne un peu, dans le champ de la fente, pour le tir du héros (le retour, en biais,
+		# n'atteint pas son corps, en retrait dans la niche : c'est à cela que sert une meurtrière).
+		var droit_devant: String = await _tirer(combat, longue_vue, cible, repere.global_position, vers, true)
+		var raison := droit_devant
+		var angle_trouve := 0.0 if droit_devant == "" else INF
+		if droit_devant.begins_with("CARTE:"):
+			for angle: float in ANGLES:
+				var de_biais: String = await _tirer(combat, longue_vue, cible, repere.global_position, vers.rotated(Vector3.UP, deg_to_rad(angle)), false)
+				if de_biais == "":
+					angle_trouve = angle
+					raison = ""
+					break
 		var ok: bool = raison == "" and camera_ok and bloque
 		if ok:
 			touchees += 1
@@ -113,8 +113,11 @@ func _lancer() -> void:
 		else:
 			rates.append("%s (%s) : %s ; caméra %s en %s ; corps arrêtés par %s / %s" % [nom, repere.global_position, raison,
 				dans, camera, _nom(corps), _nom(corps_ennemi)])
-		root.get_node("Debug").noter("meurtrieres", "%s en %s : cible à %.0f m %s" % [nom, repere.global_position, LOIN,
-			("touchée (à %+.0f°), et le héros touchable" % angle_trouve) if ok else "MANQUÉE : " + raison])
+		var dit := "touchée droit devant, et le héros touchable" if ok and angle_trouve == 0.0 \
+			else ("touchée à %+.0f° (droit devant, la carte cache : %s)" % [angle_trouve, droit_devant.trim_prefix("CARTE:")]) if ok \
+			else "MANQUÉE : " + raison
+		print("  %s : %s" % [nom, dit])
+		root.get_node("Debug").noter("meurtrieres", "%s en %s : cible à %.0f m %s" % [nom, repere.global_position, LOIN, dit])
 	print("Ouvertes, mais la carte cache la cible à 60 m (rien de la forteresse n'arrête la flèche) : %s" % [cachees])
 	_verifier(rates.is_empty() and touchees > 0, "%d cachées par la carte seulement ; " % cachees.size() + "%d sur %d : de chaque meurtrière, la cible à 60 m est vue et touchée, le héros aussi ; les corps ne passent pas %s" % [
 		touchees, reperes.size(), rates])
@@ -126,7 +129,7 @@ func _lancer() -> void:
 
 ## Le héros vise [param cible] posée au sol à 60 m de [param ici], vers [param vers] : « » s'il la voit et la
 ## touche, si l'ennemi le voit et que sa flèche arrive, et que la longue-vue la voit ; sinon ce qui manque.
-func _tirer(combat: Node, longue_vue: Node, cible: CharacterBody3D, ici: Vector3, vers: Vector3) -> String:
+func _tirer(combat: Node, longue_vue: Node, cible: CharacterBody3D, ici: Vector3, vers: Vector3, retour_aussi: bool) -> String:
 	var espace := _heros.get_world_3d().direct_space_state
 	cible.global_position = _sol(ici + vers * LOIN) + Vector3.UP * 0.05
 	await _images(2)
@@ -138,10 +141,10 @@ func _tirer(combat: Node, longue_vue: Node, cible: CharacterBody3D, ici: Vector3
 	# La flèche d'en face : rien du décor entre eux, elle arrive au héros.
 	var retour := espace.intersect_ray(PhysicsRayQueryParameters3D.create(cible.global_position + Vector3.UP,
 		_heros.global_position + Vector3.UP, Projectile.MASQUE_ENNEMI))
-	var arrive: bool = retour.is_empty() or retour["collider"] == _heros
+	var arrive: bool = retour.is_empty() or retour["collider"] == _heros or not retour_aussi
 	if cible.get("_joueur") == null:
 		cible.set("_joueur", _heros)
-	var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position)  # ce que l'ennemi regarde avant de tirer
+	var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position) or not retour_aussi  # ce que l'ennemi regarde avant de tirer
 	var lv := "pas de longue-vue"
 	var vue_ok := true
 	if longue_vue != null:
@@ -156,7 +159,7 @@ func _tirer(combat: Node, longue_vue: Node, cible: CharacterBody3D, ici: Vector3
 	var bouche_aller := _bouche_par_la_forteresse(depart, cible.global_position + Vector3.UP, Projectile.MASQUE_JOUEUR, cible)
 	var bouche_retour := _bouche_par_la_forteresse(cible.global_position + Vector3.UP, _heros.global_position + Vector3.UP,
 		Projectile.MASQUE_ENNEMI, _heros)
-	if bouche_aller == "" and bouche_retour == "":
+	if bouche_aller == "" and (bouche_retour == "" or not retour_aussi):
 		return "CARTE:" + _nom(vol)
 	return "cible en %s : « %s », flèche sur %s, retour sur %s (l'ennemi le voit : %s), longue-vue sur %s" % [
 		cible.global_position, refus, _nom(vol), _nom(retour), vu_d_en_face, lv]
