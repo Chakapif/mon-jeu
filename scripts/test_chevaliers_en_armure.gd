@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ## AELDRIC : un seul squelette aux noms de KayKit, ses gestes dans le modèle, l'épée dans la main,
 ## 20 000 triangles de près et la version simple au loin, en mètres, debout au sol, et sa ligne
-## au journal quand il est posé. Ce n'est plus le corps KayKit de la charge, ni le cavalier dessiné.
+## au journal quand il est posé. Ce n'est plus un corps KayKit. Puis le garde de la grande porte.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_chevaliers_en_armure.gd
 
 const SCENE := "res://scenes/chevaliers_armure/aeldric.tscn"
@@ -60,6 +60,7 @@ func _lancer() -> void:
 	_tester_mailles(chevalier.corps)
 	await _tester_sol(lecteur, os)
 	chevalier.free()
+	await _tester_gardes()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -105,6 +106,54 @@ func _tester_sol(lecteur: AnimationPlayer, os: Skeleton3D) -> void:
 				envol = plus_bas
 				pire = geste
 	_verifier(envol < OS_BAS_MAX, "son os le plus bas ne quitte pas le sol : %.2f m au plus (%s)" % [envol, pire])
+
+
+# À la grande porte : posé dehors, sur le sol mesuré, tourné vers le chemin, jamais deux fois le même ; éteint hors de la carte d'essai.
+func _tester_gardes() -> void:
+	print("\n-- Les gardes de la porte --")
+	Catalogue.choisir_reglages("")
+	_verifier(not Catalogue.systeme_actif("gardes_de_la_porte"), "carte de jeu : pas de gardes")
+	Catalogue.choisir_reglages("essai")
+	_verifier(Catalogue.systeme_actif("gardes_de_la_porte"), "carte d'essai : les gardes")
+	var carte := Node3D.new()
+	root.add_child(carte)
+	current_scene = carte
+	var chateau := Node3D.new()
+	chateau.name = "Chateau"
+	carte.add_child(chateau)
+	var porte := Node3D.new()
+	porte.name = "Porte_Ouest"
+	porte.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(60, 0, -10))
+	chateau.add_child(porte)
+	var sol := StaticBody3D.new()   # le sol a bougé : 0,7 m plus haut que la porte
+	var boite := CollisionShape3D.new()
+	boite.shape = BoxShape3D.new()
+	(boite.shape as BoxShape3D).size = Vector3(40, 1, 40)
+	sol.add_child(boite)
+	sol.position = Vector3(55, 0.2, -10)
+	carte.add_child(sol)
+	var gardes: Node3D = load("res://scenes/chevaliers_armure/gardes_de_la_porte.tscn").instantiate()
+	carte.add_child(gardes)
+	for i in 6:
+		await physics_frame
+	_verifier(gardes.gardes.size() == 1, "un garde posé (%d)" % gardes.gardes.size())
+	if gardes.gardes.is_empty():
+		return
+	var garde: Node3D = gardes.gardes[0]
+	_verifier(absf(garde.global_position.y - 0.7) < 0.02, "posé sur le sol mesuré : %.2f m" % garde.global_position.y)
+	_verifier(garde.global_position.x < 60.0, "dehors, devant le mur : x %.1f" % garde.global_position.x)
+	_verifier(garde.global_transform.basis.z.dot(Vector3(-1, 0, 0)) > 0.99, "tourné vers le chemin")
+	_verifier(garde.corps != null and garde.corps.scene_file_path == MODELE, "c'est AELDRIC")
+	_verifier(_lignes.any(func(l: String) -> bool: return "[chevaliers] garde posé à la porte : aeldric" in l), "sa pose est au journal")
+	gardes.gardes.clear()
+	for enfant in gardes.get_children():
+		enfant.free()
+	var tous: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/gardes_de_la_porte.json"))["gardes"]
+	var uniques := {}
+	for g: Dictionary in tous:
+		uniques[g["scene"]] = true
+	_verifier(uniques.size() == tous.size(), "deux gardes ne sont jamais le même")
+	carte.free()
 
 
 func _triangles(maille: MeshInstance3D) -> int:
