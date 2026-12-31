@@ -398,7 +398,7 @@ func _tester_les_feux() -> void:
 	d.note.connect(func(m: String) -> void: root.get_node("Debug").noter("histoire", m))
 	var scripts: Array[Node] = []
 	d.script_demande.connect(func(etape: Dictionary) -> void:
-		for ancien in scripts:
+		for ancien in scripts.filter(is_instance_valid):
 			ancien.queue_free()
 		scripts.clear()
 		var script: Node = LesFeux.new()
@@ -470,6 +470,7 @@ const COPIE := "user://test_histoire_acte2b.json"
 func _ouvrir_les_feux() -> PiloteFeux:
 	var auto := root.get_node("Sauvegarde")
 	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	auto.demarrer()
 	change_scene_to_file("res://scenes/essai.tscn")
 	for i in 120:
@@ -500,12 +501,18 @@ func _equiper() -> void:
 	joueur.personnage.restaurer_tout()
 
 
-# Le pilote joue jusqu'à l'étape [param voulue], cinq minutes au plus.
+# Le pilote joue jusqu'à l'étape [param voulue], cinq minutes au plus. Le héros ne peut pas mourir : le
+# combat des gardes est jugé par test_lieu_feux, ici c'est l'histoire. Sa vie la plus basse est dite.
 func _piloter(pilote: PiloteFeux, voulue: String) -> bool:
 	var d = root.get_node("Histoire").deroulement
+	var perso: Personnage = root.get_node("Joueur").personnage
+	perso.immortel = true
+	var plus_bas := 1.0
 	for i in 60 * 300:
+		plus_bas = minf(plus_bas, float(perso.obtenir_pv()) / perso.obtenir_pv_max())
 		if str(d.etape_en_cours().get("id", "")) == voulue:
 			pilote.lacher_tout()
+			print("   jusqu'à « %s » : %d s, vie la plus basse %d %%" % [voulue, i / 60.0, roundi(plus_bas * 100.0)])
 			return true
 		pilote.jouer()
 		await physics_frame
