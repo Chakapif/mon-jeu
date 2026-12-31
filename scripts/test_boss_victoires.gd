@@ -133,9 +133,28 @@ func _compte(qui: String, attendue: String, rouvrir := true) -> void:
 	_verifier(_etape_ici() != attendue, "%s : l'étape finit (%s)" % [qui, _cle()])
 	if not rouvrir:
 		return
+	await _secondes(1.5)  # le coup et ses effets finissent avant de fermer
 	var rendue := _cle()
+	var avant := _avancee()
 	await _fermer_et_rouvrir()
-	_verifier(_cle() == rendue, "%s : rouverte, rien à refaire (%s, puis %s)" % [qui, rendue, _cle()])
+	_verifier(_avancee() >= avant, "%s : rouverte, rien à refaire (%s, puis %s)" % [qui, rendue, _cle()])
+
+
+# Où en est l'histoire : une étape facultative peut passer d'elle-même à l'ouverture.
+func _avancee() -> float:
+	return float(_d().quete_en_cours().get("rang", 0)) * 1000.0 + _d().numero_etape()
+
+
+# L'histoire à cette étape, le héros loin de son lieu dès la première image.
+func _a_l_etape_de_loin(numero: String, etape: String, ou: Vector3) -> void:
+	root.get_node("Histoire")._commande({"numero": numero})
+	_placer_au_sol(ou)
+	for i in 20:
+		if _etape_ici() == etape:
+			break
+		_d().finir_etape(_etape_ici())
+	await _secondes(1.0)
+	_verifier(_etape_ici() == etape, "l'histoire attend « %s » (%s)" % [etape, _cle()])
 
 
 func _acte() -> Node:
@@ -145,6 +164,13 @@ func _acte() -> Node:
 # --- Quêtes 4 à 6 ---------------------------------------------------------------------------
 
 func _partie_phare() -> void:
+	# Abattu avant son étape, contre son mur, de loin.
+	await _a_l_etape("4", "porte")
+	if is_instance_valid(_acte().phare.gardien):
+		await _de_loin(_acte().phare.gardien, 15.0)
+		_verifier(root.get_node("Joueur").histoire.est_mort("gardien_phare"), "tué avant le feu : retenu")
+	else:
+		_verifier(false, "le gardien est derrière sa porte")
 	for facon: String in ["contact", "chute"]:
 		await _a_l_etape("4", "gardien")
 		var phare: Node3D = _acte().phare
@@ -155,13 +181,6 @@ func _partie_phare() -> void:
 		else:
 			_par_une_chute(phare.gardien)
 		await _compte("gardien du phare, %s" % facon, "gardien")
-	# Abattu avant son étape, contre son mur, de loin.
-	await _a_l_etape("4", "porte")
-	if is_instance_valid(_acte().phare.gardien):
-		await _de_loin(_acte().phare.gardien, 15.0)
-		_verifier(root.get_node("Joueur").histoire.est_mort("gardien_phare"), "tué avant le feu : retenu")
-	else:
-		_verifier(false, "le gardien est derrière sa porte")
 
 
 func _partie_soeur() -> void:
@@ -186,8 +205,11 @@ func _partie_soeur() -> void:
 
 func _partie_pretre() -> void:
 	for facon: String in ["contact", "de loin, avant son étape"]:
-		await _a_l_etape("6", "messe" if facon == "contact" else "eglise")
 		var messe: Node3D = _acte().messe
+		if facon == "contact":
+			await _a_l_etape("6", "messe")
+		else:
+			await _a_l_etape_de_loin("6", "eglise", messe.global_position + Vector3(40.0, 0.0, 0.0))
 		if facon == "contact":
 			_placer_au_sol(messe.global_position + Vector3(12.0, 0.0, 0.0))
 		else:
@@ -249,7 +271,7 @@ func _partie_roi() -> void:
 		await _jusqu_a(func() -> bool: return lieu._pret and lieu.etape == "dort", 10.0)
 		_placer(lieu.to_global(Vector3(0.0, 0.1, -5.3)))
 		await _secondes(0.5)
-		_verifier(lieu.prendre_la_couronne(), "la couronne prise")
+		_verifier(lieu.prendre_la_couronne(), "la couronne prise (étape « %s », %s, le héros à %.1f m)" % [lieu.etape, lieu.pas_calme(), _heros().global_position.distance_to(lieu.couronne.global_position)])
 		_verifier(await _jusqu_a(func() -> bool: return lieu.etape == "eveille" and lieu.cerveau.temps == lieu.cerveau.Temps.CHERCHE, 20.0), "le roi est debout")
 		var roi: CharacterBody3D = lieu.roi
 		# Il tombe une première fois, puis se relève (roi.gd).
@@ -321,12 +343,18 @@ func _partie_cethiel() -> void:
 		var evenement := get_first_node_in_group("evenement_manche")
 		_verifier(await _jusqu_a(func() -> bool: return int(evenement.memoire.etat.get("etape", 0)) == 2 and not evenement._en_cours, 120.0), "Cethiel est là")
 		var cethiel: Node3D = evenement._corps_du_boss()
-		if facon == "contact":
-			await _au_contact(cethiel)
-		else:
+		if facon != "contact":
 			_placer_au_sol(Vector3(-20.0, 0.0, -40.0))
 			await _secondes(0.2)
-			_par_un_allie(cethiel)
+		for i in 120:  # sa vie s'arrête à chaque moment du combat (moments_dragons.gd)
+			if not cethiel.est_vivant():
+				break
+			if facon == "contact":
+				await _au_contact(cethiel)
+			else:
+				_par_un_allie(cethiel)
+			await _secondes(0.5)
+		_verifier(not cethiel.est_vivant(), "Cethiel est morte")
 		await _compte("Cethiel, %s" % facon, "cethiel")
 		_verifier(_d().quete_en_cours().get("id", "") == "14_vorndrak", "la quête 14 suit")
 	Horloge.imposee = 0
