@@ -171,6 +171,13 @@ while not fini:
             if os.path.exists(f"{c['d']}/journal.txt"):
                 bout = open(f"{c['d']}/journal.txt", errors="replace").read()[-300:].strip().split("\n")[-1]
             etape = (re.findall(r"pilote : étape (\S+) \(", t) or ["?"])[-1]
+            # Figé où ? Ce signal fait écrire à Godot la pile du moteur et celle des scripts, avant qu'on le tue (050129).
+            temps_cpu = open(f"/proc/{c['p'].pid}/stat").read().rsplit(")", 1)[1].split()[11:13] if os.path.exists(f"/proc/{c['p'].pid}/stat") else []
+            c["p"].send_signal(signal.SIGSEGV)
+            time.sleep(10)
+            pile = open(f"{c['d']}/sortie.txt", errors="replace").read()[len(t):]
+            print("\n".join(f"{n:02d} PILE | {l[:200]}" for l in pile.splitlines()[:60]), flush=True)
+            dire(f"FIGÉ | {n} | {c['d']} | calcul du programme (tics) {temps_cpu} ; sa pile : {len(pile.splitlines())} lignes dans sa sortie")
             dire(f"MUET | {n} | {c['d']} | {etape} | plus une ligne depuis {MUET_S:.0f} s ; la dernière : {bout[:230]}")
             rates += 1
             arrets = (arrets + [etape])[-4:]
