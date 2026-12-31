@@ -37,6 +37,7 @@ const REFLEXE_S := 0.35     # ce qu'il garde d'avance sur un danger
 const PARADE_S := 0.3       # le bouclier se lève à ce moment avant le coup
 const DASH_S := 0.32        # et il dashe à ce moment avant de toucher le sol, après une bascule
 const DASH_M := 6.0
+const SE_TOURNER_S := 0.25
 const ALIGNE_POUR_DASH_RAD := 0.35  # le dash part devant : pas plus de 20° d'écart avec la fuite
 const TOURNER_AVANT_DASH_S := 0.4  # le temps de tourner le cap à la souris avant un dash
 const SAUT_S := 0.35        # il saute à ce moment avant que le cercle de lances n'arrive
@@ -205,6 +206,28 @@ func _surveiller_la_chute() -> void:
 		"aucun" if _atterrissage == Vector3.INF else "(%.1f, %.1f)" % [_atterrissage.x, _atterrissage.z]])
 
 
+# Une ligne par attaque rouge : ce qu'il en sait quand il la voit (au journal, pour comprendre
+# une chute) ; une autre la première fois qu'il se sait dedans.
+var _vue_notee := ""
+var _dedans_note := ""
+
+
+func _noter_ce_qu_il_voit(sorcier: Node3D, dangers: Array, delai: float) -> void:
+	if sorcier._sorte != "rouge":
+		return
+	var signe := _signe_de_l_attaque()
+	var ici := _joueur.global_position
+	if signe != _vue_notee:
+		_vue_notee = signe
+		_mains.noter("voit %s : %d danger(s), %.1f s avant ; lui en (%.1f, %.1f), %s" % [signe, dangers.size(),
+			float(sorcier._reste), ici.x, ici.z, "dedans" if delai < INF else "hors de la zone"])
+	if delai < INF and signe != _dedans_note:
+		_dedans_note = signe
+		var but := _meilleure_place(dangers)
+		_mains.noter("dedans (%s) : %.1f s ; fuit vers (%.1f, %.1f), %.1f m, sûr là : %s" % [signe, delai,
+			but.x, but.z, _plat(but - ici).length(), "oui" if _delai(but, dangers) == INF else "non"])
+
+
 func pas_refuses() -> int:
 	return _pas_refuses
 
@@ -242,6 +265,7 @@ func _se_battre(delta: float) -> void:
 	var dangers := _dangers()
 	var delai := _delai(_joueur.global_position, dangers)
 	_presse = delai < INF
+	_noter_ce_qu_il_voit(sorcier, dangers, delai)
 	if _retenu and _combat.incante():
 		_mains.courir(_joueur.devant())  # un pas annule le sort : il aurait dressé la barrière
 		return
@@ -273,7 +297,8 @@ func _se_battre(delta: float) -> void:
 	if _atterrissage != Vector3.INF:
 		_aller(_but)
 		return
-	var trajet := _plat(_but - _joueur.global_position).length() / COURSE + REFLEXE_S
+	# Il se tourne avant de courir (à reculons, il n'irait qu'aux deux tiers) : un quart de seconde.
+	var trajet := _plat(_but - _joueur.global_position).length() / COURSE + REFLEXE_S + SE_TOURNER_S
 	# Encore le temps de finir, ou de lancer, un sort avant de courir.
 	if delai - trajet > _reste_d_incantation():
 		_arreter(false)
@@ -285,9 +310,10 @@ func _se_battre(delta: float) -> void:
 	# dashe qu'aligné, le chemin libre et l'arrivée hors du danger. Sinon il courrait dans le coup.
 	var ici := _joueur.global_position
 	var fuite := _plat(_but - ici)
-	if delai < trajet - REFLEXE_S and _joueur.is_on_floor() and fuite.length() > 1.0:
-		_mains.tourner_vers(_but)
+	if fuite.length() > 1.0:
+		_mains.tourner_vers(_but)  # il court face à où il va, pas à reculons
 		_vue_tenue = true
+	if delai < trajet - REFLEXE_S and _joueur.is_on_floor() and fuite.length() > 1.0:
 		var devant := _plat(_joueur.devant()).normalized()
 		if devant.angle_to(fuite.normalized()) < ALIGNE_POUR_DASH_RAD and _chemin_libre(ici, ici + devant * 7.0) \
 				and _delai(ici + devant * DASH_M, dangers) == INF:
