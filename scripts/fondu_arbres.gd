@@ -23,7 +23,7 @@ extends Node
 ## (RenderingServer). Un grand s'efface près de la caméra, jusque devant le héros, ce qui fait
 ## un disque autour de lui ; un petit, en entier. Seule l'image change : les collisions, ce que
 ## voient les ennemis et les ombres restent. Le sol, les personnages et les arbres (déjà
-## faits) n'y passent pas. Rien quand la caméra du jeu n'est pas à l'écran (fusil, longue-vue).
+## faits) n'y passent pas. Sur la carte d'essai seulement (« decor_efface_s »). Rien quand la caméra du jeu n'est pas à l'écran (fusil, longue-vue).
 ## Réglages « decor_* » de data/reglages.json ; au journal [camera], ce qui s'efface et revient.
 
 const Calques := preload("res://scripts/calques.gd")
@@ -58,6 +58,7 @@ const CASE := 8.0
 const TROP_GRAND := 400.0
 var _index := {}          # Vector2i (case en x, z) -> [MeshInstance3D]
 var _arrives: Array = []
+var _decor_s_efface := false  # « decor_efface_s » à 0 : la carte garde sa vue d'avant
 
 
 func _ready() -> void:
@@ -70,7 +71,8 @@ func _process(delta: float) -> void:
 	if absf(longueur - _longueur) > 0.05 or _copies.size() != _reglees or _a_regler:
 		_longueur = longueur
 		_regler()
-	_effacer_le_decor(delta)
+	if _decor_s_efface or not genants.is_empty():
+		_effacer_le_decor(delta)
 
 
 # --- Le décor entre la caméra et le héros ----------------------------------------------------
@@ -302,6 +304,9 @@ func _chercher() -> void:
 	for paquet: MultiMeshInstance3D in scene.find_children("Arbres_*", "MultiMeshInstance3D", true, false):
 		_retenir(paquet.multimesh.mesh)
 	_regler()
+	_decor_s_efface = Catalogue.reglage("decor_efface_s") > 0.0
+	if not _decor_s_efface:
+		return
 	for maillage: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		_ranger(maillage)
 	get_tree().node_added.connect(_arrive)
