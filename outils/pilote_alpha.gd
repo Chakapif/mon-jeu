@@ -119,6 +119,8 @@ var _blocages := 0
 var _en_deblocage := false
 var _coup_recu_a := -100.0         # l'heure du dernier coup reçu (journal du jeu)
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
+var _facon_nom := ""               # la façon jouée, avec ou sans aides (traversee= ou facon=)
+var _sauter := false
 var _commit := ""
 var _facon: Object = null          # outils/pilote_alpha_<façon>.gd, s'il existe
 var _morts_traversee := 0
@@ -198,7 +200,13 @@ func _lancer() -> void:
 		elif mot.begins_with("traversee="):
 			# La traversée honnête : héros mortel, aucune aide ; une aide nécessaire l'arrête.
 			_traversee = mot.substr(10)
+			_facon_nom = _traversee
 			_sans_aide = true
+		elif mot.begins_with("facon="):
+			# Avec aides (soigné, longs trajets sautés), dans une façon : trouver les pannes vite.
+			_facon_nom = mot.substr(6)
+		elif mot == "sauter":
+			_sauter = true  # une quête calée : la partie gardée, /histoire N+1, et la suite
 		elif mot.begins_with("commit="):
 			_commit = mot.substr(7)
 		elif mot.begins_with("passer="):
@@ -251,6 +259,14 @@ func _lancer() -> void:
 	_morts = plan.get("morts", [])
 	_pas_su = plan.get("pas_su", {})
 	await _s_equiper_du_sac()
+	if _traversee == "" and _facon_nom != "":
+		var chemin_aide := "res://outils/pilote_alpha_%s.gd" % _facon_nom
+		if ResourceLoader.exists(chemin_aide):
+			_facon = load(chemin_aide).new()
+			if _facon.has_method("preparer"):
+				await _facon.preparer(self)
+		_noter("passage AVEC aides, façon « %s » : %s ; arme « %s »" % [_facon_nom,
+			chemin_aide if _facon != null else "la façon de base", _personnage().equipement.obtenir("arme")])
 	if _traversee != "":
 		if _depuis > 1 or _passer > 0 or _planche != "" or _dague or _vieille:
 			_noter("traversée : depuis, passer, planche, dague et vieille sont des aides, ignorées")
@@ -663,6 +679,8 @@ func _jouer_l_histoire() -> void:
 					_noter("ARRÊT : " + arret)
 					if _traversee != "":
 						_arreter_la_traversee("PANNE" if arret.contains("absent de la carte") or arret.contains("introuvable") else "PILOTE", arret)
+					elif _sauter:
+						_ligne_traversee(numero, false, "calée, étape %s : %s ; sautée par /histoire %d" % [cle, arret, numero + 1])
 					break
 				rouges.append(raison)
 				var reponse := Commandes.executer("/histoire_passer")
@@ -711,6 +729,21 @@ func _jouer_l_histoire() -> void:
 			await _quitter_et_revenir(ligne)
 			der = _histoire.deroulement if is_instance_valid(_histoire) else root.get_node("Histoire").deroulement
 		_finir_la_ligne(ligne, debut)
+		if arret != "" and _sauter and _traversee == "" and numero < 18:
+			# La partie de la quête calée reste (alpha_parties/cale_NN.json) ; la suivante, préparée.
+			_auto.demander_sauvegarde()
+			await _attendre(0.5)
+			if FileAccess.file_exists(PARTIE):
+				DirAccess.make_dir_recursive_absolute("res://alpha_parties")
+				DirAccess.copy_absolute(PARTIE, "res://alpha_parties/calee_%02d.json" % numero)
+			var dit_saut := Commandes.executer("/histoire %d" % (numero + 1))
+			_tricher("quête calée sautée : /histoire N+1 (partie préparée)")
+			_noter("quête %d calée : partie gardée (alpha_parties/calee_%02d.json), /histoire %d -> %s" % [numero, numero, numero + 1, dit_saut])
+			await _attendre(4.0)
+			der = _histoire.deroulement if is_instance_valid(_histoire) else root.get_node("Histoire").deroulement
+			if bloque_a != "" and not bloque_a.contains("sautée"):
+				bloque_a += " (sautée)"
+			continue
 		if arret != "":
 			break
 		if _jusqu_a > 0 and fiches.any(func(f: Dictionary) -> bool: return int(f["numero"]) == _jusqu_a and der.situation(f) == "finie"):
@@ -2594,10 +2627,11 @@ func _marcher_vers(ou: Vector3, limite: float) -> bool:
 ## « TRAVERSEE | commit | façon | sans aide ou avec aide | numéro | réussie ou arrêtée | durée | morts | raison »,
 ## seule sur sa ligne, au journal et à la sortie.
 func _ligne_traversee(numero: int, reussie: bool, raison: String) -> void:
-	if _traversee == "" or _traversee_ecrite.has(numero):
+	if _facon_nom == "" or _traversee_ecrite.has(numero):
 		return
 	_traversee_ecrite[numero] = true
-	var texte := "TRAVERSEE | %s | %s | sans aide | %d | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _traversee, numero,
+	var texte := "TRAVERSEE | %s | %s | %s | %d | %s | %d | %d | %s" % [_commit if _commit != "" else "?", _facon_nom,
+		"sans aide" if _traversee != "" else "avec aide", numero,
 		"réussie" if reussie else "arrêtée", roundi(_temps - _debut_quete), _morts_traversee, raison.replace("|", "/").replace("\n", " ")]
 	print(texte)
 	if _journal != null:
