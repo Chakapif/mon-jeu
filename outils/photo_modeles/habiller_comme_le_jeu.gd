@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## habiller_comme_le_jeu.gd — Les modèles sans image, avec la matière que le jeu leur donne
 ## =============================================================================
-##   godot --path . -s res://outils/photo_modeles/habiller_comme_le_jeu.gd -- <dossier> <liste.txt> [court]
+##   godot --headless --path . -s res://outils/photo_modeles/habiller_comme_le_jeu.gd -- <dossier> <liste.txt>
 ## Certains modèles n'ont aucune image dans leur fichier : l'import (matières .tres) ou le code
 ## du jeu (nature.gd, iles_decor.gd, les plateformes du combat final…) les habille au chargement.
 ## On ouvre la carte d'essai, les plateformes du combat final et le grand siège, comme
@@ -20,6 +20,12 @@ const SCENES := ["res://scenes/canon_realiste.tscn", "res://scenes/meubles/brase
 	"res://scenes/meubles/lustre.tscn"]
 const TEXTURE_MAX := 2048
 const LIEUX := ["air", "eau", "feu", "terre", "foudre", "sauron"]
+# Ceux que seul le jeu en marche habille : on n'ouvre la carte que s'il y en a dans la liste.
+const SUR_LA_CARTE := ["assets/iles/", "assets/canon/", "assets/lieux/gnipa/maillon", "assets/lieux/orages/", "assets/dragons/na3ee1/",
+	"assets/dragons/vorndrak/yeux", "assets/planeur/"]
+const AU_COMBAT_FINAL := ["assets/boss_final/monde/", "assets/boss_final/neant/", "assets/boss_final/terre/", "assets/boss_final/foudre/",
+	"assets/boss_final/ver/", "assets/boss_final/roi_dechu/"]
+const AU_SIEGE := ["assets/grand_siege/foule", "assets/grand_siege/cavaliers/"]
 
 var _par_maille := {}     # Mesh -> [matières, lieu]
 var _par_signature := {}  # signature -> [matières, lieu]
@@ -41,6 +47,35 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
 	print("HABILLER : %d modèles" % liste.size())
+	var combat_final := _un_de(liste, AU_COMBAT_FINAL)
+	var siege := _un_de(liste, AU_SIEGE)
+	var carte := combat_final or siege or _un_de(liste, SUR_LA_CARTE)
+	print("HABILLER : carte %s, combat final %s, siège %s" % [carte, combat_final, siege])
+	if carte:
+		await _ouvrir_les_lieux(combat_final, siege)
+	_nature = Nature.new()
+	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HabitsMaison.REGLAGES))
+	_maison = HabitsMaison.new(reglages, reglages["ensemble"])
+	var n := 0
+	for ligne: String in liste:
+		var chemin := ligne.strip_edges()
+		if chemin != "":
+			_sauver(chemin, "%s/%d.scn" % [dossier, n])
+		n += 1
+	print("HABILLER FINI")
+	_nature.free()
+	quit()
+
+
+static func _un_de(liste: PackedStringArray, debuts: Array) -> bool:
+	for chemin: String in liste:
+		for debut: String in debuts:
+			if chemin.begins_with(debut):
+				return true
+	return false
+
+
+func _ouvrir_les_lieux(combat_final: bool, siege: bool) -> void:
 	change_scene_to_file("res://scenes/essai.tscn")
 	await _attendre_la_scene()
 	_relever("essai")
@@ -53,7 +88,7 @@ func _lancer() -> void:
 			await process_frame
 		_relever(chemin.get_file())
 		posee.queue_free()
-	for lieu: String in ([] if args.size() > 2 and args[2] == "court" else LIEUX):
+	for lieu: String in (LIEUX if combat_final else []):
 		var combat := CombatFinal.new()
 		current_scene.add_child(combat)
 		combat.essai.commencer()
@@ -68,24 +103,12 @@ func _lancer() -> void:
 		combat.free()
 		for i in 10:
 			await process_frame
-	if not (args.size() > 2 and args[2] == "court"):  # « court » : la carte d'essai seule
+	if siege:
 		change_scene_to_file("res://scenes/mondes/grand_siege.tscn")
 		await _attendre_la_scene()
 		for i in 300:
 			await process_frame
 		_relever("grand_siege")
-	_nature = Nature.new()
-	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HabitsMaison.REGLAGES))
-	_maison = HabitsMaison.new(reglages, reglages["ensemble"])
-	var n := 0
-	for ligne: String in liste:
-		var chemin := ligne.strip_edges()
-		if chemin != "":
-			_sauver(chemin, "%s/%d.scn" % [dossier, n])
-		n += 1
-	print("HABILLER FINI")
-	_nature.free()
-	quit()
 
 
 func _attendre_la_scene() -> void:
@@ -367,11 +390,14 @@ func _torchis() -> Dictionary:
 	return matieres
 
 
-func _couches(tex: TextureLayered) -> Texture2DArray:
+func _couches(tex: TextureLayered) -> Variant:
 	if not _images.has(tex):
 		var images: Array[Image] = []
 		for i in tex.get_layers():
 			var image := tex.get_layer_data(i)
+			if image == null:
+				print("   couches illisibles : ", tex.resource_path)
+				return null
 			if image.is_compressed():
 				image.decompress()
 			images.append(image)
