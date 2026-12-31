@@ -136,7 +136,7 @@ func _tester_gardes() -> void:
 	carte.add_child(gardes)
 	for i in 6:
 		await physics_frame
-	_verifier(gardes.gardes.size() == 1, "un garde posé (%d)" % gardes.gardes.size())
+	_verifier(gardes.gardes.size() == 2, "deux gardes posés (%d)" % gardes.gardes.size())
 	if gardes.gardes.is_empty():
 		return
 	var garde: Node3D = gardes.gardes[0]
@@ -145,6 +145,11 @@ func _tester_gardes() -> void:
 	_verifier(garde.global_transform.basis.z.dot(Vector3(-1, 0, 0)) > 0.99, "tourné vers le chemin")
 	_verifier(garde.corps != null and garde.corps.scene_file_path == MODELE, "c'est AELDRIC")
 	_verifier(_lignes.any(func(l: String) -> bool: return "[chevaliers] garde posé à la porte : aeldric" in l), "sa pose est au journal")
+	if gardes.gardes.size() == 2:
+		var autre: Node3D = gardes.gardes[1]
+		_verifier(autre.corps != null and autre.corps.scene_file_path != MODELE, "l'autre garde n'est pas le même chevalier : %s" % autre.corps.scene_file_path.get_file())
+		_verifier(autre.global_position.distance_to(garde.global_position) > 5.0, "de l'autre côté du passage")
+		_verifier(absf(autre.global_position.y - 0.7) < 0.02, "lui aussi sur le sol mesuré")
 	gardes.gardes.clear()
 	for enfant in gardes.get_children():
 		enfant.free()

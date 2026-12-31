@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+; Le chevalier massif déjà choisi (assets/creatures/chevaliers/chevalier-maudit.glb), en figure : garde de la grande porte.
+
+[ext_resource type="Script" path="res://scripts/chevaliers_armure/chevalier_en_armure.gd" id="1_script"]
+
+[node name="ChevalierMassif" type="Node3D"]
+script = ExtResource("1_script")
+modele = "res://assets/creatures/chevaliers/chevalier-maudit.glb"
+nom = "le chevalier massif"

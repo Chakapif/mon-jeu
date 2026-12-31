@@ -1,11 +1,11 @@
 {
 	"id": "gardes_de_la_porte",
 	"nom": "Chevaliers à la grande porte",
-	"description": "AELDRIC, un chevalier en armure d'argent, monte la garde devant la grande porte du château, tourné vers le chemin. C'est une figure : il respire, ne se bat pas, et on ne le traverse pas.",
+	"description": "Deux chevaliers différents gardent la grande porte du château, tournés vers le chemin : AELDRIC, en armure d'argent, et le chevalier massif. Ce sont des figures : ils respirent, ne se battent pas, et on ne les traverse pas.",
 	"ou": "Dehors, à côté de la grande porte du château.",
 	"lieu": [56, 0.5, -12],
 	"f1": "decor/chateau",
-	"comment": "Arriver par le chemin devant la grande porte : il est à côté du passage, au sud.",
+	"comment": "Arriver par le chemin devant la grande porte : un de chaque côté du passage.",
 	"reglages": ["scripts/bdd/data/gardes_de_la_porte.json"],
 	"etat": "jouable",
 	"trace": "\\[chevaliers\\] garde posé à la porte",
