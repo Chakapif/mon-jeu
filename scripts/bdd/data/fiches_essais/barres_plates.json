@@ -2,7 +2,7 @@
 	"id": "barres_plates",
 	"nom": "Barres de vie des ennemis à plat, cliquables",
 	"f1": "interface/ecran",
-	"description": "Les barres de vie des ennemis sont dessinées à plat sur l'écran, par un seul nœud. Elles ne se recouvrent jamais : elles s'empilent et glissent en douceur. Un clic gauche sur une barre prend l'ennemi pour cible, même caché derrière un autre, sans tourner la caméra ni attaquer. La cible a une barre plus grande, bordée de clair ; au survol, un liseré. On y lit la vie en %, le gros coup qui se prépare (doré : à parer) et la malédiction du Tisseombre avec le temps qui reste. Rien sur un corps, un boss, à travers un mur ; au loin, elles rétrécissent puis s'effacent.",
+	"description": "Les barres de vie des ennemis sont dessinées à plat sur l'écran, par un seul nœud. Deux barres ne se chevauchent pas : elles se rangent l'une au-dessus de l'autre en glissant. Un clic gauche sur une barre prend l'ennemi pour cible, y compris quand son corps est masqué par un voisin ; la vue et l'arme ne bougent pas. La cible a une barre plus grande, bordée de clair ; au survol, un liseré. On y lit la vie en %, le gros coup qui se prépare (doré : à parer) et la malédiction du Tisseombre avec le temps qui reste. Rien sur un corps, un boss, à travers un mur ; plus l'ennemi est loin, plus la barre est petite, jusqu'à partir en fondu.",
 	"ou": "Partout sur la carte d'essai et au grand siège.",
 	"lieu": null,
 	"commande": "/barres_essai",

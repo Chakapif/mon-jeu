@@ -7,20 +7,20 @@ extends CanvasLayer
 ## plus dessinées : elles ne donnent que leur place au-dessus de la tête et disent si
 ## l'ennemi en a une (vivant, à combattre, pas un boss dont la vie est en haut).
 ##
-## - Elles ne se recouvrent jamais : « frequence_hz » fois par seconde, chacune est
-##   poussée vers le haut au-dessus de celles qui sont plus bas à l'écran. L'ordre est
-##   collant (« hysteresis_px ») et la poussée glisse d'image en image (« pas_max_px ») :
-##   rien ne tremble ni ne saute d'un ennemi à l'autre.
+## - Deux barres ne se chevauchent pas : « frequence_hz » fois par seconde, chacune monte
+##   au-dessus de celles qui sont plus bas à l'écran. L'ordre ne change qu'au-delà de
+##   « hysteresis_px », et la poussée suit d'image en image (« pas_max_px ») : l'empilement
+##   reste calme, sans à-coups ni échanges de place.
 ## - Clic gauche sur une barre (zone élargie de « marge_clic_px ») : l'ennemi devient la
-##   cible (ciblage.gd), même caché derrière un autre. Le clic est pris ici : ni la caméra
-##   ni l'attaque ne le reçoivent. Le clic droit, la molette et le glissé passent dessous.
+##   cible (ciblage.gd), y compris quand son corps est masqué par un voisin. Le clic s'arrête
+##   ici : la vue et l'arme n'en savent rien. Le clic droit, la molette et le glissé passent.
 ##   Une fenêtre ouverte (HUD, dialogue, carte) coupe ces clics.
 ## - La cible : plus grande, bordée de clair ; les autres plus discrètes ; au survol, un
 ##   liseré. La vie en %, le gros coup qui se prépare (doré : à parer, rouge : à fuir,
 ##   les couleurs de controles.json) et les malédictions du héros posées sur lui, avec
 ##   le temps qui reste.
 ## - Pas de barre sur un corps, un boss, à travers un mur ni au-delà de « distance_max_m » :
-##   au loin, elles rétrécissent puis s'effacent.
+##   plus l'ennemi est loin, plus la barre est petite, jusqu'à partir en fondu.
 ## Tailles, distances et couleurs : barres_plates.json. Au journal (« barres ») : la cible
 ## prise par une barre, le clic refusé, le nombre de barres quand il change.
 ##

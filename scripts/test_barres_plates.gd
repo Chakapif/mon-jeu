@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_barres_plates.gd
 ## Carte d'essai, /barres_essai : douze squelettes serrés devant le héros. Aucune paire de
-## barres ne se recouvre, aucune ne saute de plus de quelques pixels par image ; un clic
+## barres ne se chevauche, chacune bouge de peu de pixels d'une image à l'autre ; un clic
 ## gauche sur chaque barre prend le bon ennemi, sans attaque ni caméra qui tourne ; une
 ## fenêtre ouverte coupe le clic ; mort, mur, boss, trop loin : pas de barre ; le coup qui
 ## se prépare et la malédiction se lisent ; tout passe au journal. Sans fenêtre, rien n'est
