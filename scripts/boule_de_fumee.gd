@@ -63,6 +63,7 @@ func _ready() -> void:
 	_boule.radial_accel_max = -float(_fiche["resserre"]) * 0.5
 	_boule.damping_min = 1.0
 	_boule.damping_max = 1.6
+	_boule.preprocess = _fiche["vie_s"]  # pleine dès qu'elle naît : la Dispersion est courte
 	_boule.emitting = false
 	_joueur.add_child(_boule)
 
@@ -112,9 +113,10 @@ func _se_defaire() -> void:
 	for morceau: Node3D in visibles:
 		_caches.append([morceau, morceau.visible])
 		morceau.visible = false
+	_boule.visible = true
 	_boule.restart()
 	_boule.emitting = true
-	_bouffee()
+	_bouffee("entree_s")
 	_joueur.get_node("/root/Debug").noter("tisseombre", "dispersion : il n'est plus qu'une fumée (%d morceaux cachés)" % _caches.size())
 
 
@@ -126,17 +128,18 @@ func _se_reformer(raison: String, eclat := true) -> void:
 	_caches.clear()
 	if is_instance_valid(_boule):
 		_boule.emitting = false
+		_boule.visible = false  # d'un coup : l'éclat de sortie fait le passage
 	if eclat:
-		_bouffee()
+		_bouffee("sortie_s")
 	if is_instance_valid(_joueur) and _joueur.is_inside_tree():
 		_joueur.get_node("/root/Debug").noter("tisseombre", "dispersion : il se reforme (%s)" % raison)
 
 
 # Un éclat de fumée à l'entrée et à la sortie, qui se dissipe aussitôt.
-func _bouffee() -> void:
+func _bouffee(vie: String) -> void:
 	var b := CPUParticles3D.new()
 	var regle: Dictionary = _fiche["bouffee"]
-	_regler(b, int(regle["nombre"]), float(regle["vie_s"]))
+	_regler(b, int(regle["nombre"]), float(regle[vie]))
 	b.set_meta("bouffee", true)
 	b.one_shot = true
 	b.explosiveness = 0.9

@@ -168,26 +168,33 @@ func _la_dispersion(combat: Node) -> void:
 		_joueur.global_position + Vector3.UP * 1.0)
 	camera.current = true
 	var duree := float(Tisseombre.reglages()["dispersion"]["duree_s"])
+	var milieu := minf(0.8, duree * 0.45)  # quand on la voit pleine, quelle que soit sa durée
 	await _attendre(0.5)
 	await _prendre("dispersion-1-avant")
 	combat.lancer(Tisseombre.DISPERSION)
-	await _attendre(0.25)
+	await _attendre(0.1)
 	await _prendre("dispersion-2-entree")
-	await _attendre(2.5)
+	await _attendre(milieu - 0.1)
 	await _prendre("dispersion-3-pendant")
-	# En pleine course : la fumée s'étire derrière lui.
+	await _attendre(duree - milieu + 0.15)
+	await _prendre("dispersion-4-sortie")
+	await _attendre(1.0)
+	# En pleine course : il court déjà quand il se disperse, la fumée s'étire derrière lui.
+	combat._recharges.clear()
 	_joueur.cap += deg_to_rad(VERS_LE_CHATEAU)
 	Input.action_press("avancer")
-	await _attendre(0.9)
+	await _attendre(0.7)
+	combat.lancer(Tisseombre.DISPERSION)
+	await _attendre(milieu)
 	var cote: Vector3 = _joueur.devant().rotated(Vector3.UP, deg_to_rad(120.0))
 	camera.look_at_from_position(_joueur.global_position + cote * 4.5 + Vector3.UP * 1.8,
 		_joueur.global_position + Vector3.UP * 0.9)
 	await _prendre("dispersion-6-course")
 	Input.action_release("avancer")
 	_joueur.cap -= deg_to_rad(VERS_LE_CHATEAU)
-	await _attendre(duree - 3.6)
-	await _prendre("dispersion-4-sortie")
-	await _attendre(1.5)
+	await _attendre(duree + 0.5)
+	camera.look_at_from_position(_joueur.global_position + vers * 4.2 + Vector3.UP * 1.6,
+		_joueur.global_position + Vector3.UP * 1.0)
 	for lampe: DirectionalLight3D in _scene.find_children("*", "DirectionalLight3D", true, false):
 		lampe.light_energy *= 0.05
 	for monde: WorldEnvironment in _scene.find_children("*", "WorldEnvironment", true, false):
@@ -196,7 +203,7 @@ func _la_dispersion(combat: Node) -> void:
 		monde.environment.background_energy_multiplier *= 0.1
 	combat._recharges.clear()
 	combat.lancer(Tisseombre.DISPERSION)
-	await _attendre(1.5)
+	await _attendre(milieu)
 	await _prendre("dispersion-5-nuit")
 
 

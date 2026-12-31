@@ -8,7 +8,7 @@
 		"roule, resserre": "combien elles tournent autour du milieu, et combien elles y reviennent",
 		"teintes": "les deux bouts : chaque bouffée prend une teinte entre les deux",
 		"opacite": "de 0 à 1",
-		"bouffee": "l'entrée et la sortie : combien de bouffées d'un coup, leur vie, leur vitesse"
+		"bouffee": "l'entrée et la sortie : combien de bouffées d'un coup, leur vie à l'entrée et à la sortie (s), leur vitesse ; la boule est pleine dès l'entrée et disparaît d'un coup à la sortie"
 	},
 	"hauteur_m": 0.9,
 	"rayon_m": 0.32,
@@ -20,5 +20,5 @@
 	"resserre": 0.9,
 	"teintes": ["#1b0d29", "#6a3c9c"],
 	"opacite": 0.9,
-	"bouffee": {"nombre": 22, "vie_s": 0.45, "vitesse_m_s": 2.2}
+	"bouffee": {"nombre": 22, "entree_s": 0.15, "sortie_s": 0.25, "vitesse_m_s": 2.2}
 }
