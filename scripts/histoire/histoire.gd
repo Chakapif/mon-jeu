@@ -15,6 +15,8 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const SousTitre := preload("res://scripts/histoire/sous_titre.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 
 const SYSTEME := "histoire"
 const NOM := "Histoire"
@@ -158,7 +160,8 @@ func carte_ouverte() -> void:
 func _ajouter_les_commandes() -> void:
 	Commandes.ajouter("histoire", "va au début d'une quête de l'histoire (1 à 18, ou 10b), avec le héros et la mémoire qui vont avec",
 		_commande, {"parametres": {"numero": {"type": "texte",
-			"description": "le numéro de la quête (10, 10b)"}}})
+			"description": "le numéro de la quête (10, 10b)"}, "etape": {"type": "texte", "defaut": "",
+			"description": "une de ses étapes : tout ce qui est avant est fait, le héros est posé sur place"}}})
 	Commandes.ajouter("histoire_choix", "choisit une option de l'étape en cours de l'histoire",
 		_commande_choix, {"parametres": {"option": {"type": "texte", "description": "l'option voulue"}}})
 	Commandes.ajouter("histoire_passer", "l'étape en cours de l'histoire est faite (pour un essai)",
@@ -486,6 +489,10 @@ func _commande(recus: Dictionary) -> Dictionary:
 	var numero := str(recus["numero"])
 	if Recit.trouver(numero, deroulement.dossier).is_empty():
 		return Commandes.reponse(false, "aucune quête %s dans l'histoire" % numero)
+	var etape := str(recus.get("etape", ""))
+	var etapes: Array = Recit.trouver(numero, deroulement.dossier)["etapes"].map(func(e: Dictionary) -> String: return str(e.get("id", "")))
+	if etape != "" and not etape in etapes:
+		return Commandes.reponse(false, "ses étapes : %s" % ", ".join(etapes))
 	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
 	if not _garder_la_partie():
 		return Commandes.reponse(false, "ta partie n'a pas pu être copiée : rien n'a changé")
@@ -500,6 +507,10 @@ func _commande(recus: Dictionary) -> Dictionary:
 	# Une quête « à venir » : sa page, puis la suivante ; rien ne bouge, rien n'est appelé.
 	var essai: Dictionary = {} if fiche.get("a_venir", false) else fiche.get("a_tester", {})
 	_remettre_a_neuf(essai.get("remettre", []))
+	if etape != "":
+		_aller_a_l_etape(etape)
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+		return Commandes.reponse(true, "histoire : quête %s, %s, étape %s" % [Recit.dite_de(fiche), fiche["titre"], etape])
 	var lieu: Variant = essai.get("lieu")
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	if lieu is Array and lieu.size() == 3 and heros != null:
@@ -511,6 +522,31 @@ func _commande(recus: Dictionary) -> Dictionary:
 		Commandes.executer(suite)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	return Commandes.reponse(true, "histoire : quête %s, %s" % [Recit.dite_de(fiche), fiche["titre"]])
+
+
+# Pour un bouton « Y aller » : les étapes d'avant sont faites (la première option des choix), le héros
+# est posé au « lieu » de celle-ci, le pays derrière la porte de guerre prêt s'il est là-bas.
+func _aller_a_l_etape(voulue: String) -> void:
+	for garde in 40:
+		var ici := deroulement.etape_en_cours()
+		if ici.is_empty() or str(ici.get("id", "")) == voulue:
+			break
+		if ici["type"] == "choisir":
+			deroulement.choisir(str(ici["options"][0]["id"]))
+		else:
+			deroulement.finir_etape(str(ici["id"]))
+	var lieu: Variant = deroulement.etape_en_cours().get("lieu")
+	var heros := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
+	if not lieu is Array or heros == null:
+		return
+	EmmeneMoi.preparer_le_pays(get_tree(), Vector3(lieu[0], 0.0, lieu[2]))
+	var ici_meme := Vector3(lieu[0], 0.0, lieu[2])
+	var y: Variant = PlaceDeCombat.terrain(get_tree().current_scene, ici_meme + Vector3.UP * 60.0)
+	var sol := maxf(float(y) if y != null else float(lieu[1]), EmmeneMoi.hauteur_au_pays(get_tree(), ici_meme))
+	heros.velocity = Vector3.ZERO
+	heros.global_position = ici_meme + Vector3.UP * (sol + 0.3)
+	heros.reset_physics_interpolation()
+	get_node("/root/Debug").noter("histoire", "essai : posé à l'étape %s, en %s" % [voulue, heros.global_position.snappedf(0.1)])
 
 
 # La partie telle qu'elle est à cet instant, copiée une seule fois par lancement du jeu : les essais

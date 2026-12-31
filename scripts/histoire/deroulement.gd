@@ -15,6 +15,7 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Memoire := preload("res://scripts/histoire/memoire_du_monde.gd")
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 
@@ -710,6 +711,7 @@ func _remplir(texte: String) -> String:
 	var precedent := Compte.precedent(lire_compte.call())
 	# {signe_du_cavalier} : son signe, écrit une seule fois (personnages.json, « cavalier »), que la charge de l'aube lui met.
 	var signe := str(Recit.personnages(dossier).get("cavalier", {}).get("signe_dit", ""))
+	texte = NomsDeTouches.dans(texte, [])  # {construire} : la touche du joueur, telle que son clavier l'écrit
 	return texte.format({"heros": joueur.personnage.obtenir_nom(), "precedent": precedent if precedent != "" else "Celui d'avant",
 		"signe_du_cavalier": signe})
 

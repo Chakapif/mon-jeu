@@ -8,7 +8,7 @@
 		"07_le_cercle_des_orages": ["gardien", "voix"],
 		"08_le_chien_de_la_porte": ["garm"],
 		"09_le_roi_sans_couronne": ["roi"],
-		"12_le_visiteur": ["visiteur"],
+		"12_le_visiteur": ["visiteur", "nuit"],
 		"17_morvan": ["devant"],
 		"18_le_nord_s_endort": ["dernier_nom"]
 	}

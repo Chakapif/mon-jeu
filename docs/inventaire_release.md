@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**146 choses : 90 sur le chemin de l'histoire, 26 à y mettre, 9 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**146 choses : 105 sur le chemin de l'histoire, 12 à y mettre, 9 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -12,16 +12,16 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | La carte d'essai (le monde de l'histoire) | 1 | dans l'histoire | dès la partie neuve — Accueil, puis partie neuve. |  |
 | Le grand siège (la gorge) | 11 | dans l'histoire | par la quête 11 — La quête 11 y emmène et ramène le héros à l'aube. |  |
-| Les terres du Nord, collées à la carte |  | à mettre dans l'histoire | à pied — La porte du Nord de la muraille, à la porte de guerre (quête 10). L'histoire ne dit pas qu'on y entre. | Une étape dans une quête : voir le tableau de l'histoire. |
+| Les terres du Nord, collées à la carte | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par la porte de guerre et le défilé. |  |
 | La carte de jeu, par le train | 3 — halte : le train y mène ; la quête attend au retour | dans l'histoire | par la quête 3 — La gare au sud-est du château ; un autre personnage. |  |
 | La clairière de Garlon | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
-| Le pont des mille sabres | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
+| Le pont des mille sabres | 12 — sabres | dans l'histoire | par la quête 12 — La porte du pont, dans la cour ; il faut battre celui qui le garde. |  |
 | La cour de Garm | 8 | dans l'histoire | par la quête 8 — L'arche des ruines sous la neige. |  |
 | Le Néant et ses cinq plateformes (combat final) | 16 | dans l'histoire | par la quête 16 — Le portail noir en haut des îles ; aussi le portail du sorcier, à heures. |  |
-| L'arène à la dérive |  | à mettre dans l'histoire | **rien n'y mène** — Dans mondes.json, mais le portail du sorcier mène au combat final, et aucun autre n'y va. Aucun boss n'y est branché. | Rien de simple sans contenu neuf : elle reste vide tant qu'aucun boss n'y est branché. Reste pour plus tard. |
+| L'arène à la dérive | 12 — arene | dans l'histoire | par la quête 12 — La porte par où Morvan est parti, dans la cour. |  |
 | Le labyrinthe et son géant de bronze, Talos | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. Talos a une forme provisoire. |  |
 | La forêt de cèdres (portail de Humbaba) |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
-| La tombe du Livre | 14 — le ciel ouvert, sa porte s'ouvre dans la cour avec celles de Morvan ; reposées après un rechargement | dans l'histoire | par la quête 14 — Porte de Naneferkaptah (portails_de_morvan.gd), reposée à chaque carte rouverte par acte3/portes_de_morvan_restent.gd (décor de la 14). Aller et retour : test_tombe_du_livre. |  |
+| La tombe du Livre | 14 — le ciel ouvert, sa porte s'ouvre dans la cour avec celles de Morvan ; reposées après un rechargement | dans l'histoire | par la quête 14 — Porte de Naneferkaptah (portails_de_morvan.gd), reposée à chaque carte rouverte par acte3/portes_qui_restent.gd (décor de la 12). Aller et retour : test_tombe_du_livre. |  |
 | Le fleuve du Passeur |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | L'île de l'Immortel |  | plus tard | pas dans la release — Monde absent ; portail sombre après la quête 14. |  |
 | Gnipa, le monde de glace | 8 — Garm mort, l'arche froide devant la porte des ruines ; le portail de Gnipa ramène devant elle | dans l'histoire | par la quête 8 — Un fjord gelé, un navire pris dans la glace, une cour de six pierres. Sa caverne attend son boss. |  |
@@ -60,11 +60,11 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le tremplin du grand chemin (planer jusqu'à la cour) | 1 — souffle : de la route, il lance le héros vers la suite | dans l'histoire | par la quête 1 — Au bord du grand chemin, dix secondes après le départ. |  |
 | La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
 | Les rochers qui roulent des collines | 9 — le rocher de la grande colline, au-dessus du champ des morts : poussé ou laissé | dans l'histoire | par la quête 9 |  |
-| Les deux reines voilées du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord. |  |
-| Le village et l'abbaye en ruine du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord, près du départ ; personne n'habite encore le village. |  |
-| Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
-| Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) |  | à mettre dans l'histoire | à pied |  |
-| Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) |  | à mettre dans l'histoire | à pied — Des repères : aucun ne mène encore nulle part. |  |
+| Les deux reines voilées du Nord | 11 — defile | dans l'histoire | par la quête 11 — Au gué, entre les deux reines. |  |
+| Le village et l'abbaye en ruine du Nord | 11 — village | dans l'histoire | par la quête 11 — Le village est sur la route de la gorge ; l'abbaye, plus loin, a sa phrase. |  |
+| Le grand pic glacé et le volcan au large | 11 — gue | dans l'histoire | par la quête 11 — On les voit du gué : le pic au-dessus des arbres, le volcan vers la mer. |  |
+| Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) | 11 | dans l'histoire | par la quête 11 — La reine de pierre, les pierres levées et l'abbaye ont une phrase quand on en approche. Le phare, les épaves et la cascade n'ont encore rien à montrer. |  |
+| Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) | 11 | dans l'histoire | à pied — Vus en passant : une phrase aux deux seuils proches de la route, les sabres et le labyrinthe. Rien n'est posé sur place, personne n'y est envoyé. |  |
 | L'arbre-monde et les pans de fort du Nord |  | plus tard | pas dans la release — Des formes en attente de leur modèle : rien à montrer. |  |
 | Le ciel spatial, le dôme violet, les landes, arbres et rochers | 1 — on s'éveille dessous | dans l'histoire | dès la partie neuve |  |
 
@@ -79,7 +79,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le roi sans couronne | 9 | dans l'histoire | par la quête 9 |  |
 | Le seigneur draugr et ses gardes | 11 | dans l'histoire | par la quête 11 |  |
 | Le golem d'os | 11 | dans l'histoire | par la quête 11 |  |
-| Le moine aux sept armes, sur le pont | 12 | dans l'histoire | par la quête 12 |  |
+| Le moine aux sept armes, sur le pont | 12 — sabres | dans l'histoire | par la quête 12 — Au bout du pont. |  |
 | Garlon, dans sa clairière | 12 | dans l'histoire | par la quête 12 |  |
 | Cethiel | 13 | dans l'histoire | par la quête 13 |  |
 | Vorndrak, en plein ciel | 14 | dans l'histoire | par la quête 14 |  |
@@ -145,13 +145,13 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Épée, hache, dague, arc, arbalète, bâton | 5 — la quête 5 donne une arme | dans l'histoire | chez un marchand — Isaure, et les pièces des quêtes. |  |
-| L'épée à deux mains, le marteau, la lance |  | à mettre dans l'histoire | chez un marchand — Isaure. |  |
+| L'épée à deux mains, le marteau, la lance | 12 — forge | dans l'histoire | par la quête 12 — Isaure donne l'épée à deux mains ; les autres se vendent chez elle. |  |
 | Les six armes du Néant | 17 — le coffre du Néant | dans l'histoire | par la quête 17 — Le coffre du Néant, le combat final gagné. |  |
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
 | Les enchantements de Mélusine | 8 — après Mélusine, sa rune : gravée, ou laissée en partant | dans l'histoire | par la quête 8 |  |
 | La longue-vue | 14 — au bord du lac, Vorndrak trop haut : on le regarde à la longue-vue (laissée après 30 s) | dans l'histoire | par la quête 14 — Donnée à chaque héros dès le départ (butin.json, « fournis ») ; la commune, chez Gaspard. |  |
 | Les sacs plus grands | 3 — sac : Gaspard montre ses sacs plus grands | dans l'histoire | par la quête 3 — Gaspard. |  |
-| Les coffres des tours et le coffre de l'aube |  | à mettre dans l'histoire | à pied |  |
+| Les coffres des tours et le coffre de l'aube | 11 — coffre | dans l'histoire | par la quête 11 — Le coffre de l'aube, une fois la nuit tenue ; les coffres des tours, à pied. |  |
 | Le butin sans hasard, et les marchands à stock fixe |  | partout | dès la partie neuve — Dans main depuis le 31/12. |  |
 | Les potions (vie, mana, force, vitesse, résistance, régénération) |  — chez Gaspard dès la quête 2 | partout | chez un marchand |  |
 
@@ -160,10 +160,10 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Couper du bois | 10 — etal | dans l'histoire | par la quête 10 — Six bûches pour relever l'étal ; la hache est chez Gaspard. |  |
-| Miner la pierre |  | à mettre dans l'histoire | chez un marchand — La pioche, chez Gaspard. |  |
-| Forger à l'enclume de la cour |  | à mettre dans l'histoire | à pied |  |
+| Miner la pierre | 12 — breche | dans l'histoire | par la quête 12 — Isaure donne la pioche. |  |
+| Forger à l'enclume de la cour | 12 — forge | dans l'histoire | par la quête 12 — L'épée à deux mains, retrempée. |  |
 | Dépecer un corps | 2 — os_des_morts : un mort de la vague à dépecer, à l'aube | dans l'histoire | par la quête 2 |  |
-| Bâtir une maison (H), ses meubles, son lit |  | partout | dès la partie neuve |  |
+| Bâtir une maison (H), ses meubles, son lit | 12 — maison | dans l'histoire | par la quête 12 — Un toit hors des murs, et un lit dessous (H). |  |
 | Manger, la nourriture | 10 — portions | dans l'histoire | par la quête 10 — Gaspard donne sa part pour ceux de la gorge ; aussi au sol et chez les marchands. |  |
 | Rebâtir l'étal brûlé | 10 — etal | dans l'histoire | par la quête 10 — Après la sixième vague, l'étal d'Isaure prend feu. |  |
 
@@ -176,7 +176,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
 | Le train vers la carte de jeu | 3 — halte : le chauffeur propose le départ, au clic suivant | dans l'histoire | par la quête 3 |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
-| La porte du Nord, vers les terres du Nord |  | à mettre dans l'histoire | à pied |  |
+| La porte du Nord, vers les terres du Nord | 11 — defile | dans l'histoire | par la quête 11 — La route de la gorge passe par elle. |  |
 
 ## Scènes
 
@@ -194,9 +194,9 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Une vague marche sur le château |  | à mettre dans l'histoire | un événement du monde — L'horloge du monde, toutes les 8 à 16 min. |  |
 | Les météorites |  | à mettre dans l'histoire | un événement du monde — Toutes les 90 s environ. |  |
 | Le marché qui brûle | 10 — etal | dans l'histoire | par la quête 10 — Aussi un événement du monde, quand une vague entre au château. |  |
-| La maison attaquée |  | à mettre dans l'histoire | un événement du monde |  |
+| La maison attaquée | 12 — nuit | dans l'histoire | par la quête 12 — La nuit d'après, les derniers morts du siège la trouvent. |  |
 | L'orage des îles | 13 — pendant Cethiel, la foudre ferme les îles : l'orage pèse sur elles, vu en passant | dans l'histoire | par la quête 13 — La barrière de foudre fermée (evenement_manche.gd), l'orage se lève (orage_des_iles.gd) ; ouverte à la mort de Cethiel, il se dissipe. Ligne « À tester » : orage_des_iles. |  |
-| Les murs et la tour qui se cassent |  | à mettre dans l'histoire | un événement du monde |  |
+| Les murs et la tour qui se cassent | 12 — breche | dans l'histoire | par la quête 12 — Un pan se fend au départ de Morvan ; aussi pendant les vagues. |  |
 | Le siège du château en deux temps | 10 | dans l'histoire | par la quête 10 |  |
 | La nuit du grand siège, ses sept temps | 11 | dans l'histoire | par la quête 11 |  |
 

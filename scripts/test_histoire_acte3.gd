@@ -15,7 +15,7 @@ const AppelDuLac := preload("res://scripts/histoire/acte3/appel_du_lac.gd")
 const MelusinePart := preload("res://scripts/histoire/acte3/melusine_part.gd")
 const EnChemin := preload("res://scripts/histoire/en_chemin.gd")
 const DU_RETOUR := "res://scripts/histoire/acte3/en_chemin_du_retour.gd"
-const PORTES_QUI_RESTENT := "res://scripts/histoire/acte3/portes_de_morvan_restent.gd"
+const PORTES_QUI_RESTENT := "res://scripts/histoire/acte3/portes_qui_restent.gd"
 const VorndrakRevient := preload("res://scripts/histoire/acte3/vorndrak_revient.gd")
 const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
@@ -144,19 +144,21 @@ func _tester_la_longue_vue_laissee() -> void:
 	await process_frame
 
 
-# 14, décor qui dure : les portes de Morvan sont reposées dans la cour après un rechargement
+# 12, décor qui dure : les portes de Morvan sont reposées dans la cour après un rechargement
 # (portails_de_morvan.gd ne vit que tant que la partie est ouverte). Le ciel ouvert, la tombe
 # du Livre et la clairière de Garlon ont leur porte. Le voyage et le retour : test_tombe_du_livre.
 func _tester_les_portes_qui_restent() -> void:
-	print("\n-- 14 : les portes de Morvan, reposées à la carte rouverte --")
+	print("\n-- 12 : les portes de Morvan, reposées à la carte rouverte --")
 	_lignes.clear()
 	for reste in root.get_children():
 		if str(reste.name).begins_with("PortailsDeMorvan"):
 			reste.free()
-	var fiche := Recit.par_numero(14)
+	var fiche := Recit.par_numero(12)
+	_verifier(Recit.quetes(Recit.DOSSIER).filter(func(f: Dictionary) -> bool: return "portes" in str(f.get("decor", []))).size() == 1,
+		"une seule quête repose les portes : jamais deux fois les mêmes dans la cour")
 	var decors: Array = fiche.get("decor", []).filter(func(x: Dictionary) -> bool: return x.get("script", "") == PORTES_QUI_RESTENT)
-	_verifier(decors.size() == 1 and decors[0].get("si", {}).get("fait:portails_morvan", false) == true,
-		"la fiche 14 a son décor : les portes de Morvan, dès la 12 faite")
+	_verifier(decors.size() == 1 and decors[0].get("si", {}).get("vu:depart_de_morvan", false) == true,
+		"la fiche 12 a son décor : les portes de Morvan, dès qu'il est parti")
 	if decors.is_empty() or not ResourceLoader.exists(PORTES_QUI_RESTENT):
 		_verifier(false, "le script des portes qui restent existe")
 		return
@@ -174,11 +176,11 @@ func _tester_les_portes_qui_restent() -> void:
 	_heros.global_position = Vector3(66.5, 0.0, -8.0)
 	var posees := await _attendre(decor, func() -> bool: return root.get_node_or_null("PortailsDeMorvan") != null)
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(posees and portes != null and portes.portails.size() == 7, "dans la cour : les sept portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
+	_verifier(posees and portes != null and portes.portails.size() == 8, "dans la cour : les huit portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
 	if portes != null:
 		var ids: Array = portes.portails.map(func(p: Dictionary) -> String: return str(p["fiche"]["id"]))
-		_verifier("naneferkaptah" in ids and "garlon" in ids, "dont la tombe du Livre et la clairière de Garlon : %s" % [ids])
-	_verifier(_au_journal("portes de Morvan reposées"), "au journal : les portes reposées")
+		_verifier("naneferkaptah" in ids and "garlon" in ids and "morvan" in ids, "dont la tombe du Livre, la clairière de Garlon et l'arène vide : %s" % [ids])
+	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 8"), "au journal : les portes reposées")
 	# La carte rouverte encore une fois, les portes vivent : rien n'est posé deux fois.
 	var autre: Node = (load(PORTES_QUI_RESTENT) as GDScript).new()
 	root.add_child(autre)
@@ -188,7 +190,6 @@ func _tester_les_portes_qui_restent() -> void:
 	_verifier(root.get_children().filter(func(n: Node) -> bool:
 		return str(n.name).begins_with("PortailsDeMorvan") and not n.is_queued_for_deletion()).size() == 1,
 		"déjà là : rien n'est posé deux fois")
-	_verifier(_au_journal("portes de Morvan déjà là"), "au journal : déjà là")
 	for n in [decor, autre, portes]:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -452,15 +453,18 @@ func _tester_le_visiteur(comment: String) -> void:
 	if comment == "dos":
 		await _attendre(scene, func() -> bool: return scene.temps == Visiteur.Temps.ATTEND)
 		_heros.global_position += Vector3(0.0, 0.0, 40.0)
-	var fini := await _attendre(scene, func() -> bool: return d.situation(Recit.par_numero(12)) == "finie")
-	_verifier(fini, "la quête 12 finit d'elle-même")
+	var fini := await _attendre(scene, func() -> bool: return d.cle_de_l_etape() == "12_le_visiteur/arene")
+	_verifier(fini, "la scène finit d'elle-même, il reste à voir d'où il vient (%s)" % d.cle_de_l_etape())
 	_verifier(joueur.histoire.valeur("choix:visiteur") == comment, "le refus est retenu : %s" % joueur.histoire.valeur("choix:visiteur"))
-	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
 	await process_frame
 	_verifier(not is_instance_valid(scene), "la scène finie s'en va : un autre héros pourra la rejouer")
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(portes != null and portes.portails.size() == 3 and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
-		"trois portails dans la cour, qui restent")
+	_verifier(portes != null and await _attendre(portes, func() -> bool: return portes.portails.size() == 4) and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
+		"ses trois portails dans la cour, et la porte par où il est parti ; ils restent")
+	for etape: String in ["arene", "breche", "forge", "sabres", "maison", "nuit"]:
+		_verifier(str(d.etape_en_cours().get("id", "")) == etape, "puis « %s »" % etape)
+		d.finir_etape(etape)
+	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
 	_verifier(d.quete_en_cours().get("numero", 0) == 13, "la 13 suit")
 	var dit_maelle := d.replique("pnj_villageoise")
 	_verifier(("tourné le dos" in dit_maelle) == (comment == "dos") and ("laissé parler" in dit_maelle) == (comment == "reste"),
@@ -485,7 +489,7 @@ func _tester_le_visiteur(comment: String) -> void:
 		_verifier(true, "les trois mondes sont là")
 	if comment == "reste":
 		joueur.histoire.noter("fait:14_vorndrak")
-		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 7)
+		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 8)
 		_verifier(suivants and _au_journal("portail de Morvan : humbaba") and _au_journal("portail de Morvan : popiel"),
 			"le ciel ouvert, quatre autres portes s'ouvrent dans la cour (%d)" % portes.portails.size())
 	else:
