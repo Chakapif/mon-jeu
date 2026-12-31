@@ -123,6 +123,9 @@ def photo_arbre(a):
         os.utime(p)
     return p
 UTILE=lambda b,p: b'\n'.join(l for l in b.split(b'\n') if re.match(rb'\s*(class_name|extends|@icon|@tool|@abstract)\b',l)) if p.endswith('.gd') else b.split(b'\n',1)[0] if p.endswith(('.tscn','.tres')) else b
+# Ce que Godot n'importe jamais et qui n'entre pas dans .godot : données, textes, outils, corps des nuanceurs (leur .uid,
+# lui, compte). Deux versions qui ne diffèrent que par ces fichiers, et par le corps des scripts, partagent un seul import.
+SANS_IMPORT=('.md','.log','.json','.txt','.py','.sh','.gdshader','.gdshaderinc')
 def cle_import(photo,commit=None):
     """Contenu de tout ce qui compte pour l'import. Des scripts, seulement les lignes de classe ; des scènes en texte, seulement
     la première : changer le corps d'un script ne redemande pas d'import."""
@@ -135,7 +138,7 @@ def cle_import(photo,commit=None):
         q=photo+'/'+p
         return p,os.readlink(q) if os.path.islink(q) else hashlib.blake2b(UTILE(open(q,'rb').read(),p),digest_size=16).hexdigest()
     with ThreadPoolExecutor(8) as ex:
-        for p,c in ex.map(un,sorted(p for p in L if not p.endswith(('.md','.log')) and not any(p.startswith(i) for i in ign)),chunksize=64): h.update(f'{p}\0{c}\n'.encode())
+        for p,c in ex.map(un,sorted(p for p in L if not p.endswith(SANS_IMPORT) and not any(p.startswith(i) for i in ign)),chunksize=64): h.update(f'{p}\0{c}\n'.encode())
     return h.hexdigest()
 def copie(e,p):
     subprocess.run(['cp','-a','--reflink=auto',e,p+'.tmp'],check=True); os.rename(p+'.tmp',p); os.utime(p); return p
