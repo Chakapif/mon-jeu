@@ -67,6 +67,7 @@ func _lancer() -> void:
 	await _tester_sac_plein()
 	await _tester_etourdi()
 	await _tester_la_fuite()
+	await _tester_bloque_vers_le_dernier()
 	await _tester_les_vagues()
 	await _tester_l_or()
 	await _tester_quitter_pendant_la_fuite()
@@ -468,6 +469,26 @@ func _tester_la_fuite() -> void:
 			"Gaspard le revend à moitié prix, une seule fois : %s sur %d" % [ventes, prix])
 		_verifier(Marchand.prix_rachat(_cher) <= ventes[0]["prix"], "le racheter puis le revendre ne rapporte rien")
 	_heros.global_position = departs[0]
+
+
+## Bloqué sur le chemin de son dernier terrier, il en choisit un autre : il ne disparaît pas sur
+## place, avec ce qu'il a pris. Fabriqué : on lui fait croire qu'il n'avance plus.
+func _tester_bloque_vers_le_dernier() -> void:
+	print("\n-- Bloqué vers son dernier terrier --")
+	var voleur := await _neuf([_cher])
+	await _jusqu_au_vol(voleur)
+	await _images(60)
+	voleur._dernier = true
+	voleur._depuis_coince = Voleur.CHANGE_DE_TERRIER_S - Voleur.RELEVE_S
+	voleur._releve = voleur.global_position
+	voleur._releve_dans = 0.0
+	await _images(3)
+	_verifier(is_instance_valid(voleur) and voleur.phase == Voleur.Phase.FUITE and _fin.is_empty(),
+		"bloqué vers son dernier terrier : il fuit toujours")
+	_verifier(is_instance_valid(voleur) and voleur._but != Vector3.INF, "il en a choisi un autre")
+	if is_instance_valid(voleur):
+		voleur.congedier()
+		await _images(3)
 
 
 func _tester_les_vagues() -> void:
