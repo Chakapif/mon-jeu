@@ -104,8 +104,16 @@ func _le_loup() -> void:
 		return
 	var repere: Array = _histoire.deroulement.etape_en_cours().get("lieu", [0, 0, 0])
 	_verifier(Vector2(loup.global_position.x - repere[0], loup.global_position.z - repere[2]).length() < 4.0, "le repère est sur lui")
-	_verifier(await MarcheAuClavier.par_les_chemins(_heros, loup.global_position, "jusqu'au loup", 60.0,
-		func() -> bool: return _heros.global_position.distance_to(loup.global_position) < 2.5), "à pied, du réveil jusqu'au loup")
+	var pres := func() -> bool: return _heros.global_position.distance_to(loup.global_position) < 2.5
+	var arrive := false
+	for essai in 4:  # la forêt : pris contre un tronc, il s'écarte d'un pas et repart, comme un joueur
+		arrive = await MarcheAuClavier.par_les_chemins(_heros, loup.global_position, "jusqu'au loup", 60.0, pres)
+		if arrive:
+			break
+		var cap := float(_heros.cap)
+		var a_cote := _heros.global_position + Vector3(cos(cap), 0.0, -sin(cap)) * (2.0 if essai % 2 == 0 else -2.0)
+		await MarcheAuClavier.vers(_heros, [a_cote], "un pas de côté", 0.4, 2.0)
+	_verifier(arrive, "à pied, du réveil jusqu'au loup")
 	for gardien: Variant in meute.gardiens:
 		if is_instance_valid(gardien):
 			gardien.subir_degats(10000000)
