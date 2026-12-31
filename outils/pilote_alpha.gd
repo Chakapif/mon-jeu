@@ -1155,12 +1155,24 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			if la.y < float(phare.hauteur) - 2.0:
 				_noter("tombé de la rampe (%.1f m) : il n'essaie plus de sauter" % la.y)
 				break
-			_noter("au bout de la rampe (%.1f m de haut, %.1f m du centre), devant : %s ; il saute sur la dalle (%d)" % [la.y,
-				Vector2(la.x, la.z).length(), _obstacle_vers(milieu.global_position), saut + 1])
+			# Le palier du haut mène à plat à la dalle : d'abord s'arrêter, se tourner vers le
+			# milieu, et marcher ; sauter seulement si la marche n'a rien donné (043719 : un saut
+			# pris de biais le jetait par-dessus le bord).
+			var marcher := saut == 0
+			_noter("au bout de la rampe (%.1f m de haut, %.1f m du centre), devant : %s ; %s (%d)" % [la.y,
+				Vector2(la.x, la.z).length(), _obstacle_vers(milieu.global_position),
+				"il se tourne vers le milieu et marche" if marcher else "il saute sur la dalle", saut + 1])
+			_touche(KEY_W, false)
+			for f in 60:
+				if _orienter(milieu.global_position - _joueur.global_position):
+					break
+				await physics_frame
+				_temps += 1.0 / 60.0
+			_lacher_les_pivots()
 			_touche(KEY_W, true)
-			await _viser(milieu)
-			await _appuyer(KEY_SPACE)
-			for f in 50:
+			if not marcher:
+				await _appuyer(KEY_SPACE)
+			for f in (90 if marcher else 50):
 				var vers := milieu.global_position - _joueur.global_position
 				_orienter(vers)
 				await physics_frame
@@ -4066,7 +4078,7 @@ func _essai_de_rampe() -> void:
 	await _monter_ce_qui_se_monte(_histoire.deroulement, "04_le_phare/sommet")
 	_lacher_tout()
 	var la := phare.to_local(_joueur.global_position) if _heros_la() else Vector3.ZERO
-	var haut: bool = phare.has_method("au_sommet") and phare.au_sommet(la)
+	var haut: bool = phare.has_method("au_sommet") and phare.au_sommet(la) and _triches.is_empty()
 	var texte := "RAMPE | %s | %d s | %.1f m sur %.1f | rampe %s | ennemis à 30 m : %d | aides du pilote en chemin : %s" % [
 		"montée à pied" if haut else "PAS MONTÉE", roundi(_temps - t0), la.y, float(phare.hauteur),
 		JSON.stringify(rampe), ennemis, ", ".join(PackedStringArray(_triches.keys())) if not _triches.is_empty() else "aucune"]
