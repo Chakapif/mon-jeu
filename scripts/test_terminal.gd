@@ -6,6 +6,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Terminal := preload("res://scripts/terminal_test.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Conversations := preload("res://scripts/conversations.gd")
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 
 # Les erreurs du moteur ne font échouer un test que si on les relève.
 ## Les erreurs du moteur, pas ses avertissements : recharger la carte en donne d'autres,
@@ -96,10 +97,12 @@ func _lancer() -> void:
 	sorts.clear()
 
 	var avancer := InputMap.action_get_events("avancer").size()
+	var dit := NomsDeTouches.dans("Marche : {avancer}", [])
 	_touche(KEY_ENTER)
 	_verifier(terminal.est_ouvert(), "Entrée ouvre la saisie")
 	_verifier(InputMap.action_get_events("avancer").is_empty() \
 		and InputMap.action_get_events("pause").is_empty(), "touches du jeu retirées pendant la saisie")
+	_verifier(dit != "Marche : ?" and NomsDeTouches.dans("Marche : {avancer}", []) == dit, "un texte récrit pendant ce temps garde la touche du joueur : « %s »" % NomsDeTouches.dans("Marche : {avancer}", []))
 	for c in "été 1 m":
 		_touche(KEY_A, c.unicode_at(0))
 	await _images(2)
@@ -111,6 +114,7 @@ func _lancer() -> void:
 	_touche(KEY_ENTER)
 	_verifier(not terminal.est_ouvert(), "Entrée referme")
 	_verifier(InputMap.action_get_events("avancer").size() == avancer, "touches rendues")
+	_verifier(NomsDeTouches.gardees_par_le_chat.is_empty() and NomsDeTouches.dans("Marche : {avancer}", []) == dit, "et lues à leur place habituelle")
 	_touche(KEY_ENTER)
 	_touche(KEY_UP)
 	_touche(KEY_ENTER)
