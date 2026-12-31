@@ -54,7 +54,8 @@ func _init(pilote) -> void:
 const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visiteur/maison",  # 047532
 	"08_le_chien_de_la_porte/geant", "08_le_chien_de_la_porte/enchanter", "10_les_dix_vagues/etal",  # 047590
 	"02_la_porte/os_des_morts", "04_le_phare/canon", "08_le_chien_de_la_porte/gnipa", "09_le_roi_sans_couronne/rocher",  # 047680
-	"09_le_roi_sans_couronne/trone", "15_celle_qui_attendait/tour"]  # 047756
+	"09_le_roi_sans_couronne/trone", "15_celle_qui_attendait/tour",  # 047756
+	"10_les_dix_vagues/mercenaires"]  # 048084
 
 
 func sait(cle: String) -> bool:
@@ -673,7 +674,9 @@ func _trone(etape: Dictionary) -> void:
 
 ## Les trois volées du donjon (donjon_ouvert.tscn), dans le repère du bâtiment : le pied, puis chaque palier.
 const VOLEES := [Vector3(3.2, 0.9, 5.0), Vector3(4.74, 0.9, 4.6), Vector3(4.74, 2.9, 0.0), Vector3(4.7, 4.9, -4.6), Vector3(0.0, 6.9, -4.7),
-	Vector3(-4.7, 8.9, -4.6), Vector3(-4.7, 10.9, 0.0), Vector3(-4.7, 13.0, 4.4)]
+	Vector3(-4.7, 8.9, -4.6), Vector3(-4.7, 10.9, 0.0), Vector3(-4.7, 13.0, 4.4),
+	# La galerie du toit, puis les marches de la terrasse (elles montent vers -x), et le souffle.
+	Vector3(-2.0, 12.4, 5.0), Vector3(2.0, 12.4, 5.0), Vector3(5.3, 12.4, 4.7), Vector3(5.4, 12.4, 2.5), Vector3(2.3, 13.3, 2.5)]
 
 
 ## Quête 9 : en haut du donjon, puis dans le souffle.
@@ -691,6 +694,9 @@ func _toit(etape: Dictionary) -> void:
 				i += 1
 				continue
 			rates += 1
+			if rates % 3 == 1:
+				var vise: Vector3 = donjon._batiment.to_global(VOLEES[i])
+				_noter("volée, point %d en %s : héros en %s, devant : %s" % [i, p._arrondi(vise), p._arrondi(p._joueur.global_position), p._obstacle_vers(vise)])
 			await p._appuyer(KEY_SPACE)
 			await p._attendre(0.5)
 			if rates % 3 == 0:
@@ -771,11 +777,11 @@ func _longue_vue(_etape: Dictionary) -> void:
 			await p._appuyer(KEY_V)
 			await p._attendre(0.3)
 		p._souris(_ecran().get_center(), MOUSE_BUTTON_RIGHT, true)
-		for i in 60:
-			await p.process_frame
+		for i in 90:  # tenu une seconde et demie de jeu : les images, sans écran, passent bien plus vite
+			await p.physics_frame
 		p._souris(_ecran().get_center(), MOUSE_BUTTON_RIGHT, false)
 		for i in 30:
-			await p.process_frame
+			await p.physics_frame
 	p._longue_vue_voulue = false
 	if p._joueur_commun.longue_vue_en_main:
 		await p._appuyer(KEY_V)
