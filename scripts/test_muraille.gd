@@ -56,6 +56,15 @@ func _lancer() -> void:
 	_verifier((mur.pieces["muraille_pan_a"] + mur.pieces["muraille_pan_b"]).all(func(ou: Transform3D) -> bool:
 		return ou.basis.get_scale().x > 0.7 and ou.basis.get_scale().x < 1.4), "les pans se suivent sans se chevaucher")
 
+	var pierres: Array = mur.pierres_en_plus()
+	_verifier(pierres.size() > 100 and pierres.size() < 500 and pierres == mur.pierres_en_plus(), "%d rochers tombés au pied du mur, toujours les mêmes" % pierres.size())
+	var genants := pierres.filter(func(o: Array) -> bool:
+		return maxf(absf(o[1]), absf(o[2])) > float(r["ligne"]) or r["ouvertures"].any(func(t: Dictionary) -> bool:
+			var le_mur: float = {"nord": -o[2], "sud": o[2], "ouest": -o[1], "est": o[1]}[t["cote"]]
+			var place: float = o[1] if t["cote"] in ["nord", "sud"] else o[2]
+			return le_mur > 190.0 and absf(place - float(t["place"])) < float(t["passage"]) / 2.0 + 2.0))
+	_verifier(genants.is_empty(), "aucun derrière le mur ni devant une porte %s" % [genants.slice(0, 3)])
+
 	print("\n-- On n'en sort pas --")
 	var espace := (carte as Node3D).get_world_3d().direct_space_state
 	for sens: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:

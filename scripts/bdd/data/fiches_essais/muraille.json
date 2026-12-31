@@ -19,6 +19,16 @@
 			"cle": "tours"
 		},
 		{
+			"nom": "Hauteurs des tours, à tour de rôle",
+			"fichier": "scripts/bdd/data/muraille.json",
+			"cle": "hauteurs_des_tours"
+		},
+		{
+			"nom": "Rochers tombés au pied du mur",
+			"fichier": "scripts/bdd/data/muraille.json",
+			"cle": "eboulis"
+		},
+		{
 			"nom": "Arche et portes",
 			"fichier": "scripts/bdd/data/muraille.json",
 			"cle": "ouvertures"

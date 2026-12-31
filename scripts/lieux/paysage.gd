@@ -14,6 +14,8 @@ extends Node3D
 
 const CHEMIN := "res://scripts/bdd/data/paysage_nord.json"
 const SYSTEME := "paysage"
+## Ceux qui ont des rochers à poser avec les nôtres : pierres_en_plus(), même format que « objets » (muraille.gd).
+const EN_PLUS := "pierres_en_plus"
 const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -163,7 +165,10 @@ func semer(nature: Node) -> void:
 	add_child(_corps)
 	var modeles: Dictionary = donnees()["modeles"]
 	var carres := {}  # [carré x, carré z, petit] -> {matière: SurfaceTool}
-	for o: Array in donnees()["objets"]:
+	var objets: Array = donnees()["objets"].duplicate()
+	for autre: Node in get_tree().get_nodes_in_group(EN_PLUS):
+		objets.append_array(autre.pierres_en_plus())
+	for o: Array in objets:
 		var modele: Dictionary = modeles[o[0]]
 		var cle := [floori(o[1] / CARRE), floori(o[2] / CARRE), float(modele["vu_m"]) <= PETIT_M]
 		_poser(modele, o, _milieu(cle), carres.get_or_add(cle, {}), nature)
@@ -174,7 +179,7 @@ func semer(nature: Node) -> void:
 	add_to_group("constructions")  # navigation_ennemis.gd : ils contournent les gros
 	Navigation.refaire(self)
 	get_node("/root/Debug").noter("carte", "paysage : %d objets en %d dessins, %d arbres et buissons de plus, %d buttes" % [
-		donnees()["objets"].size(), dessins, a_planter().size(), _buttes.size()])
+		objets.size(), dessins, a_planter().size(), _buttes.size()])
 
 
 func _milieu(cle: Array) -> Vector3:
