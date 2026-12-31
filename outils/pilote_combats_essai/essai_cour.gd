@@ -1,5 +1,5 @@
 extends "res://outils/pilote_alpha.gd"
-## essai_cour.gd — Dix trajets dans la cour, les portes de Morvan ouvertes (après la quête 12) : le
+## essai_cour.gd — Treize trajets dans la cour ou au travers, les portes de Morvan ouvertes (après la quête 12) : le
 ## pilote passe-t-il sans en toucher une ? ESSAI CIBLÉ, NE PROUVE PAS UNE QUÊTE.
 ##   godot --headless --path . -s res://outils/pilote_combats_essai/essai_cour.gd -- traversee=arbalete partie=res://<partie à la quête 13> reprise=essai
 ## Rien n'est posé ni ouvert par le code : la partie est à la quête 13, le jeu remet les portes quand
@@ -7,11 +7,12 @@ extends "res://outils/pilote_alpha.gd"
 
 
 func _jouer_l_histoire() -> void:
-	print("ESSAI CIBLÉ | dix trajets dans la cour, portes de Morvan ouvertes | NE PROUVE PAS UNE QUÊTE")
+	print("ESSAI CIBLÉ | treize trajets, la cour et au travers, portes de Morvan ouvertes | NE PROUVE PAS UNE QUÊTE")
 	_cle_en_cours = _histoire.deroulement.cle_de_l_etape()
 	var lieux := {"donjon": Vector3(109.0, 1.0, -5.0), "Mélusine": Vector3(70.0, 0.0, -12.0), "statue": Vector3(88.0, 0.0, 21.0),
-		"Gaspard": Vector3(68.0, 0.0, -5.0), "mannequins": Vector3(87.0, 0.0, 9.0), "Isaure": Vector3(78.0, 0.0, -10.0)}
-	var trajets := ["Mélusine", "donjon", "Gaspard", "statue", "Isaure", "mannequins", "Gaspard", "donjon", "Isaure", "statue"]
+		"Gaspard": Vector3(68.0, 0.0, -5.0), "mannequins": Vector3(87.0, 0.0, 9.0), "Isaure": Vector3(78.0, 0.0, -10.0),
+		"Aldric": Vector3(126.0, 0.0, 106.0), "lac": Vector3(67.0, 0.0, -98.0)}
+	var trajets := ["Mélusine", "donjon", "Gaspard", "statue", "Isaure", "mannequins", "Gaspard", "donjon", "Isaure", "statue", "Aldric", "lac", "Aldric"]
 	var passes := 0
 	for i in trajets.size():
 		var nom: String = trajets[i]
@@ -20,7 +21,7 @@ func _jouer_l_histoire() -> void:
 		marque.global_position = _au_sol(lieux[nom])
 		var de := _arrondi(_joueur.global_position)
 		var depuis := _temps
-		var arrive := await _aller_vers(marque, 2.0, 40.0)
+		var arrive := await _aller_vers(marque, 2.0 if nom != "lac" else 6.0, 40.0 if not nom in ["lac", "Aldric"] else 90.0)
 		await _attendre(0.5)
 		var ailleurs: Node = current_scene.get_node_or_null("PassageMonde")
 		var monde := str(ailleurs.get("nom")) if ailleurs != null else ""

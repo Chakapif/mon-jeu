@@ -1196,8 +1196,9 @@ func _personnage_devant(point: Vector3) -> Node3D:
 ## Le prochain point du chemin à pied vers « vers », d'après la carte des chemins des ennemis
 ## (navigation_ennemis.gd) ; tout droit si elle n'est pas prête.
 func _prochain_pas(vers: Vector3) -> Vector3:
-	if _portail_entre(vers):
-		var detour := _pas_entre_les_portails(vers)
+	var dedans := _sortie_de_la_cour(vers)
+	if _portail_entre(dedans):
+		var detour := _pas_entre_les_portails(dedans)
 		if detour != Vector3.INF:
 			_plan_suivi_a = _temps
 			return detour
@@ -4186,6 +4187,29 @@ func _portail_entre(vers: Vector3) -> bool:
 				and la.distance_to(centre) > p[1] + PORTAIL_GARDE_M:
 			return true
 	return false
+
+
+## Il est dans la cour et va dehors (d'Aldric au lac, il la traverse) : là où son chemin en sort, pour
+## passer entre les portes de Morvan jusque-là (047057 : fini au pont des sabres). Sinon [param vers].
+func _sortie_de_la_cour(vers: Vector3) -> Vector3:
+	if _traversee == "" or not _heros_la() or COUR.has_point(Vector2(vers.x, vers.z)) or _portails_a_eviter().is_empty() \
+			or not COUR.has_point(Vector2(_joueur.global_position.x, _joueur.global_position.z)):
+		return vers
+	for nav: Node in get_nodes_in_group("navigations_ennemis"):
+		if nav.name != "NavigationEnnemis" or not nav.has_method("chemin"):
+			continue
+		var avant := _joueur.global_position
+		for point: Vector3 in nav.chemin(_joueur.global_position, vers):
+			if not COUR.has_point(Vector2(point.x, point.z)):
+				var bord := avant
+				for i in 40:  # le bord de la cour, sur ce bout de chemin
+					var la := avant.lerp(point, i / 40.0)
+					if not COUR.has_point(Vector2(la.x, la.z)):
+						break
+					bord = la
+				return bord if Vector2(bord.x - _joueur.global_position.x, bord.z - _joueur.global_position.z).length() > 3.0 else vers
+			avant = point
+	return vers
 
 
 # Les cases où il ne tient pas debout. Les passants n'en sont pas : ils bougent.
