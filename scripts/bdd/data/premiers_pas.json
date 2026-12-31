@@ -14,7 +14,7 @@
 			{"id": "pas_nage", "plus_tard": true, "texte": "Entre dans l'eau du lac : tu nages, moins vite qu'à terre", "commande": "/lieu lac", "trace": "\\[nage\\] nage en"},
 			{"id": "pas_plongeon", "plus_tard": true, "texte": "En plein vol, une épée en main : {sort_1} plonge sur l'ennemi", "commande": "/plongeon", "trace": "\\[plongeon\\] choc en "},
 			{"id": "pas_meubles", "plus_tard": true, "texte": "Ta maison se meuble : {cle:H}, puis armoire, brasero ou lustre", "sans_bouton": true, "trace": "\\[butin\\] construit \\((armoire|brasero|lustre)\\)"},
-			{"id": "pas_boucliers", "plus_tard": true, "texte": "Des boucliers en rang, à l'ouest du lac : ses morts se relèvent", "lieu": [32, 0.5, -60], "trace": "\\[lieu\\] mur_de_boucliers : .* se relève du sol"},
+			{"id": "pas_boucliers", "plus_tard": true, "texte": "Des boucliers en rang, près du lac : ses morts se relèvent", "lieu": [32, 0.5, -60], "trace": "\\[lieu\\] mur_de_boucliers : .* se relève du sol"},
 			{"id": "pas_porte", "plus_tard": true, "texte": "Une porte du château cassée : clic droit, avec des bûches", "lieu": [64, 0.5, -10], "trace": "\\[château\\] réparé : .*porte"},
 			{"id": "pas_arbres", "plus_tard": true, "texte": "Clic droit sur Roland : il te garde trois arbres de talents", "lieu": [86, 0.5, 3], "trace": "\\[talents\\] fenêtre ouverte chez"},
 			{"id": "pas_meteorite", "plus_tard": true, "texte": "Un rond rouge au sol : une météorite arrive. Sors-en", "commande": "/meteorite", "trace": "\\[météorites\\] choc en "},
