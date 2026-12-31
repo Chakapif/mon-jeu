@@ -19,6 +19,7 @@ extends Node
 ## Pendant la scène, le jeu est en pause : le chrono du combat ne perd rien.
 
 const Outils := preload("res://scripts/histoire/acte4/outils_acte4.gd")
+const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const TITRES := {"air": "les cris sur le mur", "eau": "la fièvre", "feu": "le bûcher qu'un père n'allume pas",
 	"terre": "la tombe vide", "foudre": "l'instant où quelque chose répond"}
 const NUIT := Color(0.03, 0.03, 0.05)
@@ -78,6 +79,8 @@ func _finir() -> void:
 
 
 func _sur_ligne(texte: String) -> void:
+	if Deroulement.d_un_essai(texte) or _combat_d_essai():
+		return
 	# Tout élément posé est un esprit vaincu, retenu avec la partie : une étape en retard sur le
 	# combat le rattrape, même le combat fini.
 	if _deroulement != null:
@@ -89,6 +92,12 @@ func _sur_ligne(texte: String) -> void:
 		if _deroulement != null:
 			_deroulement.memoire().noter(_vaincu())
 		montrer.call_deferred()
+
+
+# Sa voix ne dit pas, elle, que le combat est un essai.
+func _combat_d_essai() -> bool:
+	return get_tree().get_nodes_in_group("boss_final").any(func(combat: Node) -> bool:
+		return combat.get("essai") != null and combat.essai.en_essai)
 
 
 # « [boss final] étape A_TERRE, posés : air, eau (essai) » : [param element] y est.

@@ -286,10 +286,18 @@ func _donner(donne: Dictionary, fiche := {}, rang := 0) -> void:
 
 # --- Évènements ---------------------------------------------------------------
 
+## Vrai pour une ligne d'un combat final d'essai (/phase, /plateforme, les boutons de la liste « À
+## tester ») : ses éléments sont posés d'avance, rien n'y est gagné, l'histoire ne l'entend pas.
+static func d_un_essai(texte: String) -> bool:
+	return texte.begins_with("[boss final] ") and texte.ends_with("(essai)")
+
+
 ## Une ligne du journal de partie ("[ennemi] mort : garm#12 …").
 func sur_trace(texte: String) -> void:
 	if _note_en_cours or quete_en_cours().is_empty():
 		return  # ce qu'il vient de noter lui-même
+	if d_un_essai(texte):
+		return
 	_guetter_d_avance(_finie_par_la_ligne.bind(texte))
 	var etape := etape_en_cours()
 	if etape.is_empty():

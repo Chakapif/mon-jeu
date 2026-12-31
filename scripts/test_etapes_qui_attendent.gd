@@ -306,6 +306,21 @@ func _le_combat_final() -> void:
 	await _ranger(d)
 	joueur.free()
 
+	# Un combat d'essai (/phase, les boutons de la liste) : ses éléments sont posés d'avance, rien n'y est gagné.
+	joueur = Joueur.new()
+	d = _derouler(joueur)
+	d.preparer(16)
+	var faits: int = joueur.histoire.faits.size()
+	await _combattre(_lignes_du_combat().map(func(l: String) -> String: return l + " (essai)"))
+	_verifier(d.cle_de_l_etape() == "16_les_cinq_prisonniers/dragon" and joueur.histoire.faits.size() == faits,
+		"un combat d'essai entier : l'histoire n'a pas bougé (%s, %d faits de plus)" % [d.cle_de_l_etape(), joueur.histoire.faits.size() - faits])
+	d.finir_etape("dragon")
+	d.finir_etape("portail")
+	await _combattre(_lignes_du_combat().map(func(l: String) -> String: return l + " (essai)"))
+	_verifier(d.cle_de_l_etape() == "16_les_cinq_prisonniers/nuit_air", "ni pendant les nuits (%s)" % d.cle_de_l_etape())
+	await _ranger(d)
+	joueur.free()
+
 	# Un fait ne compte que pour l'étape qui l'attend, pendant la quête que sa fiche nomme.
 	joueur = Joueur.new()
 	d = _derouler(joueur)
