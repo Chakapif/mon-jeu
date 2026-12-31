@@ -435,11 +435,18 @@ func _est_un_arbre(modele: String) -> bool:
 func _nom_de_matiere(modele: String) -> String:
 	if modele.ends_with("_ombre"):
 		return "ombre"
+	# Une forme qui a sa propre image la garde dans toutes ses versions (_leger, _loin).
+	var de: Dictionary = reglages["matiere_de"]
+	if de.has(modele):
+		return de[modele]
 	if modele.ends_with("_loin"):
 		return "loin"
-	if _est_un_arbre(modele.trim_suffix("_leger")):
+	var base := modele.trim_suffix("_leger")
+	if de.has(base):
+		return de[base]
+	if _est_un_arbre(base):
 		return "arbre"
-	return reglages["matiere_de"].get(modele, "rocher")
+	return "rocher"
 
 
 func _matiere(nom: String) -> Material:
