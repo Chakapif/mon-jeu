@@ -8,6 +8,12 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 
 | Fichier | Titre d'origine | Auteur | Licence | Page |
 |---|---|---|---|---|
+| `boule_de_feu_1.ogg` | Designed Fire - Swooshes - Bursts, evolving | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421879/ |
+| `boule_de_feu_2.ogg` | fire-whoosh.wav | hnhnh | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/244926/ |
+| `boule_de_feu_impact_1.ogg` | Designed Fire - Impacts - Complex | GregorQuendel | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/421881/ |
+| `boule_de_feu_impact_2.ogg` | explosion_high_to_low_2.wav | eardeer | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/402005/ |
+| `boule_de_feu_impact_3.ogg` | loud explosion 131231_04.wav | klankbeeld | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/212594/ |
+| `boule_de_feu_vol_1.ogg` | HQ Flamethrower - Burning | Quaker540 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/214456/ |
 | `cloche_du_chateau_1.ogg` | Church Clock Strikes 1.wav | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/219047/ |
 | `cri_alerte_dragonnet_1.ogg` | CREATURE_SMALL_HIGH_PITCH_ROAR.wav | StephenSaldanha | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/121893/ |
 | `cri_alerte_draugr_1.ogg` | Zombie Breathing Groan | xSylviaMoonx | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/377337/ |
@@ -27,7 +33,17 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `cri_attaque_squelette_1.ogg` | Skulls.wav | Garold | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/166737/ |
 | `dernier_mot_1.ogg` | Energy explosion 1 | ihitokage | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413220/ |
 | `forme_du_vide_1.ogg` | Ominous whispers.wav | xtrgamr | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/257784/ |
+| `foudre_1.ogg` | Electricity 4 | PureAudioNinja | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/341612/ |
+| `foudre_2.ogg` | Welding_Electric Sparks.wav | weaveofkev | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/396240/ |
+| `foudre_3.ogg` | JacobsLadderSingle2.flac | Halleck | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/19487/ |
+| `foudre_echo_1.ogg` | Thunder big (wav) | s-light | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/427417/ |
+| `foudre_echo_2.ogg` | thunder1.aif | sophoclesarvanitis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/394071/ |
+| `foudre_echo_3.ogg` | Thunder big | s-light | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/414050/ |
+| `foudre_effet_1.ogg` | peal of thunder close | bastipictures | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/243778/ |
+| `foudre_effet_2.ogg` | thunderclap_unprocessed.flac | Theon144 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/195738/ |
+| `foudre_effet_3.ogg` | Thunder clap 03 | Marth8880 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | https://freesound.org/s/199943/ |
 | `malediction_1.ogg` | Four_Voices_Whispering.wav | geoneo0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/143902/ |
+| `sauron_destruction_1.ogg` | « Destruction ! », **voix de synthèse** (Supertonic 3, voix M5), plus grave, doublée, déformée (`outils/voix/cri_de_sauron.py`) | Supertone Inc. (le modèle) | OpenRAIL-M (faite par une machine) | https://huggingface.co/Supertone/supertonic-3 |
 | `siege_belier_1.ogg` | Punching a Door | Kodack | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/256857/ |
 | `siege_belier_2.ogg` | door knocking pounding.wav | ghaelen | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/336391/ |
 | `siege_cadence_1.ogg` | Timpani - F2 (Timpani1_Hit_v3_rr1_Sum.wav) | Samulis | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/373914/ |
@@ -92,4 +108,3 @@ Pour remplacer un son : déposer un fichier du même nom ici (voir docs/sons_pro
 | `tisseombre_gagne_1.ogg` | Four_Voices_Whispering_4.wav | geoneo0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/193809/ |
 | `trait_du_vide_1.ogg` | backwards swoosh with fast delay.wav | Chriddof | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/135508/ |
 | `trait_du_vide_impact_1.ogg` | Energy impact 1 | ihitokage | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | https://freesound.org/s/413219/ |
-| `sauron_destruction_1.ogg` | « Destruction ! », **voix de synthèse** (Supertonic 3, voix M5), plus grave, doublée, déformée (`outils/voix/cri_de_sauron.py`) | Supertone Inc. (le modèle) | OpenRAIL-M (faite par une machine) | https://huggingface.co/Supertone/supertonic-3 |
