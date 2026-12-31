@@ -921,7 +921,7 @@ func _choses_2() -> Array:
 		{"id": "msaa", "nom": "anticrénelage MSAA", "sans_dessin": true, "collecte": _lissage.bind("msaa_3d", Viewport.MSAA_DISABLED), "absent": "MSAA déjà éteint"},
 		{"id": "fxaa", "nom": "anticrénelage FXAA", "sans_dessin": true, "collecte": _lissage.bind("screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED), "absent": "FXAA déjà éteint"},
 		{"id": "ciel", "nom": "ciel (une couleur à la place)", "sans_dessin": true, "collecte": _ciel, "absent": "pas de ciel dessiné"},
-		{"id": "sol_uni", "nom": "matière du sol et des chemins (unie à la place)", "sans_dessin": true, "collecte": _sol.bind(true)},
+		{"id": "sol_uni", "nom": "matière du sol et des chemins (unie à la place)", "sans_dessin": true, "collecte": _sol_matiere.bind(true)},
 		{"id": "brume", "nom": "brume (volumes et nappes)", "collecte": _brume},
 		{"id": "lueur", "nom": "lueur de l'image (glow)", "sans_dessin": true, "collecte": _environnement.bind("glow_enabled", false), "absent": "lueur déjà éteinte"},
 		{"id": "lueurs_posees", "nom": "lueurs posées dans le décor", "collecte": _lueurs_posees, "absent": "aucune lueur posée"},
@@ -1101,7 +1101,7 @@ func _sous_herbe(n: Node) -> bool:
 
 
 ## Le sol : le terrain de la carte, et ce qui est peint avec une matière de sol (lande, chemins).
-func _sol(unie: bool) -> Array:
+func _sol_matiere(unie: bool) -> Array:
 	var terrain := current_scene.get_node_or_null("Terrain")
 	var r := []
 	for g: GeometryInstance3D in _geometries():
