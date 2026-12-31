@@ -228,6 +228,17 @@ func _cerveau() -> void:
 		_mains.tourner_vers(retour)
 	if cible != null:
 		_sans_cible_depuis = 0.0
+		# Un mur entre eux, ou quelqu'un d'autre qui prend tous les clics : il change de place.
+		if not _mains.en_vue(cible) or _mains.sans_viser(cible) > 2.5 or _mains.tire_pour_rien(cible) > 4.0:
+			var approche: Vector3 = _mains.prochain_pas(cible.global_position)
+			_mains.aller_vers(approche)
+			_mains.cibler(cible, 1.0)
+			_mains.tourner_vers(cible.global_position)
+			return
+		# Personne à moins de quinze mètres : le temps d'une boule de feu, son plus gros coup.
+		if _proches(15.0).is_empty() and _mains.vise(cible) and _mains.incanter("boule_de_feu"):
+			_mains.tourner_vers(cible.global_position)
+			return
 		_tirer(cible)
 
 
@@ -267,6 +278,8 @@ func _tirer(cible: Node3D) -> void:
 		return
 	_mains.cibler(cible, 1.0)
 	_mains.tourner_vers(cible.global_position)
+	if not _mains.vise(cible):
+		return  # ses tirs iraient sur un autre : un mannequin, le dernier visé
 	_mains.lancer("coup_puissant")
 	_mains.lancer("fleche_explosive")
 	_mains.lancer("tir_en_eventail")

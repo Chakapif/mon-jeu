@@ -13,12 +13,17 @@ extends RefCounted
 ##   - un coup annoncé sous lui (le crâne vert, une hache, un bond) : il en sort, au dash si c'est
 ##     pressé ;
 ##   - personne à LOIN_M : le temps d'une boule de feu.
-## À l'étape « registre », les fidèles encore debout, de la même façon ; puis le pilote commun lit.
+## À l'étape « registre » : les fidèles encore debout, de la même façon ; il se remet (manger) ; puis il
+## entre dans l'église, lit, et ressort (06_l_eglise_noire/registre.gd).
 ## Interface du pilote de l'alpha : debut, image, fin. Bilan : « bilan ». Rien n'est écrit dans le jeu.
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 
+const MainsSouris := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
+const Registre := preload("res://outils/pilote_combats/06_l_eglise_noire/registre.gd")
+
+const SORTIE_MAX_S := 60.0
 const QUETE := "06_l_eglise_noire"
 const PRES_M := 6.0
 const LOIN_M := 12.0
@@ -51,6 +56,7 @@ var _place_a := -100.0
 var _zones_vues := {}
 var _dashs := 0
 var _derniere_ligne := -100.0
+var _registre = null
 
 
 func debut(pilote: SceneTree, etape: Dictionary) -> bool:
@@ -95,10 +101,32 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 				await pilote.physics_frame
 			_mains.lacher_tout()
 			_noter("avant le registre : %d fidèle(s) encore debout, %d s" % [_fideles().size(), roundi(_temps - _depart)])
+			if not _vivant():
+				return false
+			var horloge := [_temps]
+			await _vivres.avant_le_combat(horloge)
+			_temps = float(horloge[0])
+			_registre = Registre.new(MainsSouris.new(pilote), _messe)
+			if not _registre.la():
+				_noter("pas d'église sur cette carte : le pilote commun lit le registre")
+				_registre = null
+				return false
+			var stats: Node = _heros.get_node("StatsVitales")
+			_noter("vers l'église : vie %d / %d" % [stats.pv_courants, stats.pv_max])
+			_depart = _temps
+			return true
 	return false
 
 
 func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
+	if _registre != null:
+		_temps += 1.0 / 60.0
+		if _cle_de() != _cle or not _vivant() or _temps - _depart > ETAPE_MAX_S:
+			return false
+		_compter()
+		_registre.jouer(1.0 / 60.0)
+		_registre._mains.livrer()
+		return true
 	if _cle_de() != _cle or not _vivant() or _temps - _depart > ETAPE_MAX_S:
 		return false
 	_une_image()
@@ -107,9 +135,26 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	return true
 
 
-func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
+func fin(pilote: SceneTree, _etape: Dictionary) -> void:
 	if _mains != null:
 		_mains.lacher_tout()
+	if _registre != null:
+		var lu_en := _temps - _depart
+		var sorti := false
+		while _vivant() and _temps - _depart - lu_en < SORTIE_MAX_S and not sorti:
+			_compter()
+			sorti = _registre.sortir(1.0 / 60.0)
+			_registre._mains.livrer()
+			_temps += 1.0 / 60.0
+			await pilote.physics_frame
+		if _vivant():
+			_registre._mains.lacher_tout()
+		bilan = {"etape": _cle, "finie": _cle_de() != _cle, "mort": not _vivant(), "lu": _registre.lu, "duree_s": roundi(lu_en), "sorti": sorti,
+			"sortie_s": roundi(_temps - _depart - lu_en), "vie_au_plus_bas": roundi(_bas * 100.0), "coups_recus": _coups.duplicate()}
+		_noter("registre %s en %d s, %s ; vie au plus bas depuis la messe %d %%, coups %s" % ["lu" if bilan["finie"] else "PAS lu", bilan["duree_s"],
+			"ressorti en %d s" % bilan["sortie_s"] if sorti else "PAS ressorti", bilan["vie_au_plus_bas"], _coups])
+		_registre = null
+		return
 	var combat_s := _temps - _rompue_a if _rompue_a >= 0.0 else 0.0
 	bilan = {"etape": _cle, "finie": _cle_de() != _cle, "mort": not _vivant(), "duree_s": roundi(combat_s), "vie_au_plus_bas": roundi(_bas * 100.0),
 		"coups_recus": _coups.duplicate(), "infliges": _infliges, "par_minute": roundi(_infliges * 60.0 / maxf(combat_s, 1.0)), "abattus": _abattus,
