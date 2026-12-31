@@ -113,6 +113,8 @@ var _derniere_mort := ""           # la dernière trace de mort du héros, au jo
 var _mort_en_cours := false        # la mort voulue (_mourir) : la carte se rouvre, c'est prévu
 var _fini_sur_mort := false
 var _vie_tenue := false
+var _annonce_a := -100.0           # l'heure du dernier gros coup annoncé à l'écran
+var _ecarts := 0
 var _traversee := ""               # la façon (epee, arc, tisseombre) ; "" : pas une traversée
 var _commit := ""
 var _facon: Object = null          # outils/pilote_alpha_<façon>.gd, s'il existe
@@ -2341,7 +2343,10 @@ func _combattre(cible: Node3D) -> bool:
 		await _viser(cible)
 		await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
 		await _appuyer(KEY_1)
-		await _attendre(0.8)
+		for k in 4:
+			await _attendre(0.2)
+			if _traversee != "" and _temps - _annonce_a < 0.6:
+				await _s_ecarter()
 	var mort := not is_instance_valid(cible) or not cible.est_vivant()
 	if mort and _traversee != "":
 		await _se_reposer()
@@ -2391,6 +2396,8 @@ func _noter(texte: String) -> void:
 func _sur_ligne_notee(texte: String) -> void:
 	if not texte.begins_with("[pilote]"):
 		_ecrire("jeu", texte)
+		if texte.contains(" : annoncé") and (texte.contains("gros coup de") or texte.contains("bond de") or texte.contains("chute du gabier")):
+			_annonce_a = _temps  # ce que l'écran annonce : un joueur s'écarte, avec son retard
 		if texte.contains("mort du joueur") or texte.contains("le héros capturé") or texte.contains("[histoire] mort :"):
 			_derniere_mort = texte.left(160)
 
@@ -2442,6 +2449,21 @@ func _se_defendre(cible: Node3D) -> void:
 			return
 		_noter("en chemin : %s le voit, à %.0f m : il se bat" % [e.name, _distance(e)])
 		await _combattre(e)
+
+
+## Un gros coup ou un bond annoncé : après le temps de réaction d'un joueur (0.25 s), un pas
+## en arrière et de côté (S et Q tenus 0.6 s), puis il revient.
+func _s_ecarter() -> void:
+	_annonce_a = -100.0
+	await _attendre(0.25)
+	_touche(KEY_S, true)
+	_touche(KEY_Q, true)
+	await _attendre(0.6)
+	_touche(KEY_S, false)
+	_touche(KEY_Q, false)
+	_ecarts += 1
+	if _ecarts <= 3 or _ecarts % 10 == 0:
+		_noter("annoncé à l'écran : il s'écarte (%d fois)" % _ecarts)
 
 
 ## Comme un joueur entre deux combats : personne ne le voit à 25 m, la vie sous 85 % ; il
