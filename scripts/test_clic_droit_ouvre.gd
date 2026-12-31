@@ -60,6 +60,7 @@ func _devant(objet: Node3D, distance: float, haut := 0.4, recul := 2.0) -> void:
 	_camera.look_at(objet.to_global(Vector3(0.0, haut, 0.0)))
 	_effacer_messages()
 	_effacer_refus()
+	await _images()
 
 
 ## La ligne de refus près du héros (refus.gd), "" sans elle.
@@ -71,7 +72,6 @@ func _effacer_refus() -> void:
 	var ligne := get_first_node_in_group("joueur").get_node_or_null(Refus.NOM) as Label3D
 	if ligne != null:
 		ligne.hide()
-	await _images()
 
 
 # Tenu [param duree_ms] : des images passent. Bloquer le programme ferait une image
