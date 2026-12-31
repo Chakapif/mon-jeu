@@ -10,10 +10,14 @@ extends Node3D
 ##     cale, il revient un peu plus tard ;
 ##   - la trappe ouverte, la sœur d'Isaure sort la dernière, et il faut l'abattre avant
 ##     que le navire reparte au large. Sinon il l'emporte (on la retrouve à l'église) ;
-##   - les captifs sauvés et emportés sont comptés dans la mémoire du monde.
+##   - les captifs sauvés et emportés sont comptés dans la mémoire du monde ;
+##   - le chemin à bord : à terre, l'objectif et le repère vont au pied du mât brisé, qui
+##     traîne dans l'eau ; à bord, à la trappe. Ils suivent le navire ;
+##   - le navire raté : une phrase le dit, l'objectif annonce son retour, et il repasse
+##     (rappel_s, puis les signes de l'horloge) ; une cloche au large, au début des signes.
 ## Sans le système du navire : une épave échouée sur la grève, sa trappe, la sœur.
 ## Au journal, « [histoire] » : passage : navire, cale ouverte, sœur abattue, sœur
-## emportée ; cale : … (appel du navire, la sœur, les captifs).
+## emportée ; cale : … (appel du navire, le chemin à bord, la sœur, les captifs).
 
 const Phare := preload("res://scripts/histoire_acte1b/phare.gd")
 const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
@@ -34,6 +38,11 @@ var _appel_dans := -1.0     # secondes avant d'appeler le navire ; négatif : ri
 var _sortie_dans := -1.0    # secondes avant que la sœur sorte de la cale
 var _passages := {}
 var _ouverte := false       # la trappe de ce passage-ci
+var _avant := {}            # id d'étape → son « ou » et son « repere » d'avant le navire
+var _mat_dit := false       # la phrase du mât, une fois par passage
+var _rate := false          # reparti sans qu'on ait ouvert la cale : il repassera
+var _signes := false        # l'horloge l'annonce (brume) : la cloche a sonné au large
+var _pont_vu: Node3D        # le pont de ce passage-ci : un nouveau, c'est qu'il est revenu
 
 
 func _init(les_reglages: Dictionary, le_phare: Node3D) -> void:
@@ -56,6 +65,8 @@ func suivre(etape: String, heros: Node3D, delta: float) -> void:
 		_sans_le_navire(etape, heros)
 		return
 	var le_navire := navire()
+	_montrer_le_chemin(etape, le_navire)
+	_sonner_au_large(etape, heros)
 	if etape in ["cloche", "cale"] and le_navire.pont == null and _appel_dans < 0.0:
 		_appel_dans = float(reglages["navire"]["appel_apres_s"])
 	if _appel_dans >= 0.0:
@@ -82,7 +93,7 @@ func _appeler() -> void:
 		return  # il vient déjà
 	var refus: String = horloge.appeler(ID_NAVIRE)
 	if refus != "":
-		_appel_dans = float(reglages["navire"]["rappel_s"])
+		_appel_dans = float(reglages["navire"]["reessai_s"])
 		_noter("cale : le navire ne vient pas encore (%s), nouvel appel dans %d s" % [refus, roundi(_appel_dans)])
 	else:
 		_noter("cale : le feu du phare appelle le navire")
@@ -105,11 +116,85 @@ func sur_trace(texte: String, etape: String) -> void:
 			memoire.noter("perdu:captifs", int(memoire.valeur("perdu:captifs", 0)) + emportes)
 		_noter("cale : le navire est reparti, étape %s, %d captifs emportés" % [etape, emportes])
 		_ouverte = false
+		_mat_dit = false
 		_sortie_dans = -1.0
 		soeur = null
 		if etape in ["cloche", "cale"]:
 			_appel_dans = float(reglages["navire"]["rappel_s"])
 			_noter("cale : il reviendra, nouvel appel dans %d s" % roundi(_appel_dans))
+			_rate = true
+			var d: Variant = _deroulement()
+			if d != null:
+				d.dire(str(reglages["navire"]["phrase_rate"]))
+
+
+# --- Le chemin à bord -------------------------------------------------------------------
+
+# On ne monte que par le mât brisé, qui pend dans l'eau du côté de la grève ; puis, sur le
+# pont, par l'escalier d'un flanc jusqu'à la trappe. L'objectif le dit, le repère y va et
+# suit le navire. Le navire parti, l'étape reprend son endroit d'avant.
+func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
+	if not etape in ["cloche", "cale"]:
+		return
+	var d: Variant = _deroulement()
+	if d == null:
+		return
+	var fiche: Dictionary = d.etape_en_cours()
+	if str(fiche.get("id", "")) != etape:
+		return
+	if not _avant.has(etape):
+		_avant[etape] = {"ou": fiche.get("ou"), "repere": fiche.get("repere")}
+	var regle: Dictionary = reglages["navire"]
+	var pont: Node3D = le_navire.pont
+	if pont == null or not is_instance_valid(le_navire.trappe):
+		# Pas de navire : l'étape reprend son endroit (la grève) ; raté, l'objectif dit qu'il repassera.
+		var ou_sans: Variant = regle["ou_rate"] if _rate else _avant[etape]["ou"]
+		if fiche.get("ou") != ou_sans:
+			for champ: String in ["ou", "repere"]:
+				if _avant[etape][champ] == null:
+					fiche.erase(champ)
+				else:
+					fiche[champ] = _avant[etape][champ]
+			if _rate:
+				fiche["ou"] = ou_sans
+			d.change.emit()
+			_noter("cale : pas de navire, l'objectif : %s" % fiche.get("ou", ""))
+		return
+	if pont != _pont_vu:
+		_pont_vu = pont
+		_rate = false
+	# À terre, au pied du mât ; à bord, à la trappe (la cale : il a pu redescendre).
+	var a_bord: bool = etape == "cale" and le_navire.a_bord
+	var pied: Array = regle["pied_du_mat"]
+	var point: Vector3 = (le_navire.trappe as Node3D).global_position if a_bord \
+		else pont.to_global(Vector3(pied[0], pied[1], pied[2]))
+	fiche["repere"] = [snappedf(point.x, 0.1), snappedf(point.y, 0.1), snappedf(point.z, 0.1)]
+	var ou: String = regle["ou_trappe"] if a_bord else regle["ou_mat"]
+	if fiche.get("ou") != ou:
+		fiche["ou"] = ou
+		d.change.emit()  # l'écran relit l'objectif ; le repère, il le relit tout seul
+		_noter("cale : l'objectif, %s ; le repère suit le navire, en (%.0f, %.0f)" % [ou, point.x, point.z])
+	if etape == "cloche" and not _mat_dit:
+		_mat_dit = true
+		d.dire(str(regle["phrase_mat"]))
+
+
+# Au début des signes (la brume monte, une minute avant), une cloche au large, une fois.
+func _sonner_au_large(etape: String, heros: Node3D) -> void:
+	var horloge := Horloge.de(self)
+	var annonce: bool = horloge != null and horloge.etat(ID_NAVIRE) == Horloge.SIGNES and etape in ["cloche", "cale"]
+	if annonce and not _signes and heros != null:
+		var couloir: Dictionary = navire().reglages["couloir"]
+		var au_large := Vector3(float(couloir["x"]), float(couloir["y_eau"]) + 6.0,
+			clampf(heros.global_position.z, float(couloir["de_z"]), float(couloir["a_z"])))
+		get_node("/root/Sons").jouer(str(reglages["navire"]["cloche_au_large"]), au_large)
+		_noter("cale : une cloche au large, il sera là dans %d s" % roundi(horloge.dans(ID_NAVIRE)))
+	_signes = annonce
+
+
+func _deroulement() -> Variant:
+	var acte := get_parent()
+	return acte._deroulement() if acte != null and acte.has_method("_deroulement") else null
 
 
 # La dernière à sortir de la cale. Elle ne sort pas comme les autres.
