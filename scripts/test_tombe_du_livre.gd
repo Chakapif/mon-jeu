@@ -83,8 +83,16 @@ func _a_vu(morceau: String) -> bool:
 	return _lignes.any(func(t: String) -> bool: return t.contains(morceau))
 
 
+# Le sol de la carte : le relief, ou ce qui est bâti dessus (la cour du château est un dallage).
 func _sol(x: float, z: float) -> Variant:
-	return PlaceDeCombat.terrain(current_scene, Vector3(x, 300.0, z))
+	var y: Variant = PlaceDeCombat.terrain(current_scene, Vector3(x, 300.0, z))
+	if y != null:
+		return y
+	var rayon := PhysicsRayQueryParameters3D.create(Vector3(x, 300.0, z), Vector3(x, -50.0, z))
+	if is_instance_valid(_joueur):
+		rayon.exclude = [_joueur.get_rid()]
+	var touche := current_scene.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return null if touche.is_empty() else float(touche["position"].y)
 
 
 # Le sol de la carte là où la tombe est posée : rien ne doit la traverser.

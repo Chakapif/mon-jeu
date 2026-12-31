@@ -232,8 +232,9 @@ func _faire_tomber_le_rayon() -> void:
 	var renvoi := OmniLight3D.new()
 	renvoi.name = "Renvoi"
 	renvoi.light_color = couleur.darkened(0.2)
-	renvoi.light_energy = 0.55
-	renvoi.omni_range = 9.0
+	renvoi.light_energy = 2.2
+	renvoi.omni_range = 15.0
+	renvoi.omni_attenuation = 1.6
 	renvoi.position = _bas + Vector3.UP * 0.6
 	add_child(renvoi)
 	# Le rayon qu'on voit dans l'air, et sa poussière.
@@ -271,16 +272,18 @@ func _poussiere(couleur: Color, nombre: int, longueur: float, sens: Vector3) -> 
 	grains.gravity = Vector3(0.0, -0.015, 0.0)
 	grains.initial_velocity_min = 0.02
 	grains.initial_velocity_max = 0.08
-	grains.scale_amount_min = 0.01
-	grains.scale_amount_max = 0.03
+	grains.scale_amount_min = 0.012
+	grains.scale_amount_max = 0.035
 	var grain := QuadMesh.new()
 	grain.size = Vector2.ONE
 	var matiere := StandardMaterial3D.new()
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	matiere.albedo_color = Color(couleur, 0.55)
+	# « Particules » et non « activé » : l'autre mode jette la taille de chaque grain, et un grain
+	# d'un mètre fait des carreaux blancs dans le rayon.
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.albedo_color = Color(couleur, 0.4)
 	grain.material = matiere
 	grains.mesh = grain
 	grains.position = (_haut + _bas) / 2.0
