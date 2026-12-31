@@ -2,8 +2,7 @@
 
 Sur Jeanzantest : quatre coups de la touche 1 qui touchent allument les touches 2 et 4.
 Les tests tournent sans image : personne n'a encore vu les points, le cercle ni la touche qui brille.
-La branche ne se donne pas à essayer avant la fin de l'étape 4.
-D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
+La vie des ennemis et des boss est remontée (étape 5) : la branche peut se donner à essayer.
 
 ## Étape 1, la règle commune : à regarder en jeu, sur Jeanzantest
 
@@ -30,7 +29,7 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] Contre un seul ennemi, elle fait l'aller et le retour : pas de déception ?
 - [ ] La carte violette « Soin » : le texte se comprend, et la vie remonte à vue d'œil dans la foule. Que la touche 4 soigne aussi en cuirasse est écrit en gris, faute de place.
 - [ ] « Soif de sang » : la nouvelle phrase sur les 15 % tient dans la carte.
-- [ ] La force : la hache allumée blesse beaucoup dans une foule serrée (128 coups sur 60 ennemis, 42 éteinte). À régler avec les trois classes, à l'étape 4.
+- [ ] Les trois classes vident une foule serrée en 2,7 à 4 s au robot, avec les quatre coups. Le chevalier à l'épée et l'elfe à l'arc se sentent-ils aussi forts que le magicien ?
 
 - [ ] Bouclier levé, touche 1 : l'épée frappe, le bouclier reste devant lui, et rien ne se tord entre les deux bras.
 - [ ] Le même geste à la hache, à la dague, et avec la parade sans bouclier : l'arme revient en travers entre deux coups.
@@ -70,6 +69,15 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] Le Tourbillon manque-t-il, pour qui n'a pas la carte ?
 - [ ] Contre un mur, sous un toit et sur un dragon en vol : le Rocher tombe là où l'on s'y attend.
 
+## Étape 5, la force des ennemis : à regarder en jeu, sur Jeanzantest
+
+- [ ] Tout en blanc et sans carte : commence-t-on à perdre à la vague 4, même en jouant bien ? Au robot, le chevalier perd une fois sur trois à la 4 et trois sur trois à la 8. L'elfe gagne toujours, le magicien ne perd qu'une fois sur deux à la 8 : ils courent sans être touchés. C'est la foule qui encercle qui doit régler ça.
+- [ ] Bien équipé pour sa vague : on gagne les vagues 4 à 9 ? Au robot, oui, toujours. Le chevalier y frôle la mort, sans se servir du Géant.
+- [ ] Vagues 6, 11, 16 et 21 : le saut de force se sent, sans décourager ?
+- [ ] Une touche allumée tue un squelette ordinaire, une éteinte le laisse debout : la différence se voit-elle à chaque vague ?
+- [ ] Boss et gardiens, deux fois plus de vie : assez longs, ou trop ? L'Ogre part vers le château au bout de 150 s, et un elfe à l'arc blanc peut mettre plus longtemps que ça.
+- [ ] À refaire après la foule qui encercle : toutes ces mesures.
+
 ## À lancer au coucher
 
 - [ ] La liste complète des tests.
@@ -81,7 +89,7 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 - [ ] `test_magicien` : le Baiser de dragon qui touche le dragon vert à 25 m en vol est rouge aussi avant les quatre coups.
 - [ ] `scripts/bdd/test_catalogue.gd` : « chaque vrai PNJ a un modele qui existe » est rouge à cause de Garm, dont la fiche n'a pas de modèle. Rien à voir avec les quatre coups.
 - [ ] Dedans, `test_gardiens`, `test_dragon_ile`, `test_decouverte`, `test_rebond_du_pique` et `test_ultimes_talents` : pas relancés depuis la boule de feu tenue et le recul par couleur.
-- [ ] `test_six_sorts` : deux rouges sur la jauge du coup ultime, à l'arme blanche. Les dégâts doublés la remplissent plus vite : contre Cethiel, 55 s pour l'elfe au lieu de 67 à l'arc et 63 à l'arbalète, contre un dragon 11 s à l'arc et 8,5 s à l'arbalète au lieu de 17 et 15. À régler avec la force, à l'étape 4, puis corriger la phrase sur la jauge dans `MON_JEU_CONTEXT.md`.
+- [ ] `test_dragon_ile` : trois rouges (il n'est pas campé, ses pattes, ses ailes) et une erreur à sa mort. Les mêmes sur `chantier-jeanzantest-tout`, sans les quatre coups.
 - [ ] Dedans, `test_meteores_mur`, `test_pouvoirs`, `test_sorts_realistes` et `test_rochers_roulants` : le Rocher passe par le code des météores (`meteore_du_heros.gd`) et par celui de la spirale (`tourbillon.gd`).
 - [ ] Dedans, `test_cartes_personnage`, `test_premiere_amelioration`, `test_ecran_cartes`, `test_cartes_couleurs` : la carte « Rocher aspirant » entre dans le tirage, et trois cartes de magie se réveillent aussi avec la robe.
 - [ ] À la réunion avec la carte des mines : elle ne reçoit rien, `quatre_coups` y reste éteint. Vérifier que son Coup brutal se charge toujours en quatre coups, que la touche 1 de l'arc y rapproche toujours la flèche explosive, et que sa limite par coup est toujours là (`os_ensorceles` dans `assauts_ennemis.json`).
@@ -90,6 +98,7 @@ D'ici là, la vie des ennemis n'est pas remontée : le jeu est trop facile.
 
 `quatre_coups` dans `scripts/bdd/data/styles.json` : `coups`, `duree_s`, `degats_en_plus`, `part_d_etourdissement`, `reste_allumee`, `part_d_armure`, `soin_max_par_lancer`.
 L'attente du Coup brutal éteint, et ce que les deux touches font de plus allumées (`allumee` : `rebonds`, `portee_rebond_m`, `passages`, `nombre`, `ecart_degres`, `comme_de_m`, `plongeons`, `part_des_suivants`) : `scripts/bdd/data/jeanzantest/capacites.json`.
+La force des ennemis, tout dans `scripts/bdd/data/assauts.json` : `renfort.vie` et `danger.secondes` jusqu'à la vague 11, `sans_fin` ensuite (`vie_par_vague`, `vie_au_saut`, `degats_par_vague`, `degats_au_saut`, `saut_toutes_les`), la Brute dans `speciaux.brute`, les boss dans `combat_final` et `gardiens`. Les quatre gardiens des coins : `vie` dans `scripts/bdd/data/epreuves.json`.
 Le recul de la touche 1, couleur par couleur : `recul_par_couleur` de `coup_simple`, dans `jeanzantest/capacites.json`.
 Le Rocher de feu : `rocher_de_feu` dans `scripts/bdd/data/capacites.json` (`degats`, `rayon_explosion`, `incantation_s`, `facteur_vitesse`, `chute_s`), son `aspiration` et la brûlure (`brule_part`, `brule_s`) dans `jeanzantest/capacites.json`.
 Les cartes « Soin », « Trois plongeons » et « Rocher aspirant » : `soin_allume`, `trois_plongeons` et `rocher_aspirant` dans `scripts/bdd/data/ameliorations.json`.
