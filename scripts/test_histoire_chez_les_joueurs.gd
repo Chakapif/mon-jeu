@@ -101,9 +101,15 @@ func _aldric() -> void:
 		_verifier(histoire.deroulement.etape_en_cours().get("id", "") != "aldric", "quête %d : on lui parle, l'étape est faite (« %s »)" % [numero, histoire.deroulement.cle_de_l_etape()])
 		current_scene.get_node("Dialogue").fermer()
 	var arene: Node = current_scene.get_node("Galerie")
-	arene.fenetre.ouvrir(aldric)
-	await _jusqu_a(func() -> bool: return not arene.exposition.sujets.is_empty(), 20.0)
-	await process_frame
+	for cas: Array in [[1, ["jeu-loup"]], [7, ["jeu-elephant", "jeu-loup"]], [13, ["jeu-cethiel", "jeu-elephant", "jeu-loup", "jeu-vorndrak"]]]:
+		histoire.deroulement.preparer(cas[0])
+		arene.fenetre.ouvrir(aldric)
+		await process_frame
+		var montres: Array = arene.exposition.sujets.map(func(s: Dictionary) -> String: return s["id"])
+		montres.sort()
+		_verifier(montres == cas[1], "à la quête %d, il montre ce que l'histoire a fait voir, et rien d'autre %s" % [cas[0], montres])
+		if cas[0] != 13:
+			arene.fenetre.fermer()
 	_verifier(arene.fenetre.est_ouverte() and not arene.fenetre.onglets().is_empty(), "elle s'ouvre, %d onglets" % arene.fenetre.onglets().size())
 	_mots("sa fenêtre", arene.fenetre)
 	_verifier(not _lignes.any(func(l: String) -> bool: return "la galerie ne répond pas" in l), "notre galerie n'est pas appelée")

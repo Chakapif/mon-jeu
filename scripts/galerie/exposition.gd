@@ -136,11 +136,14 @@ func _exit_tree() -> void:
 # --- Les sujets ---------------------------------------------------------------------------
 
 ## Relit la galerie. Ceux du jeu sont là même si elle est éteinte. Chez les joueurs, elle n'existe
-## pas : seulement les modèles du jeu, sans rien demander au réseau.
+## pas : seulement ce que l'histoire leur a fait voir (joueurs.json, « montreur »), sans rien demander
+## au réseau.
 func relire() -> void:
 	if VersionJoueurs.actif():
-		if sujets.is_empty():
-			_ranger([])
+		var devant: String = sujets[rang]["id"] if rang >= 0 else ""
+		_ranger([])
+		if devant != "":
+			_reprendre(devant)
 		sujets_lus.emit()
 		return
 	if not Liaison.attente().is_empty():
@@ -165,12 +168,13 @@ func relire() -> void:
 # Ce que le jeu a déjà, à regarder sans rien choisir : les « vitrines » des réglages, puis
 # chaque modèle de montrer.json.
 func _du_jeu() -> Array:
-	var faits: Array = reglages["vitrines"].map(func(vitrine: Dictionary) -> Dictionary:
+	var quetes: GestionnaireQuetes = get_node("/root/Joueur").quetes
+	var faits: Array = [] if VersionJoueurs.actif() else reglages["vitrines"].map(func(vitrine: Dictionary) -> Dictionary:
 		return _vitrine(vitrine["id"], vitrine["titre"], vitrine.get("theme", ""), vitrine["groupe"], vitrine["montrer"]))
 	for fiche: Dictionary in Montrer.donnees()["modeles"]:
 		if fiche.get("cache", false):  # pas encore prêt à être montré ; /montrer le pose quand même
 			continue
-		if not VersionJoueurs.montreur_montre(fiche["groupe"]):
+		if not VersionJoueurs.montreur_montre(fiche["id"], quetes):
 			continue
 		var nom: String = fiche["nom"]
 		faits.append(_vitrine("jeu-" + fiche["id"], nom.left(1).to_upper() + nom.substr(1), fiche.get("theme", ""),

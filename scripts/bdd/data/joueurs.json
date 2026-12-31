@@ -12,8 +12,8 @@
 		"chat_lisible",
 		"affiche_fps"
 	],
-	"_montreur_sans": "Chez Aldric, les groupes de montrer.json que les joueurs ne voient pas : nos essais de peaux.",
-	"montreur_sans": ["Peaux de Vorndrak"],
+	"_montreur": "Ce qu'Aldric montre à un joueur, et rien d'autre : l'identifiant de montrer.json, et la quête de l'histoire à partir de laquelle il le montre (\"\" : toujours). Avant, il n'en dit rien. Choix provisoire (31/12).",
+	"montreur": {"loup": "", "elephant": "07_le_cercle_des_orages", "cethiel": "13_la_dame_du_lac", "vorndrak": "13_la_dame_du_lac"},
 	"_noeuds_retires": "Retirés de la carte avant tout _ready (main.gd) : le panneau F1 des essais et la liste « À tester » (F2), carte d'essai et grand siège.",
 	"noeuds_retires": [
 		"Essais/PanneauF1",
