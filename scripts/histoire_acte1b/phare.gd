@@ -45,27 +45,7 @@ void fragment() {
 
 ## À la place de navigation_ennemis.gd : la tour n'est pas dans la carte des chemins. Elle
 ## répond comme une carte des chemins pas encore prête : tout point est praticable.
-class SansChemins extends Node:
-	func est_prete() -> bool:
-		return false
-
-	func chemin(_de: Vector3, _a: Vector3) -> PackedVector3Array:
-		return PackedVector3Array()
-
-	func point_praticable(point: Vector3) -> Vector3:
-		return point
-
-	func au_plus_pres(point: Vector3) -> Vector3:
-		return point
-
-	func mene_a(_de: Vector3, _a: Vector3) -> bool:
-		return false
-
-	func par_un_passage(_route: PackedVector3Array) -> bool:
-		return false
-
-	func passages_sur(_route: PackedVector3Array) -> Array:
-		return []
+const SansChemins := preload("res://scripts/sans_chemins.gd")
 
 
 var reglages: Dictionary
