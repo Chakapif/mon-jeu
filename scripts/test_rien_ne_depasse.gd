@@ -136,7 +136,7 @@ func _la_herse() -> void:
 	_heros.global_position = Vector3(-12.0, 0.1, 46.8)
 	for sorte: String in SORTES:
 		var ennemi := _creer(sorte, Vector3(-12.3, 0.1, 43.6))
-		_nuit.envoyer(ennemi, null)  # il va frapper la herse
+		Mission.donner(ennemi, herse.cible, {"repere_m": 0.0, "rancune_s": 0.0})  # il la frappe, de tout son geste
 		_dire(sorte, await _suivre(ennemi, face, DUREE_S, true), "à la herse")
 		ennemi.queue_free()
 		herse.cible.pv = herse.cible.pv_max
