@@ -1,0 +1,16 @@
+{
+	"a_l_ecart": [
+		{
+			"nom": "le départ",
+			"x": -170.0,
+			"z": 270.0,
+			"rayon": 60.0
+		},
+		{
+			"nom": "la forteresse",
+			"x": 90.0,
+			"z": 0.0,
+			"rayon": 80.0
+		}
+	]
+}

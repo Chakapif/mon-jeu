@@ -17,7 +17,7 @@ const IMAGES := "res://assets/mondes/"
 const PREFIXE := "mondes/"
 ## Ce qu'un dossier de monde contient en plus des réglages.
 const FICHIERS := ["monde.json", "relief.json", "lieux.json", "decor.json"]
-const GENRES := ["depart", "groupe", "lieu", "portail", "camp", "recolte", "repere", "vide"]
+const GENRES := ["depart", "groupe", "lieu", "portail", "camp", "recolte", "repere", "gare", "vide"]
 
 
 ## Les hauteurs d'un monde : une grille, un point tous les [member pas] mètres.
@@ -38,6 +38,13 @@ class Relief:
 		var du := u - int(u)
 		return lerpf(lerpf(hauteurs[i], hauteurs[i + 1], du),
 			lerpf(hauteurs[i + cote], hauteurs[i + cote + 1], du), v - int(v))
+
+	## Les hauteurs pour HeightMapShape3D, dont une case mesure 1 m.
+	func reduites() -> PackedFloat32Array:
+		var h := hauteurs.duplicate()
+		for i in h.size():
+			h[i] /= pas
+		return h
 
 	## La pente en ce point, en degrés.
 	func pente(x: float, z: float) -> float:
@@ -65,14 +72,14 @@ static func liste() -> PackedStringArray:
 
 static func reglages(nom: String) -> Dictionary:
 	if not _reglages.has(nom):
-		_reglages[nom] = _lire(nom, "monde.json", {})
+		_reglages[nom] = lire(nom, "monde.json", {})
 	return _reglages[nom]
 
 
 ## Tous les lieux du monde, dans l'ordre du fichier.
 static func lieux(nom: String) -> Array:
 	if not _lieux.has(nom):
-		_lieux[nom] = _lire(nom, "lieux.json", [])
+		_lieux[nom] = lire(nom, "lieux.json", [])
 	return _lieux[nom]
 
 
@@ -137,11 +144,14 @@ static func controler(nom: String) -> PackedStringArray:
 			fautes.append("%s : genre inconnu « %s »" % [id, l["genre"]])
 		if l["genre"] == "groupe" and not l.has("ancre"):
 			fautes.append("%s : un groupe a besoin de son ancre" % id)
-		if not bords.has_point(Vector2(l["x"], l["z"])):
+		# Une montagne ou un volcan au loin ferme l'horizon : dans l'air, il peut être dehors.
+		if l.get("sol", "") != "air" and not bords.has_point(Vector2(l["x"], l["z"])):
 			fautes.append("%s : hors du monde" % id)
-		for champ: String in ["scene", "modele"]:
+		for champ: String in ["scene", "modele", "loin", "corps", "decor"]:
 			if l.has(champ) and not l.has("systeme") and not ResourceLoader.exists(l[champ]):
 				fautes.append("%s : fichier absent %s" % [id, l[champ]])
+		if l.has("loin") and l.has("cercle"):
+			fautes.append("%s : « loin » ne sait pas remplacer un cercle" % id)
 	var places := lieux(nom).filter(func(l: Dictionary) -> bool:
 		return l.has("rayon_m") and l.has("x") and l.has("z") and not l.get("genre") in ["portail", "vide"] and l.get("sol", "") != "air")
 	for i in places.size():
@@ -164,6 +174,16 @@ static func relief(nom: String) -> Relief:
 	if not _reliefs.has(nom):
 		_reliefs[nom] = _lire_le_relief(nom)
 	return _reliefs[nom]
+
+
+## Le relief lu à part, dans un autre fil : à donner ensuite à garder_le_relief(). Demander
+## d'abord reglages(nom) dans le fil du jeu.
+static func lire_le_relief(nom: String) -> Relief:
+	return _lire_le_relief(nom)
+
+
+static func garder_le_relief(nom: String, lu: Relief) -> void:
+	_reliefs[nom] = lu
 
 
 ## La carte dont ce monde reçoit aussi les systèmes réservés (systemes_reserves.json).
@@ -197,7 +217,7 @@ static func donnees(chemin: String) -> Dictionary:
 		return {}
 	var ici := DONNEES + ouvert + "/" + chemin.get_file()
 	if ouvert != "" and FileAccess.file_exists(ici):
-		_ajouter(communes, _lire(ouvert, chemin.get_file(), {}))
+		superposer(communes, lire(ouvert, chemin.get_file(), {}))
 	return communes
 
 
@@ -216,10 +236,11 @@ static func etendue(sinon: Rect2) -> Rect2:
 	return Rect2(r.coin, Vector2.ONE * r.largeur())
 
 
-static func _ajouter(sous: Dictionary, dessus: Dictionary) -> void:
+## Ajoute [param dessus] à [param sous], champ par champ, aussi loin que vont les fiches.
+static func superposer(sous: Dictionary, dessus: Dictionary) -> void:
 	for cle in dessus:
 		if sous.get(cle) is Dictionary and dessus[cle] is Dictionary:
-			_ajouter(sous[cle], dessus[cle])
+			superposer(sous[cle], dessus[cle])
 		else:
 			sous[cle] = dessus[cle]
 
@@ -231,7 +252,8 @@ static func oublier() -> void:
 	_reliefs.clear()
 
 
-static func _lire(nom: String, fichier: String, vide: Variant) -> Variant:
+## Un fichier de données de ce monde ; [param vide] s'il n'existe pas.
+static func lire(nom: String, fichier: String, vide: Variant) -> Variant:
 	var chemin := DONNEES + nom + "/" + fichier
 	if not FileAccess.file_exists(chemin):
 		return vide

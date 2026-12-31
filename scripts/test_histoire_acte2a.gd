@@ -15,6 +15,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const MarcheAuClavier := preload("res://scripts/marche_au_clavier.gd")
 const ACCELERE := 6.0
 
 var _nb := 0
@@ -137,13 +138,31 @@ func _quete_7() -> void:
 		orages.s_engager()
 		orages.se_degager(LieuVivant.GAGNE)
 	_verifier(_etape() == "voix", "le gardien tombé, la voix (%s)" % _etape())
-	_poser_le_heros(orages.global_position.x + 3.0, orages.global_position.z)
+	# À pied dans le cercle, la touche avancer tenue ; puis loin, et revenu. Le combat n'est pas
+	# l'essai : ceux qu'il croise le suivent, il ne prend pas leurs coups ; ce qui le frappe quand
+	# même (le terrain, l'eau, l'orage) est dit.
+	var dedans := Vector3(orages.global_position.x + 3.0, 0.0, orages.global_position.z)
+	_heros.get_node("CombatJoueur").intouchable = true
+	root.get_node("Joueur").personnage.immortel = true
+	var pv_avant: int = root.get_node("Joueur").personnage.obtenir_pv()
+	var lu_avant := _journal.size()
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, dedans, "dans le cercle", 60.0), "à pied, jusque dans le cercle")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("Nous sommes cinq"), 40.0), "la voix dit : « Nous sommes cinq. »")
-	_poser_le_heros(orages.global_position.x + 60.0, orages.global_position.z)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, Vector3(orages.global_position.x + 60.0, 0.0, orages.global_position.z), "loin du cercle", 60.0),
+		"à pied, loin du cercle")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("la voix de l'orage se tait"), 5.0), "loin du cercle, elle se tait (au journal)")
 	await _attendre(3.0)
-	_poser_le_heros(orages.global_position.x + 3.0, orages.global_position.z)
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, dedans, "revenu dans le cercle", 60.0), "à pied, revenu dans le cercle")
+	var pv_apres: int = root.get_node("Joueur").personnage.obtenir_pv()
+	if pv_apres < pv_avant:
+		print("    en chemin, le héros a perdu %d PV :" % (pv_avant - pv_apres))
+		for ligne: String in _journal.slice(lu_avant):
+			if ligne.contains("héros") or ligne.contains("dégât") or ligne.contains("coup"):
+				print("      ", ligne)
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("\\[histoire\\] quête 7 finie"), 60.0), "revenu, elle finit : quête 7 finie")
+	# Ceux qu'il a croisés en chemin l'ont suivi : il les laisse, l'essai suivant le pose ailleurs.
+	_heros.get_node("CombatJoueur").intouchable = false
+	root.get_node("Joueur").personnage.immortel = false
 	_verifier(_a_vu("éclair muet dans le nuage") and _a_vu("passage : voix dans l'orage"), "au journal : les éclairs et la voix")
 	_verifier(root.get_node("Joueur").histoire.sait("vu:cinq"), "le monde se souvient : vu:cinq")
 
@@ -174,8 +193,15 @@ func _quete_8() -> void:
 	if arches.is_empty():
 		return
 	var arche: Node3D = arches[0]
-	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, arche.global_position + Vector3.UP * 0.3))
 	var passage := PassageMonde.de(_heros)
+	# À pied, avec la touche avancer : par les chemins jusque devant l'arche, du côté du héros,
+	# puis droit au travers.
+	var cote := signf(arche.to_local(_heros.global_position).z) if absf(arche.to_local(_heros.global_position).z) > 0.01 else 1.0
+	var pris := func() -> bool: return passage._en_route or passage.nom == "cour_de_garm"
+	var devant := arche.to_global(Vector3(0.0, 0.0, 4.0 * cote))
+	_verifier(await MarcheAuClavier.par_les_chemins(_heros, devant, "devant l'arche", 60.0, pris)
+		and await MarcheAuClavier.vers(_heros, [arche.to_global(Vector3(0.0, 0.0, -3.0 * cote))], "sous l'arche", 0.6, 10.0, pris),
+		"à pied, jusque sous l'arche")
 	_verifier(await _jusqu_a(func() -> bool: return passage.nom == "cour_de_garm" and not passage._en_route, 10.0), "l'arche mène à la cour de Garm")
 	# Le vrai signal de Garm (ecoute_du_jeu.gd), sans le combat.
 	for garm: Node in root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_signal("vaincu") and n.has_signal("recouche")):

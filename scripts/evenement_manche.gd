@@ -14,6 +14,7 @@ extends Node3D
 ## dragon volant ouvre un mur du château et repart. Les vagues lancées à la main (/vague 10)
 ## marchent comme avant.
 
+const Monde := preload("res://scripts/monde/monde.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
@@ -102,7 +103,7 @@ func _ready() -> void:
 		reprise_imposee = true
 	add_to_group("evenement_manche")
 	PasserLaScene.proposer(self)
-	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
+	var table = Monde.donnees(CHEMIN_DONNEES)
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
 		push_warning("evenement_manche.gd : « %s » absent des données" % identifiant)

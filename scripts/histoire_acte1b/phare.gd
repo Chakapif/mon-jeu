@@ -88,6 +88,7 @@ var _temps := 0.0
 var _etape := ""
 var _gardien_leve := false                    # celle de la quête 4 en cours, "" sinon
 var _proche := false
+var _en_haut_trop_tot := false  # monté avant d'ouvrir la porte : dit une fois
 
 
 func _init(les_reglages: Dictionary) -> void:
@@ -155,6 +156,13 @@ func suivre(etape: String, heros: Node3D) -> void:
 		"porte":
 			if porte_ouverte:
 				_passage("porte", "porte murée ouverte")
+			elif not _en_haut_trop_tot and au_sommet(local):
+				# Monté par la rampe du dehors sans ouvrir la porte : le foyer ne prend pas encore.
+				_en_haut_trop_tot = true
+				_noter("phare : en haut, la porte encore murée")
+				var histoire := get_node_or_null("/root/Histoire")
+				if histoire != null and histoire.get("deroulement") != null:
+					histoire.deroulement._dire([{"qui": "", "texte": str(reglages["sommet"]["sans_la_porte"]), "voix": ""}])
 		"sommet":
 			if au_sommet(local):
 				_passage("sommet", "sommet du phare")
@@ -322,14 +330,15 @@ func _batir_la_rampe() -> void:
 		var tangente := Vector3(-R * sin(a), k, R * cos(a)).normalized()
 		var base := Basis(radial, tangente.cross(radial), tangente)
 		var centre := radial * R + Vector3.UP * (t * hauteur - 0.15)
-		_bloc_oriente(corps, Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), Transform3D(base, centre), bois)
+		_bloc_oriente(corps, Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12), Transform3D(base, centre), bois, false)
 		# Là où elle est basse, un socle en pente jusqu'au sol : on y monte de côté. Plus haut,
 		# sa tranche est un mur qui se voit.
 		if t * hauteur < 1.1:
 			_socle(corps, Transform3D(base, centre), Vector3(float(fiche["largeur_m"]), 0.3, longueur * 1.12))
+	var fin := depart + tours * TAU
+	_batir_le_dessus(corps, depart, fin, R, float(fiche["largeur_m"]), k)
 	# En haut, un palier plat au niveau de la dalle du sommet : on y passe de la rampe sans
 	# buter, puis on va droit vers le foyer.
-	var fin := depart + tours * TAU
 	var palier := Vector3(float(fiche["largeur_m"]) + 1.0, 0.3, 2.4)
 	var sens := Vector3(-sin(fin + 0.25), 0.0, cos(fin + 0.25))
 	var milieu := Vector3(cos(fin + 0.25), 0.0, sin(fin + 0.25)) * (R - 0.5) + Vector3.UP * (hauteur - 0.15)
@@ -337,10 +346,34 @@ func _batir_la_rampe() -> void:
 	_batir_le_rebord(corps, fin)
 
 
+# Ce qui porte le héros sur la rampe : une bande continue sur l'hélice, par pas de 3°, chaque
+# morceau bord à bord avec le suivant. Les dalles droites ne sont que l'image : posées sur la
+# tangente, elles suivent l'hélice au milieu, mais contre la tour (son bord monte plus vite)
+# chaque joint faisait une marche de 4 à 7 cm, où le héros butait parfois.
+func _batir_le_dessus(corps: StaticBody3D, depart: float, fin: float, R: float, largeur: float, monte: float) -> void:
+	var pas := deg_to_rad(3.0)
+	var a := depart
+	while a < fin - 0.0001:
+		var b := minf(a + pas, fin)
+		var points := PackedVector3Array()
+		for angle: float in [a, b]:
+			var y := (angle - depart) * monte
+			var radial := Vector3(cos(angle), 0.0, sin(angle))
+			for r: float in [R - largeur / 2.0, R + largeur / 2.0]:
+				points.append(radial * r + Vector3.UP * y)
+				points.append(radial * r + Vector3.UP * (y - 0.3))
+		var forme := CollisionShape3D.new()
+		var coque := ConvexPolygonShape3D.new()
+		coque.points = points
+		forme.shape = coque
+		corps.add_child(forme)
+		a = b
+
+
 # Les derniers degrés de la rampe montent en pente douce jusqu'à la dalle, sur presque toute
 # sa largeur : sur les rebord_deg du bout, on y tourne vers le foyer quand on veut, la pente en
 # travers reste sous 30°. Avant, sur rebord_naissance_deg, le rebord naît à ras de la rampe et
-# monte doucement (sous 40°, même contre la tour) ; là, entre lui et la dalle, la tour et le
+# monte doucement, en ligne droite contre la tour ; là, entre lui et la dalle, la tour et le
 # parapet font un mur. Contre la tour, une bande à plat : aucun coin de pan ne dépasse. Plein
 # jusqu'à la rampe : aucun creux dessous.
 func _batir_le_rebord(corps: StaticBody3D, fin: float) -> void:
@@ -363,8 +396,10 @@ func _batir_le_rebord(corps: StaticBody3D, fin: float) -> void:
 		var pente_bas := []
 		for angle: float in [a, b]:
 			var rampe := hauteur - (fin - angle) * monte
+			# Contre la tour, le bord monte en ligne droite, de la rampe à la dalle : il quitte la
+			# rampe sans pli (7°), jamais plus raide que sa moyenne (24°).
 			var part := clampf((angle - (fin - plein - naissance)) / naissance, 0.0, 1.0)
-			var y_dedans := rampe + part * (hauteur - rampe)
+			var y_dedans := lerpf(hauteur - (plein + naissance) * monte, hauteur, part)
 			var radial := Vector3(cos(angle), 0.0, sin(angle))
 			var dessous := Vector3.UP * (rampe - 0.35)
 			plat_haut.append([radial * dedans + Vector3.UP * y_dedans, radial * bande + Vector3.UP * y_dedans])
@@ -875,13 +910,15 @@ func _bloc(corps: StaticBody3D, taille: Vector3, centre: Vector3, tour_y: float)
 	_bloc_oriente(corps, taille, Transform3D(Basis(Vector3.UP, tour_y), centre), _pierre)
 
 
-func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matiere: Material) -> void:
-	var forme := CollisionShape3D.new()
-	var boite := BoxShape3D.new()
-	boite.size = taille
-	forme.shape = boite
-	forme.transform = ou
-	corps.add_child(forme)
+## [param choc] faux : l'image seule.
+func _bloc_oriente(corps: StaticBody3D, taille: Vector3, ou: Transform3D, matiere: Material, choc := true) -> void:
+	if choc:
+		var forme := CollisionShape3D.new()
+		var boite := BoxShape3D.new()
+		boite.size = taille
+		forme.shape = boite
+		forme.transform = ou
+		corps.add_child(forme)
 	var vue := MeshInstance3D.new()
 	var cube := BoxMesh.new()
 	cube.size = taille
