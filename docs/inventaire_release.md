@@ -61,7 +61,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La statue du cavalier | 10 — cavalier | dans l'histoire | par la quête 10 — Le cavalier de Roland part d'ici chercher de l'aide. |  |
 | Les rochers qui roulent des collines | 9 — le rocher de la grande colline, au-dessus du champ des morts : poussé ou laissé | dans l'histoire | par la quête 9 |  |
 | Les deux reines voilées du Nord | 11 — defile | dans l'histoire | par la quête 11 — Au gué, entre les deux reines. |  |
-| Le village et l'abbaye en ruine du Nord |  | à mettre dans l'histoire | à pied — Dans les terres du Nord, près du départ ; personne n'habite encore le village. |  |
+| Le village et l'abbaye en ruine du Nord | 11 — village | dans l'histoire | par la quête 11 — Le village est sur la route de la gorge ; l'abbaye, plus loin, a sa phrase. |  |
 | Le grand pic glacé et le volcan au large |  | à mettre dans l'histoire | à pied — Vus de loin, dans les terres du Nord. |  |
 | Les repères du Nord (reine enchaînée, pierres levées, phare éteint, épaves, cascade, récoltes, sept arrêts) |  | à mettre dans l'histoire | à pied |  |
 | Les six seuils du Nord (gueule du loup, labyrinthe, Livre, cèdres, ville noyée, plaine des sabres) |  | à mettre dans l'histoire | à pied — Des repères : aucun ne mène encore nulle part. |  |
