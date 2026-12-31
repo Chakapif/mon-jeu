@@ -80,7 +80,7 @@ func _voisins(taille: Vector2i) -> void:
 	var barres := _deux_barres()
 	var annonce: Label = _vagues._titre
 	var place_annonce := annonce.global_position.y
-	var place_butin: float = _butin._messages.global_position.y
+	var place_butin: float = _butin._messages.position.y  # la sienne : un titre au milieu le fait descendre en plus
 	_cible.montrer("Cethiel", 50, 100)
 	_cible.message("Hors de portée", 60.0)
 	_vagues._annoncer("VAGUE 10")
@@ -100,9 +100,9 @@ func _voisins(taille: Vector2i) -> void:
 		barre.free()
 	await _images(2)
 	_verifier(is_equal_approx(annonce.global_position.y, place_annonce)
-			and is_equal_approx(_butin._messages.global_position.y, place_butin),
+			and is_equal_approx(_butin._messages.position.y, place_butin),
 		"%s, plus de boss : l'annonce et le butin reprennent leur place (%d et %d)" % [taille,
-			annonce.global_position.y, _butin._messages.global_position.y])
+			annonce.global_position.y, _butin._messages.position.y])
 	_cible.cacher()
 
 

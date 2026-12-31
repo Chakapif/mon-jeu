@@ -44,6 +44,7 @@ var _donnees: Node  # l'autoload Joueur
 var _hud: CanvasLayer
 var _ciblage: Node
 var _messages: VBoxContainer
+var _sous_le_titre: Control  # tout l'écran ; il descend quand un titre est au milieu, les messages avec lui
 var _appui := Appui.new()  # durée de l'appui droit
 var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
 var _image_du_clic := -1       # image où le dernier clic bref a été relâché
@@ -73,7 +74,11 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_messages.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_messages.add_to_group("sous_les_barres_boss")  # barre_boss.gd les tient dessous
-	calque.add_child(_messages)
+	_sous_le_titre = Control.new()
+	_sous_le_titre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sous_le_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(_sous_le_titre)
+	_sous_le_titre.add_child(_messages)
 
 	_dialogue = joueur.get_parent().get_node_or_null("Dialogue")
 	if _dialogue != null:
@@ -99,6 +104,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 
 func _process(delta: float) -> void:
 	_appui.avancer(delta)
+	_laisser_la_place_au_titre()
 	if _joueur == null:
 		return
 	_depuis += delta
@@ -106,6 +112,20 @@ func _process(delta: float) -> void:
 		_regarder_les_corps()
 	if _en_garde and not _joueur.get_node("CombatJoueur").bouclier_leve():
 		_se_mettre_en_garde(false)
+
+
+# « Nouvel objectif » s'écrit au même endroit que « Trouvé : … » : tant qu'un titre est là, les
+# messages se rangent dessous. Un titre qui file à sa place, en rapetissant, ne les pousse plus.
+func _laisser_la_place_au_titre() -> void:
+	if _messages == null:  # la carte s'ouvre encore
+		return
+	var bas := 0.0
+	if _messages.get_child_count() > 0:
+		for titre: Control in get_tree().get_nodes_in_group("titre_du_milieu"):
+			if titre.is_visible_in_tree() and titre.modulate.a > 0.05 and titre.scale.x > 0.95:
+				bas = maxf(bas, titre.get_global_rect().end.y)
+	var haut := _messages.global_position.y - _sous_le_titre.position.y
+	_sous_le_titre.position.y = maxf(bas + 4.0 - haut, 0.0) if bas > 0.0 else 0.0
 
 
 func _regarder_les_corps() -> void:
