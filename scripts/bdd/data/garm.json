@@ -167,6 +167,8 @@
 		"haut_m": [13.0, 9.5, 15.0, 11.0, 8.0, 12.5]
 	},
 	"anneau_m": 3.0,
+	"_pelage": "Son pelage à cette taille (la maquette choisie) : « couleur », « reflet » (metallic_specular), « rugueux » ; ses mèches tirées vers « meches ».",
+	"pelage": {"couleur": "#5c5754", "reflet": 0.2, "rugueux": 0.75, "meches": "#0d0c0b"},
 	"_pas": "Il pèse : à chaque retombée (bond, charge, coup de patte), le sol tremble jusqu'à « tremble_m » de lui, plus fort de près, pendant « tremble_s ».",
 	"pas": {"tremble_m": 45.0, "tremble_s": 0.45, "force": 0.9},
 	"_camera": "Pendant le combat, la caméra du joueur recule de « recul_m », monte de « monte_m » et s'ouvre de « champ_deg » pour le voir en entier ; elle ne traverse ni les colonnes ni lui, et revient après.",
