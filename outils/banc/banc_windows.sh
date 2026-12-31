@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# banc_windows.sh : depuis WSL, le banc d'image (banc_image.gd) avec le Godot de Windows, donc avec la
+# vraie carte graphique. Ce que coûte chaque chose de la carte d'essai, en millisecondes.
+#   outils/banc/banc_windows.sh                       la branche main de ton dépôt
+#   outils/banc/banc_windows.sh --version b4203e8ce   une autre version (branche ou commit)
+#   outils/banc/banc_windows.sh --taille 1920x1080    fenêtre de cette taille (sinon : agrandie)
+#
+# 1. outils/jouer_windows.sh --sans-lancer copie la version et l'importe (rien ne s'ouvre ; long si la
+#    version change beaucoup d'images). 2. banc_image.gd est posé à côté, dans <copie>/banc_pose/ : la
+#    version n'est pas changée, et le prochain jouer_windows.sh l'enlève. 3. Le jeu s'ouvre sur la
+#    carte d'essai et mesure (moins de six minutes, il se ferme seul ; Échap l'arrête tout de suite,
+#    le résultat déjà écrit), avec un dossier de données neuf : ni ta sauvegarde ni tes réglages ne
+#    sont lus ni écrits. Son coupé.
+# Résultat : %LOCALAPPDATA%\mon-jeu-essai\banc\ : banc_<version>_<heure>.txt (à lire), _brut.jsonl,
+# la sortie du jeu et ses journaux.
+set -euo pipefail
+
+ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJET="$(cd "$ICI/../.." && pwd)"
+VERSION=""
+TAILLE=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --version) VERSION="${2:-}"; [[ -n "$VERSION" ]] || { echo "ERREUR : --version attend une branche ou un commit" >&2; exit 1; }; shift 2 ;;
+    --taille)  TAILLE="${2:-}"; [[ "$TAILLE" =~ ^[0-9]+x[0-9]+$ ]] || { echo "ERREUR : --taille attend LARGEURxHAUTEUR" >&2; exit 1; }; shift 2 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *)         echo "option inconnue : $1 (voir --help)" >&2; exit 1 ;;
+  esac
+done
+command -v powershell.exe >/dev/null || { echo "ERREUR : à lancer sous WSL" >&2; exit 1; }
+noter() { echo "[banc $(date +%T)] $*"; }
+
+winenv() {
+  local v n
+  for n in 1 2 3; do
+    v="$(cd /mnt/c && powershell.exe -NoProfile -Command "\$env:$1" </dev/null 2>/dev/null | tr -d '\r')" || true
+    [[ -z "$v" ]] || { wslpath -u "$v"; return 0; }
+    noter "Windows n'a pas donné $1 (essai $n sur 3)"; sleep 4
+  done
+  echo "ERREUR : Windows ne donne pas $1" >&2; return 1
+}
+
+BASE="${JOUER_DOSSIER:-}"
+[[ -n "$BASE" ]] || { BASE="$(winenv LOCALAPPDATA)"; BASE="$BASE/mon-jeu-essai"; }
+JEU="$BASE/jeu"
+EXE="${GODOT_WINDOWS:-$BASE/godot/Godot_v4.8-stable_win64.exe}"
+CONSOLE="${EXE%.exe}_console.exe"
+COMMIT="$(git -C "$PROJET" rev-parse --verify --quiet "${VERSION:-main}^{commit}")" || { echo "ERREUR : version introuvable : ${VERSION:-main}" >&2; exit 1; }
+NOM="$(git -C "$PROJET" log -1 --format='%h_%cd' --date=format:'%d-%m_%Hh%M' "$COMMIT")"
+DATE="$(date +%Y%m%d-%H%M%S)"
+SORTIE="$BASE/banc"
+DONNEES="$BASE/banc-donnees/$DATE"
+mkdir -p "$SORTIE" "$DONNEES"
+JOURNAL="$SORTIE/lanceur-$DATE.txt"
+exec > >(tee -a "$JOURNAL") 2>&1
+noter "version ${VERSION:-main} = $NOM, banc pris dans $(git -C "$PROJET" rev-parse --short HEAD)"
+
+# 1. copie et import, par le lanceur habituel (il refuse si un jeu est déjà ouvert)
+if [[ -n "$VERSION" ]]; then
+  "$PROJET/outils/jouer_windows.sh" --branche "$VERSION" --sans-lancer
+else
+  "$PROJET/outils/jouer_windows.sh" --sans-lancer
+fi
+[[ "$(cat "$BASE/.commit-copie" 2>/dev/null)" == "$COMMIT" ]] || { echo "ERREUR : la copie n'est pas celle de $NOM" >&2; exit 1; }
+
+# 2. le banc posé à côté de la version, sans la changer
+mkdir -p "$JEU/banc_pose"
+cp "$ICI/banc_image.gd" "$JEU/banc_pose/banc_image.gd"
+noter "banc posé dans $JEU/banc_pose"
+
+# 3. la mesure
+ARGS=(--path "$(wslpath -w "$JEU")" --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy)
+[[ -z "$TAILLE" ]] || ARGS+=(--resolution "$TAILLE")
+ARGS+=(-s res://banc_pose/banc_image.gd -- --nouvelle-partie "--sortie=$(wslpath -w "$SORTIE" | tr '\\' /)" "--version=$NOM")
+[[ -z "$TAILLE" ]] || ARGS+=(--petite)
+noter "départ du jeu (données neuves : $DONNEES)"
+DEBUT=$(date +%s)
+rc=0
+APPDATA="$(wslpath -w "$DONNEES")" WSLENV="APPDATA${WSLENV:+:$WSLENV}" timeout --kill-after=10 480 "$CONSOLE" "${ARGS[@]}" \
+  > "$SORTIE/sortie-$DATE.txt" 2>&1 || rc=$?
+noter "fin du jeu : code $rc, $(( $(date +%s) - DEBUT )) s"
+if [[ $rc -eq 124 || $rc -eq 137 ]]; then
+  noter "arrêté au bout de 8 minutes : le jeu Windows est fermé de force"
+  taskkill.exe /F /IM "$(basename "$CONSOLE")" >/dev/null 2>&1 || true
+  taskkill.exe /F /IM "$(basename "$EXE")" >/dev/null 2>&1 || true
+fi
+mkdir -p "$SORTIE/journaux-$DATE"
+find "$DONNEES" -type f \( -name '*.log' -o -name '*.txt' \) -exec cp -t "$SORTIE/journaux-$DATE" {} + 2>/dev/null || true
+grep -aE "SCRIPT ERROR|BANC (arrêt|résultat)" "$SORTIE/sortie-$DATE.txt" | head -20 || true
+F="$(ls -t "$SORTIE"/banc_"${NOM}"_*.txt 2>/dev/null | head -1 || true)"
+if [[ -n "$F" ]]; then
+  noter "résultat : $F (Windows : $(wslpath -w "$F"))"
+  cat "$F"
+else
+  noter "aucun résultat écrit : voir $SORTIE/sortie-$DATE.txt"
+  exit 1
+fi
