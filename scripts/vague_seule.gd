@@ -326,8 +326,8 @@ func _frapper(secondes: float) -> void:
 	if float(_garde["frappe_s"]) < float(reglages["coup_toutes_les_s"]):
 		return
 	_garde["frappe_s"] = 0.0
+	var une := _cible()  # avant de compter le coup : le premier va à la porte retenue
 	_garde["coups"] = int(_garde["coups"]) + 1
-	var une := _cible()
 	var touche: String = une.get("nom", "")
 	if touche != "":
 		une["piece"].encaisser(1, une["point"], une["point"] - une["devant"])
