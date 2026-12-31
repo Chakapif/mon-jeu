@@ -512,6 +512,7 @@ func _tester_la_route_en_jeu(d, pilote: PiloteFeux) -> void:
 	joueur.personnage.immortel = true
 	for id in ["pain", "fromage"]:
 		joueur.inventaire.ajouter(id, 1)
+	var pains: int = joueur.inventaire.compter("pain")
 	# Le pays derrière la porte se prépare à la vraie heure, l'essai court plus vite : on l'attend.
 	var pays := get_first_node_in_group("pays_voisins")
 	var fin := Time.get_ticks_msec() + 120000
@@ -528,7 +529,7 @@ func _tester_la_route_en_jeu(d, pilote: PiloteFeux) -> void:
 				await physics_frame
 		pilote.lacher_tout()
 		_verifier(str(d.etape_en_cours().get("id", "")) != etape, "« %s » faite à pied en %d s, en %s" % [etape, images / 60.0, current_scene.get_node("Player").global_position.round()])
-	_verifier(joueur.inventaire.compter("pain") == 0 and joueur.histoire.sait("paye:portions"), "les portions sont laissées au gué")
+	_verifier(joueur.inventaire.compter("pain") == pains - 1 and joueur.histoire.sait("paye:portions"), "une portion de chaque est laissée au gué (pain : %d, puis %d)" % [pains, joueur.inventaire.compter("pain")])
 	_verifier(_lignes.filter(func(l: String) -> bool: return "figurant posé : captif_du_nord" in l).size() == 4, "trois réfugiés au feu, un homme couché devant le seuil")
 	_verifier(_au_journal("passage : seuil portail_sabres vu"), "le seuil des sabres a sa phrase")
 	for i in 60 * 40:

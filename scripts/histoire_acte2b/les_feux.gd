@@ -50,8 +50,7 @@ func _exit_tree() -> void:
 
 # Les feux sont pris, il ne reste que le repli : on peut partir. Sinon, l'étape suivante retient.
 func _liberer_le_siege() -> void:
-	var quete_en_cours: bool = deroulement != null and str(deroulement.quete_en_cours().get("id", "")) == quete
-	if not quete_en_cours or not deroulement.etape_en_cours().has("script"):
+	if deroulement == null or str(deroulement.etape_en_cours().get("script", "")) != (get_script() as Script).resource_path:
 		liberer_le_siege(RETENUE)
 
 
