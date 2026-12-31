@@ -21,6 +21,9 @@ func debut(p, etape: Dictionary) -> bool:
 		return false
 	match str(etape.get("id", "")):
 		"messe":
+			_rompue_dite = false
+			_pretre = null
+			_fuit = false
 			var depuis: float = p._temps
 			while not vivant(_messe.get("pretre")) and p._temps - depuis < 20.0:
 				await attendre(p, 0.25)
@@ -59,8 +62,60 @@ func image(p, _etape: Dictionary) -> bool:
 		return true
 	if not _rompue_dite and is_instance_valid(_messe):
 		_rompue_dite = true
+		_pretre = cible
 		p._noter("messe : rompue, héros à %.1f m du prêtre, %s" % [distance(p, cible) if vivant(cible) else -1.0, _vie_de(cible)])
-	return frapper(p)
+	if not vivant(_pretre):
+		lacher(p)
+		return false
+	return _a_distance(p)
+
+
+# --- Après la messe : de loin ---------------------------------------------------------
+# Les fidèles se lèvent tout autour (six, au bond et au gros coup) : au milieu d'eux, il meurt
+# en dix secondes. Comme un joueur à l'arbalète : qui arrive à moins de FUIS_M, il lui tourne le
+# dos et court (W : il va plus vite qu'eux, à reculons non) jusqu'à LOIN_M ; de là, il se
+# retourne et tire, le prêtre s'il est à portée, sinon le plus proche.
+
+const FUIS_M := 4.5
+const LOIN_M := 9.0
+
+var _pretre: Node3D = null
+var _fuit := false
+
+
+func _a_distance(p) -> bool:
+	var pres: Node3D = ennemi_menacant(p, 30.0, true)
+	var d := distance(p, pres) if pres != null else 999.0
+	if d < FUIS_M or (_fuit and d < LOIN_M):
+		if not _fuit:
+			_fuit = true
+			_compter("court, trop près")
+		var ici: Vector3 = p._joueur.global_position
+		var dos := Vector3.ZERO
+		for e: Node in p.get_nodes_in_group(&"ennemis"):
+			if vivant(e) and distance(p, e as Node3D) < LOIN_M:
+				var ecart: Vector3 = ici - (e as Node3D).global_position
+				ecart.y = 0.0
+				dos += ecart.normalized() / maxf(ecart.length(), 0.5)
+		if dos.length() < 0.01:
+			dos = ici - pres.global_position
+		dos.y = 0.0
+		tenir(p, KEY_Q, false)
+		tenir(p, KEY_E, false)
+		var tourne: bool = p._orienter(dos)
+		tenir(p, KEY_W, tourne or _angle_dos(p, dos) < 0.9)
+		return true
+	_fuit = false
+	var vise: Node3D = _pretre if distance(p, _pretre) <= portee(p) + 2.0 or pres == null else pres
+	if vise != cible:
+		viser(p, vise, "après la messe, %s" % ("le prêtre" if vise == _pretre else "le plus proche"))
+	frapper(p)
+	return true
+
+
+func _angle_dos(p, vers: Vector3) -> float:
+	var cap: float = float(p._joueur.get("cap"))
+	return absf(angle_difference(cap, atan2(vers.x, vers.z)))
 
 
 func fin(p, _etape: Dictionary) -> void:
