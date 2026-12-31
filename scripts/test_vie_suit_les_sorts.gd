@@ -82,9 +82,11 @@ func _allumee() -> void:
 	print("\n-- Allumée pour le test --")
 	VieSuitLesSorts.force = true
 	# La sonde, épée au niveau 10 : coup puissant 215 → 205, foudre 606 → 1090, coup rapide
-	# 86 → 78 ; la boule de feu suit la foudre (1049 / 409 contre 1748 / 682).
+	# 86 → 78 ; la boule de feu suit la foudre (1049 / 409 contre 1748 / 682). Les quatre
+	# sorts d'une ouverture à l'épée, comptés ainsi : 1,59 (le pilote du tumulus, qui lance
+	# aussi les poignards, trois lames au lieu d'une : 1,9).
 	var dix := VieSuitLesSorts.facteur(10, "contact")
-	_verifier(dix > 1.85 and dix < 2.0, "épée, niveau 10 : une ouverture coûte %.2f fois plus qu'avant (la sonde : 1,9)" % dix)
+	_verifier(dix > 1.55 and dix < 1.65, "épée, niveau 10 : une ouverture coûte %.2f fois plus qu'avant (le calcul de la sonde : 1,59)" % dix)
 	_verifier(VieSuitLesSorts.facteur(60, "contact") > dix, "plus haut, les talents acquis la font monter (%.2f au niveau 60)" % VieSuitLesSorts.facteur(60, "contact"))
 	_verifier(VieSuitLesSorts.facteur(60, "baton") > VieSuitLesSorts.facteur(60, "contact"), "le bâton, avec Orage et Feu ardent, plus encore (%.2f)" % VieSuitLesSorts.facteur(60, "baton"))
 	_verifier(VieSuitLesSorts.avant("roi_du_tumulus.tient_s", 60.0) == 40.0, "le roi du tumulus repart de 40 s, pas de 60")
