@@ -31,6 +31,7 @@
 		{"genre": "lieu", "id": "fosse_aux_os", "nom": "La fosse aux os", "acces": "pied", "couvre": ["lieu:fosse_aux_os"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "lieu", "id": "mur_de_boucliers", "nom": "Le mur de boucliers", "acces": "pied", "couvre": ["lieu:mur_de_boucliers"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "lieu", "id": "village_abandonne", "nom": "Le village abandonné", "acces": "quete:3", "couvre": ["lieu:village_abandonne", "scene_lieu:village_abandonne", "systeme:lieu_village_abandonne"], "quete": 3, "etat": "dans l'histoire", "etape": ""},
+		{"genre": "lieu", "id": "scierie", "nom": "La scierie, au pied de la colline boisée", "acces": "pied", "comment": "Un décor : rien ne s'y passe encore.", "couvre": ["lieu:scierie", "scene_lieu:scierie"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
 		{"genre": "lieu", "id": "phare", "nom": "Le phare et la côte aux épaves", "acces": "quete:4", "couvre": [], "quete": 4, "etat": "dans l'histoire", "etape": ""},
 		{"genre": "lieu", "id": "navire_fantome", "nom": "Le navire fantôme", "acces": "quete:5", "comment": "Aussi à heures (horloge du monde).", "couvre": ["systeme:navire_fantome"], "quete": 5, "etat": "dans l'histoire", "etape": ""},
 		{"genre": "lieu", "id": "eglise_noire", "nom": "L'église noire", "acces": "quete:6", "couvre": ["lieu:eglise_noire", "scene_lieu:eglise_noire", "systeme:lieu_eglise_noire"], "quete": 6, "etat": "dans l'histoire", "etape": ""},
