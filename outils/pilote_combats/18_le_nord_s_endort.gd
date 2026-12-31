@@ -112,8 +112,9 @@ func image(pilote, etape: Dictionary) -> bool:
 					_mains.noter("sur la lueur de Maëlle, en %s" % _arrondi(pilote._joueur.global_position))
 				return true
 			var mur := _du_decor(pilote, "_mur")
-			if mur == null:
-				return false
+			if mur == null:  # le mur se dresse un instant après le début de l'étape
+				_mains.arreter()
+				return float(pilote._temps) - _debut_s < 10.0
 			_marcher(pilote, mur.global_position, 1.5, delta)
 		_:
 			return false

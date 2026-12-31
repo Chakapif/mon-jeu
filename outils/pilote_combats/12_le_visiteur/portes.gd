@@ -141,11 +141,32 @@ func _marcher(but: Vector3, pres: float, delta: float) -> bool:
 			if Vector2(point.x - ici.x, point.z - ici.z).length() > 0.9:
 				pas = point
 				break
+	pas = _contourner(ici, pas)
 	var vers := Vector3(pas.x - ici.x, 0.0, pas.z - ici.z)
 	_mains.tourner_vers(pas)
 	_mains.courir(vers)
 	_debloquer(vers, delta)
 	return false
+
+
+# Une autre porte ouverte sur le chemin l'emporterait : il passe à côté.
+func _contourner(ici: Vector3, pas: Vector3) -> Vector3:
+	if not is_instance_valid(_portes) or _portes.is_queued_for_deletion():
+		return pas
+	for porte: Dictionary in _portes.portails:
+		var noeud: Variant = porte["noeud"]
+		if not is_instance_valid(noeud) or not (noeud as Node3D).is_inside_tree() \
+				or str(porte["fiche"].get("monde", "")) == _monde_voulu:
+			continue
+		var a := (noeud as Node3D).to_local(ici)
+		var b := (noeud as Node3D).to_local(pas)
+		if signf(a.z) == signf(b.z) or absf(a.z) > 8.0:
+			continue
+		var x := lerpf(a.x, b.x, absf(a.z) / maxf(absf(a.z) + absf(b.z), 0.01))
+		if absf(x) < 2.8:
+			var bord := 1.0 if (a.x if absf(a.x) > 0.3 else b.x) >= 0.0 else -1.0
+			return (noeud as Node3D).to_global(Vector3(4.0 * bord, 0.0, maxf(absf(a.z), 1.5) * (1.0 if a.z >= 0.0 else -1.0)))
+	return pas
 
 
 func _debloquer(vers: Vector3, delta: float) -> void:
