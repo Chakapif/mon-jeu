@@ -729,6 +729,7 @@ func _tester_son_coup_dore(ombre: CharacterBody3D) -> void:
 	_sorcier._depuis_jaune = _sorcier.JAMAIS
 	_verifier(not ombre._trop_pres_d_une_jaune(coup), "son coup doré est permis")
 	for pare: bool in [false, true]:
+		await _secondes(2.0)  # un coup doré non paré étourdit 1,5 s : on ne pare pas étourdi
 		ombre._tout_lacher("test")
 		_oublier()
 		_poser(ombre.global_position - HAUT + Vector3(1.2, 0.0, 0.0))

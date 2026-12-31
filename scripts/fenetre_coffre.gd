@@ -179,6 +179,8 @@ func _noter_les_echanges() -> void:
 
 func _rafraichir() -> void:
 	_relecture_prevue = false
+	if not is_inside_tree():
+		return  # différée, et la carte s'est fermée entre-temps
 	var cases_coffre := _donnees.montrer_cases(_coffre, "Clic droit : reprendre")
 	if _avec_onglets:
 		_rafraichir_les_onglets()
