@@ -1,10 +1,150 @@
 {
-	"_etat": "branché : on revient à Maëlle, au bord de la route. Presque rien d'autre que ses deux phrases. Les grands combats de l'acte se font avant, si l'on veut : rien ne les impose. CHOIX PROVISOIRES.",
+	"_etat": "branché : sur le chemin du retour (acte3/en_chemin_du_retour.gd, la pièce en_chemin.gd) : l'œuf de Vorndrak couvé au feu de la forteresse (passe sans œuf porté), le sorcier qui revient sur la route et ouvre son portail (il s'éveille quand le héros approche ; entre qui veut, à tout niveau), la tour du dôme près de la route, jusqu'à son cristal ; chacune laissée ne retient rien. Puis Maëlle, au bord de la route. Les grands combats de l'acte se font avant, si l'on veut : rien ne les impose. CHOIX PROVISOIRES.",
 	"titre": "Celle qui attendait",
 	"acte": 3,
 	"lieu": "le bord de la route",
 	"niveau": 55,
 	"etapes": [
+		{
+			"id": "oeuf",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
+			"trace": "^\\[œuf de dragon\\] étape : couve",
+			"exemple": "[œuf de dragon] étape : couve",
+			"journal": "L'œuf de Vorndrak est froid. Pose-le devant le feu de la forteresse.",
+			"lieu": [
+				80,
+				0,
+				9
+			],
+			"ou": "devant le feu de camp, au pied de la forteresse",
+			"en_chemin": {
+				"deja": "oeuf",
+				"dit": [
+					{
+						"qui": "",
+						"texte": "L'œuf est froid contre toi. Un feu brûle au pied de la forteresse.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-12,
+					150,
+					80
+				],
+				"laisse_apres_s": 45,
+				"pres_m": 30,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "L'œuf reste froid. Il attendra.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "La coquille craque près des braises.",
+					"voix": "",
+					"si": {
+						"non:passe:15_celle_qui_attendait/oeuf": true
+					}
+				}
+			]
+		},
+		{
+			"id": "sorcier",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
+			"trace": "^\\[lieu\\] sorcier : portail ouvert vers",
+			"exemple": "[lieu] sorcier : portail ouvert vers « combat_final »",
+			"journal": "Sur la route, la foudre violette tombe toujours au même endroit.",
+			"lieu": [
+				-8,
+				0,
+				118
+			],
+			"ou": "sur la route, entre la forteresse et le bord de la route",
+			"en_chemin": {
+				"deja": "sorcier",
+				"reveille": "sorcier",
+				"reveille_m": 80,
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Le ciel se fend au-dessus de la route. Toujours au même endroit.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-16,
+					178,
+					25
+				],
+				"laisse_apres_s": 60,
+				"pres_m": 40,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Derrière toi, la foudre tombe encore.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il est passé sans te regarder. Sa porte reste ouverte derrière lui.",
+					"voix": "",
+					"si": {
+						"non:passe:15_celle_qui_attendait/sorcier": true
+					}
+				}
+			]
+		},
+		{
+			"id": "tour",
+			"type": "script",
+			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
+			"trace": "^\\[tour\\] arrivé en haut : tour .+ du dôme",
+			"exemple": "[tour] arrivé en haut : tour sud du dôme, 24 s après l'entrée",
+			"journal": "Une tour du dôme est ouverte, au bord de la route. Monte à son cristal.",
+			"lieu": [
+				0,
+				0,
+				172
+			],
+			"ou": "la tour du dôme, au bord de la route",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "La porte de la tour bat dans le vent, près de la route.",
+						"voix": ""
+					}
+				],
+				"laisse_apres_s": 60,
+				"pres_m": 35,
+				"dit_laisse": [
+					{
+						"qui": "",
+						"texte": "Là-haut, le cristal brille sans toi.",
+						"voix": ""
+					}
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "D'en haut, le dôme est à portée de main. Il bourdonne.",
+					"voix": "",
+					"si": {
+						"non:passe:15_celle_qui_attendait/tour": true
+					}
+				}
+			]
+		},
 		{
 			"id": "route",
 			"type": "parler",

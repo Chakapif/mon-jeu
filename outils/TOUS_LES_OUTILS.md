@@ -286,6 +286,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `poulpe/oursin_jeu.py` | l'oursin n° 1 de la galerie (« Épines fines »), allégé, prêt pour boss_final/eau/oursins.gd. |
 | `poulpe/points.py` | points.py <id>... |
 | `poulpe/voir_corps.py` | remonte le GLB du corps et ses huit bras comme le jeu, et photographie : repos, bec ouvert, avaler, mort |
+| `quetes_c2/photos.gd` | Les sept choses de la route des quêtes 7 à 9, dans la vraie carte d'essai : une photo chacune, en planche |
 | `reglages.py` | Les réglages du poste pour les outils en Python : lire("MON_JEU_CACHE"). |
 | `reglages.sh` | Lu par les outils en bash : les réglages du poste, sinon leurs valeurs habituelles (reglages.exemple). |
 | `renforcer_les_groupes.gd` | Des groupes plus nombreux, aux mêmes endroits |

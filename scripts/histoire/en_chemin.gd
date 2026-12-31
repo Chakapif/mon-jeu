@@ -57,7 +57,8 @@ func _vivre(delta: float) -> void:
 
 ## Vrai si [param quoi] est déjà fait : l'étape n'a plus rien à demander.
 ##   "loup"    un compagnon court déjà avec le héros ;
-##   "talents" aucun point de talent à placer.
+##   "talents" aucun point de talent à placer ;
+##   "dragon"  pas de dragon sorti de l'œuf (rien à monter), ou le héros est déjà en selle.
 func deja(quoi: String) -> bool:
 	var joueur := get_node("/root/Joueur")
 	match quoi:
@@ -65,6 +66,11 @@ func deja(quoi: String) -> bool:
 			return not joueur.compagnon.is_empty()
 		"talents":
 			return joueur.talents == null or joueur.talents.points_restants() <= 0
+		"dragon":
+			if not str(joueur.dragon.get("etape", "")) in ["petit", "grand"]:
+				return true
+			return get_tree().get_nodes_in_group("dragon_allie").any(
+				func(d: Node) -> bool: return d.get("en_selle") == true)
 	return false
 
 

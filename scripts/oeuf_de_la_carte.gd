@@ -43,7 +43,7 @@ var _pret := false
 func _ready() -> void:
 	name = "OeufDeLaCarte"
 	add_to_group("oeuf_de_la_carte")
-	Commandes.ajouter("oeuf", "un œuf de dragon, puis l'étape suivante à chaque fois", _commande)
+	Commandes.ajouter("oeuf", "un œuf de dragon, puis l'étape suivante à chaque fois ; « /oeuf grand » : tout de suite un dragon à monter", _commande)
 	_navigation = Navigation.pour(self)
 	var limite := Time.get_ticks_msec() + int(ATTENTE_CHEMINS_S * 1000.0)
 	while not _navigation.est_prete() and Time.get_ticks_msec() < limite:
@@ -233,9 +233,15 @@ func _perdre() -> void:
 
 # --- Le terminal --------------------------------------------------------------
 
-func _commande(_arguments: PackedStringArray) -> String:
+func _commande(arguments: PackedStringArray) -> String:
 	if not _pret or not _joueur.personnage.est_vivant():
 		return "Pas maintenant."
+	if "grand" in arguments and _etat().get("etape", "") != "grand":
+		if is_instance_valid(oeuf):
+			oeuf.queue_free()
+			oeuf = null
+		_changer({"etape": "grand"})
+		return "Ton dragon est grand. Clic droit sur lui pour monter."
 	match _etat().get("etape", ""):
 		"":
 			if is_instance_valid(oeuf):

@@ -41,6 +41,125 @@
 			"ici": true
 		},
 		{
+			"id": "trone",
+			"_choix": "Choix provisoires : textes ; laissée loin de la forteresse, vers le tumulus (-60, -40, rayon 70). Le trône de pierre de main, inchangé. Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[salle\\] devant le trône",
+			"exemple": "[salle] devant le trône de la grande salle",
+			"journal": "Le vieux roi, sur son trône, au fond de la grande salle du donjon.",
+			"lieu": [
+				105,
+				0,
+				0
+			],
+			"ou": "au fond de la grande salle du donjon, devant le trône",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "thibault",
+						"texte": "Le vieux roi n'en a jamais porté. Va le voir, au fond de la grande salle.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-60,
+					-40,
+					70
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il ne lève pas les yeux. Ses mains serrent la pierre du trône.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/trone": true
+					}
+				},
+				{
+					"qui": "",
+					"texte": "Du toit du donjon, le vent porte loin. Plus loin que tes jambes.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/trone": true
+					}
+				}
+			]
+		},
+		{
+			"id": "toit",
+			"_choix": "Choix provisoires : textes ; laissée loin de la forteresse, vers le tumulus (-60, -40, rayon 70). Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[vol\\] décollage en .* : tremplin, toit du donjon",
+			"exemple": "[vol] décollage en (104.0, 13.3, 2.6) : tremplin, toit du donjon",
+			"journal": "Le souffle du toit du donjon porte vers le tumulus.",
+			"lieu": [
+				105,
+				13,
+				3
+			],
+			"ou": "sur le toit du donjon, dans le souffle",
+			"en_chemin": {
+				"depasse": [
+					-60,
+					-40,
+					70
+				]
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Le vent te prend. La forteresse rapetisse sous toi.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/toit": true
+					}
+				}
+			]
+		},
+		{
+			"id": "rocher",
+			"_choix": "Choix provisoires : textes ; laissée au tumulus (rayon 40) ou après 60 s près du rocher. Une chose prise en chemin (en_chemin.gd).",
+			"type": "script",
+			"script": "res://scripts/histoire/en_chemin.gd",
+			"trace": "^\\[rocher\\] frappé en ",
+			"exemple": "[rocher] frappé en (-78.0, 6.1, -10.0) : il part à 12 m/s",
+			"journal": "Un rocher tient à peine, en haut de la grande colline.",
+			"lieu": [
+				-78,
+				0,
+				-10
+			],
+			"ou": "en haut de la grande colline, au-dessus du champ des morts",
+			"en_chemin": {
+				"dit": [
+					{
+						"qui": "",
+						"texte": "Sur la grande colline, un rocher tient à peine. En bas, le champ des morts.",
+						"voix": ""
+					}
+				],
+				"depasse": [
+					-108,
+					-80,
+					40
+				],
+				"laisse_apres_s": 60
+			},
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Il dévale. En bas, la terre gronde, puis se tait.",
+					"voix": "",
+					"si": {
+						"non:passe:09_le_roi_sans_couronne/rocher": true
+					}
+				}
+			]
+		},
+		{
 			"id": "tumulus",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/aller_au_lieu.gd",

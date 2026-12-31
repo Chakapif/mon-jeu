@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "La liste « À tester », à droite sous la minimap (scripts/liste_a_tester.gd). Livrée avec le jeu, la même pour tout le monde, refaite à chaque version. Un fichier a_tester.jsonl chez le joueur, avec --terminal, passe avant elle, sur les cartes pour lesquelles il a des lignes. Ce que chacun coche reste chez lui. Mode d'emploi : scripts/README_debug.md. Contrôle : test_a_tester_livree.gd.",
 	"_version": "La version du jeu à laquelle va cette liste, en clair.",
-	"version": "30 décembre 2026, soir",
+	"version": "31 décembre 2026, matin",
 	"_listes": "Une liste par carte qui a le panneau (scripts/cartes.gd) ; une carte absente n'en a pas. « allumee » : true, elle se montre à l'ouverture de la carte ; false, F2 y montre les fiches d'essai.",
 	"_lignes": "« id » : un nom à soi. « texte » : une seule action, 60 signes au plus ; le reste se lit au survol, dans la fiche. Le bouton « Y aller » : « lieu » [x, y, z] déplace le héros, « commande » (« /vague 5 ») lance ; les deux ensemble, le lieu d'abord. « retour » : la commande qui défait la première, le bouton devient « Revenir ». « fiche » : une fiche d'essai (fiches_essais/), qui donne ce que la ligne ne dit pas et l'explication au survol. Pour se cocher : « trace », cherchée dans le journal de partie, sinon \"au_clic\": true. Rien à lancer : \"sans_bouton\": true. Écrit pour quelqu'un qui découvre : ni prénom de joueur, ni parole de quelqu'un, ni chemin.",
 	"listes": {
@@ -111,6 +111,12 @@
 					"trace": "\\[histoire\\] quête 15 finie"
 				},
 				{
+					"id": "jamais_vu_dragon_grand",
+					"texte": "Jamais vu : monte sur ton dragon devenu grand",
+					"commande": "/oeuf grand",
+					"trace": "\\[dragon allié\\] monté en"
+				},
+				{
 					"id": "histoire_16",
 					"texte": "Quête 16 : Les cinq prisonniers, cinq plateformes",
 					"commande": "/histoire 16",
@@ -132,7 +138,7 @@
 				},
 				{
 					"id": "voyage_en_train",
-					"texte": "Jamais vu par toi : le train, depuis la halte (quête 3)",
+					"texte": "Jamais vu : le train, depuis la halte (quête 3)",
 					"lieu": [110.9, 2.1, 52.8],
 					"trace": "\\[train\\] départ vers : "
 				},
@@ -372,6 +378,12 @@
 					"trace": "\\[duel\\] roche de Cethiel ouverte"
 				},
 				{
+					"id": "orage_des_iles",
+					"texte": "Jamais vu : l'orage des îles, pendant Cethiel",
+					"commande": "/dragons 1",
+					"trace": "\\[iles\\] l'orage se lève"
+				},
+				{
 					"id": "infernaux",
 					"fiche": "dragonnets",
 					"texte": "Au lac : deux infernaux sortent des cratères"
@@ -440,9 +452,16 @@
 					"commande": "/mur"
 				},
 				{
+					"id": "rochers",
+					"texte": "Jamais vu : pousse un rocher de la colline",
+					"trace": "\\[rocher\\] frappé en",
+					"lieu": [-72.0, 1.0, -4.0]
+				},
+				{
 					"id": "elephant",
 					"fiche": "elephant_sauvage",
-					"texte": "L'éléphant de guerre charge"
+					"texte": "Jamais vu : l'éléphant sauvage charge",
+					"lieu": [160.0, 1.0, 55.0]
 				},
 				{
 					"id": "marche",

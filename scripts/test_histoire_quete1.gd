@@ -9,6 +9,9 @@ extends SceneTree
 ## route (relevé avec sa potion ; laissé, ou déjà à nos côtés, l'histoire continue) ; puis le repère
 ## de « os » a trois squelettes au moins à moins de 30 m ; on les couche, la quête se finit.
 ## Code 1 si échec.
+## Essai ciblé, avec aides : il vérifie que les étapes s'enchaînent, pas qu'un joueur y arrive.
+## Aides : héros immortel, ennemis couchés d'un coup, quête remise à son début (preparer), un
+## déplacement direct à la fin. Il s'arrête au début de la quête 2.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
