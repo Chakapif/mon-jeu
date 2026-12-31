@@ -15,15 +15,15 @@ const COMBAT := ["attaque", "annonce_s", "repos_s", "rayon_m", "portee_m"]  # le
 ## Pour chaque créature : l'os de sa tête, celui qui doit être tombé quand elle est morte et
 ## à quelle hauteur au plus, et ses points d'appui (par défaut, ses os « appui_… »).
 ## « dessous » : morte, la part du dessous de son corps (le quart le plus bas de ses points) à moins de
-## PRES_DU_SOL du sol. Mesuré le 31/12 : Fléau 23 %, Cerf 8 %, Passeur 7 % ; le Cerf et le Passeur flottent
-## encore, leur geste de mort est à reprendre. Ces seuils empêchent seulement que ça empire.
+## PRES_DU_SOL du sol. Mesuré le 31/12 : Fléau 23 %. Le Cerf et le Passeur tenaient en l'air sur
+## un coude ou un pan de robe (8 et 7 %) : outils/benkei/reposer.py les a descendus de 22 et 20 cm.
 const BETES := {
 	"gardien_tisseuse": {"tete": "Bone_024", "dos": "Bone_017", "mort_m": 0.9, "appuis": ["Bone_068", "Bone_067",
 		"Bone_065", "Bone_066", "Bone_047_L_002", "Bone_047_L_004", "Bone_047_L_006", "Bone_047_R_002", "Bone_047_R_004", "Bone_047_R_006"]},
 	"gardien_fleau": {"tete": "Head_153", "dos": "Chest_161", "mort_m": 1.0, "dessous": 0.2},
-	"gardien_cerf": {"tete": "C_Head_J_023", "dos": "C_spine_03_J_020", "mort_m": 1.1, "dessous": 0.06},
+	"gardien_cerf": {"tete": "C_Head_J_023", "dos": "C_spine_03_J_020", "mort_m": 1.1, "dessous": 0.35},
 	"gardien_brute": {"tete": "tete", "dos": "torse", "mort_m": 1.0},
-	"gardien_passeur": {"tete": "tete", "dos": "torse", "mort_m": 1.0, "dessous": 0.05},
+	"gardien_passeur": {"tete": "tete", "dos": "torse", "mort_m": 1.0, "dessous": 0.5},
 	"gardien_ossuaire": {"tete": "tete", "dos": "torse", "mort_m": 1.2},
 }
 const PRES_DU_SOL := 0.15  # m
