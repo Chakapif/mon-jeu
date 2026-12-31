@@ -36,6 +36,7 @@ const ETAPES := {
 	"09_le_roi_sans_couronne/fosse": "_abattre",
 	"11_la_nuit_du_grand_siege/abbaye": "_abattre",
 	"12_le_visiteur/pierres": "_abattre",
+	"13_la_dame_du_lac/montreur": "_montreur",
 }
 const RECOLTE_M := 160.0   # il ne va pas chercher plus loin
 
@@ -884,3 +885,78 @@ func _abattre(etape: Dictionary) -> void:
 		var pas := Vector3(la.x, 0.0, la.z) + Vector3(6.0, 0.0, 0.0).rotated(Vector3.UP, float(int(p._temps) % 6))
 		await p._aller_au_point(pas, 2.0)
 		await p._attendre(1.0)
+
+
+## Skydown, quête 13 : chez Aldric, l'onglet et la ligne de Vorndrak, puis un de ses gestes dans la liste.
+func _montreur(_etape: Dictionary) -> void:
+	var aldric: Node3D = p._pnj(load("res://scripts/histoire/recit.gd").pnj_de("aldric"))
+	var fenetre: Node = null
+	for n: Node in p.root.find_children("*", "", true, false):
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("fenetre_montreur.gd"):
+			fenetre = n
+	if aldric == null or fenetre == null:
+		_noter("Aldric %s, sa fenêtre %s" % [aldric, fenetre])
+		return
+	for essai in 4:
+		if _arret():
+			return
+		if not fenetre.est_ouverte():
+			await p._aller_vers(aldric, 1.8, 90.0)
+			await _regarder(aldric.global_position)
+			if essai % 2 == 0:
+				await _cliquer(aldric.global_position + Vector3.UP * 1.2)
+			else:
+				await p._appuyer(KEY_F)
+			await p._attendre(0.8)
+		if not fenetre.est_ouverte():
+			await p._fermer_le_dialogue()
+			continue
+		if not await _ligne_du_sujet(fenetre, "jeu-vorndrak"):
+			await p._appuyer(KEY_ESCAPE)
+			continue
+		# Le modèle vient dans l'arène ; ses gestes sont dans le panneau d'à côté.
+		var depuis: float = p._temps
+		while p._temps - depuis < 40.0 and not _arret():
+			await p._attendre(1.0)
+			var liste := _liste_des_gestes()
+			if liste == null:
+				var etal := _au_script("galerie/etal.gd")
+				if etal != null and p._temps - depuis > 6.0:
+					await _regarder(etal.global_position)
+					await _cliquer(etal.global_position + Vector3.UP * 1.5)
+				continue
+			var ou := liste.get_item_rect(0).get_center() + liste.global_position
+			_noter("%d gestes dans la liste : il demande « %s »" % [liste.item_count, liste.get_item_text(0)])
+			await p._clic(ou, MOUSE_BUTTON_LEFT)
+			await p._attendre(1.0)
+	if not _finie():
+		_noter("aucun geste demandé")
+
+
+## La ligne d'un sujet dans la fenêtre du montreur : son onglet, la molette, un clic.
+func _ligne_du_sujet(fenetre: Node, debut: String) -> bool:
+	var onglets: TabContainer = fenetre._onglets
+	for page: Node in onglets.get_children():
+		for b: Node in page.find_children("*", "Button", true, false):
+			if not str(b.get_meta("sujet", "")).begins_with(debut):
+				continue
+			var rang := page.get_index()
+			if onglets.current_tab != rang:
+				var barre := onglets.get_tab_bar()
+				await p._clic(barre.get_tab_rect(rang).get_center() + barre.global_position, MOUSE_BUTTON_LEFT)
+				await p._attendre(0.4)
+			if onglets.current_tab != rang or not is_instance_valid(b):
+				_noter("l'onglet de « %s » ne s'ouvre pas" % debut)
+				return false
+			await p._defiler_jusqu_a(b)
+			await _clic_bouton(b)
+			return true
+	_noter("pas de ligne « %s » chez le montreur" % debut)
+	return false
+
+
+func _liste_des_gestes() -> ItemList:
+	for n: Node in p.root.find_children("*", "ItemList", true, false):
+		if n.is_visible_in_tree() and n.item_count > 0:
+			return n
+	return null
