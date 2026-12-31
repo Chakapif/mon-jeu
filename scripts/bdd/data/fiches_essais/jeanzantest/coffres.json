@@ -1,3 +1,3 @@
 {
-	"description": "Trois coffres (départ, plaine, château), remplis à nouveau toutes les {coffres.json:remplissage_s} secondes. On y trouve surtout des pièces, une potion ou un lingot d'or, parfois une tenue avec son arme, et rarement une arme légendaire. Les armes légendaires sont partagées à égalité entre chevalier, elfe et magicien. Rien n'est garanti : deux coffres de suite peuvent être sans équipement."
+	"description": "Trois coffres (départ, plaine, château), remplis à nouveau toutes les {coffres.json:remplissage_s} secondes. On y trouve surtout des pièces, une potion ou un lingot d'or, parfois une tenue avec une arme ou une coiffe, et rarement un objet légendaire, une arme deux fois sur trois. Une arme sur deux est au corps à corps, et tout est partagé à égalité entre chevalier, elfe et magicien. Rien n'est garanti : deux coffres de suite peuvent être sans équipement."
 }

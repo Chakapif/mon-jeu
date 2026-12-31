@@ -48,12 +48,18 @@ static func _premiere_due(joueur: Node, experience: int) -> bool:
 
 
 # Une des trois, à chances égales, même celle qu'on porte : un tiers du butin par classe.
+# Ce qui vient avec est tiré aussi (« avec_la_tenue ») : une arme sur deux au corps à corps.
 static func _au_hasard(joueur: Node, rng: RandomNumberGenerator, facteur: float, autre := false) -> Dictionary:
 	if rng.randf() >= chance(joueur) * facteur:
 		return {}
+	if autre:
+		return _butin(une_autre(joueur, rng), Butin.tirer_rarete(rng))
 	var tenues: Array = Styles.reglages()["tenues"].keys()
-	var id: String = une_autre(joueur, rng) if autre else tenues[rng.randi_range(0, tenues.size() - 1)]
-	return _butin(id, Butin.tirer_rarete(rng))
+	var id: String = tenues[rng.randi_range(0, tenues.size() - 1)]
+	var butin := _butin(id, Butin.tirer_rarete(rng))
+	var possibles: Array = Styles.reglages()["avec_la_tenue"][Styles.style_de_la_tenue(id)]
+	butin["avec"] = [Butin.tirer(possibles, rng, {Butin.RARETE_COMMUNE: 1})["id"]]
+	return butin
 
 
 # La tenue [param id], et une arme simple qui va avec.

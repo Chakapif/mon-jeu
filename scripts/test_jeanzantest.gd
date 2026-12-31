@@ -181,8 +181,8 @@ func _controler_ses_regles() -> void:
 		"les vagues ne deviennent pas plus fortes : c'est le niveau du héros qui compte")
 	var gaspard := Catalogue.reglages_marchand()
 	_verifier(gaspard["taille_stock"] == 8 and gaspard["raretes_par_reputation"].is_empty() and gaspard["legendaires"].is_empty()
-		and Catalogue.reglages_coffres()["liste_legendaire"] == "" and not Catalogue.reglages_coffres()["jamais_deux_sans_equipement"],
-		"Gaspard sans légendaire, et les coffres comme avant")
+		and Catalogue.reglages_coffres()["liste_legendaire"] == "legendaires" and not Catalogue.reglages_coffres()["jamais_deux_sans_equipement"],
+		"Gaspard sans légendaire, et rien d'obligé dans les coffres")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var armes := {}
