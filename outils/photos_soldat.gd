@@ -35,7 +35,7 @@ func _lancer() -> void:
 	_joueur = _carte.get_node("Player")
 	await _attendre(30)
 	for e in get_nodes_in_group("ennemis"):
-		e.free()
+		e.queue_free()  # free() tout de suite fait tomber le jeu (signal 11)
 	for poste in get_nodes_in_group("postes_ennemis"):
 		poste.set_physics_process(false)
 	_carte.get_node("BulleEnnemis").set_physics_process(false)
