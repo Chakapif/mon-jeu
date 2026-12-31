@@ -74,19 +74,25 @@ func image(pilote, etape: Dictionary) -> bool:
 				_descend = false
 				_mains.noter("descendu des îles, en %s" % _arrondi(pilote._joueur.global_position))
 			_mains.tic(delta)
-			_marcher(pilote, _reglage("place_maelle", Vector3(67, 0, -104)), 6.0, delta)
+			var place: Variant = _reglage("place_maelle")
+			if place == null:
+				return false  # la fiche ne dit pas où : le pilote commun la cherche
+			_marcher(pilote, place, 6.0, delta)
 		"geste":
 			_mains.tic(delta)
 			_frapper_maelle(pilote)
 		"dernier_nom":
 			_mains.tic(delta)
-			var lueur := pilote._joueur.get_tree().current_scene.get_node_or_null("LueurDeMaelle") as Node3D
+			var lueur := _mains.du_script_d_etape("_lueur") as Node3D  # le_nord_s_endort.gd
 			if not _lueur_prise and lueur != null:
 				if _marcher(pilote, lueur.global_position, 0.6, delta):
 					_lueur_prise = true
 					_mains.noter("sur la lueur de Maëlle, en %s" % _arrondi(pilote._joueur.global_position))
 				return true
-			_marcher(pilote, _reglage("mur", Vector3(6, 0, -14)), 1.5, delta)
+			var mur := _mains.du_script_d_etape("_mur") as Node3D
+			if mur == null:
+				return false
+			_marcher(pilote, mur.global_position, 1.5, delta)
 		_:
 			return false
 	return true
@@ -157,20 +163,14 @@ func _frapper_maelle(pilote) -> void:
 			return
 
 
-func _cible_de_maelle(pilote) -> Node3D:
-	var Recit = load("res://scripts/histoire/recit.gd")
-	var maelle: Node3D = pilote._pnj(Recit.pnj_de("maelle"))
-	if maelle == null:
-		return null
-	for enfant in maelle.get_children():
-		if enfant is Node3D and enfant.has_signal("blesse") and enfant.is_in_group("ennemis"):
-			return enfant
-	return null
+# Ce qu'on frappe sur elle : la cible que le script de l'étape (le_nord_s_endort.gd) a posée.
+func _cible_de_maelle(_pilote) -> Node3D:
+	return _mains.du_script_d_etape("_cible") as Node3D
 
 
-func _reglage(cle: String, sinon: Vector3) -> Vector3:
+func _reglage(cle: String) -> Variant:
 	var r: Variant = _fiche.get("reglages", {}).get(cle)
-	return Vector3(float(r[0]), float(r[1]), float(r[2])) if r is Array and r.size() == 3 else sinon
+	return Vector3(float(r[0]), float(r[1]), float(r[2])) if r is Array and r.size() == 3 else null
 
 
 static func _arrondi(v: Vector3) -> String:

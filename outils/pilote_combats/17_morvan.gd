@@ -87,12 +87,9 @@ func fin(pilote, etape: Dictionary) -> void:
 			roundi(float(pilote._temps) - _debut_s), _frappes, str(pilote._histoire.deroulement.memoire().valeur("choix:morvan"))])
 
 
-# Ce qu'on frappe sur lui : la cible posée sur « MorvanDevant » (morvan_devant.gd).
-func _morvan(pilote) -> Node3D:
-	var scene: Node = pilote._joueur.get_tree().current_scene
-	var corps: Node = scene.get_node_or_null("MorvanDevant") if scene != null else null
-	if corps == null:
-		return null
+# Ce qu'on frappe sur lui : la cible que le script de l'étape (morvan_devant.gd) a posée.
+func _morvan(_pilote) -> Node3D:
+	return _mains.du_script_d_etape("_cible") as Node3D
 	for enfant in corps.get_children():
 		if enfant is Node3D and enfant.has_signal("blesse"):
 			return enfant

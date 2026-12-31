@@ -342,6 +342,19 @@ func cible_actuelle() -> Node3D:
 	return ciblage.cible_actuelle() if ciblage != null else null
 
 
+## Ce que le script de l'étape en cours garde sous ce nom (histoire.gd tient ses scripts par
+## étape) : un nœud du jeu, lu, jamais touché ; null s'il n'y est pas ou plus.
+func du_script_d_etape(propriete: String) -> Node:
+	var histoire: Object = pilote._histoire
+	if not is_instance_valid(histoire) or not (histoire.get("_scripts") is Dictionary):
+		return null
+	var fait: Variant = histoire._scripts.get(histoire.deroulement.cle_de_l_etape())
+	if not (fait is Object) or not is_instance_valid(fait):
+		return null
+	var valeur: Variant = (fait as Object).get(propriete)
+	return valeur if valeur is Node and is_instance_valid(valeur) and (valeur as Node).is_inside_tree() else null
+
+
 ## Un clic droit bref dans le ciel : plus de cible.
 func perdre_la_cible() -> void:
 	if occupees():
