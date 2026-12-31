@@ -7,7 +7,7 @@ extends Node
 ## reposé à chaque ouverture de carte. Il suit l'étape en cours :
 ##   aube, eau_noire  Maëlle est au bord de l'eau noire, le Néant ouvert au-dessus. L'aube
 ##                finit quand le héros est resté « aube_s » au lac (« arrivee_m » de Maëlle),
-##                « passage : l'aube » : déjà là à la fin de Morvan, il la voit quand même.
+##                « fin : l'aube s'est levée » : déjà là à la fin de Morvan, il la voit quand même.
 ##   geste        le ciel descend, le vide avance vers le lac. Aucun message. Elle peut
 ##                être frappée et ne se défend pas : un geste, le silence, ses derniers
 ##                mots (« derniers_mots » de l'étape), puis « passage : dernier geste ».
@@ -124,7 +124,7 @@ func _attendre_l_aube() -> void:
 	_aube_depuis += PERIODE_S
 	if _aube_depuis >= float(_r("aube_s", 6.0)):
 		_aube_depuis = -1.0
-		Outils.noter(self, "passage : l'aube")
+		Outils.noter(self, "fin : l'aube s'est levée")
 
 
 # --- Maëlle au bord de l'eau noire ------------------------------------------------

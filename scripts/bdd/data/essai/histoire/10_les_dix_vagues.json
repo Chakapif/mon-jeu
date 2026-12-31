@@ -21,7 +21,7 @@
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland attend dans la cour, devant le mur des noms.",
+			"journal": "Roland attend dans la cour, à ses mannequins, près du mur des noms.",
 			"phrases": [
 				{
 					"qui": "roland",
@@ -35,11 +35,11 @@
 				}
 			],
 			"lieu": [
-				81,
+				87,
 				0,
-				9
+				7
 			],
-			"ou": "dans la cour, devant le mur des noms"
+			"ou": "dans la cour, à ses mannequins, près du mur des noms"
 		},
 		{
 			"id": "armee",
@@ -288,7 +288,7 @@
 			"id": "noms",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland est devant le mur des noms.",
+			"journal": "Roland t'attend, près du mur des noms.",
 			"phrases": [
 				{
 					"qui": "roland",
@@ -315,11 +315,11 @@
 				"fait:mur_laisse": true
 			},
 			"lieu": [
-				81,
+				87,
 				0,
-				9
+				7
 			],
-			"ou": "devant le mur des noms, dans la cour, là où tu es",
+			"ou": "à ses mannequins, près du mur des noms, là où tu es",
 			"ici": true
 		},
 		{

@@ -8,8 +8,10 @@ extends Node3D
 ## « navire_fantome » (scripts/navire/) : ici, seulement ce que la quête y ajoute.
 ##   - le feu du phare l'appelle (horloge du monde) ; reparti sans qu'on ait ouvert la
 ##     cale, il revient un peu plus tard ;
-##   - la trappe ouverte, la sœur d'Isaure sort la dernière, et il faut l'abattre avant
-##     que le navire reparte au large. Sinon il l'emporte (on la retrouve à l'église) ;
+##   - la trappe ouverte, la sœur d'Isaure sort la dernière. Le navire ne repart plus avant
+##     la fin de la scène : elle à terre, le héros mort, ou le héros qui l'a laissée à bord
+##     (alors il l'emporte, on la retrouve à l'église). Captifs emportés ou sœur pas encore
+##     levée : rien n'est fini, le navire repassera ;
 ##   - les captifs sauvés et emportés sont comptés dans la mémoire du monde ;
 ##   - le chemin à bord : à terre, l'objectif et le repère vont au pied du mât brisé, qui
 ##     traîne dans l'eau ; à bord, à la trappe. Ils suivent le navire ;
@@ -27,6 +29,7 @@ const Horloge := preload("res://scripts/horloge_du_monde.gd")
 
 const QUETE := "05_trois_coups_de_cloche"
 const ID_NAVIRE := "navire"
+const RETIENT := "la sœur d'Isaure"
 
 var reglages: Dictionary
 var phare: Node3D
@@ -43,6 +46,10 @@ var _mat_dit := false       # la phrase du mât, une fois par passage
 var _rate := false          # reparti sans qu'on ait ouvert la cale : il repassera
 var _signes := false        # l'horloge l'annonce (brume) : la cloche a sonné au large
 var _pont_vu: Node3D        # le pont de ce passage-ci : un nouveau, c'est qu'il est revenu
+var _retient := false       # la scène de la cale est en cours : le navire attend
+var _soeur_levee := false   # dans ce passage-ci
+var _soeur_a_terre := false
+var _a_terre_s := 0.0       # depuis quand le héros n'est plus à bord, pendant la scène
 
 
 func _init(les_reglages: Dictionary, le_phare: Node3D) -> void:
@@ -67,7 +74,8 @@ func suivre(etape: String, heros: Node3D, delta: float) -> void:
 	var le_navire := navire()
 	_montrer_le_chemin(etape, le_navire)
 	_sonner_au_large(etape, heros)
-	if etape in ["cloche", "cale"] and le_navire.pont == null and _appel_dans < 0.0:
+	_laisser_partir(le_navire, heros, delta)
+	if etape in ["cloche", "cale", "soeur"] and le_navire.pont == null and _appel_dans < 0.0:
 		_appel_dans = float(reglages["navire"]["appel_apres_s"])
 	if _appel_dans >= 0.0:
 		_appel_dans -= delta
@@ -77,11 +85,22 @@ func suivre(etape: String, heros: Node3D, delta: float) -> void:
 		_sortie_dans -= delta
 		if _sortie_dans < 0.0:
 			_faire_sortir_la_soeur()
-	if etape == "soeur" and soeur == null and _sortie_dans < 0.0:
-		if le_navire.pont != null:
-			_faire_sortir_la_soeur()  # la partie relue : elle est encore à bord
-		else:
-			_passage("emportee", "sœur emportée")
+	if etape == "soeur" and soeur == null and _sortie_dans < 0.0 and le_navire.pont != null:
+		_faire_sortir_la_soeur()  # la partie relue, ou il repasse : elle est encore à bord
+
+
+# La scène finie, le navire peut repartir : elle à terre, ou le héros mort, ou le héros
+# descendu depuis 3 s en la laissant à bord ; et la cale vide.
+func _laisser_partir(le_navire: Node, heros: Node3D, delta: float) -> void:
+	if not _retient:
+		return
+	_a_terre_s = 0.0 if le_navire.a_bord else _a_terre_s + delta
+	var mort: bool = heros == null or not heros.get_node("CombatJoueur").est_vivant()
+	var finie := _soeur_levee and (_soeur_a_terre or _a_terre_s >= 3.0) and int(le_navire.dessous) == 0
+	if le_navire.pont == null or mort or finie:
+		_retient = false
+		le_navire.retenir(RETIENT, false)
+		_noter("cale : la scène finie (%s), le navire peut repartir" % ("le héros mort" if mort else "elle à terre" if _soeur_a_terre else "laissée à bord" if finie else "plus de navire"))
 
 
 func _appeler() -> void:
@@ -107,19 +126,29 @@ func sur_trace(texte: String, etape: String) -> void:
 	if texte.begins_with("[navire] la trappe est ouverte"):
 		_ouverte = true
 		_sortie_dans = float(reglages["soeur"]["apres_s"])
+		_retient = true
+		_a_terre_s = 0.0
+		navire().retenir(RETIENT, true)
 	elif texte.begins_with("[navire] un captif est sauvé"):
 		memoire.noter("sauve:captifs", int(memoire.valeur("sauve:captifs", 0)) + 1)
 		_noter("cale : captifs sauvés : %d" % int(memoire.valeur("sauve:captifs", 0)))
 	elif texte.begins_with("[navire] reparti au large"):
 		var emportes := texte.get_slice(", ", 2).to_int()
+		# Laissée à bord, le héros vivant et à terre, la cale vide : il l'emporte. Sinon, rien de fini.
+		if etape == "soeur" and soeur != null and not _soeur_a_terre and emportes == 0 and texte.get_slice(", ", 1) == "sans le héros":
+			_passage("emportee", "sœur emportée")
+		elif etape == "soeur":
+			_noter("cale : la scène n'est pas finie (%s), il repassera" % ("%d captifs emportés" % emportes if emportes > 0 else texte.get_slice(", ", 1)))
 		if emportes > 0:
 			memoire.noter("perdu:captifs", int(memoire.valeur("perdu:captifs", 0)) + emportes)
 		_noter("cale : le navire est reparti, étape %s, %d captifs emportés" % [etape, emportes])
 		_ouverte = false
 		_mat_dit = false
+		_soeur_levee = false
+		_soeur_a_terre = false
 		_sortie_dans = -1.0
 		soeur = null
-		if etape in ["cloche", "cale"]:
+		if etape in ["cloche", "cale", "soeur"]:
 			_appel_dans = float(reglages["navire"]["rappel_s"])
 			_noter("cale : il reviendra, nouvel appel dans %d s" % roundi(_appel_dans))
 			_rate = true
@@ -134,7 +163,7 @@ func sur_trace(texte: String, etape: String) -> void:
 # pont, par l'escalier d'un flanc jusqu'à la trappe. L'objectif le dit, le repère y va et
 # suit le navire. Le navire parti, l'étape reprend son endroit d'avant.
 func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
-	if not etape in ["cloche", "cale"]:
+	if not etape in ["cloche", "cale", "soeur"]:
 		return
 	var d: Variant = _deroulement()
 	if d == null:
@@ -163,13 +192,16 @@ func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
 	if pont != _pont_vu:
 		_pont_vu = pont
 		_rate = false
-	# À terre, au pied du mât ; à bord, à la trappe (la cale : il a pu redescendre).
-	var a_bord: bool = etape == "cale" and le_navire.a_bord
+	# À terre, au pied du mât ; à bord, à la trappe, ou à elle (il a pu redescendre).
+	var a_bord: bool = etape != "cloche" and le_navire.a_bord
 	var pied: Array = regle["pied_du_mat"]
-	var point: Vector3 = (le_navire.trappe as Node3D).global_position if a_bord \
-		else pont.to_global(Vector3(pied[0], pied[1], pied[2]))
+	var point: Vector3 = pont.to_global(Vector3(pied[0], pied[1], pied[2]))
+	if a_bord:
+		point = soeur.global_position if etape == "soeur" and is_instance_valid(soeur) else (le_navire.trappe as Node3D).global_position
 	fiche["repere"] = [snappedf(point.x, 0.1), snappedf(point.y, 0.1), snappedf(point.z, 0.1)]
-	var ou: String = regle["ou_trappe"] if a_bord else regle["ou_mat"]
+	var ou: String = regle["ou_mat"]
+	if a_bord:
+		ou = regle["ou_trappe"] if etape == "cale" else str(_avant[etape]["ou"])
 	if fiche.get("ou") != ou:
 		fiche["ou"] = ou
 		d.change.emit()  # l'écran relit l'objectif ; le repère, il le relit tout seul
@@ -182,7 +214,7 @@ func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
 # Au début des signes (la brume monte, une minute avant), une cloche au large, une fois.
 func _sonner_au_large(etape: String, heros: Node3D) -> void:
 	var horloge := Horloge.de(self)
-	var annonce: bool = horloge != null and horloge.etat(ID_NAVIRE) == Horloge.SIGNES and etape in ["cloche", "cale"]
+	var annonce: bool = horloge != null and horloge.etat(ID_NAVIRE) == Horloge.SIGNES and etape in ["cloche", "cale", "soeur"]
 	if annonce and not _signes and heros != null:
 		var couloir: Dictionary = navire().reglages["couloir"]
 		var au_large := Vector3(float(couloir["x"]), float(couloir["y_eau"]) + 6.0,
@@ -206,7 +238,9 @@ func _faire_sortir_la_soeur() -> void:
 	var fiche: Dictionary = reglages["soeur"]
 	var place := Vector3(fiche["place"][0], fiche["place"][1], fiche["place"][2])
 	soeur = le_navire.equipage.poser(str(fiche["pnj"]), le_navire.pont.au_sol(place))
+	_soeur_levee = true
 	_preparer_la_soeur(fiche)
+	_passage("cale", "cale ouverte")  # « Arrache la trappe » n'est fini qu'ici : elle est debout
 
 
 func _preparer_la_soeur(fiche: Dictionary) -> void:
@@ -220,6 +254,7 @@ func _preparer_la_soeur(fiche: Dictionary) -> void:
 
 
 func _sur_mort_de_la_soeur() -> void:
+	_soeur_a_terre = true
 	_noter("cale : la sœur d'Isaure est à terre, l'anneau à son doigt")
 	_passage("abattue", "sœur abattue")
 
