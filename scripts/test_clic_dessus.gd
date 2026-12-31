@@ -29,6 +29,9 @@ func _lancer() -> void:
 	# sur la carte d'essai : comme test_maelle_rejoint.gd, on la joue l'histoire éteinte.
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("histoire", false)
+	# Les champs des morts (champ_des_morts.gd) couchent sous terre les squelettes de la carte
+	# d'essai, hors de portée du clic : le squelette posé derrière elle doit être debout.
+	Catalogue.forcer_systeme("lieu_champs_des_morts", false)
 	_donnees.relire_donnees()
 	_debut = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
 	await _ouvrir("res://scenes/essai.tscn")
