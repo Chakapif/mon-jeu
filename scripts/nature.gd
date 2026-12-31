@@ -21,6 +21,7 @@ const HorsDesRoutes := preload("res://scripts/hors_des_routes.gd")
 const Paysage := preload("res://scripts/lieux/paysage.gd")
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const PlanMaison := preload("res://scripts/plan_maison.gd")
+const Remplacements := preload("res://scripts/remplacements.gd")
 ## Le relief de la carte : une grille de points, un tous les PAS_RELIEF mètres.
 const PAS_RELIEF := 2.5
 ## Champ de vision de la caméra du jeu. La longue-vue, plus étroite, rapproche tout.
@@ -117,7 +118,7 @@ func _dessiner_tout() -> Array[Callable]:
 
 func maillage(modele: String) -> Mesh:
 	if not _maillages.has(modele):
-		var scene := (load(reglages["dossier"] + modele + ".glb") as PackedScene).instantiate()
+		var scene := (load(Remplacements.chemin(reglages["dossier"] + modele + ".glb")) as PackedScene).instantiate()
 		var dessin: MeshInstance3D = ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
 			func(n: Node) -> bool: return n is MeshInstance3D)[0]
 		_maillages[modele] = dessin.mesh
@@ -437,6 +438,8 @@ func _nom_de_matiere(modele: String) -> String:
 		return "loin"
 	if _est_un_arbre(modele.trim_suffix("_leger")):
 		return "arbre"
+	if reglages.get("matiere_remplacee", {}).has(modele) and Remplacements.remplace(reglages["dossier"] + modele + ".glb"):
+		return reglages["matiere_remplacee"][modele]
 	return reglages["matiere_de"].get(modele, "rocher")
 
 

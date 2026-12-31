@@ -1,0 +1,16 @@
+{
+	"id": "remplacements",
+	"nom": "Anciens modèles remplacés",
+	"description": "Des modèles anciens se dessinent avec un modèle photographié du même rôle et de la même taille : les gros blocs de pierre, et ceux que donne scripts/bdd/data/remplacements.json. Places et collisions ne changent pas, l'ancien fichier reste. Éteint, tout revient comme avant.",
+	"ou": "Partout sur la carte d'essai : la lande et ses gros blocs, et les places que donne scripts/bdd/data/remplacements.json.",
+	"lieu": null,
+	"comment": "Regarder les gros blocs de près puis de loin, de jour et de nuit. F1 pour l'éteindre, changer de carte et revenir pour comparer.",
+	"trace": "\\[decor\\] remplacé : ",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 323,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « remplacements » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Rien d'autre : les anciens fichiers sont toujours là.",
+	"noeud": "",
+	"systeme": "remplacements",
+	"sans_bouton": "Les remplacements sont partout sur la carte d'essai, pas en un seul endroit."
+}

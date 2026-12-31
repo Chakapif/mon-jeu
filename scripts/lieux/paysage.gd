@@ -20,6 +20,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Obstacles := preload("res://scripts/obstacles_visibles.gd")
+const Remplacements := preload("res://scripts/remplacements.gd")
 const DECORS := ["Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers"]
 const PAS := 2.5       # m entre deux points du terrain
 const CARRE := 60.0
@@ -32,7 +33,7 @@ static var _plateaux: Array = []
 static var _avant := PackedFloat32Array()  # les hauteurs du terrain, avant les plateaux
 
 var _corps: StaticBody3D
-var _roche: Material
+var _roche := [null, null]  # la roche sombre ; celle des rochers remplacés
 var _dessins := {}  # chemin -> dessin
 var _coques := {}  # dessin d'un rocher -> les points de sa forme pleine
 var _faces := PackedVector3Array()
@@ -195,7 +196,8 @@ func _poser(modele: Dictionary, o: Array, milieu: Vector3, par_matiere: Dictiona
 	var place := Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici)
 	var dessin := _dessin(modele["chemin"])
 	for i in dessin.get_surface_count():
-		var matiere := _roche_sombre(nature) if modele.has("roche") else dessin.surface_get_material(i)
+		var matiere := _roche_sombre(nature, Remplacements.remplace(modele["chemin"])) if modele.has("roche") \
+				else dessin.surface_get_material(i)
 		if not par_matiere.has(matiere):
 			par_matiere[matiere] = SurfaceTool.new()
 			par_matiere[matiere].begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -211,7 +213,7 @@ func _poser(modele: Dictionary, o: Array, milieu: Vector3, par_matiere: Dictiona
 
 func _dessin(chemin: String) -> Mesh:
 	if not _dessins.has(chemin):
-		var scene: Node = load(chemin).instantiate()
+		var scene: Node = load(Remplacements.chemin(chemin)).instantiate()
 		var vue: MeshInstance3D = ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
 			func(n: Node) -> bool: return n is MeshInstance3D)[0]
 		_dessins[chemin] = vue.mesh
@@ -233,15 +235,17 @@ func _dessiner(par_matiere: Dictionary, milieu: Vector3, petit: bool) -> void:
 	add_child(vue)
 
 
-# La matière des rochers de nature.gd, plus sombre et plus moussue. Une seule pour tous.
-func _roche_sombre(nature: Node) -> Material:
-	if _roche == null:
-		_roche = nature.maillage("bloc_a").surface_get_material(0).duplicate()
-		if _roche is ShaderMaterial:
-			var teinte: Vector3 = _roche.get_shader_parameter("teinte")
-			_roche.set_shader_parameter("teinte", teinte * 0.62)
-			_roche.set_shader_parameter("mousse", 0.75)
-	return _roche
+# La matière des rochers de nature.gd, plus sombre et plus moussue. Une seule pour tous, et une
+# pour les rochers remplacés (data/remplacements.json), faite pour l'image de leur remplaçant.
+func _roche_sombre(nature: Node, remplacee := false) -> Material:
+	var ou := 1 if remplacee else 0
+	if _roche[ou] == null:
+		_roche[ou] = nature.maillage("bloc_b" if remplacee else "bloc_a").surface_get_material(0).duplicate()
+		if _roche[ou] is ShaderMaterial:
+			var teinte: Vector3 = _roche[ou].get_shader_parameter("teinte")
+			_roche[ou].set_shader_parameter("teinte", teinte * 0.62)
+			_roche[ou].set_shader_parameter("mousse", 0.75)
+	return _roche[ou]
 
 
 # Un rocher arrête là où il se dessine.

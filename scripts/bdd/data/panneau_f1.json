@@ -39,7 +39,7 @@
 		"construction/casse": ["chateau_cassable", "murs_cassables"],
 		"decor/chateau": ["chateau_nord", "donjon_ouvert", "porte_chateau", "tour_ouverte"],
 		"decor/dome": ["dome_magique", "tours_du_dome", "tours_du_nord"],
-		"decor/nature": ["cascades", "matieres_sobres", "meteorites", "nature_lande", "rochers_roulants", "sol_lande"],
+		"decor/nature": ["cascades", "matieres_sobres", "meteorites", "nature_lande", "remplacements", "rochers_roulants", "sol_lande"],
 		"decor/personnages": ["habitants_realistes", "objets_realistes"],
 		"interface/fenetres": ["boutique_a_onglets", "boutons_cadres", "ranger_sac", "themes_interface", "une_seule_fenetre"],
 		"interface/ecran": ["barre_objets", "deplacer_sorts", "signes_realistes", "suivi_quetes", "textes_clic_droit"],

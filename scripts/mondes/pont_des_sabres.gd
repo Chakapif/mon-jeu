@@ -21,6 +21,7 @@ const LamesPlantees := preload("res://scripts/mondes/lames_plantees.gd")
 const LameDuHeros := preload("res://scripts/mondes/lame_du_heros.gd")
 const LameDeLEnnemi := preload("res://scripts/mondes/lame_de_l_ennemi.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Remplacements := preload("res://scripts/remplacements.gd")
 const MORT := preload("res://scenes/mondes/mort_des_sabres.tscn")
 
 const IMAGES := "res://assets/lieux/pont_des_sabres/"
@@ -280,10 +281,13 @@ func _poser_le_decor(rochers: Array) -> void:
 	peau.normal_enabled = true
 	peau.normal_texture = load("res://assets/nature/rocher_relief.webp")
 	peau.roughness = 0.75
+	var peau_remplacee := peau.duplicate() as StandardMaterial3D  # pour l'image d'un rocher remplacé
+	peau_remplacee.albedo_texture = load("res://assets/nature/namaqua/namaqua.webp")
+	peau_remplacee.normal_texture = load("res://assets/nature/namaqua/namaqua_relief.webp")
 	for fiche: Dictionary in rochers:
-		var rocher := (load(fiche["modele"]) as PackedScene).instantiate() as Node3D
+		var rocher := (load(Remplacements.chemin(fiche["modele"])) as PackedScene).instantiate() as Node3D
 		for maille: MeshInstance3D in rocher.find_children("*", "MeshInstance3D", true, false):
-			maille.material_override = peau
+			maille.material_override = peau_remplacee if Remplacements.remplace(fiche["modele"]) else peau
 		$Decor.add_child(rocher)
 		var x: float = fiche["x"]
 		var z: float = fiche["z"]

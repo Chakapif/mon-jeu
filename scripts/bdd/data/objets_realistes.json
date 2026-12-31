@@ -15,8 +15,8 @@
 		"bombe_choc": "res://assets/objets/bombe_choc.glb",
 		"bombe_fumigene": "res://assets/objets/bombe_fumigene.glb",
 		"aimant": "res://assets/objets/aimant.glb",
-		"piece": "res://assets/objets/piece.glb",
-		"livre_magicien": "res://assets/objets/livre_magicien.glb",
+		"piece": "res://assets/objets/piece_au_dragon.glb",
+		"livre_magicien": "res://assets/objets/livre_de_cuir.glb",
 		"hache_bucheron": "res://assets/objets/hache_bucheron.glb",
 		"pioche": "res://assets/objets/pioche.glb",
 		"longue_vue_commune": "res://assets/objets/longue_vue_commune.glb"
@@ -87,13 +87,13 @@
 			"modele": "res://assets/objets/anneau_elfique.glb"
 		},
 		"pierre": {
-			"modele": "res://assets/objets/pierre.glb"
+			"modele": "res://assets/objets/pierre_de_rocher.glb"
 		},
 		"longue_vue": {
 			"modele": "res://assets/objets/longue_vue.glb"
 		},
 		"livre_magicien": {
-			"modele": "res://assets/objets/livre_magicien.glb",
+			"modele": "res://assets/objets/livre_de_cuir.glb",
 			"tourne": [
 				0,
 				20,
@@ -136,13 +136,17 @@
 		"EtalPotions/FioleMana": {"modele": "res://assets/objets/potion_mana.glb", "echelle": 0.38, "hauteur": 0.887},
 		"EtalPotions/FioleMana2": {"modele": "res://assets/objets/grande_potion_mana.glb", "echelle": 0.4, "tourne": [0, 40, 0], "hauteur": 0.887},
 		"EtalPotions/SacADos": {"modele": "res://assets/objets/robe_magicien.glb", "echelle": 1.1, "tourne": [0, 12, 0], "hauteur": 0.651},
-		"EtalPotions/Livre": {"modele": "res://assets/objets/livre_magicien.glb", "echelle": 0.6, "tourne": [0, 20, 90], "hauteur": 0.887},
+		"EtalPotions/Livre": {"modele": "res://assets/objets/livre_de_cuir.glb", "echelle": 0.6, "tourne": [0, 20, 90], "hauteur": 0.887},
 		"EtalArmures/Collier": {"modele": "res://assets/objets/collier.glb", "echelle": 0.8, "hauteur": 0.887},
 		"EtalArmures/Gant": {"modele": "res://assets/objets/gantelets.glb", "echelle": 0.95, "tourne": [0, 15, 0], "hauteur": 0.887},
 		"EtalArmures/Gant2": {"modele": ""},
 		"EtalArmures/CuirasseAcier": {"modele": "res://assets/objets/cuirasse.glb", "echelle": 1.1, "hauteur": 0.95},
 		"EtalArmures/CuirasseCuir": {"modele": "res://assets/objets/casque.glb", "echelle": 1.1, "tourne": [0, -20, 0], "hauteur": 0.917},
 		"EtalArmures/CuirasseCuir2": {"modele": "res://assets/objets/bottes.glb", "echelle": 0.9, "tourne": [0, -15, 0], "hauteur": 0.887},
+		"EtalArmures/Tonneau": {"modele": "res://assets/objets/tonneau.glb", "echelle": 0.7, "hauteur": 0.0},
+		"EtalArmures/Tonneau2": {"modele": "res://assets/objets/tonneau.glb", "echelle": 0.7, "tourne": [0, 40, 0], "hauteur": 0.0},
+		"EtalPotions/Caisse": {"modele": "res://assets/objets/caisse.glb", "echelle": 0.8, "tourne": [0, 12, 0], "hauteur": 0.0},
+		"EtalPotions/Tonneau": {"modele": "res://assets/objets/tonneau.glb", "echelle": 0.7, "hauteur": 0.0},
 		"EtalArmes/Ecu": {"modele": "res://assets/armes_heros/ecu.glb", "echelle": 0.95, "tourne": [-14, 0, 0], "hauteur": 0.01},
 		"EtalArmes/BouclierRond": {"modele": "res://assets/armes_heros/bouclier_rond.glb", "echelle": 1.0, "tourne": [-14, 0, 0], "hauteur": 0.01}
 	},
