@@ -83,6 +83,7 @@
 | `lieux/pont_des_sabres/sol*` — « Forest Leaves 02 » (https://polyhaven.com/a/forest_leaves_02), images réduites, converties en WebP | Rob Tuytel (Poly Haven) | CC0 | aucune |
 | `lieux/pont_des_sabres/ciel` — « Qwantani Moon Noon (Pure Sky) » (https://polyhaven.com/a/qwantani_moon_noon_puresky), converti en WebP, sa lune effacée | Greg Zaal (photo), Jarod Guest (traitement) (Poly Haven) | CC0 | aucune |
 | `lieux/gnipa` — neige, roches, bois, fer, toile et glace : scans et matières de Poly Haven (https://polyhaven.com) et d’ambientCG (https://ambientcg.com), allégés ; pages dans `lieux/gnipa/SOURCES.md` | Rob Tuytel, Amal Kumar, Dario Barresi, Rico Cilliers, Jenelle van Heerden, Kless Gyzen, colormass (Poly Haven) ; Lennart Demes (ambientCG) | CC0 | aucune |
+| `lieux/labyrinthe` — sable, pavés, grès, ciel, buste, tête de taureau et vase de Poly Haven (https://polyhaven.com), allégés ; pages dans `lieux/labyrinthe/SOURCES.md` | Dimitrios Savva, Rob Tuytel, Greg Zaal, Jarod Guest, Rico Cilliers, Tina, James Ray Cock (Poly Haven) | CC0 | aucune |
 | `lieux/pont_des_sabres/pont`, `sabre_*`, `naginata`, `lune`, `ondes`, `bruit` — faits pour le jeu par `outils/mondes/pont_des_sabres_pieces.py` et `outils/mondes/pont_des_sabres_images.py` | le projet | comme le jeu | aucune |
 | `mondes_modeles/falaise_fracturee*, falaise_blocs*` — « Namaqualand Cliff 02 » et « 01 » (https://polyhaven.com/a/namaqualand_cliff_02), allégées, images réduites | Poly Haven | CC0 | aucune |
 | `mondes_modeles/pierre_levee.glb` — « Boscawen-Ûn stone, St Buryan, Cornwall, UK » (https://zenodo.org/records/21870792), allégée, coupée et redressée | Francesco Giuri, Ivan Ferrari et Alfonsina Pagano | CC-BY 4.0 | citer auteurs, titre, page, licence et modifications, aussi dans le jeu distribué |
@@ -139,6 +140,7 @@ De même le train et son chauffeur (`quaternius/train`).
 Le reste de la gare de la carte d'essai (`gare/` : quai, grumes, panneau, lanternes, caisses, tonneaux) est fait par nous,
 avec des matières et des objets de Poly Haven, en CC0 (`gare/SOURCES.md`).
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
+Le décor du labyrinthe (`lieux/labyrinthe`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
 Le décor de Gnipa (`lieux/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.

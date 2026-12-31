@@ -281,6 +281,9 @@ func _essai() -> void:
 	await _pas(5)
 	_verifier(_heros.get_node("CombatJoueur").est_vivant() and _part_de_vie() == 1.0, "à bout de vie, le héros ne meurt pas : il est remis sur pied")
 	_verifier(_garlon.cible.personnage.obtenir_pv() == _garlon.cible.personnage.obtenir_pv_max(), "et le duel recommence")
+	_verifier(_garlon.en_cours() and _lieu.retour_permis(), "tombé une fois, il n'est plus retenu : le portail du retour est rouvert")
+	_verifier(_lignes.any(func(l: String) -> bool: return "le portail du retour se rouvre" in l), "au journal : le portail se rouvre")
+	_lieu.chutes = 0
 
 
 # --- Le duel --------------------------------------------------------------------------
