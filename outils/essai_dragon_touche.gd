@@ -24,6 +24,7 @@ func _verifier(ok: bool, texte: String) -> void:
 func _a_la_place() -> bool:
 	if "mode=maelle" in OS.get_cmdline_user_args():
 		await _devant_maelle()
+		await _le_geste()
 		_dire("=== %d échec(s) avant la suite ===" % _rates)
 		return false  # le geste et le dernier nom, par le module
 	_personnage().immortel = true
@@ -238,3 +239,44 @@ func _devant_maelle() -> void:
 	await _appuyer(KEY_F)
 	await _attendre(1.0)
 	_verifier(not _en_selle() and _histoire.deroulement.cle_de_l_etape() == "18_le_nord_s_endort/geste", "1. F : il parle à Maëlle et reste au sol (étape « %s », en selle %s)" % [_histoire.deroulement.cle_de_l_etape(), _en_selle()])
+
+
+# « geste=gauche|sans_cible|tab » et « arme=<clé du catalogue> » : comment on peut la frapper. FABRIQUÉ :
+# l'arme mise en main sans passer par le sac.
+func _le_geste() -> void:
+	var facon := ""
+	var arme := ""
+	for mot: String in OS.get_cmdline_user_args():
+		if mot.begins_with("geste="):
+			facon = mot.substr(6)
+		elif mot.begins_with("arme="):
+			arme = mot.substr(5)
+	if facon == "":
+		return
+	var nord: Node = null
+	for n: Node in root.find_children("*", "", true, false):
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("le_nord_s_endort.gd"):
+			nord = n
+	if arme != "":
+		_personnage().equipement.equiper(arme)
+		await _attendre(1.5)
+	var elle: Node3D = nord._maelle
+	var ciblage: Node = _joueur.get_node("Ciblage")
+	ciblage.perdre()
+	await _tourner_vers(elle.global_position)
+	_dire("geste, %s : arme %s, barre %s, à %.1f m d'elle" % [facon, _personnage().equipement.obtenir("arme"), _personnage().sorts.obtenir_barre(), _joueur.global_position.distance_to(elle.global_position)])
+	match facon:
+		"gauche":
+			await _clic(root.get_camera_3d().unproject_position(elle.global_position + Vector3.UP * 1.1), MOUSE_BUTTON_LEFT)
+		"tab":
+			await _appuyer(KEY_TAB)
+	await _attendre(2.5)
+	var cible: Node = ciblage.cible_actuelle()
+	_dire("geste, %s : cible %s ; frappée sans toucher un sort : %s" % [facon, cible.name if cible != null else "aucune", nord._frappee])
+	for i in 4:
+		if nord._frappee:
+			break
+		await _appuyer(KEY_1)
+		await _attendre(2.0)
+		_dire("geste, %s : touche 1, fois %d : frappée %s" % [facon, i + 1, nord._frappee])
+	_verifier(nord._frappee, "geste, %s, arme %s : le geste est fait" % [facon, _personnage().equipement.obtenir("arme")])
