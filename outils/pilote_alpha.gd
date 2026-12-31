@@ -901,11 +901,69 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 			if navire != null and navire.get("pont") != null:
 				_tricher("déplacement direct : posé sur le pont du navire fantôme, contre la trappe (comme le test)")
 				await _teleporter(navire.pont.to_global(Vector3(-1.9, 5.7, -8.4)))
-				return "posé sur le pont du navire"
+				return "posé sur le pont du navire ; " + await _arracher_la_trappe(navire)
 			if navire == null:
 				break
 			await _attendre(1.0)
 	return ""
+
+
+## La trappe clouée du navire fantôme (navire/trappe_clouee.gd) : frapper d'abord les morts
+## à côté (un coup reçu arrête le geste), puis F à portée et rester là, le pont le porte ;
+## ouverte, il descend du côté de la côte (en marchant et en sautant par-dessus le bord)
+## avant le troisième coup de cloche.
+func _arracher_la_trappe(navire) -> String:
+	var debut := _temps
+	var fait := ""
+	while _temps - debut < 80.0:
+		var trappe = navire.get("trappe")
+		if navire.get("pont") == null:
+			return "navire reparti, trappe pas ouverte"
+		if trappe == null or not is_instance_valid(trappe) or (trappe.get("planches") as Array).is_empty():
+			fait = "trappe ouverte en %d s" % roundi(_temps - debut)
+			break
+		var ennemi := _ennemi_proche(8.0)
+		if ennemi != null and not bool(trappe.get("arrache")):
+			await _tuer(ennemi)
+			continue
+		if not trappe.a_portee():
+			await _aller_vers(trappe, 1.4, 4.0, true)
+		if not bool(trappe.get("arrache")):
+			await _viser(trappe)
+			await _appuyer(KEY_F)
+			_noter("trappe du navire : F à %.1f m (%s), %d planche(s)" % [_distance(trappe),
+				"commencé" if bool(trappe.get("arrache")) else "rien", (trappe.get("planches") as Array).size()])
+		await _attendre(0.5)
+	if fait == "":
+		return "trappe pas ouverte en 80 s"
+	await _attendre(3.0)  # les captifs sortent et sautent
+	var pont = navire.get("pont")
+	for essai in 4:
+		if pont == null or not is_instance_valid(pont) or not pont.porte(_joueur):
+			return fait + " ; descendu du navire à pied (essai %d)" % essai
+		var bord := Node3D.new()
+		pont.add_child(bord)
+		bord.position = Vector3(2.9, 3.0, 1.15)  # où sautent les captifs
+		await _aller_vers(bord, 0.8, 5.0, true)
+		bord.position = Vector3(9.0, 3.0, 1.5)
+		_touche(KEY_W, true)
+		await _viser(bord)
+		await _appuyer(KEY_SPACE)
+		for f in 90:
+			var vers := bord.global_position - _joueur.global_position
+			_pivot.rotation.y = atan2(-vers.x, -vers.z)
+			_pivot.aligner_le_heros()
+			await physics_frame
+			_temps += 1.0 / 60.0
+		_touche(KEY_W, false)
+		bord.queue_free()
+		await _attendre(0.5)
+	if pont != null and is_instance_valid(pont) and pont.porte(_joueur):
+		_tricher("déplacement direct : reposé sur la grève, le bord du navire ne s'enjambe pas")
+		var greve: Vector3 = navire.call("greve")
+		await _teleporter(greve)
+		return fait + " ; reposé sur la grève (pas descendu à pied)"
+	return fait + " ; descendu du navire à pied"
 
 
 ## Les gestes tenus à côté (geste_tenu.gd : la porte murée, le feu, une page) : il va à
