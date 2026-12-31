@@ -19,9 +19,13 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ## Réglages : « reglages » de l'étape.
 
 const GROUPE_SIEGE := &"siege_deux_temps"
+const GROUPE_ETALS := &"etals_pilles"
+## L'étal qui prend feu si la vague n'en a brûlé aucun (horloge_du_monde.json, pillage).
+const ETAL := "EtalArmes"
+const ETAL_BRULE := "vu:etal_brule"
 const RETENUE := "quete_10"
 ## Les étapes de la fiche pendant lesquelles l'armée vient encore, et combien elles comptent.
-const ETAPES_DES_VAGUES := ["armee", "premieres", "mercenaires", "milieu", "dernieres"]
+const ETAPES_DES_VAGUES := ["armee", "premieres", "mercenaires", "milieu", "etal", "dernieres"]
 
 var _vagues: Node
 var _siege: Node
@@ -84,6 +88,8 @@ func _physics_process(delta: float) -> void:
 	if ici == "chute":
 		_dire_thibault()
 		return
+	if ici == "etal" and not memoire().sait(ETAL_BRULE):
+		_bruler_un_etal()
 	if not ici in ETAPES_DES_VAGUES or _tenues >= _total():
 		return
 	if _siege != null:
@@ -130,6 +136,8 @@ func _sur_porte_cedee() -> void:
 				deroulement.finir_etape("armee")
 			"mercenaires":
 				deroulement.choisir("payes" if not _siege.compagnie.debout().is_empty() else "sans")
+			"etal":
+				deroulement.choisir("laisse")
 			_:
 				_tenues = mini(_tenues, _total() - 1)
 				_tenir("la porte a cédé")
@@ -169,7 +177,7 @@ func _sur_vague_finie(numero: int) -> void:
 	_tenir("vague %d des vagues" % numero)
 	_suivante = _numero_de(_tenues)
 	if _tenues < _total():
-		_pause = float(reglages.get("pause_s", 90.0))
+		_pause = float(reglages.get("pauses_longues", {}).get(str(_tenues), reglages.get("pause_s", 90.0)))
 		noter("pause entre deux vagues : %d s avant la vague %d sur %d" % [roundi(_pause), _tenues + 1, _total()])
 
 
@@ -199,6 +207,24 @@ func _tenir(comment: String) -> void:
 	var muettes: Array = reglages.get("pauses", [])
 	if _tenues - 1 < muettes.size() and muettes[_tenues - 1] is Dictionary and muettes[_tenues - 1].has("texte"):
 		dire_peu_a_peu([muettes[_tenues - 1]])
+
+
+# --- L'étal qui brûle ----------------------------------------------------------------------
+
+# Une seule fois. Déjà un étal brûlé par la vague : c'est celui-là qu'on rebâtit.
+func _bruler_un_etal() -> void:
+	memoire().noter(ETAL_BRULE)
+	var marche := get_tree().get_first_node_in_group(GROUPE_ETALS)
+	if marche == null:
+		noter("aucun étal à brûler sur cette carte")
+		return
+	var brules: Array = marche.etals.values().filter(func(e: Node) -> bool: return e.est_pille())
+	if not brules.is_empty():
+		noter("un étal a déjà brûlé : %s" % brules[0].fiche["nom"])
+		return
+	if marche.etals.has(ETAL):
+		noter("une flèche en feu, venue de la vague : %s prend" % marche.etals[ETAL].fiche["nom"])
+		marche.etals[ETAL].piller()
 
 
 # --- Les mercenaires -----------------------------------------------------------------------
