@@ -345,15 +345,19 @@ func _les_portes_visees() -> void:
 		porte.basculer()  # la dernière, comme le héros : « [porte] refermée »
 		var coup := ""
 		var t := 0.0
+		# Lus jusqu'au premier coup : juste après, la vague peut changer de but (un étal), et l'objectif la suit.
+		var objectif := ""
+		var loin := INF
 		while t < 120.0 and coup == "":
 			await _secondes(0.5)
 			t += 0.5
+			if ecran != null and (objectif == "" or not nom in objectif or nom in ecran.objectif_ecrit()):
+				objectif = ecran.objectif_ecrit()
+				var repere: Variant = ecran.ou_aller()
+				loin = (repere as Vector3).distance_to(porte.global_position) if repere is Vector3 else INF
 			for ligne: String in _lignes.slice(deja):
 				if ligne.begins_with("[vagues] coup 1 au château : "):
 					coup = ligne.trim_prefix("[vagues] coup 1 au château : ")
-		var objectif: String = ecran.objectif_ecrit() if ecran != null else ""
-		var repere: Variant = ecran.ou_aller() if ecran != null else null
-		var loin := (repere as Vector3).distance_to(porte.global_position) if repere is Vector3 else INF
 		var dit := _vu("dit : roland : Ils viennent sur %s." % nom, deja)
 		print("        %s : premier coup sur « %s » en %.0f s ; objectif « %s » ; repère à %.1f m d'elle ; Roland %s" % [nom, coup, t, objectif, loin, "la nomme" if dit else "ne la nomme pas"])
 		_verifier(coup == nom and nom in objectif and loin < 1.5 and dit,
