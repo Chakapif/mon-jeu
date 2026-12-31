@@ -3,7 +3,7 @@
 	"talos": {
 		"nom": "Talos",
 		"_vie_s": "Sa vie : ce qu'un héros de son niveau retire en autant de secondes à pleine force (ExamenDegats), comme Garlon.",
-		"vie_s": 40.0,
+		"vie_s": 75.0,
 		"_facteurs": "Ce que valent les coups : « ferme » hors ouverture (un quart), « talon » quand le talon est découvert, « genou » quand il est tombé.",
 		"facteurs": { "ferme": 0.25, "talon": 1.0, "genou": 1.0 },
 		"_phases": "Part de sa vie où commence la ronde en courant, puis la jambe vide (à genoux, les mains).",
@@ -14,14 +14,14 @@
 	"_corps": "La forme provisoire : des pièces du labyrinthe, en bronze. « taille_m » : du sol au sommet de la tête. « ecart_m » : entre les deux pieds. « pas_m », « pas_s » : la marche, dont les pieds se posent vraiment.",
 	"corps": {
 		"taille_m": 11.0, "hanche_m": 5.6, "ecart_m": 3.2, "pied": [1.3, 0.55, 2.4],
-		"pas_m": 3.2, "pas_s": 1.1, "leve_m": 2.2, "course": 2.2,
+		"pas_m": 3.2, "pas_s": 1.1, "leve_m": 2.2, "course": 1.3,
 		"bronze": [0.42, 0.30, 0.16], "vert_de_gris": [0.20, 0.34, 0.28], "verdi": 0.35,
 		"cuivre_rouge": [1.0, 0.25, 0.05], "or": [1.0, 0.78, 0.3]
 	},
 	"_marche": "Il garde le héros sous lui : à plus de « loin_m » de son milieu, il avance ; à plus de « rocher_m », il lance un rocher. « entre_s » : le temps entre deux attaques.",
 	"marche": { "loin_m": 5.0, "rocher_m": 15.0, "entre_s": [0.8, 1.2], "bord_m": 19.0 },
-	"_ronde": "Aux deux tiers : il reprend sa ronde en courant, un cercle autour du milieu du parvis. Il ne frappe que ce qui est sous lui (ou loin : un rocher).",
-	"ronde": { "rayon_m": 11.0, "vitesse_m_s": 4.0 },
+	"_ronde": "Aux deux tiers : il reprend sa ronde en courant, un cercle autour du milieu du parvis. Il ne frappe que ce qui est sous lui (ou loin : un rocher). « vitesse_m_s » : sa course ; sa foulée, « pas_m » × « course » de « corps ».",
+	"ronde": { "rayon_m": 11.0, "vitesse_m_s": 4.5 },
 	"_talon": "Chaque coup au talon découvert fait sortir le clou d'un cran (un par ouverture). Au troisième, il tombe sur un genou « genou_s ».",
 	"talon": { "crans": 3, "genou_s": 8.0 },
 	"attaques": {

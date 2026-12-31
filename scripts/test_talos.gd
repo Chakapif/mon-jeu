@@ -128,7 +128,8 @@ func _eveil() -> void:
 	_placer(Vector2(0.0, -66.0))
 	_verifier(await _attendre(func() -> bool: return _talos.etat == Talos.Etat.MARCHE, 8.0), "le héros sur le parvis : il s'éveille")
 	_verifier(not _lieu.retour_permis(), "le portail du retour s'éteint pendant le combat")
-	_verifier(_talos.corps.hauteur_totale() - _lieu.to_global(Vector3.ZERO).y > 9.0, "il est grand : %.1f m" % (_talos.corps.hauteur_totale() - _lieu.to_global(Vector3.ZERO).y))
+	var grand: float = _talos.corps.hauteur_totale() - _lieu.to_global(Vector3(0.0, _lieu.hauteur(0.0, -94.0), 0.0)).y
+	_verifier(grand > 9.5 and grand < 13.0, "il est grand : %.1f m (environ 11)" % grand)
 	_verifier(_journal("[talos] les deux colonnes étaient ses jambes"), "au journal : son éveil")
 
 

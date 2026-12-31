@@ -97,6 +97,7 @@ var _chaleur := 0.0
 var _cran_pris := false
 var _ouvert_depuis := 0.0
 var _ronde := 0.0             # angle sur sa ronde
+var _foulee := 0.0            # où en est sa course, d'un pied à l'autre
 var _heros: CharacterBody3D
 var _horloge := 0.0           # secondes de combat, image après image
 
@@ -273,7 +274,8 @@ func _s_eveiller() -> void:
 func _marcher(delta: float) -> void:
 	var heros := _plan(_heros)
 	var vers := heros - _ici
-	_tourner(vers, delta, 70.0 if phase < 2 else 40.0)
+	if phase != 1:
+		_tourner(vers, delta, 70.0 if phase < 2 else 40.0)
 	if phase == 1:
 		_courir(delta)
 	elif phase == 2 and vers.length() > float(reglages["marche"]["loin_m"]) and _pas < 0:
@@ -285,16 +287,30 @@ func _marcher(delta: float) -> void:
 	if _avant_coup > 0.0 or _pas >= 0:
 		return
 	_choisir(heros, vers.length())
+	if attaque != "":
+		_levee = [0.0, 0.0]  # il s'arrête net pour frapper
 
 
+# La ronde : il court sur son cercle, toujours dans le même sens ; ses pieds se posent l'un
+# après l'autre, à chaque foulée.
 func _courir(delta: float) -> void:
 	var r: float = reglages["ronde"]["rayon_m"]
-	if _pas >= 0:
-		return
-	_ronde += float(reglages["ronde"]["vitesse_m_s"]) * delta / r * 6.0
-	var but := _centre + Vector2.from_angle(_ronde) * r
-	_tourner(but - _ici, 1.0, 360.0)
-	_faire_un_pas(but)
+	_pas = -1
+	var vers_le_cercle := _centre + (_ici - _centre).normalized() * r
+	if _ici.distance_to(vers_le_cercle) > 1.0:
+		_ici = _ici.move_toward(vers_le_cercle, float(reglages["ronde"]["vitesse_m_s"]) * delta)
+		_ronde = (_ici - _centre).angle()
+	else:
+		_ronde += float(reglages["ronde"]["vitesse_m_s"]) * delta / r
+		_ici = _centre + Vector2.from_angle(_ronde) * r
+	var sens := Vector2.from_angle(_ronde).orthogonal()
+	_cap = rotate_toward(_cap, sens.angle(), deg_to_rad(240.0) * delta)
+	var foulee := float(reglages["corps"]["pas_m"]) * float(reglages["corps"]["course"])
+	_foulee += float(reglages["ronde"]["vitesse_m_s"]) * delta / foulee * PI
+	var cote := Vector2.from_angle(_cap).orthogonal() * float(reglages["corps"]["ecart_m"]) / 2.0
+	var avant := Vector2.from_angle(_cap) * foulee / 2.0
+	_pieds = [_ici - cote + avant * cos(_foulee), _ici + cote - avant * cos(_foulee)]
+	_levee = [maxf(sin(_foulee), 0.0) * float(reglages["corps"]["leve_m"]), maxf(-sin(_foulee), 0.0) * float(reglages["corps"]["leve_m"])]
 
 
 func _choisir(heros: Vector2, loin: float) -> void:
@@ -588,12 +604,15 @@ func _ouvrir_le_talon(lequel: int, pourquoi: String) -> void:
 	decouvert.emit(pourquoi)
 
 
-func _fermer_le_talon() -> void:
+## [param compter] : faux quand il tombe (sur un genou, à genoux, mort) : l'ouverture ne finit
+## pas, elle devient plus grande.
+func _fermer_le_talon(compter := true) -> void:
 	if talon_ouvert < 0:
 		return
 	talon_ouvert = -1
 	derniere_ouverture_s = _temps_total() - _ouvert_depuis
-	plus_courte_ouverture_s = minf(plus_courte_ouverture_s, derniere_ouverture_s)
+	if compter:
+		plus_courte_ouverture_s = minf(plus_courte_ouverture_s, derniere_ouverture_s)
 	corps.clou(false, float(crans) / float(reglages["talon"]["crans"]))
 
 
@@ -615,7 +634,7 @@ func _tomber_sur_un_genou() -> void:
 	_effacer_l_annonce()
 	if attaque != "":
 		_clore(false)
-	_fermer_le_talon()
+	_fermer_le_talon(false)
 	crans = 0
 	_duree = float(reglages["talon"]["genou_s"])
 	_compter("genou")
@@ -663,7 +682,7 @@ func _a_genoux() -> void:
 	_effacer_l_annonce()
 	if attaque != "":
 		_clore(false)
-	_fermer_le_talon()
+	_fermer_le_talon(false)
 	_genoux_sous_lui()
 	_pas = -1
 	_levee = [0.0, 0.0]
