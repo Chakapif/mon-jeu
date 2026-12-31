@@ -6,7 +6,7 @@ extends "res://outils/pilote_alpha.gd"
 ## ligne droite à 10 m/s, plus 15 s (les combats en route comptent).
 
 const TRAJETS := [["coffre du château", [84, -24], "orée", [-35, -28]], ["orée", [-35, -28], "marché", [68, -10]],
-	["marché", [68, -10], "phare", [-112, -150]], ["grève", [-118, -78], "marché", [75, -14]], ["marché", [75, -14], "église", [58, -150]],
+	["marché", [68, -10], "phare", [-112, -150]], ["grève", [-126, -98], "marché", [75, -14]], ["marché", [75, -14], "église", [58, -150]],
 	["marché", [75, -14], "village", [67, 146]], ["réveil", [-20, 184], "orée", [-35, -28]], ["marché", [68, -10], "nuage", [-90, 60]],
 	["marché", [68, -10], "ruines", [-140, 0]], ["donjon", [107, -4], "statue", [88, 23]]]
 
