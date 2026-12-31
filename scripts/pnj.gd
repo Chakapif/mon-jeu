@@ -128,9 +128,20 @@ func _installer_modele() -> void:
 			return
 
 	lecteur.root_node = lecteur.get_path_to(modele)
+	var en_boucle := [anim_repos, anim_poursuite] + _boucles_en_plus()
+	# Un ennemi KayKit : copier et rediriger ses gestes prenait un quart de seconde, à chaque
+	# apparition. Ceux de la même fiche, du même modèle et des mêmes clips partagent leurs copies.
+	var partage := "" if donnees["attitude"] != "hostile" else "kaykit %s %s %s | %s | %s %s %s %s" % [
+		chemin_modele, id_pnj, " ".join(noms), " ".join(en_boucle), visee, Catalogue.systeme_actif("gestes_realistes"),
+		Catalogue.systeme_actif("animations_vivantes"), str(donnees["equipement"])]
+	if partage != "" and _bibliotheques.has(partage):
+		lecteur.add_animation_library(bibliotheque_animations, _bibliotheques[partage])
+		return
 	AnimationsKayKit.charger(lecteur, modele, bibliotheque_animations, noms,
-		[anim_repos, anim_poursuite] + _boucles_en_plus(), AnimationsKayKit.FICHIERS_ANIMATIONS, false)
+		en_boucle, AnimationsKayKit.FICHIERS_ANIMATIONS, false)
 	_tenir_l_arme(lecteur.get_animation_library(bibliotheque_animations), visee)
+	if partage != "" and lecteur.has_animation_library(bibliotheque_animations):
+		_bibliotheques[partage] = lecteur.get_animation_library(bibliotheque_animations)
 
 
 ## Agrandit ou réduit le modèle pour qu'il mesure [param taille] mètres, pieds au sol.

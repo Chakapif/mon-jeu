@@ -13,12 +13,17 @@ extends CanvasLayer
 ##   4. son héros est mis dans le wagon de sa gare, au fond de la même galerie.
 ## Jamais deux cartes à la fois dans l'arbre. ResourceLoader fait la lecture en tâche de
 ## fond et SubViewport le monde à part : rien d'autre à écrire soi-même.
+## Ce que la carte d'arrivée lit en s'ouvrant (images, sons, modèles : jamais un script) se lit
+## aussi pendant le tunnel, par ouverture_d_avance.gd comme à l'accueil ; et la scène lue reste
+## gardée : le retour sur une carte déjà vue ne relit pas sa scène.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Accueil := preload("res://scripts/accueil.gd")
 const Tunnel := preload("res://scripts/tunnel.gd")
 const Train := preload("res://scripts/train.gd")
 const Voie := preload("res://scripts/voie.gd")
+const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
+const Mots := preload("res://scripts/mots_du_chargement.gd")
 const GROUPE := &"voyage"
 const MORCEAUX := 7
 const LONG := 12.0
@@ -51,7 +56,21 @@ var _depuis := 0.0
 
 ## La lecture commence dès que le train part : le tunnel en sera plus court.
 static func precharger(destination: Dictionary) -> void:
-	ResourceLoader.load_threaded_request(_scene_de(destination))
+	var chemin := _scene_de(destination)
+	if _par_l_ouverture(destination):
+		var journal: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Debug")
+		OuvertureDAvance.demander(destination["carte"], chemin, journal)
+		OuvertureDAvance.avancer(journal)
+		if OuvertureDAvance.lue(chemin) != null:
+			return  # déjà en mémoire : rien à relire
+	ResourceLoader.load_threaded_request(chemin)
+
+
+# Une de nos cartes : la même voie que l'accueil (ouverture_d_avance.gd). Pas la carte qu'un
+# test donne exprès (« scene »).
+static func _par_l_ouverture(destination: Dictionary) -> bool:
+	return not destination.has("scene") and Cartes.CARTES.has(destination.get("carte", "")) \
+		and OuvertureDAvance.active() and OuvertureDAvance.pour(destination["carte"])
 
 
 # "scene" : seuls les tests s'en servent, pour une carte qui ne se lit pas.
@@ -138,6 +157,21 @@ func _montrer(voyageur: CharacterBody3D) -> void:
 	air.fog_density = 0.035
 	_camera.environment = air
 	_camera.make_current()
+	# Où l'on va, en bas de l'image : il se fond avec elle.
+	var ou := Label.new()
+	ou.name = "OuLOnVa"
+	var vers: String = _destination.get("carte", "")
+	ou.text = Mots.dire("voyage", [Cartes.CARTES[vers]["nom"] if Cartes.CARTES.has(vers) else vers])
+	ou.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ou.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	ou.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	ou.offset_top -= 60.0
+	ou.offset_bottom -= 60.0
+	ou.add_theme_font_size_override("font_size", 22)
+	ou.add_theme_constant_override("outline_size", 6)
+	ou.add_theme_color_override("font_outline_color", Color.BLACK)
+	_image.add_child(ou)
+	Mots.noter(get_node_or_null("/root/Debug"), "train", ou.text)
 	create_tween().tween_property(_image, "modulate:a", 1.0, FONDU)
 
 
@@ -164,6 +198,8 @@ func _reculer() -> void:
 
 func _process(delta: float) -> void:
 	_depuis += delta
+	if _par_l_ouverture(_destination):
+		OuvertureDAvance.avancer(get_node("/root/Debug"))
 	var pas := float(_reglages["vitesse_m_s"]) * minf(delta, 0.1)
 	_defiler(pas)
 	_train.rouler(pas)
@@ -233,6 +269,18 @@ func _rendre_la_vue(joueur: CharacterBody3D, tourne: float) -> void:
 
 # La lecture en tâche de fond, déjà demandée au départ. null si elle échoue ou dure trop.
 func _lire(chemin: String) -> PackedScene:
+	if _par_l_ouverture(_destination):
+		var gardee := OuvertureDAvance.lue(chemin) as PackedScene
+		if gardee != null:
+			get_node("/root/Debug").noter("ouverture", "voyage vers %s : scène déjà en mémoire" % _destination["carte"])
+			return gardee
+		var lue := await _lire_dans_un_fil(chemin)
+		OuvertureDAvance.garder(_destination["carte"], chemin, lue)
+		return lue
+	return await _lire_dans_un_fil(chemin)
+
+
+func _lire_dans_un_fil(chemin: String) -> PackedScene:
 	if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(chemin)
 	while _depuis < float(_reglages["attente_max_s"]):
