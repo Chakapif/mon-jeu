@@ -6,6 +6,7 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ## (portails_de_morvan.gd, mondes/passage_monde.gd) ; ici, seulement ce qui finit l'étape :
 ##   « monde »   où il faut aller (data/mondes.json) ;
 ##   « dedans »  phrases dites en y arrivant ;
+##   « journal_dedans », « journal_gagne »  l'objectif derrière la porte, puis une fois gagné ;
 ##   « vaincu »  l'expression du journal qui dit le combat gagné ; sans elle, voir suffit.
 ## L'étape est faite au retour. Revenu sans avoir gagné : la porte reste ouverte,
 ## rien n'est compté. Les duels (Benkei, Talos, Garlon) sont des essais : en partant, ils rendent la partie
@@ -16,6 +17,7 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 
 var _passage: Node
 var _gagne := false
+var _journal := ""   # l'objectif de la fiche, pendant qu'un autre est montré
 
 
 func _au_debut() -> void:
@@ -48,6 +50,7 @@ func _sur_depart(_heros: Node3D, nom: String) -> void:
 		return
 	noter("derrière la porte : %s" % nom)
 	dire(etape.get("dedans", []))
+	_objectif(str(etape.get("journal_dedans", "")))
 	if not etape.has("vaincu"):
 		deroulement.memoire().noter(_cle())
 
@@ -59,9 +62,29 @@ func _sur_ligne(texte: String) -> void:
 		_gagne = true
 		deroulement.memoire().noter(_cle())
 		noter("derrière la porte : le combat est gagné, il reste à revenir")
+		_objectif(str(etape.get("journal_gagne", "")))
+
+
+# Un seul but à la fois. "" : celui de la fiche, qui reste en mémoire d'une carte à l'autre.
+func _objectif(texte: String) -> void:
+	if _journal == "" and texte == "":
+		return
+	if _journal == "":
+		_journal = str(etape["journal"])
+	etape["journal"] = texte if texte != "" else _journal
+	if texte == "":
+		_journal = ""
+	noter("étape %s : l'objectif dit « %s »" % [id_etape, etape["journal"]])
+	deroulement.change.emit()
+
+
+func _exit_tree() -> void:
+	if _journal != "":
+		etape["journal"] = _journal
 
 
 func _sur_retour(_heros: Node3D, nom: String) -> void:
+	_objectif("")
 	if _passage.essai:
 		return
 	if _gagne and nom == str(etape["monde"]):

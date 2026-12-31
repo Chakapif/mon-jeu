@@ -219,6 +219,39 @@
 			]
 		},
 		{
+			"id": "lances",
+			"ajoutee": true,
+			"_choix": "Choix provisoires : la place dans l'histoire, les textes. Ses ennemis sont ceux de la carte, inchangés.",
+			"fini_par": "héros : venir, et abattre ceux qui y sont ; déjà tombés, être venu suffit",
+			"type": "script",
+			"script": "res://scripts/histoire/abattre_ceux_du_lieu.gd",
+			"combat": "les trois morts du lieu abattus",
+			"journal": "Dégage la route du marché : abats les morts du pré aux lances.",
+			"phrases": [
+				{
+					"qui": "roland",
+					"texte": "Des morts tiennent le pré aux lances. Tant qu'ils y sont, la route du marché est coupée.",
+					"voix": ""
+				}
+			],
+			"lieu": [
+				-68,
+				0,
+				94
+			],
+			"ou": "au pré aux lances, sur la route de la forteresse",
+			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "Les lances sont restées debout. La route du marché est libre.",
+					"voix": "",
+					"si": {
+						"non:passe:08_le_chien_de_la_porte/lances": true
+					}
+				}
+			]
+		},
+		{
 			"id": "melusine",
 			"type": "parler",
 			"qui": "melusine",

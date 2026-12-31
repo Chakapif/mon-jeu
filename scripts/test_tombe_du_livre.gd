@@ -3,7 +3,7 @@ extends SceneTree
 ## test_tombe_du_livre.gd — La tombe du Livre : on y entre par la porte de Morvan, on en revient
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tombe_du_livre.gd
-## Sur la vraie carte d'essai. Le ciel ouvert (fait:14_vorndrak), les portes de Morvan (quête 12)
+## Sur la vraie carte d'essai. Le ciel ouvert (mort:vorndrak), les portes de Morvan (quête 12)
 ## s'ouvrent dans la cour ; le héros entre dans celle de Naneferkaptah. Dans la tombe : il arrive
 ## au sol, face au rayon ; les colonnes, les morts dans le noir ; la règle (un mort ne se blesse
 ## que dans la lumière) ; puis le portail du retour le ramène dans la cour, au sol. Les hauteurs
@@ -120,7 +120,7 @@ func _la_porte_de_morvan() -> Node3D:
 	print("   sol de la cour en %s : %s m" % [COUR, y])
 	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, Vector3(COUR.x, (0.0 if y == null else float(y)) + 0.3, COUR.y)))
 	await _images(20)
-	root.get_node("Joueur").histoire.noter("fait:14_vorndrak")
+	root.get_node("Joueur").histoire.noter("mort:vorndrak")
 	var ici := _joueur.global_position
 	var portes: Node3D = PortailsDeMorvan.poser(root, root.get_node("Histoire").deroulement, ici + Vector3.FORWARD * 9.0, Vector3.FORWARD)
 	await _images(5)
