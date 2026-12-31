@@ -150,8 +150,13 @@ func _peut_partir() -> bool:
 	var lui: CharacterBody3D = nuit.heros()
 	return charge != null and charge.attendue() and not charge.commencee and lui != null \
 		and lui.get_node("CombatJoueur").est_vivant() and nuit.en_cours() and nuit.suite.mur_tombe \
-		and nuit.suite.chef_abattu() and not get_tree().get_first_node_in_group("retour_au_spawn").en_cours() \
+		and nuit.suite.chef_abattu() and not _se_releve() \
 		and nuit.suite.aube_s() - nuit.heure >= float(reglages["au_plus_tard_avant_l_aube_s"])
+
+
+func _se_releve() -> bool:
+	var retour: Node = get_tree().get_first_node_in_group("retour_au_spawn")
+	return retour != null and retour.en_cours()
 
 
 # --- Le départ ---------------------------------------------------------------------------
@@ -287,7 +292,7 @@ func _tenir(delta: float) -> void:
 	_prochain_renfort -= delta
 	if _prochain_renfort <= 0.0 and _autour.size() < int(e["autour_max"]) and not nuit.charge.a_choque:
 		_prochain_renfort = float(e["renfort_s"])
-		var angle := nuit.hasard.randf() * TAU
+		var angle: float = nuit.hasard.randf() * TAU
 		var ou := centre + Vector3(cos(angle), 0.0, sin(angle)) * float(e["apparait_m"])
 		ou = _au_sol(ou.x, ou.z) + Vector3.UP * 0.3
 		_autour.append(nuit.creer_un_soldat(ou, "autour de la dernière charge"))

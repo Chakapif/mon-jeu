@@ -11,6 +11,8 @@ const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const DerniereCharge := preload("res://scripts/grand_siege/derniere_charge.gd")
 const Mission := preload("res://scripts/mission.gd")
+const VolPlane := preload("res://scripts/vol_plane.gd")
+const AU_PLUS_S := 290.0  # un essai court : au-delà, c'est un échec
 
 var _echecs := 0
 var _nuit: Node3D
@@ -47,6 +49,9 @@ func _attendre(morceau: String, au_plus_s: float) -> float:
 
 
 func _tout() -> void:
+	create_timer(AU_PLUS_S).timeout.connect(func() -> void:
+		print("[ECHEC] plus de %.0f s : l'essai s'arrête" % AU_PLUS_S)
+		quit(1))
 	root.get_node("Sauvegarde").actif = false
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void:
 		_lignes.append(l)
@@ -84,7 +89,7 @@ func _le_bouton() -> void:
 	_verifier(mis >= 0.0, "le roi part %.0f s après le bouton" % mis)
 	_verifier(_nuit.suite.chef_abattu(), "   le duel a eu lieu avant : le seigneur des morts est tombé")
 	await _images(30)
-	_verifier(vol.etat == vol.Etat.MONTURE and vol.monture == _d, "   le héros est en selle, derrière lui")
+	_verifier(vol.etat == VolPlane.Etat.MONTURE and vol.monture == _d, "   le héros est en selle, derrière lui")
 	_verifier(not _nuit.horloge.visible, "   aucune heure de l'aube à l'écran")
 	_verifier(not _nuit.charge.commencee, "   la charge de la crête attend")
 	var avant := lui.global_position
@@ -93,7 +98,7 @@ func _le_bouton() -> void:
 	mis = await _attendre("encerclés", 25.0)
 	_verifier(mis >= 0.0, "ils traversent l'armée, puis sont arrêtés au milieu (%.0f s)" % mis)
 	_verifier(_a_dit("le héros descend de cheval"), "   son cheval s'abat : le héros est à pied")
-	_verifier(vol.etat == vol.Etat.SOL, "   il ne vole pas, il ne monte plus")
+	_verifier(vol.etat == VolPlane.Etat.SOL, "   il ne vole pas, il ne monte plus")
 	await _images(60 * 3)
 	_verifier(lui.global_position.distance_to(_d._chemin.sample_baked(_d._long)) < 12.0, "   il est au milieu de l'armée, pas ailleurs")
 	mis = await _attendre("un cavalier tombe", 15.0)
@@ -119,12 +124,12 @@ func _la_vraie_nuit() -> void:
 	print("-- La vraie nuit : après le duel --")
 	_nuit.aller_au_moment(PackedStringArray(["porte"]))
 	await _images(30)
-	_verifier(_d.phase == _d.Phase.ATTEND and _nuit.horloge.visible, "la nuit repart : la dernière charge attend, l'heure revient")
+	_verifier(_d.phase == DerniereCharge.Phase.ATTEND and _nuit.horloge.visible, "la nuit repart : la dernière charge attend, l'heure revient")
 	_lignes.clear()
 	var mis := await _attendre("le seigneur des morts entre", 30.0)
 	_verifier(mis >= 0.0, "le seigneur des morts entre")
 	await _images(60 * 3)
-	_verifier(_d.phase == _d.Phase.ATTEND, "   tant qu'il est debout, le roi attend")
+	_verifier(_d.phase == DerniereCharge.Phase.ATTEND, "   tant qu'il est debout, le roi attend")
 	var seigneur: CharacterBody3D = _nuit.suite.seigneur
 	seigneur.inebranlable = false
 	Mission.blesser(seigneur, 100000000, "heros", "le test")
@@ -132,4 +137,4 @@ func _la_vraie_nuit() -> void:
 	_verifier(mis >= 0.0, "le seigneur tombé, le roi part (%.0f s après)" % mis)
 	_nuit.aller_au_moment(PackedStringArray(["attente"]))
 	await _images(30)
-	_verifier(_d.phase == _d.Phase.ATTEND and _nuit.heros().get_node("VolPlane").etat == 0, "la nuit repart du début : plus personne en selle")
+	_verifier(_d.phase == DerniereCharge.Phase.ATTEND and _nuit.heros().get_node("VolPlane").etat == VolPlane.Etat.SOL, "la nuit repart du début : plus personne en selle")
