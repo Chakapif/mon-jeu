@@ -110,13 +110,13 @@ func _lancer() -> void:
 	village.enfant.visible = true
 	_joueur.global_position = ici + village.global_basis.x * 1.2 + Vector3.UP * 0.3
 	await _attendre(1.0)
-	var face: Vector3 = village.global_basis.z
-	village.enfant.look_at(ici + face * 5.0, Vector3.UP, true)
-	_viser(ici + face * 1.9 + Vector3.UP * 1.1, ici + Vector3.UP * 0.9)
+	var de_face: Vector3 = village.global_basis.z
+	village.enfant.look_at(ici + de_face * 5.0, Vector3.UP, true)
+	_viser(ici + de_face * 1.9 + Vector3.UP * 1.1, ici + Vector3.UP * 0.9)
 	await _prendre("8-enfant-de-pres")
-	_viser(ici + face * 7.0 + village.global_basis.x * 1.5 + Vector3.UP * 3.2, ici + Vector3.UP * 0.8)
+	_viser(ici + de_face * 7.0 + village.global_basis.x * 1.5 + Vector3.UP * 3.2, ici + Vector3.UP * 0.8)
 	await _prendre("9-enfant-a-distance-de-jeu")
-	_viser(ici + face * 3.6 + village.global_basis.x * 0.6 + Vector3.UP * 1.4, ici + village.global_basis.x * 0.6 + Vector3.UP * 0.9)
+	_viser(ici + de_face * 3.6 + village.global_basis.x * 0.6 + Vector3.UP * 1.4, ici + village.global_basis.x * 0.6 + Vector3.UP * 0.9)
 	await _prendre("10-enfant-a-cote-du-heros")
 	# 11. L'enfant qui marche, de trois quarts : le geste « marche », pied en avant.
 	var lecteur: AnimationPlayer = village._lecteur
@@ -128,7 +128,7 @@ func _lancer() -> void:
 	print("11 : geste « %s » %s" % [marche, "posé" if lecteur != null and lecteur.has_animation(marche) else "absent"])
 	_joueur.global_position = ici + village.global_basis.x * 6.0 + Vector3.UP * 0.3
 	await _attendre(0.3)
-	_viser(ici + face * 2.4 + village.global_basis.x * 1.4 + Vector3.UP * 1.0, ici + Vector3.UP * 0.7)
+	_viser(ici + de_face * 2.4 + village.global_basis.x * 1.4 + Vector3.UP * 1.0, ici + Vector3.UP * 0.7)
 	await _prendre("11-enfant-qui-marche")
 	quit()
 
