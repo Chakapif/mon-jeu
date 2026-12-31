@@ -24,6 +24,14 @@ const SUJETS := {
 			["nuit-pieds", Vector3(2.0, 1.6, 13.0), Vector3(0.0, 9.0, 0.0), 70.0, "nuit"],
 		],
 	},
+	"champ_des_morts": {
+		"lieu": "champ_des_morts",
+		"heros": Vector3(0.0, 0.0, 75.0),
+		"vues": [
+			["jour-loin", Vector3(-26.0, 9.0, 30.0), Vector3(-4.0, 0.0, 2.0), 60.0, "jour"],
+			["jour-pres", Vector3(-6.0, 1.6, 14.0), Vector3(-5.0, 0.2, 4.0), 60.0, "jour"],
+		],
+	},
 	"village_abandonne": {
 		"lieu": "village_abandonne",
 		"heros": Vector3(2.2, 0.0, 75.0),
