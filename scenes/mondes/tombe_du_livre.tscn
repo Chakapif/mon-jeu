@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mondes/tombe_du_livre.gd" id="1_tombe"]
+
+[node name="TombeDuLivre" type="Node3D"]
+script = ExtResource("1_tombe")
+
+[node name="Arrivee" type="Marker3D" parent="."]
+
+[node name="Retour" type="Marker3D" parent="."]

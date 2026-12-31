@@ -23,6 +23,14 @@
 		"ambiance": "res://assets/lieux/pont_des_sabres/ambiance.tres",
 		"portail": { "couleur": "#9fb8e8" }
 	},
+	"tombe_du_livre": {
+		"nom": "La tombe du Livre",
+		"_": "Premier jet (scripts/mondes/tombe_du_livre.gd) : derrière le portail de Naneferkaptah, quête 12.",
+		"scene": "res://scenes/mondes/tombe_du_livre.tscn",
+		"place": [-2000, 0, -2000],
+		"ambiance": "res://assets/lieux/tombe_du_livre/ambiance.tres",
+		"portail": { "couleur": "#e3c08a" }
+	},
 	"cour_de_garm": {
 		"nom": "La cour de Garm",
 		"scene": "res://scenes/mondes/cour_de_garm.tscn",
