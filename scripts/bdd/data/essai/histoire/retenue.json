@@ -1,8 +1,7 @@
 {
-	"_": "Les étapes qui sont des scènes (grande scène, combat de quête, dialogue important) : pendant l'une d'elles, l'horloge du monde attend (scripts/histoire_acte1b/retenue_du_monde.gd) ; rien de ce qu'elle mène (vagues, dragons, navire) ne s'annonce ni n'arrive. max_s : au plus tant de secondes de jeu par scène, puis le monde reprend. Les quêtes qui sont elles-mêmes un compte à rebours (2, 10, 11, 16) n'y sont pas. PROVISOIRE.",
+	"_": "Les étapes qui sont des scènes (grande scène, combat de quête, dialogue important) : pendant l'une d'elles, l'horloge du monde attend (scripts/histoire_acte1b/retenue_du_monde.gd) ; rien de ce qu'elle mène (vagues, dragons, navire) ne s'annonce ni n'arrive. max_s : au plus tant de secondes de jeu par scène, puis le monde reprend. Les quêtes qui sont elles-mêmes un compte à rebours (2, 10, 11, 16) n'y sont pas, ni la première (au réveil, rien ne vient avant 480 s). PROVISOIRE.",
 	"max_s": 300,
 	"scenes": {
-		"01_trois_tas_d_os": ["os"],
 		"03_le_village_vide": ["plancher"],
 		"04_le_phare": ["gardien"],
 		"05_trois_coups_de_cloche": ["soeur"],
