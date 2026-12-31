@@ -808,6 +808,12 @@ func _planer(id: String) -> void:
 		if not tremplins.is_empty():
 			var vers: Vector3 = (tremplins[0].global_position - _heros().global_position) * Vector3(1, 0, 1)
 			_heros().cap = atan2(vers.x, vers.z)
+		if (Engine.get_physics_frames() - _lance) % 120 == 0:
+			var t: Area3D = tremplins[0] if not tremplins.is_empty() else null
+			print("        planeur : héros en %s, vie %d, vol %s ; tremplin %s à %.1f m, en %s, il le touche : %s" % [
+				_heros().global_position.snappedf(0.1), root.get_node("Joueur").personnage.obtenir_pv(), vol.etat,
+				t.nom if t != null else "aucun", t.global_position.distance_to(_heros().global_position) if t != null else -1.0,
+				t.global_position.snappedf(0.1) if t != null else Vector3.ZERO, t.overlaps_body(_heros()) if t != null else false])
 		return
 	var pique: float = vol._bilan.get("pique", 0.0)
 	regard.rotation.x = deg_to_rad(-50.0 if id == "piquer" and vol.pique_possible() and pique < 8.0 else 0.0)
