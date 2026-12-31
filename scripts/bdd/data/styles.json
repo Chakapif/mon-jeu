@@ -233,8 +233,8 @@
 		"cuirasse": "+{contre} % de dégâts contre les dragons et les gardiens, avec toute arme\nAvec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)",
 		"cape_elfe": "+{contre} % de dégâts contre les dragons, avec toute arme",
 		"robe_magicien": "+{contre} % de dégâts contre les dragons, avec toute arme",
-		"bouclier_rond": "Chevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s au lieu de {ordinaire} s avec un écu",
-		"ecu": "Deux fois plus solide qu'un bouclier rond\nChevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s"
+		"bouclier_rond": "Chevalier, niveau {niveau} : la touche {touche_5} protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s au lieu de {ordinaire} s avec un écu",
+		"ecu": "Deux fois plus solide qu'un bouclier rond\nChevalier, niveau {niveau} : la touche {touche_5} protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s"
 	},
 	"_suites": "Ce que {suite} devient dans l'explication d'un sort, selon la tenue portée.",
 	"suites": {

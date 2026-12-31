@@ -1,6 +1,6 @@
 {
 	"id": "bouclier",
-	"nom": "Bouclier sur la touche 2",
+	"nom": "Bouclier sur la touche {sort_2}",
 	"description": "Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,

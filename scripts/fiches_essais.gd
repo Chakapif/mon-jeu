@@ -42,7 +42,9 @@ static func lire(carte := "essai", dossier := DOSSIER) -> Array:
 		if fiche is Dictionary and CHAMPS.all(func(c: String) -> bool: return fiche.has(c)):
 			fiche.merge(_differences(dossier.path_join(carte), nom), true)
 			for champ in TEXTES:
-				fiche[champ] = _avec_les_valeurs(fiche[champ], carte)
+				fiche[champ] = preload("res://scripts/noms_de_touches.gd").dans(_avec_les_valeurs(fiche[champ], carte), [])
+			if fiche.get("sans_bouton") is String:
+				fiche["sans_bouton"] = preload("res://scripts/noms_de_touches.gd").dans(fiche["sans_bouton"], [])
 			fiches.append(fiche)
 		else:
 			push_warning("fiches_essais.gd : fiche illisible ou incomplète : %s" % nom)

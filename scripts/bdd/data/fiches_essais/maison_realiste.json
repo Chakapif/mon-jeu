@@ -3,7 +3,7 @@
 	"nom": "La ferme de rondins et de pierre",
 	"f1": "construction/maison",
 	"description": "La maison que l'on construit change d'allure : murs de rondins sur un pied de pierre, porte ferrée, plancher, lanterne à côté de la porte et toit de bardeaux moussus. Un mur prend une forme parmi trois selon sa place. Rien d'autre ne change : mêmes coûts, mêmes tailles, mêmes murs qui arrêtent. Une maison déjà construite prend la nouvelle allure toute seule. Un second habit, la chaumière de torchis, est rangé dans la banque.",
-	"ou": "Partout où l'on construit (touche H).",
+	"ou": "Partout où l'on construit (touche {construire}).",
 	"lieu": null,
 	"commande": "/poser maison",
 	"comment": "F1 donne des bûches et des pierres, H ouvre la construction. Poser des sols, des murs, une porte et des toits, puis tourner autour et entrer. Éteindre « maison_realiste » dans F1 remet l'ancienne maison au prochain chargement de la carte.",

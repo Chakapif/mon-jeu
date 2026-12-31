@@ -21,6 +21,7 @@ signal change(en_vol: bool)
 
 enum Etat { SOL, VOL, CHUTE }
 
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const Calques := preload("res://scripts/calques.gd")
 const HAUT_DU_MONDE := 3000.0
 ## Pour sortir d'un mur ou d'un rocher en s'éteignant : on remonte, de ce pas.
@@ -208,9 +209,9 @@ func _input(evenement: InputEvent) -> void:
 		return  # player.gd le lit aussi : c'est peut-être un saut
 	elif etat != Etat.VOL:
 		return  # au sol, 1 et 2 sont une attaque : elle fait lâcher la longue-vue
-	elif touche.physical_keycode == KEY_1:
+	elif touche.is_action_pressed("sort_1"):
 		changer_la_vitesse(-1.0)
-	elif touche.physical_keycode == KEY_2:
+	elif touche.is_action_pressed("sort_2"):
 		changer_la_vitesse(1.0)
 	else:
 		return
@@ -229,9 +230,9 @@ func _montrer_les_touches() -> void:
 	_touches.text = "Maintenir clic gauche : tourner la vue%s   ·   Maintenir clic droit : viser\nClic droit : fouiller, ouvrir, parler   ·   Molette : zoom   ·   %s : la ranger" % [
 		" et le vol" if etat == Etat.VOL else "", load("res://scripts/longue_vue.gd").touche()]
 	if permis:
-		_touches.text = "%s   ·   En vol, 1 / 2 : moins vite / plus vite (%d m/s)\n" % [
-			"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
-			roundi(vitesse)] + _touches.text
+		_touches.text = NomsDeTouches.dans("%s   ·   En vol, {sort_1} / {sort_2} : moins vite / plus vite (%d m/s)\n" % [
+			"{sauter} : monter   ·   {marcher} : descendre, et se poser" if etat == Etat.VOL else "Maintenir {sauter} : s'envoler",
+			roundi(vitesse)], []) + _touches.text
 
 
 # Éteint dans un mur : on ressort par le haut. Hors de la carte : retour au départ.

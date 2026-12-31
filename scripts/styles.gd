@@ -404,6 +404,7 @@ static func precision(objet: Dictionary) -> String:
 	return str(reglages()["precisions"].get(sans_rarete(id), "")).format({
 		"contre": nombre(float(reglages()["contre"].get(style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
 		"niveau": niveau_du_sort("blocage"),
+		"touche_5": preload("res://scripts/noms_de_touches.gd").des_actions(["sort_5"]),  # celle du joueur
 		"avec": nombre(garde["duree_blocage"]),
 		"retour": nombre(garde["duree_blocage"] + garde["delai_recharge"] * _part_de_la_garde(id)),
 		"ordinaire": nombre(garde["duree_blocage"] + garde["delai_recharge"]),

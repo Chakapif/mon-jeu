@@ -77,7 +77,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
 	"maison_attaquee": "Maison attaquée par les ennemis",
 	"ombres_au_loin": "Ombres du soleil allégées au loin"}
-const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
+const TOUCHES := "{fiches_essais} : ce panneau. {liste_essais} : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
 # Les deux cases ci-dessous tiennent quand la carte se recharge (mort, réglage).
@@ -123,7 +123,8 @@ func _ready() -> void:
 
 	var touches := Label.new()
 	touches.name = "Touches"
-	touches.text = TOUCHES + (" H : construire." if Catalogue.systeme_actif("construction") else "")
+	touches.text = preload("res://scripts/noms_de_touches.gd").dans(TOUCHES
+		+ (" {construire} : construire." if Catalogue.systeme_actif("construction") else ""), [])
 	touches.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_colonne.add_child(touches)
 	var perso := _rangee("Personnage")
@@ -651,7 +652,7 @@ func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
 	if get_tree().paused and not est_ouvert():
 		return  # le menu, le chat
-	var f1 := touche != null and touche.pressed and not touche.echo and touche.physical_keycode == KEY_F1
+	var f1 := touche != null and touche.pressed and not touche.echo and touche.is_action_pressed("fiches_essais")
 	if f1 or (est_ouvert() and evenement.is_action_pressed("pause")):
 		basculer()
 		get_viewport().set_input_as_handled()

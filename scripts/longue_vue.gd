@@ -201,9 +201,7 @@ static func touche() -> String:
 	var evenements := InputMap.action_get_events(ACTION)
 	if evenements.is_empty():
 		evenements.assign(ProjectSettings.get_setting("input/" + ACTION)["events"])
-	var evenement: InputEventKey = evenements[0]
-	return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(evenement.physical_keycode)) \
-		if DisplayServer.get_name() != "headless" else OS.get_keycode_string(evenement.physical_keycode)
+	return preload("res://scripts/noms_de_touches.gd").de_l_evenement(evenements[0]) if not evenements.is_empty() else "?"
 
 
 # La touche marche aussi l'arme en main : c'est elle qui la prend.

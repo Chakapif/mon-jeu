@@ -3,6 +3,7 @@ extends Node
 ## /style guerrier | elfe | mage | rien, /niveau 10, /carte armure orange et /ulti (jauge
 ## pleine). Créé par main.gd avec le système « styles ».
 
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
@@ -82,4 +83,4 @@ func ulti(_arguments: PackedStringArray) -> String:
 		return "Ton coup ultime arrive au niveau %d : /niveau %d" % [palier, palier]
 	_joueur.assaut.essai = true
 	_combat.pouvoirs.remplir_la_jauge()
-	return "Jauge pleine : touche 6."
+	return "Jauge pleine : touche %s." % NomsDeTouches.des_actions(["sort_6"])
