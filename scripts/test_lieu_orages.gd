@@ -408,7 +408,7 @@ func _lumiere(charge: Node3D) -> float:
 
 
 func _portee(charge: Node3D) -> float:
-	var lampes := charge.find_children("*", "OmniLight3D", true, false) if charge != null else []
+	var lampes: Array = charge.find_children("*", "OmniLight3D", true, false) if charge != null else []
 	return 0.0 if lampes.is_empty() else (lampes[0] as OmniLight3D).omni_range
 
 
