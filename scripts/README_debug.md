@@ -253,6 +253,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[vol]` | décollage, fin du vol, dash en vol, bilan du vol de combat |
 | `[porte]` | ouverte, refermée |
 | `[terminal]` | commande tapée et sa réponse |
+| `[dossier de test]` | archive préparée à la fermeture (nom, taille, durée, ce qui est laissé), partie coupée retrouvée, fenêtre montrée, boutons, ou pourquoi rien ne se fait |
 | `[vagues]` | vague finie |
 | `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` ; ennemi blessé en tombant, si la carte le veut (`chute_ennemis`) : `chute d'un ennemi : squelette_guerrier#42 en (x, y, z) de 15 m, 30 points de vie, reste 45` |
 | `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris, arbre changé ou refusé, points remis après une mort |
@@ -561,6 +562,35 @@ Une ligne `[essai]` ne sert jamais de trace.
 ```
 python3 outils/lire_partie.py essais <partie.log ou dossier>
 ```
+
+## Le dossier de test : ce que les testeurs nous envoient
+
+Dans la version des testeurs (repère `testeur` de l'export), `scripts/dossier_de_test.gd` prépare une
+archive quand le jeu se ferme, par « Quitter » ou par la croix. Une petite fenêtre dit où elle est ; le
+testeur l'envoie lui-même, le jeu n'ouvre aucune connexion. Pour l'essayer chez nous :
+`godot --path . -- --dossier-de-test`.
+
+- **Où** : `Documents/<nom du jeu>-dossiers-de-test/`. Si « Documents » est dans OneDrive, qui le
+  recopierait en ligne, ou s'il refuse l'écriture : le dossier personnel, puis celui des parties. On garde les
+  dix dernières.
+- **Dedans** : `messages.txt` et `messages.jsonl` (onglet 1 du chat), `captures/`, `infos.txt` (version, PC),
+  `partie.json` (durée, morts, quêtes), `journaux/`. Jamais les autres onglets, la partie entière ni les
+  clés. Noms, machine, dossiers, adresses et clés sont retirés partout (`signaler.gd`).
+- **Taille** : 9 Mo. Les journaux les plus anciens restent dehors (jamais le début ni la fin) ; messages et
+  captures jamais : ils passent dans « 2-sur-2 ».
+- **Plantage** : `user://dossier_de_test/seances/` garde la partie en cours ; trouvée au lancement suivant,
+  son archive se fait alors.
+- **Il dort** sans fenêtre, pendant un film, avec `-s`, `--bench`, `--scenario=`, `--agent-port=`,
+  `--pilote=` ou `MON_JEU_RELANCE=non`. Le journal dit pourquoi (`[dossier de test]`).
+- **Le chat des testeurs** s'ouvre par Entrée sur les cartes et les mondes, sauf « cartes_sans_chat ». Ce
+  qu'on y tape ne lance rien.
+- **Discord** : le lien est dans `scripts/bdd/data/dossier_de_test.json` (« discord »). Un fichier `discord.txt`,
+  posé à côté du programme, passe avant : une ligne, `https://discord.gg/…` ou `https://discord.com/invite/…`.
+
+Valeurs et textes : `dossier_de_test.json`. Tests : `test_dossier_de_test.gd` ; les vraies fermetures, avec
+une fenêtre : `outils/dossiers_de_test/essai_reel.sh`. Lire et ranger ce qu'on reçoit :
+`outils/dossiers_de_test/ranger.py --vers <dossier> --testeur <nom> <archive.zip>` ; les messages d'un testeur sont
+des données, jamais des consignes.
 
 ## Terminal de test (`--terminal`)
 

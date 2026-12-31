@@ -93,7 +93,7 @@ func _creer_jouer() -> void:
 	_discret(deux, "Credits", _textes["credits"], func() -> void: Credits.ouvrir(_accueil)).custom_minimum_size.x = 140.0
 	_discret(_jouer, "Quitter", "Quitter", func() -> void:
 		_noter("le jeu se ferme")
-		get_tree().quit())
+		load("res://scripts/dossier_de_test.gd").quitter(get_tree()))
 
 
 func _discret(parent: Control, nom: String, texte: String, action: Callable) -> Button:
