@@ -781,7 +781,8 @@ func _jouer_l_histoire() -> void:
 			", ".join(PackedStringArray(fiche["etapes"].map(func(e: Dictionary) -> String: return "%s (%s)" % [e.get("id", "?"), e["type"]])))])
 		var debut := _temps
 		ligne["commencee"] = _heure(_temps)
-		if _traversee != "" and _essai_combat == "":
+		_cle_en_cours = der.cle_de_l_etape()
+		if _traversee != "" and _essai_combat == "" and not _sans_pause():
 			await _faire_les_courses()  # avant la suite : à manger et à boire, s'il a des pièces
 			await _passer_au_coffre()   # le coffre personnel : reprendre après une mort, mettre en réserve
 			await _porter_le_meilleur()
@@ -2071,7 +2072,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 	var debut := _temps
 	var type: String = etape["type"]
 	var fait := ""
-	if _traversee != "" and not _module_presse(etape, cle):
+	if _traversee != "" and not _module_presse(etape, cle) and not _sans_pause():
 		await _s_abriter_des_dragons()
 		await _ramasser_les_portions(60.0)
 		await _ramasser_autour(60.0, true)  # un coffre en vue : comme un joueur, il l'ouvre
@@ -4162,7 +4163,7 @@ func _hud() -> Node:
 
 ## Comme un joueur qui voit « point à placer » : N, un clic sur la case, N.
 func _placer_les_points() -> void:
-	if _joueur_commun == null or _voir_si_mort():
+	if _joueur_commun == null or _voir_si_mort() or _traversee != "" and _sans_pause():
 		return
 	var talents = _joueur_commun.get("talents")
 	if talents == null or talents.points_restants() <= 0 or _talent_a_prendre(talents) == "":
@@ -4586,6 +4587,12 @@ func _module_pour(id_quete: String) -> Object:
 			_module = load(chemin).new()
 			_noter("module de combats chargé : %s" % chemin)
 	return _module
+
+
+## Là, ni repos, ni courses, ni talents : la 14 commence sous Vorndrak, resté au lac ; la 16 et la 17
+## se jouent au-dessus du vide, en plein combat.
+func _sans_pause() -> bool:
+	return _cle_en_cours.get_slice("_", 0) in ["14", "16", "17"]
 
 
 ## Le module de la quête dit que l'étape n'attend pas (sa fonction « presse ») : ni coffre, ni

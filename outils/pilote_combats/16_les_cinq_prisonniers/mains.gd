@@ -126,6 +126,26 @@ func appuyer(action: String) -> bool:
 	return true
 
 
+## Pour vivres_10_13.gd (le sac, une potion), qui a les mêmes noms que mains_10_13.gd.
+func taper(action: String) -> void:
+	appuyer(action)
+
+
+func _hud() -> Node:
+	return pilote._hud()
+
+
+## Un clic bref sur ce point de l'écran, avec ce bouton : une case du sac.
+func clic_ecran(ecran: Vector2, bouton: MouseButton) -> void:
+	if _droit_tenu:
+		_lacher_le_droit()
+		_file.append(func() -> void: pass)
+	_file.append(func() -> void: _glisser(Vector2.ZERO, ecran))
+	_file.append(func() -> void: _bouton(bouton, true, ecran))
+	_file.append(func() -> void: _bouton(bouton, false, ecran))
+	_gestes += 1
+
+
 func sauter() -> bool:
 	if not appuyer("sauter"):
 		return false
@@ -406,7 +426,9 @@ func du_script_d_etape(propriete: String) -> Node:
 	if not (fait is Object) or not is_instance_valid(fait):
 		return null
 	var valeur: Variant = (fait as Object).get(propriete)
-	return valeur if valeur is Node and is_instance_valid(valeur) and (valeur as Node).is_inside_tree() else null
+	if not is_instance_valid(valeur) or not valeur is Node:
+		return null  # validité d'abord : « is » sur un nœud libéré est une erreur
+	return valeur if (valeur as Node).is_inside_tree() else null
 
 
 ## Un clic droit bref dans le ciel : plus de cible.

@@ -14,7 +14,8 @@ extends RefCounted
 ##     pressé ;
 ##   - personne à LOIN_M : le temps d'une boule de feu.
 ## À l'étape « registre » : les fidèles encore debout, de la même façon ; il se remet (manger) ; puis il
-## entre dans l'église, lit, et ressort (06_l_eglise_noire/registre.gd).
+## entre dans l'église, lit, et ressort (06_l_eglise_noire/registre.gd). Pas lu en LIRE_MAX_S, ou la vie
+## sous REPLI_SOUS : il ressort, se soigne dehors, et recommence.
 ## Interface du pilote de l'alpha : debut, image, fin. Bilan : « bilan ». Rien n'est écrit dans le jeu.
 
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
@@ -24,9 +25,13 @@ const MainsSouris := preload("res://outils/pilote_combats/16_les_cinq_prisonnier
 const Registre := preload("res://outils/pilote_combats/06_l_eglise_noire/registre.gd")
 
 const SORTIE_MAX_S := 60.0
+const LIRE_MAX_S := 30.0
+const REPLI_SOUS := 0.45
+const REPLI_MAX_S := 25.0
 const QUETE := "06_l_eglise_noire"
 const PRES_M := 6.0
 const LOIN_M := 12.0
+const AUTOUR_M := 16.0
 const REACTION := 0.35
 const ETAPE_MAX_S := 420.0
 const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "coup_rapide"]
@@ -57,6 +62,11 @@ var _zones_vues := {}
 var _dashs := 0
 var _derniere_ligne := -100.0
 var _registre = null
+var _se_bat := false
+var _essai_a := 0.0                # le début de cet essai de lecture
+var _replis := 0
+var _repli_a := -1.0               # il ressort depuis
+var _se_soigne := false
 
 
 func debut(pilote: SceneTree, etape: Dictionary) -> bool:
@@ -114,6 +124,10 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 			var stats: Node = _heros.get_node("StatsVitales")
 			_noter("vers l'église : vie %d / %d" % [stats.pv_courants, stats.pv_max])
 			_depart = _temps
+			_essai_a = _temps
+			_replis = 0
+			_repli_a = -1.0
+			_se_soigne = false
 			return true
 	return false
 
@@ -123,7 +137,21 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 		_temps += 1.0 / 60.0
 		if _cle_de() != _cle or not _vivant() or _temps - _depart > ETAPE_MAX_S:
 			return false
+		# Attaqué, il se bat d'abord : la lecture s'arrête à chaque coup reçu.
+		if not _fideles().is_empty():
+			if not _se_bat:
+				_se_bat = true
+				_registre._mains.lacher_tout()
+				_noter("vers l'église, %d ennemi(s) sur lui : il se bat" % _fideles().size())
+			_une_image()
+			_mains.appliquer(1.0 / 60.0)
+			return true
+		if _se_bat:
+			_se_bat = false
+			_mains.lacher_tout()
 		_compter()
+		if _se_replier():
+			return true
 		_registre.jouer(1.0 / 60.0)
 		_registre._mains.livrer()
 		return true
@@ -132,6 +160,48 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	_une_image()
 	_mains.appliquer(1.0 / 60.0)
 	_temps += 1.0 / 60.0
+	return true
+
+
+## Pour le pilote de l'alpha : pas de marche d'approche. L'étape « registre » a son lieu dans l'église,
+## derrière un mur : y aller tout droit le coince dans l'angle du porche.
+func presse(etape: Dictionary) -> bool:
+	return str(etape.get("id", "")) == "registre"
+
+
+# Vrai tant qu'il ressort ou qu'il se soigne.
+func _se_replier() -> bool:
+	var stats: Node = _heros.get_node("StatsVitales")
+	var vie := float(stats.pv_courants) / maxf(stats.pv_max, 1.0)
+	if _se_soigne:
+		if _vivres.image(false):
+			_mains.appliquer(1.0 / 60.0)
+			return true
+		if _temps - _repli_a < REPLI_MAX_S + 30.0 and vie < 0.9 and (_mains.se_soigner(0.9) or _vivres.manger_si_il_faut(false, 0.9) or _vivres.boire_si_il_faut(0.9)):
+			_mains.appliquer(1.0 / 60.0)
+			return true
+		_se_soigne = false
+		_mains.lacher_tout()
+		_repli_a = -1.0
+		_essai_a = _temps
+		_registre.repartir()
+		_noter("remis, vie %d %% : il recommence (essai %d)" % [roundi(vie * 100.0), _replis + 1])
+		return false
+	if _repli_a < 0.0:
+		var geste: Variant = _messe.get("registre")
+		if is_instance_valid(geste) and bool(geste.get("en_cours")) and vie > REPLI_SOUS:
+			return false  # il lit : on ne l'interrompt pas
+		if _temps - _essai_a < LIRE_MAX_S and vie > REPLI_SOUS:
+			return false
+		_replis += 1
+		_repli_a = _temps
+		_registre.repartir()
+		_noter("pas lu en %d s, vie %d %% : il ressort se remettre (%d)" % [roundi(_temps - _essai_a), roundi(vie * 100.0), _replis])
+	var dehors: bool = _registre.sortir(1.0 / 60.0)
+	_registre._mains.livrer()
+	if dehors or _temps - _repli_a > REPLI_MAX_S:
+		_registre._mains.lacher_tout()
+		_se_soigne = true
 	return true
 
 
@@ -149,7 +219,7 @@ func fin(pilote: SceneTree, _etape: Dictionary) -> void:
 			await pilote.physics_frame
 		if _vivant():
 			_registre._mains.lacher_tout()
-		bilan = {"etape": _cle, "finie": _cle_de() != _cle, "mort": not _vivant(), "lu": _registre.lu, "duree_s": roundi(lu_en), "sorti": sorti,
+		bilan = {"etape": _cle, "finie": _cle_de() != _cle, "mort": not _vivant(), "lu": _registre.lu, "replis": _replis, "degagements": _registre.degagements, "duree_s": roundi(lu_en), "sorti": sorti,
 			"sortie_s": roundi(_temps - _depart - lu_en), "vie_au_plus_bas": roundi(_bas * 100.0), "coups_recus": _coups.duplicate()}
 		_noter("registre %s en %d s, %s ; vie au plus bas depuis la messe %d %%, coups %s" % ["lu" if bilan["finie"] else "PAS lu", bilan["duree_s"],
 			"ressorti en %d s" % bilan["sortie_s"] if sorti else "PAS ressorti", bilan["vie_au_plus_bas"], _coups])
@@ -280,8 +350,19 @@ func _compter() -> void:
 			"%d à %.0f m" % [_vie(_pretre), _loin(_pretre)] if _debout(_pretre) else "à terre", _fideles().size(), _plus_proche_m()])
 
 
+# Ceux qu'il a contre lui : les fidèles ; le prêtre tombé, aussi tout mort éveillé qui rôde autour
+# (jamais les Veillés de l'église, qui ne se battent pas comme les autres).
 func _fideles() -> Array:
-	return (_messe.get("fideles") as Array).filter(func(f: Variant) -> bool: return _debout(f))
+	var liste: Array = (_messe.get("fideles") as Array).filter(func(f: Variant) -> bool: return _debout(f))
+	if _pretre != null and _debout(_pretre):
+		return liste
+	for e: Node in _arbre.get_nodes_in_group("ennemis"):
+		if e in liste or not _debout(e) or e.is_in_group(&"veilles_de_l_eglise") or _loin(e) > AUTOUR_M \
+				or absf((e as Node3D).global_position.y - _heros.global_position.y) > 6.0:
+			continue
+		if e.get("etat") != null and int(e.get("etat")) in [1, 2, 3]:  # ennemi.gd : poursuite, attaque, touché
+			liste.append(e)
+	return liste
 
 
 func _debout(e: Variant) -> bool:

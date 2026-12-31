@@ -34,7 +34,10 @@ const PORTEE_TIR := 22.0       # dans la forteresse, on ne voit pas plus loin
 const TROP_PRES := 3.4         # le coup d'un squelette peut porter (grand_siege/pilote.gd, DANGER)
 const ATTENDRE := Vector3(4.0, 9.05, 0.8)   # grand_siege/pilote.gd, « attendre » : sur le mur
 const COUR_HAUTE := Vector3(-6.0, 7.05, 60.0)
-const PREPARATIFS := ["pierres", "etayer", "signal"]
+const COUR_HAUTE_Z := 47.0     # plus loin, il est devant la porte de la grande salle (grand_siege/pilote.gd)
+# Le feu du signal d'abord : il est près du départ, et l'aube vient alors une minute plus tôt.
+const PREPARATIFS := ["signal", "pierres", "etayer"]
+const LOIN_DU_SEIGNEUR := 11.0 # sa ruée part de près : il tire de plus loin que ça
 const CLIC_S := 0.7
 
 var noter := Callable()
@@ -68,6 +71,10 @@ var _derniere_ligne := -100.0
 var _vivres
 var _bloquees := {}          # idée -> jusqu'à quand il ne la tente plus (bloqué en chemin)
 var _coince_pour := {}       # idée -> sauts sans avancer
+var _dashs := 0
+var _fouilles := 0
+var _fouilles_de := {}       # corps -> F déjà tapés dessus
+var _fouille_a := -100.0
 
 
 func sait(cle: String) -> bool:
@@ -131,7 +138,8 @@ func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
 		"nuit":
 			bilan = {"etape": _cle, "finie": _etape_passee(_cle), "mort": not _vivant(), "duree_s": roundi(_temps - _depart), "abattus": _abattus,
 				"coups_recus": _coups, "vie_au_plus_bas": roundi(_bas * 100.0), "clics": _clics, "travaux": _travaux,
-				"acte": _nuit.get("acte") if is_instance_valid(_nuit) else -1, "echec": _echec, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
+				"acte": _nuit.get("acte") if is_instance_valid(_nuit) else -1, "echec": _echec, "dashs": _dashs, "fouilles": _fouilles,
+				"mangees": _vivres.mangees if _vivres != null else 0, "bues": _vivres.bues if _vivres != null else 0, "gestes": _mains.gestes.duplicate() if _mains != null else {}}
 			_noter("nuit %s en %d s : %d abattus, %d coups reçus, vie au plus bas %d %%, %d clics, %d travaux%s" % [
 				"tenue" if bilan["finie"] else ("PAS tenue, héros mort" if bilan["mort"] else "PAS finie"), bilan["duree_s"],
 				_abattus, _coups, bilan["vie_au_plus_bas"], _clics, _travaux, (" ; " + _echec) if _echec != "" else ""])
@@ -205,14 +213,22 @@ func _une_image_de_nuit() -> bool:
 
 
 func _cerveau() -> void:
-	# Au calme (personne à 25 m) : manger, à table jusqu'à la vie pleine ou une menace.
-	var calme := _menaces(25.0).is_empty()
-	if _vivres.image(not calme) or calme and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else 0.6):
+	# Au calme (personne à 18 m) : manger, à table jusqu'à la vie pleine ou une menace.
+	var calme := _menaces(18.0).is_empty()
+	# Pendant l'assaut, seulement si plus personne n'est debout et qu'aucune échelle n'est là.
+	var rien_ne_vient: bool = _vivants().is_empty() and _nuit.postes.all(func(p: Node3D) -> bool: return p.echelle == p.Echelle.ABSENTE)
+	if _vivres.image(not calme) or calme and (_nuit.attente() or rien_ne_vient or _bas_en_vie()) \
+			and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else (0.85 if rien_ne_vient else 0.5)):
 		return
 	_vivres.boire_si_il_faut()
 	var effort: Variant = _nuit.get("effort")
 	var travaille: bool = effort != null and effort.has_method("occupe") and effort.occupe()
 	var menaces := _menaces(TROP_PRES)
+	var seigneur: Variant = _nuit.suite.get("seigneur") if _nuit.get("suite") != null else null
+	var devant_lui: bool = is_instance_valid(seigneur) and seigneur is Node3D and seigneur.has_method("est_vivant") and seigneur.est_vivant() \
+		and seigneur.global_position.distance_to(_heros.global_position) < LOIN_DU_SEIGNEUR
+	if devant_lui and not seigneur in menaces:
+		menaces.append(seigneur)
 	if travaille and menaces.is_empty():
 		_penser("travail")
 		return  # il ne bouge pas : bouger défait le travail
@@ -220,19 +236,49 @@ func _cerveau() -> void:
 	var zones: Array = _mains.coups_annonces(_heros.global_position, 15.0)
 	if zones.any(func(z: Array) -> bool: return z[1].call(_heros.global_position)) or not menaces.is_empty():
 		if _ecart == null or _temps - _ecart_a > 0.5:
-			_ecart = _mains.sortie(zones, menaces, _heros.global_position, 5.0)
+			_ecart = _mains.sortie(zones, menaces, _heros.global_position, 10.0 if devant_lui else 5.0)
 			_ecart_a = _temps
 		if _ecart != null:
 			_penser("s'écarter")
 			_mains.aller_vers(_ecart)
+			# Une charge qui va partir sous lui : il se tourne vers la sortie et y va au dash.
+			if zones.any(func(z: Array) -> bool: return str(z[0]).ends_with("charge") and float(z[2]) < 0.6 and z[1].call(_heros.global_position)):
+				var vers: Vector3 = (_ecart - _heros.global_position) * Vector3(1, 0, 1)
+				_mains.tourner_vers(_ecart)
+				if vers.length() > 0.5 and vers.normalized().dot(_mains.devant()) > 0.6 and _mains.lancer("dash"):
+					_dashs += 1
+					_noter("charge sous lui : dash vers %s" % _ecart.snappedf(0.1))
+				return
 		_tirer(_plus_proche(menaces) if not menaces.is_empty() else _plus_proche(_menaces(PORTEE_TIR)))
 		return
 	_ecart = null
+	# Personne à 10 m, un corps à 12 m : il le fouille (des potions, des pièces).
+	if _fouiller_si_pres():
+		return
 	# Ceux qui sont dans la place, à portée de tir et en vue : il tire, sans bouger.
 	var en_vue := _menaces(PORTEE_TIR).filter(func(e: Node3D) -> bool: return _en_vue(e))
+	# Un poste pris ou le mur tombé, c'est la porte de la grande salle qu'ils enfoncent, et la nuit
+	# est perdue : ceux de la cour haute d'abord, même s'il ne les voit pas ; il va jusqu'à eux.
+	var a_la_porte := _vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > COUR_HAUTE_Z)
+	if not a_la_porte.is_empty():
+		var lui: Node3D = _plus_proche(a_la_porte)
+		if not lui in en_vue or _heros.global_position.distance_to(lui.global_position) > PORTEE_TIR or _mains.tire_pour_rien(lui) > 3.0:
+			_penser("vers la porte de la grande salle")
+			_marcher(lui.global_position)
+			return
+		en_vue = [lui]
 	if not en_vue.is_empty() and not _nuit.attente():
+		var lui: Node3D = _plus_proche(en_vue)
+		if _mains.tire_pour_rien(lui) > 3.0 or _mains.sans_viser(lui) > 3.0:
+			_penser("tir sans effet : au plus près")
+			_marcher(lui.global_position)
+			_mains.cibler(lui, 1.0)
+			return
 		_penser("tirer")
-		_tirer(_plus_proche(en_vue))
+		if _menaces(10.0).is_empty() and _mains.vise(lui) and _mains.incanter("boule_de_feu"):
+			_mains.tourner_vers(lui.global_position)
+			return
+		_tirer(lui)
 		return
 	_faire(_choisir())
 
@@ -320,6 +366,7 @@ func _marcher(ou: Vector3) -> void:
 		if _heros.global_position.distance_to(_coince_ici) < 0.6:
 			_sauts += 1
 			_mains.sauter()
+			_mains.suivre_de_pres()
 			# Six sauts sans avancer pour la même idée : il la laisse 90 s, et fait autre chose.
 			_coince_pour[_idee] = int(_coince_pour.get(_idee, 0)) + 1
 			if int(_coince_pour[_idee]) >= 6:
@@ -337,10 +384,40 @@ func _tirer(cible: Node3D) -> void:
 		return
 	_mains.cibler(cible, 1.0)
 	_mains.tourner_vers(cible.global_position)
+	if not _mains.vise(cible):
+		return
+	_mains.lancer("pluie_fleches_elfe")
 	_mains.lancer("coup_puissant")
 	_mains.lancer("fleche_explosive")
 	_mains.lancer("tir_en_eventail")
 	_mains.lancer("coup_rapide")
+
+
+# Personne à 10 m, un corps encore garni à 12 m : il y va et tape F (trois fois au plus).
+func _fouiller_si_pres() -> bool:
+	if not _menaces(10.0).is_empty():
+		return false
+	var corps: Array = _vivres.corps_a_fouiller(_heros.global_position, 12.0).filter(func(c: Node3D) -> bool:
+		return int(_fouilles_de.get(c, 0)) < 3 and absf(c.global_position.y - _heros.global_position.y) < 1.5)
+	if corps.is_empty():
+		return false
+	var c: Node3D = corps[0]
+	_penser("fouiller")
+	var bord: float = c.distance_bord(_heros.global_position) if c.has_method("distance_bord") \
+		else Vector2(c.global_position.x - _heros.global_position.x, c.global_position.z - _heros.global_position.z).length()
+	if bord > 4.5:
+		_marcher(c.global_position)
+	elif _temps - _fouille_a > 1.0:
+		_fouille_a = _temps
+		_fouilles += 1
+		_fouilles_de[c] = int(_fouilles_de.get(c, 0)) + 1
+		_mains.taper("fouiller")
+	return true
+
+
+func _bas_en_vie() -> bool:
+	var stats: Node = _heros.get_node("StatsVitales")
+	return stats.pv_courants < stats.pv_max * 0.5
 
 
 func _penser(idee: String) -> void:

@@ -16,6 +16,8 @@ extends RefCounted
 ## Chaque geste compte (gestes) et peut aller au journal par « noter » (un Callable).
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Chemin := preload("res://outils/pilote_combats/chemin.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const MOUVEMENTS := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const ECART_RAD := 0.07   # en dessous, il ne tourne plus (comme pilote_alpha.gd, _orienter)
 const CLIC_S := 0.6       # entre deux clics droits sur la même cible
@@ -31,15 +33,13 @@ var _a_lacher: Array[String] = []   # touches tapées à cette image
 var _a_lacher_ensuite: Array[String] = []   # tapées à l'image d'avant : lâchées à celle-ci
 var _clic_a := -100.0
 var _tirs := {}           # ennemi (numéro) -> [sa vie, secondes de tir sans qu'elle baisse]
-var _serre_jusqu_a := -100.0
 var _sans_viser := {}     # ennemi (numéro) -> [depuis quand il le cherche, essais]
 var _temps := 0.0
 var _clics: Array = []    # [images à attendre, point de l'écran, enfoncé]
 var _le_hud: Node = null
 var _tapes_a := {}        # sort -> dernière fois tapé
-var _route := PackedVector3Array()
-var _route_vers := Vector3.INF
-var _route_a := -100.0
+var _soigne := false
+var _chemin := Chemin.new()
 
 
 func _init(p_pilote: SceneTree, p_heros: CharacterBody3D) -> void:
@@ -55,6 +55,14 @@ func image_suivante() -> void:
 		await arbre._attendre(1.0 / 60.0)
 	else:
 		await arbre.physics_frame
+
+
+## La carte des chemins de l'endroit où il est : celle de la carte, ou celle de l'autre monde.
+func carte_des_chemins() -> Node:
+	var passage: Node = PassageMonde.de(heros)
+	if passage != null and passage.ailleurs():
+		return passage.monde.get("navigation") as Node if is_instance_valid(passage.monde) else null
+	return Navigation.pour(heros)
 
 
 ## Le cap du héros (lu) : W y mène.
@@ -158,6 +166,19 @@ func incanter(id_sort: String) -> bool:
 	return true
 
 
+## Le sort de soin, s'il l'a appris (talents du pilote), sous [param seuil] de sa vie : comme
+## incanter(), sans bouger, une à deux secondes. À n'appeler que quand rien n'est annoncé sur lui.
+func se_soigner(seuil := 0.55) -> bool:
+	var combat := heros.get_node_or_null("CombatJoueur")
+	var stats := heros.get_node_or_null("StatsVitales")
+	if combat == null or stats == null or case_de("soin") < 0:
+		return false
+	if combat.incante():
+		return _soigne
+	_soigne = float(stats.pv_courants) < seuil * float(stats.pv_max) and incanter("soin")
+	return _soigne
+
+
 ## La roulade arrière (un talent de l'elfe : 6 m en arrière, sans se retourner), si elle est
 ## dans la barre, prête, et que la place où il retombe est hors de [param zones]
 ## (coups_annonces) et praticable. Vrai si elle part : la sortie quand le coup vient de devant.
@@ -167,7 +188,7 @@ func bondir_en_arriere(zones: Array, loin := 6.0) -> bool:
 	var point := heros.global_position - devant() * loin
 	if zones.any(func(z: Array) -> bool: return z[1].call(point)):
 		return false
-	var carte: Node = Navigation.pour(heros)
+	var carte: Node = carte_des_chemins()
 	if carte != null and carte.est_prete():
 		var sol: Vector3 = carte.point_praticable(point)
 		if Vector2(sol.x - point.x, sol.z - point.z).length() > 1.0 or absf(sol.y - heros.global_position.y) > 1.5:
@@ -265,24 +286,14 @@ func en_vue(ennemi: Node3D) -> bool:
 ## Bloqué (un coin d'escalier, un rebord) : pendant deux secondes il suit le chemin point par
 ## point, sans couper les virages, et le chemin est refait.
 func suivre_de_pres() -> void:
-	_serre_jusqu_a = _temps + 2.0
-	_route_a = -100.0
+	_chemin.serrer(2.0)
 
 
 ## Le prochain point où marcher vers [param vers] : la carte des chemins du jeu
 ## (navigation_ennemis.gd, lue), refaite chaque seconde ; tout droit si elle n'est pas prête.
 func prochain_pas(vers: Vector3) -> Vector3:
-	if _route_vers.distance_to(vers) > 1.0 or _temps - _route_a > 1.0:
-		_route_a = _temps
-		_route_vers = vers
-		_route = PackedVector3Array()
-		var carte: Node = Navigation.pour(heros)
-		if carte != null and carte.est_prete():
-			_route = carte.chemin(heros.global_position, vers)
-	for point: Vector3 in _route:
-		if Vector2(point.x - heros.global_position.x, point.z - heros.global_position.z).length() > (0.4 if _temps < _serre_jusqu_a else 1.2):
-			return point
-	return vers
+	_chemin.noter = noter
+	return _chemin.pas(heros, vers, carte_des_chemins())
 
 
 ## À pied jusqu'à [param rayon] m de [param point] (à plat), au plus [param limite_s] s de
@@ -318,7 +329,7 @@ func marcher(point: Vector3, rayon: float, limite_s: float, arreter: Callable, s
 			if heros.global_position.distance_to(coince_ici) < 0.8:
 				sauts += 1
 				sauter()
-				_route_a = -100.0  # bloqué : le chemin est refait
+				_chemin.serrer(2.0)  # bloqué : le chemin est refait
 				if sauts <= 3 or sauts % 10 == 0:
 					if noter.is_valid():
 						noter.call("bloqué en %s (%d fois) : un saut" % [heros.global_position.snappedf(0.1), sauts])
@@ -378,7 +389,7 @@ func coups_annonces(centre: Vector3, rayon: float) -> Array:
 ## [param prefere]. null : aucune.
 func sortie(zones: Array, menaces: Array, prefere: Vector3, loin_max := 9.0) -> Variant:
 	var ici := heros.global_position
-	var carte: Node = Navigation.pour(heros)
+	var carte: Node = carte_des_chemins()
 	var espace := heros.get_world_3d().direct_space_state
 	var choisie: Variant = null
 	var meilleur := INF

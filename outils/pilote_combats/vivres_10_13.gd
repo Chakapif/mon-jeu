@@ -21,6 +21,8 @@ extends RefCounted
 const MANGEABLES := ["pain", "viande_sechee", "fromage", "poisson_fume", "pomme"]
 const SEUIL_MANGER := 0.75
 const SEUIL_BOIRE := 0.35
+const SEUIL_BIEN_FOURNI := 0.55
+const BIEN_FOURNI := 3         # potions de vie au sac
 const BOIRE_S := 10.0
 const REPAS_S := 22.0
 const ACHATS := 8
@@ -195,6 +197,11 @@ func boire_si_il_faut(seuil := SEUIL_BOIRE) -> bool:
 	if _etat != "" or _temps - _boire_a < BOIRE_S:
 		return false
 	var stats: Node = _heros.get_node("StatsVitales")
+	if stats.pv_courants >= stats.pv_max * SEUIL_BIEN_FOURNI:
+		return false
+	# Bien fourni, il boit dès la moitié : un gros coup prend le quart de la vie, et mourir fait tout perdre.
+	if seuil == SEUIL_BOIRE and int(reserves()["potions"]) >= BIEN_FOURNI:
+		seuil = SEUIL_BIEN_FOURNI
 	if stats.pv_courants >= stats.pv_max * seuil:
 		return false
 	_boire_a = _temps
