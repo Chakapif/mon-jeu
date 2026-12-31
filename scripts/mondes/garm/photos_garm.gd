@@ -22,11 +22,14 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	var tout := true
+	var avant := true
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("dossier="):
 			_dossier = argument.trim_prefix("dossier=")
 		elif argument == "combat":
 			tout = false  # seulement la vue du joueur en combat
+		elif argument == "sans_avant":
+			avant = false  # la vieille arène est déjà mesurée
 	DirAccess.make_dir_recursive_absolute(_dossier)
 	seed(5)
 	Catalogue.choisir_reglages("essai")
@@ -47,7 +50,7 @@ func _lancer() -> void:
 		e.queue_free()
 	# Avant : la vieille arène, un Garm de 1,75 m.
 	var passage := PassageMonde.de(_heros)
-	if tout:
+	if tout and avant:
 		await _avant(passage)
 	passage.partir(_heros, "cour_de_garm")
 	await _arrive(passage, "cour_de_garm")
@@ -88,17 +91,19 @@ func _avant(passage: Node) -> void:
 func _profil(cour: Node3D, garm: Node3D) -> void:
 	garm.corps.tenir("debout")
 	print("[OK] garrot ", garm.regles["garrot_m"], ", collier à ", garm.corps.collier() - garm.global_position)
-	# De profil : le cadrage de la vue 2 de la maquette, le héros devant son pied avant.
+	# De profil et de près : le héros devant son pied avant, entre lui et la caméra.
 	var o := garm.global_position
-	_heros.global_position = o + garm.avant() * 9.0 + garm.avant().cross(Vector3.UP) * 4.0 + Vector3.UP * 0.2
+	var cote: Vector3 = garm.avant().cross(Vector3.UP)
+	_heros.global_position = o + garm.avant() * 10.0 + cote * 8.0 + Vector3.UP * 0.2
+	_heros.cap = atan2(-cote.x, -cote.z)
 	for i in 30:
 		await physics_frame
 	var cam := Camera3D.new()
 	cam.far = 700.0
 	cam.environment = _heros.camera_rig.spring_arm.get_node("Camera3D").environment
 	cour.add_child(cam)
-	cam.fov = 58.0
-	cam.look_at_from_position(o + Vector3(40, 4.0, 21), o + Vector3(-2, 8.0, 12))
+	cam.fov = 62.0
+	cam.look_at_from_position(o + garm.avant() * 10.0 + cote * 25.0 + Vector3.UP * 2.5, o + garm.avant() * 3.0 + Vector3.UP * 7.0)
 	cam.make_current()
 	await _photo("profil")
 	cam.queue_free()
