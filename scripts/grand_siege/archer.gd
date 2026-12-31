@@ -7,7 +7,6 @@ extends "res://scripts/grand_siege/defenseur.gd"
 ## salle : il reprend place derrière le second rempart, tant que la herse tient.
 
 const Pose := preload("res://scripts/grand_siege/pose_d_archer.gd")
-const Mission := preload("res://scripts/mission.gd")
 const ARC := preload("res://assets/armes_heros/arc.glb")
 const TAILLE_ARC := 0.72
 const PROFIL := deg_to_rad(68.0)  # il se met de côté pour tirer
@@ -132,7 +131,7 @@ func _toucher(visee: Variant, part: float) -> void:
 	if visee is Node3D:
 		# Un chef ou une brute n'est pas à eux : la flèche y compte dix fois moins.
 		var compte := part if nuit.est_un_soldat(visee) else part * 0.1
-		Mission.blesser(visee, maxi(roundi(visee.pv_max * compte), 1), "un archer", "une flèche")
+		nuit.blesser(visee, maxi(roundi(visee.pv_max * compte), 1), "un archer", "une flèche")
 		nuit.compter_un_coup("nos archers", not visee.est_vivant())
 		marquer_le_coup(visee, null, global_position)
 	else:

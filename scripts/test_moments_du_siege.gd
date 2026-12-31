@@ -135,7 +135,8 @@ func _la_herse() -> void:
 	for i in 60:
 		await _images(10)
 		passes = maxi(passes, _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z > 47.0).size())
-	_verifier(passes >= 2, "%d ennemis sont passés dessous" % passes)
+	# Choix provisoire du 31/12 : soulevée, elle les retient encore, jusqu'à ce qu'elle cède (test_herse_retient.gd).
+	_verifier(passes == 0, "soulevée, elle les retient : %d passés dessous" % passes)
 	_verifier(herse.cible.pv < herse.cible.pv_max and _a_dit("la herse plie"), "et elle plie : %d %%" % roundi(100.0 * herse.cible.pv / herse.cible.pv_max))
 	if herse.soulevee():
 		_abattre(herse.brute)

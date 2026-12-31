@@ -15,7 +15,6 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
-const Coups := preload("res://scripts/mission.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
 const TETE := "Head_0"
@@ -24,6 +23,7 @@ const HAUTEUR_TETE := 1.5    # m, du sol à la base du crâne : 1,82 m avec le c
 const CHEVILLE := 0.09       # m : l'os du pied est au-dessus de la semelle
 const MANCHE := 0.62         # m : le bois de la torche, de la flamme à sous la main
 const FACE_A := 3.2          # m : un ennemi plus près, il se bat
+const REVOIT_S := 0.2        # s : il cherche qui il a en face cinq fois par seconde, pas soixante
 const RATTRAPE_M_S := 11.0   # en courant, ses pieds rejoignent le sol à cette vitesse au plus
 
 enum Etat { DEBOUT, A_TERRE, COURT, A_LA_SALLE }
@@ -53,6 +53,9 @@ var _puis := Etat.DEBOUT      # ce qu'il y sera
 var _regarde := Vector3.INF
 var _alerte := 0.0
 var _geste_avant := 0.0       # où en était son geste « coupe », de 0 à 1, à l'image d'avant
+var _proche: Node3D = null    # le vrai ennemi qu'il a en face
+var _simple: Variant = null   # à défaut, celui de la foule (flot.gd)
+var _revoit_dans := (get_instance_id() % 10) / 10.0 * REVOIT_S  # chacun son tour
 var _face := ""               # contre qui il se bat, pour le journal de sa chute
 var _frappe_par := {}         # qui l'a frappé depuis qu'il est debout : combien de coups
 var _dernier := ""            # le dernier qui l'a frappé
@@ -150,12 +153,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _tenir(delta: float) -> void:
-	var proche: Node3D = null
-	for ennemi: Node3D in nuit.vivants():
-		if ennemi.global_position.distance_to(global_position) < (FACE_A if proche == null else proche.global_position.distance_to(global_position)):
-			proche = ennemi
-	var simple: Variant = nuit.flot.le_plus_pres(global_position, FACE_A) if proche == null else null
-	_face = (get_node("/root/Debug").id_de(proche) if proche != null else "le soldat %d de la foule" % simple.numero) if proche != null or simple != null else ""
+	_revoit_dans -= delta
+	if _revoit_dans <= 0.0 or not _en_face_encore():
+		_revoit_dans = REVOIT_S
+		_chercher_en_face()
+	var proche: Node3D = _proche
+	var simple: Variant = _simple
 	if proche != null or simple != null:
 		_tourner((proche.global_position if proche != null else simple.ou) - global_position, delta)
 		_se_battre(proche, simple)
@@ -163,6 +166,28 @@ func _tenir(delta: float) -> void:
 		_lecteur.speed_scale = 1.0
 		_tourner(_regarde - global_position if _alerte > 0.0 else Vector3.FORWARD, delta)
 		_jouer("attente")
+
+
+# Celui qu'il a en face est-il encore debout, et à portée ?
+func _en_face_encore() -> bool:
+	if _proche != null:
+		return is_instance_valid(_proche) and _proche.est_vivant() and _proche.global_position.distance_to(global_position) < FACE_A
+	return _simple == null or _simple.mort < 0.0 and nuit.flot.soldats.has(_simple) and _simple.ou.distance_to(global_position) < FACE_A
+
+
+# Le vrai le plus proche ; à défaut, le plus proche de la foule. Pas à chaque image : ils sont plus de trente.
+func _chercher_en_face() -> void:
+	_proche = null
+	_simple = null
+	var loin := FACE_A
+	for ennemi: Node3D in nuit.vivants():
+		var a := ennemi.global_position.distance_to(global_position)
+		if a < loin:
+			loin = a
+			_proche = ennemi
+	if _proche == null:
+		_simple = nuit.flot.le_plus_pres(global_position, FACE_A)
+	_face = get_node("/root/Debug").id_de(_proche) if _proche != null else "le soldat %d de la foule" % _simple.numero if _simple != null else ""
 
 
 # Son geste « coupe » dure « frappe_s » ; le coup porte quand la lame passe (« coup_part » du geste).
@@ -186,7 +211,7 @@ func _donner_un_coup(ennemi: Node3D, simple: Variant) -> void:
 		nuit.flot.blesser(simple, part, "un défenseur", "sa lance")
 		nuit.compter_un_coup("nos lances", simple.mort >= 0.0)
 	elif nuit.est_un_soldat(ennemi):
-		Coups.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
+		nuit.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
 		nuit.compter_un_coup("nos lances", not ennemi.est_vivant())
 	else:  # un chef ou une brute : sa lance n'y fait rien
 		nuit.noter("un défenseur frappe %s : sa lance n'y fait rien" % get_node("/root/Debug").id_de(ennemi))

@@ -68,6 +68,7 @@ func _tout() -> void:
 	var par_minute: float = avec["tues"] / maxf(avec["s"] / 60.0, 0.01)
 	# Choix provisoire : un poste tenu par les nôtres seuls tue vraiment, cinq par minute au moins.
 	_verifier(par_minute >= 5.0, "seuls, ils tuent pour de vrai : %d tués en %.0f s, %.1f par minute" % [avec["tues"], avec["s"], par_minute])
+	_verifier(_dit("laisse, sans hasard").is_empty(), "ceux qu'ils abattent ne laissent rien à fouiller (%d)" % _dit("laisse, sans hasard").size())
 	_verifier(avec["tombes"] > 0, "ils prennent des coups et tombent : %d à terre" % avec["tombes"])
 	var chutes := _dit("un défenseur tombe à")
 	_verifier(chutes.size() > 0 and chutes.all(func(l: String) -> bool: return "achevé par" in l and ("frappé par" in l or "aucun coup" in l) and ("le héros à" in l or "sans héros" in l)),
@@ -85,7 +86,9 @@ func _tout() -> void:
 	print("SOLDATS : seul, le poste tient %.0f s puis %.0f s avec ses hommes, %.0f s s'ils ne blessaient personne" % [avec["s"], encore["s"], sans["s"]])
 	# Le temps que tient un poste change trop d'une fois à l'autre (de 77 à 300 s, où l'essai s'arrête) : ce sont les
 	# ennemis abattus qui disent si leurs coups comptent.
-	_verifier(encore["tues"] >= 10 + 3 * sans["tues"], "ce sont leurs coups qui abattent : %d tués, %d s'ils ne blessaient personne" % [encore["tues"], sans["tues"]])
+	var arme: float = encore["tues"] / maxf(encore["s"] / 60.0, 0.01)
+	var inoffensif: float = sans["tues"] / maxf(sans["s"] / 60.0, 0.01)
+	_verifier(arme >= 5.0 and arme > 5.0 * inoffensif, "ce sont leurs coups qui abattent : %.1f tués par minute, %.1f s'ils ne blessaient personne" % [arme, inoffensif])
 	_verifier(avec["s"] >= 45.0, "seuls, ils tiennent le temps que le héros arrive (%.0f s)" % avec["s"])
 	await _sans_le_heros()
 	print("SOLDATS DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
