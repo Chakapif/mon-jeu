@@ -246,6 +246,10 @@ func _repere_sur(ou: Callable) -> bool:
 	return true
 
 
+func _combien(debut: String) -> int:
+	return _lignes.filter(func(l: String) -> bool: return l.begins_with(debut)).size()
+
+
 func _a_dit(debut: String) -> bool:
 	return _lignes.any(func(l: String) -> bool: return l.begins_with(debut))
 
@@ -531,15 +535,32 @@ func _tester_le_navire(cale: Node3D) -> void:
 	_verifier(navire.a_bord, "à bord")
 	_verifier(await _jusqu_a("cale", 5.0), "à bord : la trappe")
 	_verifier(await _repere_sur(func() -> Vector3: return navire.trappe.global_position), "à bord, le repère est sur la trappe")
+	# À la toute dernière seconde : ses trois coups sonnés, il ne reste que le temps d'arracher
+	# les planches. La trappe ouverte, il ne repart plus avant la fin de la scène.
+	while navire.coups < 3:
+		navire._sonner()
+	var partis := _combien("[navire] reparti au large")
+	var planches_s := float(navire.reglages["trappe"]["planche_s"]) * navire.trappe.planches.size()
+	navire._fin = navire.temps + planches_s + 0.5
 	await _f_au_clavier()
 	_verifier(navire.trappe.arrache or _etape() != "cale", "F : on arrache les planches")
-	_joueur.get_node("CombatJoueur").intouchable = false
-	_verifier(await _jusqu_a("soeur", 30.0), "la trappe ouverte : quelqu'un se relève")
+	_verifier(await _attendre(func() -> bool: return navire.trappe.planches.is_empty() or navire.pont == null, planches_s + 2.0) and navire.pont != null,
+		"la dernière planche arrachée avant son départ (%.1f s avant)" % (navire._fin - navire.temps))
+	_verifier(await _jusqu_a("soeur", 10.0), "la trappe ouverte : quelqu'un se relève")
 	_verifier(await _attendre(func() -> bool: return cale.soeur != null, 6.0), "la sœur d'Isaure sort la dernière")
+	_verifier(navire.pont != null and navire.temps > navire._fin and _combien("[navire] reparti au large") == partis,
+		"son heure passée, le navire attend la fin de la scène (%.1f s de plus)" % (navire.temps - navire._fin))
+	await _images(120)
+	_verifier(navire.pont != null and _etape() == "soeur", "deux secondes plus tard, il attend encore")
 	if cale.soeur != null:
 		_verifier(cale.soeur in navire.equipage.tous(), "elle est de l'équipage : elle part avec le navire")
 		cale.soeur.subir_degats(999999)
 	_verifier(_a_dit("[histoire] cale : la sœur d'Isaure se relève"), "au journal : elle se relève")
+	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : la scène finie (elle à terre)"), 3.0), "elle à terre, le navire peut repartir")
+	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 4.0, 0.0, _joueur.global_position.z))
+	_joueur.get_node("CombatJoueur").intouchable = false
+	_verifier(await _attendre(func() -> bool: return _combien("[navire] reparti au large") > partis, float(navire.reglages["cloche"]["sursis_s"]) + 3.0),
+		"puis il repart, après son sursis")
 	Horloge.imposee = 0
 
 

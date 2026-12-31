@@ -38,8 +38,8 @@
 			"id": "cale",
 			"secours": false,
 			"type": "attendre",
-			"trace": "\\[navire\\] la trappe est ouverte|\\[histoire\\] passage : cale ouverte",
-			"exemple": "[navire] la trappe est ouverte, ils sont 3",
+			"trace": "\\[histoire\\] passage : cale ouverte",
+			"exemple": "[histoire] passage : cale ouverte",
 			"journal": "On frappe sous le pont. Arrache la trappe.",
 			"phrases_fin": [
 				{
@@ -81,8 +81,8 @@
 				},
 				{
 					"id": "emportee",
-					"trace": "\\[navire\\] reparti au large|\\[histoire\\] passage : sœur emportée",
-					"exemple": "[navire] reparti au large, sans le héros, 0 captifs emportés",
+					"trace": "\\[histoire\\] passage : sœur emportée",
+					"exemple": "[histoire] passage : sœur emportée",
 					"memoire": {
 						"perdu:anneau": true
 					}
