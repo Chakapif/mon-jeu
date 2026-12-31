@@ -16,7 +16,7 @@ import hashlib, json, os, re, shutil, subprocess, sys, time, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fabriquer import NOM, nommer  # le nom du jeu, lu dans project.godot
+from fabriquer import NOM, ce_qui_est_de_trop, nommer  # le nom du jeu, lu dans project.godot
 
 ICI = Path(__file__).resolve().parent
 PROJET = ICI.parent.parent
@@ -188,6 +188,10 @@ def main(a):
             continue
         if z.stat().st_size >= LIMITE:
             noter("REFUS :", z.name, "dépasse 2 Gio : à couper (fabriquer.py) avant de verser")
+            return 3
+        trop = ce_qui_est_de_trop(z)
+        if trop:
+            noter("REFUS :", z.name, "ne contient pas juste le jeu :", ", ".join(trop[:12]))
             return 3
         # Un lien dur quand c'est possible : 2,4 Go de moins sur le disque (les zips ne sont jamais réécrits).
         (sortie / z.name).unlink(missing_ok=True)
