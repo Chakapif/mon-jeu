@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. Puis ce qui reste debout : la porte par où il est parti (l'arène à la dérive, vide), le mur fendu, l'épée à deux mains retrempée à l'enclume, le pont des mille sabres, le labyrinthe, la clairière, un toit à soi, et la nuit qui le trouve. Le mur, la forge et le toit se laissent (en_chemin.gd) : l'histoire continue. Le mur à refermer sépare les deux duels, le pont et le labyrinthe. Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
+	"_etat": "branché : la cour (aller), puis la scène de Morvan et ses trois portails (scripts/histoire/acte3/visiteur.gd, réglages acte3/scenes.json). Les portails mènent aux mondes de Benkei, Garlon et Talos dès qu'ils sont dans data/mondes.json (agent boss-du-nord) ; sombres sinon. L'étape « arene » est retirée (son monde est vide) : elle garde son rang, personne n'y passe. Puis ce qui reste debout : le mur fendu, l'épée à deux mains retrempée à l'enclume, le pont des mille sabres, le labyrinthe, la clairière, un toit à soi, et la nuit qui le trouve. Le mur, la forge et le toit se laissent (en_chemin.gd) : l'histoire continue. Le mur à refermer sépare les deux duels, le pont et le labyrinthe. Repris après un rechargement au milieu de la scène : elle est sautée (trace « carte ouverte »), rien ne bloque. CHOIX PROVISOIRES.",
 	"titre": "Le visiteur",
 	"acte": 3,
 	"lieu": "la cour vide, puis les portails",
@@ -56,38 +56,13 @@
 		},
 		{
 			"id": "arene",
-			"fini_par": "héros : passer la porte et en revenir",
+			"retiree": true,
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/derriere_la_porte.gd",
 			"trace": "\\[histoire\\] passage : retour de arene_vide",
 			"exemple": "[histoire] passage : retour de arene_vide",
-			"journal": "Une quatrième porte : celle par où il est parti.",
-			"lieu": [
-				72,
-				0,
-				4
-			],
-			"ou": "dans la cour vide, à l'écart des trois autres",
-			"monde": "arene_vide",
-			"dedans": [
-				{
-					"qui": "",
-					"texte": "Une arène de pierre, à la dérive. Douze pierres debout.",
-					"voix": ""
-				},
-				{
-					"qui": "",
-					"texte": "Personne. Il n'y a jamais eu personne.",
-					"voix": ""
-				}
-			],
-			"phrases_fin": [
-				{
-					"qui": "",
-					"texte": "C'est de là qu'il vient. Il n'y a rien, chez lui.",
-					"voix": ""
-				}
-			]
+			"journal": "(retirée)",
+			"monde": "arene_vide"
 		},
 		{
 			"id": "forge",
@@ -408,7 +383,7 @@
 		"emplacement": "arme",
 		"rarete": "epique"
 	},
-	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé ses portes ouvertes. Derrière la sienne, il n'y avait rien.",
+	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé ses portes ouvertes.",
 	"a_tester": {
 		"commande": "/lieu chateau"
 	},

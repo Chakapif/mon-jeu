@@ -83,7 +83,7 @@ func _lire_toutes_les_etapes() -> void:
 	var lues := 0
 	for fiche: Dictionary in quetes:
 		var fautes: Array[String] = []
-		for etape: Dictionary in fiche["etapes"]:
+		for etape: Dictionary in Recit.etapes_jouees(fiche):
 			lues += 1
 			var faute := _peut_attendre_toujours(etape)
 			if faute == "":
@@ -435,7 +435,7 @@ func _sans_une_phrase() -> void:
 	scene.commencer(d, d.etape_en_cours())
 	_muette(scene, {"parle_au_plus_tard_s": 0.1, "entre_phrases_s": 0.05, "attend_s": 0.1, "geste_s": 0.1,
 		"apres_portails_s": 0.1, "disparait_s": 0.1})
-	_verifier(await _jusqu_a(func() -> bool: return _etape(d) == "arene", 20.0), "quête 12, « visiteur » : muette, elle finit (%s)" % d.cle_de_l_etape())
+	_verifier(await _jusqu_a(func() -> bool: return _etape(d) == "forge", 20.0), "quête 12, « visiteur » : muette, elle finit (%s)" % d.cle_de_l_etape())
 	for portes: Node in _scene.find_children("PortailsDeMorvan*", "", true, false):
 		portes.queue_free()
 	await _ranger(d)
@@ -487,7 +487,7 @@ func _les_facultatives() -> void:
 			_aller(ou[0], ou[1])
 			_veiller(noeud, 20.0)
 		_verifier(_etape(d) == cas[0], "« %s » : parti au loin et revenu, par la cour et la grande porte, elle attend (%s)" % [cas[0], _etape(d)])
-		passage.parti.emit(_heros, "arene_vide")
+		passage.parti.emit(_heros, "gnipa")
 		_verifier(_etape(d) == cas[0], "« %s » : une autre porte ne la laisse pas" % cas[0])
 		passage.nom = cas[1]
 		if "essai" in passage:
@@ -500,13 +500,15 @@ func _les_facultatives() -> void:
 		_verifier(str(joueur.histoire.valeur("passe:12_le_visiteur/" + cas[0])) == "laissé", "« %s » : la partie s'en souvient" % cas[0])
 		passage.nom = ""
 	# Déjà derrière la porte quand son étape commence : l'arrivée compte.
-	_amener(d, 12, "arene")
-	passage.nom = "arene_vide"
+	_amener(d, 12, "sabres")
+	passage.nom = "pont_des_sabres"
 	var dedans := DerriereLaPorte.new()
 	_scene.add_child(dedans)
 	_lances.append(dedans)
-	dedans.commencer(d, d.etape_en_cours())
-	_verifier(joueur.histoire.sait("vu:monde_arene_vide"), "déjà derrière la porte quand l'étape commence : vu")
+	var a_voir: Dictionary = d.etape_en_cours().duplicate()
+	a_voir.erase("vaincu")  # une porte où voir suffit
+	dedans.commencer(d, a_voir)
+	_verifier(joueur.histoire.sait("vu:monde_pont_des_sabres"), "déjà derrière la porte quand l'étape commence : vu")
 	passage.nom = ""
 
 	_amener(d, 12, "maison")

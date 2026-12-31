@@ -16,6 +16,9 @@
 	},
 	"arene_vide": {
 		"nom": "L'arène à la dérive",
+		"_systeme": "Vide : en réserve, éteinte sur toutes les cartes.",
+		"systeme": "arene_vide",
+		"vide": true,
 		"scene": "res://scenes/mondes/arene_vide.tscn",
 		"place": [-2000, 0, 0],
 		"ambiance": "res://assets/lieux/arene_vide/ambiance.tres",

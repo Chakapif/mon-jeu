@@ -176,14 +176,14 @@ func _tester_les_portes_qui_restent() -> void:
 	_heros.global_position = Vector3(66.5, 0.0, -8.0)
 	var posees := await _attendre(decor, func() -> bool: return root.get_node_or_null("PortailsDeMorvan") != null)
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(posees and portes != null and portes.portails.size() == 5, "dans la cour : les cinq portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
+	_verifier(posees and portes != null and portes.portails.size() == 4, "dans la cour : les quatre portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
 	if portes != null:
 		var ids: Array = portes.portails.map(func(p: Dictionary) -> String: return str(p["fiche"]["id"]))
-		_verifier("naneferkaptah" in ids and "garlon" in ids and "morvan" in ids, "dont la tombe du Livre, la clairière de Garlon et l'arène vide : %s" % [ids])
+		_verifier("naneferkaptah" in ids and "garlon" in ids and "morvan" not in ids, "dont la tombe du Livre et la clairière de Garlon, sans l'arène vide : %s" % [ids])
 		_verifier(portes.portails.all(func(p: Dictionary) -> bool: return p["ouvert"]), "chacune mène quelque part : aucune porte sombre")
 	for id: String in ["humbaba", "passeur", "popiel"]:
 		_verifier(_au_journal("portail de %s : éteint" % id), "%s : éteinte, pas ouverte, et c'est au journal" % id)
-	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 5"), "au journal : les portes reposées")
+	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 4"), "au journal : les portes reposées")
 	# La carte rouverte encore une fois, les portes vivent : rien n'est posé deux fois.
 	var autre: Node = (load(PORTES_QUI_RESTENT) as GDScript).new()
 	root.add_child(autre)
@@ -456,15 +456,15 @@ func _tester_le_visiteur(comment: String) -> void:
 	if comment == "dos":
 		await _attendre(scene, func() -> bool: return scene.temps == Visiteur.Temps.ATTEND)
 		_heros.global_position += Vector3(0.0, 0.0, 40.0)
-	var fini := await _attendre(scene, func() -> bool: return d.cle_de_l_etape() == "12_le_visiteur/arene")
-	_verifier(fini, "la scène finit d'elle-même, il reste à voir d'où il vient (%s)" % d.cle_de_l_etape())
+	var fini := await _attendre(scene, func() -> bool: return d.cle_de_l_etape() == "12_le_visiteur/forge")
+	_verifier(fini, "la scène finit d'elle-même, puis l'enclume (%s)" % d.cle_de_l_etape())
 	_verifier(joueur.histoire.valeur("choix:visiteur") == comment, "le refus est retenu : %s" % joueur.histoire.valeur("choix:visiteur"))
 	await process_frame
 	_verifier(not is_instance_valid(scene), "la scène finie s'en va : un autre héros pourra la rejouer")
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(portes != null and await _attendre(portes, func() -> bool: return portes.portails.size() == 4) and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
-		"ses trois portails dans la cour, et la porte par où il est parti ; ils restent")
-	for etape: String in ["arene", "forge", "sabres", "breche", "labyrinthe", "clairiere", "maison", "nuit"]:
+	_verifier(portes != null and await _attendre(portes, func() -> bool: return portes.portails.size() == 3) and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
+		"ses trois portails dans la cour ; ils restent")
+	for etape: String in ["forge", "sabres", "breche", "labyrinthe", "clairiere", "maison", "nuit"]:
 		_verifier(str(d.etape_en_cours().get("id", "")) == etape, "puis « %s »" % etape)
 		d.finir_etape(etape)
 	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
@@ -492,7 +492,7 @@ func _tester_le_visiteur(comment: String) -> void:
 		_verifier(true, "les trois mondes sont là")
 	if comment == "reste":
 		joueur.histoire.noter("fait:14_vorndrak")
-		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 5)
+		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 4)
 		_verifier(suivants and _au_journal("portail de Morvan : naneferkaptah") and not _au_journal("portail de Morvan : popiel"),
 			"le ciel ouvert, une seule autre porte s'ouvre dans la cour, celle de la tombe du Livre (%d)" % portes.portails.size())
 	else:

@@ -221,7 +221,7 @@ func _tester_ou_aller() -> void:
 	print("\n-- Chaque étape dit où aller --")
 	var sans: Array[String] = []
 	for fiche: Dictionary in Recit.quetes():
-		for etape: Dictionary in fiche["etapes"]:
+		for etape: Dictionary in Recit.etapes_jouees(fiche):
 			# « vient » : le personnage vient au héros, le repère le suit, il n'a pas de lieu.
 			var lieu_ou_vient: bool = etape.get("lieu") is Array and etape["lieu"].size() == 3 or etape.get("vient", false)
 			if not lieu_ou_vient or str(etape.get("ou", "")) == "":
@@ -464,7 +464,7 @@ func _tester_sans_commande() -> void:
 		if fiche.get("id", "") != voulue["id"]:
 			bloquees.append("quête %s ne commence pas" % numero)
 			break
-		for n in fiche["etapes"].size():
+		for n in Recit.etapes_jouees(fiche).size():
 			var etape := d.etape_en_cours()
 			var la := "%s/%s" % [numero, etape["id"]]
 			var comment := ""
@@ -574,7 +574,7 @@ func _tester_le_parcours() -> void:
 			pas_bloque = false
 			break
 		var milieu := int(fiche["etapes"].size() / 2.0)
-		for n in fiche["etapes"].size():
+		for n in Recit.etapes_jouees(fiche).size():
 			if n == milieu:  # au milieu : sauver, recharger
 				var avant := [d.numero_etape(), d.lignes_du_journal()]
 				joueur = _recharger(joueur)
@@ -607,7 +607,7 @@ func _tester_le_parcours() -> void:
 	var nb_etapes := 0
 	var nb_choix := 0
 	for fiche: Dictionary in Recit.quetes():
-		nb_etapes += fiche["etapes"].size()
+		nb_etapes += Recit.etapes_jouees(fiche).size()
 		nb_choix += fiche["etapes"].filter(func(e: Dictionary) -> bool: return e["type"] == "choisir").size()
 	_verifier(commencees == 19 and finies == 19 and etapes == nb_etapes and dites > 10 and choix == nb_choix and pieces >= 5,
 		"tout est au journal : %d commencées, %d finies, %d étapes sur %d, %d phrases, %d choix sur %d, %d pièces" % [

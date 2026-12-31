@@ -504,12 +504,6 @@
 					"trace": "\\[sécurité\\] /lieu pierres_levees : posé"
 				},
 				{
-					"id": "arene_a_la_derive",
-					"texte": "Jamais vu : l'arène à la dérive, vide",
-					"commande": "/monde arene_vide",
-					"trace": "\\[monde\\] arrivé dans « arene_vide »"
-				},
-				{
 					"id": "breche_a_rebatir",
 					"texte": "Jamais vu : le mur fendu, à refermer avec de la pierre",
 					"commande": "/histoire 12 breche",

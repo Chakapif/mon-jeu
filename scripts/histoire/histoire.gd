@@ -490,7 +490,7 @@ func _commande(recus: Dictionary) -> Dictionary:
 	if Recit.trouver(numero, deroulement.dossier).is_empty():
 		return Commandes.reponse(false, "aucune quête %s dans l'histoire" % numero)
 	var etape := str(recus.get("etape", ""))
-	var etapes: Array = Recit.trouver(numero, deroulement.dossier)["etapes"].map(func(e: Dictionary) -> String: return str(e.get("id", "")))
+	var etapes: Array = Recit.etapes_jouees(Recit.trouver(numero, deroulement.dossier)).map(func(e: Dictionary) -> String: return str(e.get("id", "")))
 	if etape != "" and not etape in etapes:
 		return Commandes.reponse(false, "ses étapes : %s" % ", ".join(etapes))
 	# Ses quêtes et la mémoire du monde vont changer pour de bon : sa partie d'avant reste à côté.
