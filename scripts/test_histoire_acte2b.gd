@@ -45,6 +45,7 @@ func _lancer() -> void:
 	await _tester_les_paroles_du_pays()
 	await _tester_la_nuit()
 	await _tester_la_pierre()
+	await _tester_la_place_de_la_pierre()
 	_tester_apres_la_nuit()
 	await _tester_les_feux_en_jeu()
 	Catalogue.choisir_reglages("")
@@ -844,6 +845,52 @@ func _tester_la_pierre() -> void:
 		"au journal : le nom gravé, le retour")
 	root.get_node("Debug").ligne_notee.disconnect(d.sur_trace)
 	script.queue_free()
+
+
+# Le héros en haut d'un escalier, contre un mur, au bord du vide : la pierre est au sol, dehors du
+# mur, et on y va. Elle flottait au-dessus de l'escalier de la cour haute (graver.gd).
+func _tester_la_place_de_la_pierre() -> void:
+	var lui := CharacterBody3D.new()
+	_scene_nuit.add_child(lui)
+	var cas := {
+		"en haut d'un escalier": [[Vector3(0, -1, 4), Vector3(12, 2, 8)], [Vector3(0, -2.0, -1), Vector3(12, 2, 2)],
+			[Vector3(0, -3.0, -3), Vector3(12, 2, 2)], [Vector3(0, -4.0, -7), Vector3(12, 2, 6)]],
+		"devant un mur": [[Vector3(0, -1, 0), Vector3(20, 2, 20)], [Vector3(0, 2, -4), Vector3(20, 4, 3)]],
+		"au bord du vide": [[Vector3(0, -1, 4), Vector3(12, 2, 9)]],
+	}
+	var rang := 0
+	for ou: String in cas:
+		rang += 1
+		var milieu := Vector3(300.0 * rang, 50.0, 300.0)
+		for bloc: Array in cas[ou]:
+			var corps := StaticBody3D.new()
+			var forme := CollisionShape3D.new()
+			var boite := BoxShape3D.new()
+			boite.size = bloc[1]
+			forme.shape = boite
+			corps.add_child(forme)
+			_scene_nuit.add_child(corps)
+			corps.global_position = milieu + bloc[0]
+		lui.global_transform = Transform3D(Basis.IDENTITY, milieu + Vector3(0, 0, 0.6))  # tourné vers -z
+		for i in 3:
+			await physics_frame
+		var script: Node = Graver.new()
+		script.set_physics_process(false)
+		root.add_child(script)
+		script.reglages = {"devant_m": 4.0}
+		script._poser_la_pierre(lui)
+		var la: Vector3 = script._pierre.global_position
+		var espace := _scene_nuit.get_world_3d().direct_space_state
+		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(la + Vector3.UP * 0.3, la + Vector3.DOWN * 20.0))
+		_verifier(not sol.is_empty() and absf(sol["position"].y - la.y) < 0.05, "%s : la pierre est posée au sol (%s du héros)" % [ou, (la - lui.global_position).snappedf(0.1)])
+		var point := PhysicsPointQueryParameters3D.new()
+		point.position = la + Vector3.UP
+		_verifier(espace.intersect_point(point).is_empty(), "%s : la pierre n'est pas dans un mur" % ou)
+		_verifier(absf(la.y - lui.global_position.y) <= 2.0 and la.distance_to(lui.global_position) <= 4.6,
+			"%s : la pierre est à portée du héros" % ou)
+		script._pierre.free()
+		script.free()
+	lui.free()
 
 
 # --- Qui vend, qui entraîne ----------------------------------------------------------------
