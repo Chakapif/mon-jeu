@@ -106,7 +106,7 @@ Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît
 
 - [`MON_JEU_CONTEXT.md`](./MON_JEU_CONTEXT.md) : comment le projet est fait, et les pièges à connaître.
 - [`ROADMAP.md`](./ROADMAP.md) : ce qui est fait, en cours, prévu.
-- [`docs/PRE_ALPHA_FINIE.md`](./docs/PRE_ALPHA_FINIE.md) : les six points qui diront que la pré-alpha est finie.
+- [`docs/PRE_ALPHA_FINIE.md`](./docs/PRE_ALPHA_FINIE.md) : les cinq points qui diront que la pré-alpha est finie.
 - [`TODO.md`](./TODO.md) : ce qui reste à essayer et les tâches techniques.
 - [`outils/README_verification.md`](./outils/README_verification.md) : vérifier le projet avec `outils/verifier.sh`.
 - [`outils/LISEZMOI.md`](./outils/LISEZMOI.md) : les outils de développement, un par un.
