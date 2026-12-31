@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**143 choses : 67 sur le chemin de l'histoire, 45 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**143 choses : 72 sur le chemin de l'histoire, 40 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -13,7 +13,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | La carte d'essai (le monde de l'histoire) | 1 | dans l'histoire | dès la partie neuve — Accueil, puis partie neuve. |  |
 | Le grand siège (la gorge) | 11 | dans l'histoire | par la quête 11 — La quête 11 y emmène et ramène le héros à l'aube. |  |
 | Les terres du Nord, collées à la carte |  | à mettre dans l'histoire | à pied — La porte du Nord de la muraille, à la porte de guerre (quête 10). L'histoire ne dit pas qu'on y entre. | Une étape dans une quête : voir le tableau de l'histoire. |
-| La carte de jeu, par le train |  | à mettre dans l'histoire | à pied — La gare au sud-est du château ; un autre personnage. |  |
+| La carte de jeu, par le train | 3 — halte : le train y mène ; la quête attend au retour | dans l'histoire | par la quête 3 — La gare au sud-est du château ; un autre personnage. |  |
 | La clairière de Garlon | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
 | Le pont des mille sabres | 12 | dans l'histoire | par la quête 12 — Portail de Morvan, dans la cour. |  |
 | La cour de Garm | 8 | dans l'histoire | par la quête 8 — L'arche des ruines sous la neige. |  |
@@ -33,7 +33,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 |---|---|---|---|---|
 | La forteresse : cour, portes, marché, mur des noms, grande salle et trône du vieux roi | 2 | dans l'histoire | par la quête 2 |  |
 | Le donjon ouvert, son toit, le coffre du héros | 2 — coffre : le coffre du héros, dans le donjon, après le mur des noms ; le toit reste à relier (quête 9) | dans l'histoire | par la quête 2 |  |
-| La tour ouverte et son canon |  | à mettre dans l'histoire | à pied |  |
+| La tour ouverte et son canon | 4 — canon : du haut de la tour, il porte vers la côte du phare | dans l'histoire | par la quête 4 |  |
 | Les tours du dôme et leurs cristaux |  | à mettre dans l'histoire | à pied |  |
 | La cour du château du Nord |  | à mettre dans l'histoire | à pied |  |
 | La muraille, la porte de guerre, la porte du Nord | 10 | dans l'histoire | par la quête 10 |  |
@@ -56,7 +56,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le retour du sorcier et son portail |  | à mettre dans l'histoire | un événement du monde — Au sud de la forêt : il revient de lui-même et ouvre son portail. |  |
 | La tombe du géant |  | à mettre dans l'histoire | à pied — Dans la plaine, passé la fourche du départ. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
 | Les sept feux d'alarme | 10b — torche, colline, carrefour | dans l'histoire | par la quête 10 bis — Roland y envoie, le château perdu : la torche, la colline gardée, le bois mouillé. |  |
-| La gare et le train |  | à mettre dans l'histoire | à pied — Au sud-est du château. L'histoire ne la cite pas. | Une étape dans une quête : voir le tableau de l'histoire. |
+| La gare et le train | 3 — halte : le chauffeur parle, sur le chemin du village | dans l'histoire | par la quête 3 — Au sud-est du château. |  |
 | Le tremplin du grand chemin (planer jusqu'à la cour) | 1 — souffle : de la route, il lance le héros vers la suite | dans l'histoire | par la quête 1 — Au bord du grand chemin, dix secondes après le départ. |  |
 | La statue du cavalier |  | à mettre dans l'histoire | à pied |  |
 | Les rochers qui roulent des collines |  | à mettre dans l'histoire | à pied |  |
@@ -147,7 +147,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les armures, boucliers et bijoux | 1 — chaque quête donne une pièce | dans l'histoire | chez un marchand — Thibault, et les pièces des quêtes. |  |
 | Les enchantements de Mélusine | 8 | dans l'histoire | par la quête 8 |  |
 | La longue-vue |  | à mettre dans l'histoire | chez un marchand — Gaspard, toujours en vente. |  |
-| Les sacs plus grands |  | à mettre dans l'histoire | chez un marchand — Gaspard. |  |
+| Les sacs plus grands | 3 — sac : Gaspard montre ses sacs plus grands | dans l'histoire | par la quête 3 — Gaspard. |  |
 | Les coffres des tours et le coffre de l'aube |  | à mettre dans l'histoire | à pied |  |
 | Le butin sans hasard, et les marchands à stock fixe |  | partout | dès la partie neuve — Dans main depuis le 31/12. |  |
 | Les potions (vie, mana, force, vitesse, résistance, régénération) |  — chez Gaspard dès la quête 2 | partout | chez un marchand |  |
@@ -171,7 +171,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Nager, plonger |  | partout | dès la partie neuve |  |
 | Le planeur (du tremplin, du toit du donjon) | 1 — souffle : le vol du tremplin, au-dessus du grand chemin | dans l'histoire | par la quête 1 |  |
 | Le vol à la longue-vue |  | à mettre dans l'histoire | chez un marchand |  |
-| Le train vers la carte de jeu |  | à mettre dans l'histoire | à pied |  |
+| Le train vers la carte de jeu | 3 — halte : le chauffeur propose le départ, au clic suivant | dans l'histoire | par la quête 3 |  |
 | Les portails de Morvan | 12 | dans l'histoire | par la quête 12 |  |
 | La porte du Nord, vers les terres du Nord |  | à mettre dans l'histoire | à pied |  |
 
