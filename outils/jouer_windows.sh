@@ -181,10 +181,55 @@ nettoyer_copie() {
       override.cfg) continue ;;
       *.uid|*.import) ! grep -zqxF -- "${f%.*}" "$voulus" || continue ;;
     esac
+    # Une image que l'import a sortie d'un .glb (eglise.glb -> eglise_<image>.jpg) reste
+    # tant que son .glb est la : l'import ne la referait pas, le .glb n'ayant pas change.
+    image_sortie_gardee "$f" "$voulus" && continue
     rm -f -- "$JEU/$f"
   done < <(LC_ALL=C comm -z -23 <(cd "$JEU" && find . -path ./.godot -prune -o ! -type d -printf '%P\0' | LC_ALL=C sort -z) "$voulus")
   find "$JEU" -mindepth 1 -depth -type d -empty ! -path "$JEU/.godot*" -delete
   rm -f "$voulus"
+}
+
+# Vrai si $1 (chemin dans la copie, ou son .import) est une image sortie d'un .glb ou
+# d'un .gltf du commit ($2 : sa liste) : dossier/<nom>_<image>.<ext> a cote de dossier/<nom>.glb.
+image_sortie_gardee() {
+  local f="${1%.import}" dossier base nom
+  case "$f" in *.png|*.jpg|*.jpeg|*.webp) ;; *) return 1 ;; esac
+  dossier="$(dirname -- "$f")"; base="$(basename -- "$f")"
+  [[ "$dossier" == . ]] && dossier="" || dossier="$dossier/"
+  nom="${base%_*}"
+  while [[ "$nom" != "$base" && -n "$nom" ]]; do
+    grep -zqxF -- "$dossier$nom.glb" "$2" && return 0
+    grep -zqxF -- "$dossier$nom.gltf" "$2" && return 0
+    base="$nom"; nom="${nom%_*}"
+  done
+  return 1
+}
+
+# Les images qu'un modele importe attend (chemins res:// lus dans son .scn de .godot/imported)
+# et qui manquent dans la copie : une ligne "modele<TAB>image" chacune.
+images_attendues_manquantes() {
+  local scn img
+  for scn in "$JEU"/.godot/imported/*.glb-*.scn "$JEU"/.godot/imported/*.gltf-*.scn; do
+    [[ -f "$scn" ]] || continue
+    { grep -a -o -E 'res://[^"[:cntrl:]]+\.(png|jpg|jpeg|webp)' "$scn" || true; } | sort -u | while IFS= read -r img; do
+      [[ -e "$JEU/${img#res://}" ]] || printf '%s\t%s\n' "$(basename -- "$scn")" "${img#res://}"
+    done
+  done
+  return 0
+}
+
+# Avant l'import : un modele dont une image sortie manque est reimporte (ses fichiers de
+# .godot/imported otes, son .import garde : meme uid). Repare une copie deja abimee.
+reimporter_les_modeles_sans_images() {
+  local manque modele
+  manque="$(images_attendues_manquantes)"
+  [[ -n "$manque" ]] || return 0
+  printf '%s\n' "$manque" | cut -f1 | sort -u | while IFS= read -r modele; do
+    echo "[windows] reimport de ${modele%-*} : une image sortie manque"
+    rm -f -- "$JEU/.godot/imported/${modele%.scn}".*
+  done
+  rm -f "$BASE/.commit-importe"
 }
 
 # --- 1. copie du jeu depuis main ou --branche (ce qui change) --------
@@ -237,10 +282,18 @@ else
 fi
 
 # --- 2. import --------------------------------------------------------
+reimporter_les_modeles_sans_images
 if [[ "$(cat "$BASE/.commit-importe" 2>/dev/null || true)" != "$NOUVEAU" ]]; then
   echo "[windows] import (sans fenetre)..."
   if ! (cd "$JEU" && "$CONSOLE" --headless --path . --import </dev/null >"$BASE/import.log" 2>&1); then
     echo "ERREUR : import echoue, voir $BASE/import.log" >&2
+    exit 1
+  fi
+  # Controle rapide, sans fenetre ni carte : aucune image attendue par un modele ne manque.
+  MANQUE="$(images_attendues_manquantes)"
+  if [[ -n "$MANQUE" ]]; then
+    echo "ERREUR : apres l'import, des images attendues par des modeles manquent :" >&2
+    printf '%s\n' "$MANQUE" | sed 's/^/  /' >&2
     exit 1
   fi
   echo "$NOUVEAU" > "$BASE/.commit-importe"
