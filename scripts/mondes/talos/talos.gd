@@ -41,6 +41,7 @@ const Essai := preload("res://scripts/mondes/talos/essai_talos.gd")
 const Annonce := preload("res://scripts/effets_zone/annonce.gd")
 const ANNONCE := preload("res://scenes/effets_zone/annonce.tscn")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
+const Decor := preload("res://scripts/mondes/labyrinthe/decor.gd")
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
@@ -93,6 +94,7 @@ var _paree := false
 var _evite := ""
 var _effet: Node3D
 var _rocher: MeshInstance3D
+var _pierre: StandardMaterial3D
 var _rocher_de := Vector3.ZERO
 var _chaleur := 0.0
 var _cran_pris := false
@@ -578,12 +580,23 @@ func _jeter_un_rocher() -> void:
 	_rocher = MeshInstance3D.new()
 	_rocher.mesh = Roche.bloc(tirage.randi())
 	_rocher.scale = Vector3.ONE * 1.6
+	_rocher.material_override = _pierre_du_rocher()
 	_monde.add_child(_rocher)
 	_rocher_de = _sol(_ici) + Vector3.UP * 8.0
 	_rocher.position = _rocher_de
 	var fiche: Dictionary = reglages["attaques"]["rocher"]
 	_annoncer_une_zone(_sol(_vise), Annonce.rond(float(fiche["rayon_m"])), "esquiver")
 	_noter("il arrache un bloc et le lance vers (%.1f, %.1f)" % [_vise.x, _vise.y])
+
+
+# La pierre des murs du labyrinthe, posée par le monde : le bloc n'a pas de plis d'image à lui.
+func _pierre_du_rocher() -> StandardMaterial3D:
+	if _pierre == null:
+		_pierre = Decor.matiere("gres", Color(0.98, 0.90, 0.78))
+		_pierre.vertex_color_use_as_albedo = false
+		_pierre.uv1_triplanar = true
+		_pierre.uv1_scale = Vector3.ONE * 0.6
+	return _pierre
 
 
 func _jeter_le_rocher(apres_s := 0.0) -> void:

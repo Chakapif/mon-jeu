@@ -133,6 +133,10 @@ func _eveil() -> void:
 	var grand: float = _talos.corps.hauteur_totale() - _lieu.to_global(Vector3(0.0, _lieu.hauteur(0.0, -94.0), 0.0)).y
 	_verifier(grand > 9.5 and grand < 13.0, "il est grand : %.1f m (environ 11)" % grand)
 	_verifier(_journal("[talos] les deux colonnes étaient ses jambes"), "au journal : son éveil")
+	_talos._jeter_un_rocher()
+	var bloc: StandardMaterial3D = _talos._rocher.material_override
+	_verifier(bloc != null and bloc.albedo_texture != null, "le bloc qu'il arrache est de la pierre du labyrinthe, pas tout blanc")
+	_talos._jeter_le_rocher()
 
 
 # --- Chaque attaque a sa réponse ------------------------------------------------------
