@@ -54,6 +54,7 @@ extends SceneTree
 ##   - au combat, le héros est posé à côté de l'ennemi et soigné à chaque coup ; dans un combat
 ##     de lieu, soigné chaque seconde (aidé : la difficulté n'est pas ce qu'on vérifie) ;
 ##   - la mort : un coup de 100 000 reçu par le vrai combat du héros.
+## L'horloge du monde tourne comme pour un joueur (sous un outil, le jeu l'arrête d'office).
 ## Avec l'histoire, aucune commande d'essai : une étape où il reste s'arrête là (« CHAÎNE »).
 ## Seuls depuis= et planche= en tapent (/histoire N, /histoire_passer), et le disent.
 ## Sans l'histoire (le catalogue), une quête bloquée est passée par /quete, sinon quetes.passer.
@@ -206,6 +207,13 @@ func _lancer() -> void:
 		f.close()
 		_origine = "la sauvegarde %s" % _partie_de_depart.get_file()
 		_noter("partie de départ : %s (%d octets)" % [_partie_de_depart, lu.length()])
+	# Lancée par un outil, l'horloge du monde s'arrête d'office (horloge_du_monde.gd) : ni vague
+	# venue seule ni dragons au lac. Pour un joueur, elle tourne : ici aussi.
+	if ResourceLoader.exists("res://scripts/horloge_du_monde.gd"):
+		var Horloge: GDScript = load("res://scripts/horloge_du_monde.gd")
+		if "imposee" in Horloge:
+			Horloge.set("imposee", 1)
+			_noter("horloge du monde : elle tourne, comme en jeu (imposee = 1)")
 	await _ouvrir_la_carte()
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	_morts = plan.get("morts", [])
