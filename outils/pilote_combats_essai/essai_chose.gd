@@ -25,7 +25,7 @@ func _jouer_l_histoire() -> void:
 		quit(1)
 		return
 	_cle_en_cours = voulue
-	if voulue == "10_les_dix_vagues/etal":
+	if voulue in ["10_les_dix_vagues/etal", "10_les_dix_vagues/mercenaires"]:
 		# Les vagues d'avant ont été sautées : la première partirait dans la seconde. La pause est celle du jeu.
 		var vagues: Node = null
 		for n: Node in root.find_children("*", "", true, false):

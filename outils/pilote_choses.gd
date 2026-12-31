@@ -20,6 +20,7 @@ const ETAPES := {
 	"09_le_roi_sans_couronne/trone": "_trone",
 	"09_le_roi_sans_couronne/toit": "_toit",
 	"09_le_roi_sans_couronne/rocher": "_rocher",
+	"10_les_dix_vagues/mercenaires": "_mercenaires",
 	"10_les_dix_vagues/etal": "_etal",
 	"12_le_visiteur/forge": "_forge",
 	"12_le_visiteur/breche": "_breche",
@@ -238,6 +239,22 @@ func _reparer(objet: String, pres_de: Vector3, limite: float) -> void:
 
 
 # --- Les étapes ------------------------------------------------------------------------------
+
+## Quête 10 : payer Thibault. Trop pauvre (ou il ne prend pas) : dire à Roland qu'on s'en passe.
+func _mercenaires(_etape: Dictionary) -> void:
+	for qui: String in ["thibault", "thibault", "roland"]:
+		if _arret():
+			return
+		var lui: Node3D = p._pnj(load("res://scripts/histoire/recit.gd").pnj_de(qui))
+		if lui == null:
+			_noter("%s n'est pas là" % qui)
+			continue
+		var or_avant: int = p._joueur_commun.inventaire.pieces
+		await p._parler(lui, {"notes": []})
+		await p._fermer_le_dialogue()
+		await p._attendre(1.0)
+		_noter("parlé à %s : bourse %d → %d" % [qui, or_avant, p._joueur_commun.inventaire.pieces])
+
 
 ## Quête 10 : six bûches, et l'étal d'Isaure se rebâtit. Les arbres sont devant les murs.
 func _etal(etape: Dictionary) -> void:
@@ -762,7 +779,13 @@ func _longue_vue(_etape: Dictionary) -> void:
 
 
 func _oeufs() -> Node:
-	return _au_script("scripts/oeuf_de_la_carte.gd") if _au_script("scripts/oeuf_de_la_carte.gd") != null else p._scene.find_child("OeufDeLaCarte", true, false)
+	var par_groupe: Node = p.get_first_node_in_group("oeuf_de_la_carte")
+	if par_groupe != null:
+		return par_groupe
+	for n: Node in p._scene.find_children("*", "", true, false):
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("oeuf_de_la_carte.gd"):
+			return n
+	return null
 
 
 ## Quête 15 : l'œuf, pris au lac s'il ne l'a pas, puis posé devant le feu de la forteresse.
