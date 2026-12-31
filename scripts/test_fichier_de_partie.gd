@@ -94,7 +94,9 @@ func _nouvelles() -> Array:
 				and not texte.begins_with("[ennemi] entraide") \
 				and not texte.begins_with("[butin] disparu sans être pris") \
 				and not "sans hasard" in texte \
-				and not texte.ends_with(", gardien du loup"):  # l'un a son test (le butin sans hasard : test_gains_fixes.gd), les autres arrivent quand ils veulent
+				and not texte.begins_with("[butin] signes de butin cachés") \
+				and not texte.begins_with("[butin] coffre personnel : ") \
+				and not texte.ends_with(", gardien du loup"):  # l'un a son test (le butin sans hasard : test_gains_fixes.gd), les autres arrivent quand ils veulent ; les onglets du coffre : test du coffre
 			suivies.append(_numero_d_objet.sub(texte, "", true))
 	_lues = toutes.size()
 	return suivies
@@ -414,6 +416,9 @@ func _tester_pertes() -> void:
 
 
 func _tester_jet() -> void:
+	# Maëlle a parlé (_tester_quetes) : sa fiole arrive dans le sac dans la demi-seconde.
+	for i in 60:
+		await physics_frame
 	_vider()
 	var sol: Node = current_scene.get_node("Essais/ObjetsAuSol")
 	var moi: Node3D = current_scene.get_node("Player")

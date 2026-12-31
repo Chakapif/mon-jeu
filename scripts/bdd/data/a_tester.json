@@ -131,6 +131,12 @@
 					"trace": "\\[histoire\\] quête 18 finie"
 				},
 				{
+					"id": "voyage_en_train",
+					"texte": "Jamais vu par toi : le train, depuis la halte (quête 3)",
+					"lieu": [110.9, 2.1, 52.8],
+					"trace": "\\[train\\] départ vers : "
+				},
+				{
 					"id": "montreur",
 					"texte": "Va chez Aldric : clic droit, et choisis une créature",
 					"lieu": [

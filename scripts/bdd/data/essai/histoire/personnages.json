@@ -30,6 +30,7 @@
 		{"si": {"mort:cethiel": true}, "texte": "Je l'avais dit. Personne n'écoute.", "voix": ""},
 		{"si": {}, "texte": "Les bêtes savent avant nous.", "voix": ""}
 	]},
+	"chauffeur": {"pnj": "pnj_chauffeur", "nom": "Le chauffeur"},
 	"enfant": {"nom": "L'enfant"},
 	"soeur_isaure": {"nom": "La sœur d'Isaure"},
 	"roi": {"nom": "Le roi sans couronne"},
