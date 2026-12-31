@@ -17,6 +17,7 @@ const Morvan := preload("res://scripts/histoire/acte4/morvan_devant.gd")
 const Fin := preload("res://scripts/histoire/acte4/le_nord_s_endort.gd")
 const Apres := preload("res://scripts/histoire/acte4/apres_la_fin.gd")
 const Suivante := preload("res://scripts/histoire/acte4/partie_suivante.gd")
+const EtoileApres := preload("res://scripts/histoire/acte4/etoile_apres_la_fin.gd")
 const MES_QUETES := ["16_les_cinq_prisonniers", "17_morvan", "18_le_nord_s_endort"]
 const MOTS_INTERDITS := ["prêt ?", "attention", "danger", "mourir", "mourras", "bravo", "!"]
 
@@ -54,6 +55,7 @@ func _lancer() -> void:
 	await _tester_la_fin(true)
 	await _tester_la_fin(false)
 	await _tester_le_vide()
+	await _tester_l_etoile_apres_la_fin()
 	await _tester_la_partie_suivante()
 	Catalogue.choisir_reglages("")
 	print("Bilan : %d / %d tests réussis" % [_nb_tests - _nb_echecs, _nb_tests])
@@ -380,6 +382,54 @@ func _tester_le_vide() -> void:
 	_verifier(d.etape_en_cours().get("id", "") == "geste", "elle n'est pas morte : l'histoire n'avance pas")
 	noeud.queue_free()
 	_nettoyer()
+	_oublier(d)
+	joueur.free()
+
+
+# Après la fin, une étoile tombe une fois (etoile_apres_la_fin.gd) : pas tant que le héros se
+# bat, puis loin de lui, au journal ; la mémoire le sait, le décor s'en va. La pluie d'étoiles
+# est remplacée par une fausse, qui dit seulement ce qu'on lui demande.
+func _tester_l_etoile_apres_la_fin() -> void:
+	print("\n-- Après la fin : une étoile tombe, une fois --")
+	var joueur = Joueur.new()
+	var d := _nouveau(joueur)
+	d.script_demande.connect(func(_e: Dictionary) -> void: pass)
+	d.preparer(18)
+	joueur.histoire.noter("fait:fin")
+	joueur.histoire.noter("fait:fin_eteinte")
+	var decors: Array = Recit.quete("18_le_nord_s_endort")["decor"]
+	var decor: Dictionary = decors.filter(func(x: Dictionary) -> bool: return str(x.get("script", "")).ends_with("etoile_apres_la_fin.gd"))[0]
+	_verifier(d.verifie(decor["si"]), "l'image revenue : le décor de l'étoile est posé")
+	var fausse := Node.new()
+	var code := GDScript.new()
+	code.source_code = "extends Node\nvar raison := \"un combat\"\nvar tombee = null\n" \
+		+ "func en_cours() -> bool:\n\treturn tombee != null\n" \
+		+ "func pourquoi_pas(_j) -> String:\n\treturn raison\n" \
+		+ "func chercher(autour: Vector3) -> Variant:\n\treturn autour + Vector3(60, 0, 0)\n" \
+		+ "func tomber(ou: Vector3) -> Node3D:\n\ttombee = ou\n\treturn null\n"
+	code.reload()
+	fausse.set_script(code)
+	fausse.add_to_group("pluie_d_etoiles")
+	_scene.add_child(fausse)
+	_lignes.clear()
+	var etoile := EtoileApres.new()
+	_scene.add_child(etoile)
+	etoile.poser(d, decor)
+	etoile._attendre_s = 1.0
+	await _attendre(2.5)
+	_verifier(fausse.tombee == null and _lignes.any(func(l: String) -> bool: return "l'étoile attend (un combat)" in l),
+		"le héros se bat : elle attend, au journal")
+	fausse.raison = ""
+	await _attendre(3.0)
+	_verifier(fausse.tombee == Vector3(60, 0, 0) and _note("[histoire] après la fin : une étoile tombe en (60.0, 0.0, 0.0)"),
+		"libre : elle tombe loin de lui, au journal")
+	_verifier(_note("[histoire] dit :  : Quelque chose tombe encore du ciel."), "une seule phrase, sans annoncer la suite")
+	_verifier(joueur.histoire.sait("vu:etoile_apres_la_fin") and not d.verifie(decor["si"]), "la mémoire le sait : le décor s'en va")
+	fausse.tombee = null
+	await _attendre(2.5)
+	_verifier(fausse.tombee == null, "elle ne retombe pas d'ici : l'horloge du monde fait les suivantes")
+	etoile.queue_free()
+	fausse.queue_free()
 	_oublier(d)
 	joueur.free()
 
