@@ -176,14 +176,20 @@ func _ranger(maillage: GeometryInstance3D) -> void:
 
 
 func _ranger_les_nouveaux() -> void:
-	for arrive: Variant in _arrives:
+	# Un lieu bâti d'un coup apporte des centaines de dessins : quelques millisecondes par image,
+	# le reste à la suivante.
+	var debut := Time.get_ticks_usec()
+	while not _arrives.is_empty() and Time.get_ticks_usec() - debut < RANGER_US:
+		var arrive: Variant = _arrives.pop_back()
 		if not is_instance_valid(arrive) or not arrive.is_inside_tree():
 			continue
 		# Les arbres de nature.gd se plantent par étapes, souvent après l'ouverture : ils
 		# s'effacent comme les autres dès qu'ils arrivent.
 		if not _de_la_nature(arrive):
 			_ranger(arrive)
-	_arrives.clear()
+
+
+const RANGER_US := 2000
 
 
 func _arrive(noeud: Node) -> void:
@@ -425,6 +431,9 @@ func _chercher() -> void:
 	get_tree().node_added.connect(_arrive)
 
 
+var _cailloux: Array[Material] = []  # un caillou aux pieds du héros s'efface aussi
+
+
 ## Un paquet de nature.gd, qui couvre toute la carte : un arbre (« Arbres_… ») et un buisson
 ## (shader des arbres) s'effacent près de la caméra comme les arbres ; un caillou (petit, shader
 ## des rochers) aussi, par une copie tramée de sa matière. Les gros rochers restent sans trou.
@@ -444,6 +453,7 @@ func _de_la_nature(noeud: Node) -> bool:
 		var copie := _copie_qui_s_efface(matiere)
 		paquet.material_override = copie
 		materiaux.append(copie)
+		_cailloux.append(copie)
 	_a_regler = true
 	return true
 
@@ -476,6 +486,8 @@ func _regler() -> void:
 		poser_bornes(materiau, Vector2(lerpf(maxf(fin - LARGEUR, 0.1), TOUT * 0.7, part * part), lerpf(fin, TOUT, part)))
 		if _entiers.has(materiau) and materiau.next_pass != null and materiau.next_pass.has_meta("opacite"):
 			materiau.next_pass.albedo_color.a = float(materiau.next_pass.get_meta("opacite")) * (1.0 - part)
+	for caillou: Material in _cailloux:
+		poser_bornes(caillou, Vector2(_longueur + MARGE, _longueur + MARGE + LARGEUR))
 
 
 ## Invisible avant la première distance (m), entier après la seconde.
