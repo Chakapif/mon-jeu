@@ -25,7 +25,8 @@ func _lancer() -> void:
 	lampe.name = "Lampe"
 	lampe.shadow_enabled = true
 	Regle.regler(lampe, "essai")
-	_verifier(lampe.omni_shadow_mode == OmniLight3D.SHADOW_DUAL_PARABOLOID, "lampe à ombre : deux demi-sphères")
+	var attendue := OmniLight3D.SHADOW_DUAL_PARABOLOID if r.get("deux_demi_spheres", false) else OmniLight3D.SHADOW_CUBE
+	_verifier(lampe.omni_shadow_mode == attendue, "lampe à ombre : %s, comme le dit la fiche" % ("deux demi-sphères" if attendue == OmniLight3D.SHADOW_DUAL_PARABOLOID else "six faces"))
 	_verifier(lampe.distance_fade_enabled and is_equal_approx(lampe.distance_fade_begin, r["loin_m"]), "éteinte au-delà de %.0f m" % r["loin_m"])
 	_verifier(lampe.distance_fade_shadow <= lampe.distance_fade_begin, "ombre coupée avant la lampe (%.0f m)" % lampe.distance_fade_shadow)
 	var lueur := OmniLight3D.new()

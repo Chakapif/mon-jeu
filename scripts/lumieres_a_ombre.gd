@@ -4,7 +4,7 @@ extends RefCounted
 ## =============================================================================
 ## Dans gl_compatibility, une OmniLight3D à ombre redessine à chaque image tout ce qui est dans
 ## sa portée, en six faces : la lampe de l'église noire coûtait à elle seule une bonne part de
-## l'image, dedans comme dehors. Ici : l'ombre en deux demi-sphères, la lampe éteinte (ombre
+## l'image, dedans comme dehors. Ici : la lampe éteinte (ombre
 ## comprise) quand la caméra est loin, l'ombre coupée un peu avant. Valeurs :
 ## scripts/bdd/data/lumieres_a_ombre.json. Une ligne au journal par lampe réglée.
 ##     LumieresAOmbre.regler(lampe, "église noire")
