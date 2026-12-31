@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : les plantes d'Anthuy ; des vivants pour goûter
 - **On l'admire pour ça** (proposé) : elle accueille tous ceux dont personne ne veut plus, morts compris
 - **On ne lui pardonne pas** (proposé) : elle ne laisse repartir personne
+- **Sa fête** (proposée) : l'anniversaire de tout le monde : ceux qui ont oublié leur date en choisissent une nouvelle. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : soudée en apparence, par la peur de mourir. Beaucoup y parlent au nom du Sorcier, sans que lui y règne. Qui dirige ? À choisir (M28)
 - **Magies bien vues** : celles du Tisseombre et du démoniste : elles parlent aux morts comme à des gens
 - **Magies mal vues** : celles du prêtre et du paladin : ici, donner le repos, c'est tuer. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

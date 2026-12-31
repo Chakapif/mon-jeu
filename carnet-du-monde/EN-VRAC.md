@@ -22,3 +22,4 @@ Une idée qui n'a pas encore de place vient ici, en une ligne. Elle est ensuite 
 | 31/12/2026 | les morts meilleurs alchimistes, les chevaliers meilleurs armuriers, une spécialité par peuple | [`peuples/LISEZMOI.md`](./05-habitants/peuples/LISEZMOI.md), [`metiers.md`](./09-systemes/metiers.md) |
 | 31/12/2026 | on est jugé sur ce que des témoins ont vu | [`magie-et-regards.md`](./08-joueur/magie-et-regards.md) |
 | 31/12/2026 | une réputation qui ne soit pas une barre à remplir | [`reputation.md`](./09-systemes/reputation.md) |
+| 31/12/2026 | ce que les gens aiment en voyage | [la recherche](./01-vision/ce-que-les-gens-aiment-en-voyage.md), et ses quinze idées dans les dossiers 02, 04, 05, 09 et 10 |

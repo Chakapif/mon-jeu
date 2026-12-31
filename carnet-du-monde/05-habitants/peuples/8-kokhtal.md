@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : les marchandises de tous les autres
 - **On l'admire pour ça** (proposé) : ils n'abandonnent personne, morts compris
 - **On ne lui pardonne pas** (proposé) : ils vendent l'eau au prix fort à ceux qui ont soif
+- **Sa fête** (proposée) : les courses, à chaque halte, bêtes et gens mélangés. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : pas un royaume, pas de chef commun ; deux tribus qui voyagent ensemble
 - **Magies bien vues** : ce qui trouve ou garde l'eau
 - **Magies mal vues** : la foudre, qui affole les bêtes. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

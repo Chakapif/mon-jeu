@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : quelqu'un qui achète, donc Mornuit
 - **On l'admire pour ça** (proposé) : ils sauvent les naufragés vivants
 - **On ne lui pardonne pas** (proposé) : ils vendent les morts
+- **Sa fête** (proposée) : le lendemain de tempête : on se partage ce que la mer a rendu, avec des enchères ridicules. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : pas un royaume, pas de chef commun
 - **Magies bien vues** : ce qui éclaire la mer
 - **Magies mal vues** : celles du prêtre, qui demande d'où viennent les morts. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

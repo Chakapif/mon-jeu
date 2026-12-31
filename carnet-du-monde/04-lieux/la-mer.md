@@ -25,3 +25,9 @@
 - **À savoir** : le fond de la mer est le même grand sol, en plus bas. Rien de spécial à charger. La ville compte quand même parmi les deux grands lieux que le jeu peut garder en même temps.
 - **Lié à** : M21, [le budget du monde](../12-technique/LISEZMOI.md)
 - **État** : décidée (un peuple vit au fond) ; le lieu est proposé
+
+## Une côte à plusieurs visages
+- **Quoi** : plages, criques, falaises, ports, marais salants, épaves. Jamais deux kilomètres du même rivage.
+- **Où** : la plage blonde en Arzour, le sable noir en Haeryong, les fjords des Hrafnar, une longue plage vide en Iarou
+- **Lié à** : [les rivages de chaque région](../02-carte/regions.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie

@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : les alchimistes morts, qui achètent leurs plantes
 - **On l'admire pour ça** (proposé) : personne n'y attend la mort tout seul
 - **On ne lui pardonne pas** (proposé) : on y bâtit la tombe d'un enfant avant sa chambre
+- **Sa fête** (proposée) : la nuit des barques, chacune avec sa lampe et son plat. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : un village, qui dépend de Haeryong
 - **Magies bien vues** : ce qui apaise : le soin, l'eau
 - **Magies mal vues** : ce qui fait du bruit : on pourrait réveiller quelqu'un. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

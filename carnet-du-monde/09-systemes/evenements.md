@@ -27,3 +27,8 @@
 - **Quoi** : l'ancien héros reste là où il est mort, avec ses sorts et ses gestes.
 - **Ce que ça change sur la carte** : trois au plus. Sur 8 km, il faut un moyen de retrouver le sien.
 - **État** : dans le jeu
+
+## Des moments rares
+- **Quoi** : les cerisiers en fleur, une fête, une halte de la caravane, un orage. Personne ne prévient, et on les rate si on n'est pas là.
+- **Lié à** : [les fêtes](../10-ambiance/fetes-et-repos.md)
+- **État** : idée, proposée le 31/12/2026, pas choisie

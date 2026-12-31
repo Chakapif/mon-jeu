@@ -56,3 +56,8 @@ Dix endroits où il se passe quelque chose, même sans nous. On les repère à u
 - **Attention** : une cloche y prévient du danger. Elle ne doit pas sonner sans arrêt.
 - **Lié à** : [la vie de tous les jours](../05-habitants/vie-de-tous-les-jours.md)
 - **État** : idée
+
+## Un objet qui n'est pas à sa place
+- **Quoi** : une porte seule dans un champ, un bateau en haut d'une colline, des pierres empilées sans raison. Un toutes les quelques minutes de marche. Il y a toujours quelque chose à comprendre, et jamais d'explication écrite.
+- **Où** : surtout les landes de Mornuit et les plaines d'Arvance
+- **État** : idée, proposée le 31/12/2026, pas choisie

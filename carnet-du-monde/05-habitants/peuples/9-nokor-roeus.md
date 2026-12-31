@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : plus personne n'y habite pour les faire
 - **On l'admire pour ça** (proposé) : ils plantaient un arbre pour chaque mort
 - **On ne lui pardonne pas** (proposé) : ils ont laissé la forêt prendre la ville, et ses derniers habitants, plutôt que d'en couper un seul
+- **Sa fête** (proposée) : personne ne fête plus rien, mais les oiseaux reviennent tous le même jour. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : plus personne pour gouverner
 - **Magies bien vues** : personne pour en juger
 - **Magies mal vues** : le feu : la forêt se referme sur celui qui l'allume. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)

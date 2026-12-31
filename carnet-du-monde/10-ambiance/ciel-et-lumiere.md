@@ -26,3 +26,9 @@
 - **Quoi** : elle donne de la profondeur, et cache la limite de ce qui est affiché.
 - **Lié à** : [la fluidité](../12-technique/LISEZMOI.md)
 - **État** : idée
+
+## Des lieux faits pour une heure du jour
+- **Quoi** : un pont face au couchant, une porte dans l'axe de l'aube. Personne ne le dit au joueur.
+- **Où** : le désert d'Iarou, les herbes rouges de Tsurugikawa, la côte d'Arzour
+- **Lié à** : M16. Si l'heure est fixée par région, chacun de ces lieux garde sa plus belle lumière.
+- **État** : idée, proposée le 31/12/2026, pas choisie

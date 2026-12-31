@@ -11,6 +11,7 @@
 - **Dépend de** (proposé) : les peaux et les cuirs de Kokhtal
 - **On l'admire pour ça** (proposé) : cent ans de paix et de justice
 - **On ne lui pardonne pas** (proposé) : aucun vivant n'y décidera jamais rien
+- **Sa fête** (proposée) : la nuit des cerfs-volants, lancés du haut des falaises. Voir [les fêtes et le repos](../../10-ambiance/fetes-et-repos.md)
 - **Cohésion** (proposée) : très soudé, parce que son roi ne change pas depuis cent ans ; mais figé
 - **Magies bien vues** : toutes, avec une permission écrite
 - **Magies mal vues** : toute magie qui touche aux morts : le prêtre pourrait coucher le roi, le démoniste pourrait lui commander. Voir [la magie et les regards](../../08-joueur/magie-et-regards.md)
