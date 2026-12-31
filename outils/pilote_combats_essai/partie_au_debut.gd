@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## partie_au_debut.gd — Fabrique une partie d'essai au début d'une quête de l'histoire
 ## =============================================================================
-##   godot --headless --path . -s res://outils/pilote_combats_essai/partie_au_debut.gd -- quete=4 [partie=user://pilote_combats_q04.json]
+##   godot --headless --path . -s res://outils/pilote_combats_essai/partie_au_debut.gd -- quete=4 [partie=user://pilote_combats_q04.json] [copie=res://pilote_combats_q04.json]
 ##
 ## Pour les essais ciblés des combats du pilote (outils/pilote_combats/, outils/LISEZMOI.md « Les combats des quêtes ») : ce n'est PAS
 ## une partie jouée. Ce qui est fabriqué, et comment, est écrit en tête du journal :
@@ -19,6 +19,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 
 var _quete := 4
 var _partie := ""
+var _copie := ""
 
 
 func _initialize() -> void:
@@ -38,6 +39,8 @@ func _lancer() -> void:
 			_quete = int(mot.substr(6))
 		elif mot.begins_with("partie="):
 			_partie = mot.substr(7)
+		elif mot.begins_with("copie="):
+			_copie = mot.substr(6)
 	if _partie == "":
 		_partie = "user://pilote_combats_q%02d.json" % _quete
 	_noter("FABRIQUÉE, pas jouée : partie neuve de la carte d'essai, puis « /histoire %d » (commande d'essai : " % _quete
@@ -74,5 +77,16 @@ func _lancer() -> void:
 		_noter("ÉCHEC : la partie n'a pas pu être écrite dans %s" % _partie)
 		quit(1)
 		return
-	_noter("partie écrite : %s (%d octets)" % [_partie, FileAccess.get_file_as_string(_partie).length()])
+	var lu := FileAccess.get_file_as_string(_partie)
+	_noter("partie écrite : %s (%d octets)" % [_partie, lu.length()])
+	if _copie != "":
+		# user:// ne survit pas d'un Godot à l'autre dans un essai du serveur : une copie dans le projet.
+		var f := FileAccess.open(_copie, FileAccess.WRITE)
+		if f == null:
+			_noter("ÉCHEC : copie impossible dans %s" % _copie)
+			quit(1)
+			return
+		f.store_string(lu)
+		f.close()
+		_noter("copiée dans %s (%d octets)" % [_copie, FileAccess.get_file_as_string(_copie).length()])
 	quit(0)
