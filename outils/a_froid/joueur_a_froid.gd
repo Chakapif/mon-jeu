@@ -68,7 +68,8 @@ func _jouer() -> void:
 	if debug != null and debug.has_signal("ligne_notee"):
 		debug.ligne_notee.connect(func(l: String) -> void:
 			_journal.append(l)
-			if l.contains("[histoire]") or l.contains("[sauvegarde]") or l.contains("erreur"):
+			if l.contains("[histoire]") or l.contains("[sauvegarde]") or l.contains("erreur") \
+					or l.contains("[évènement]") or l.contains("[combat] Évènement") or l.contains("mort du dragon"):
 				noter("journal : " + l))
 	noter("lancement, étape %s, Godot %s, données %s" % [etape, Engine.get_version_info()["string"], OS.get_user_data_dir()])
 	var ok := await _accueil()
