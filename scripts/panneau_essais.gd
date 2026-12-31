@@ -16,6 +16,7 @@ extends CanvasLayer
 
 const ListeATester := preload("res://scripts/liste_a_tester.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
+const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
 
@@ -368,18 +369,26 @@ func revenir() -> void:
 
 
 ## Le bouton d'une ligne : le lieu d'abord, puis la commande, par le registre.
+## Rejouer : le combat où il mène recommence toujours, boss debout, même déjà battu dans
+## la partie (LieuVivant.remettre_debout : la partie garde sa victoire). Sauf si la ligne
+## elle-même choisit l'étape du lieu (« /lieu sorcier ouvert »).
 func essayer(ligne: Dictionary) -> void:
+	var etapes := {}
+	for vivant: Node in get_tree().get_nodes_in_group(LieuVivant.GROUPE):
+		etapes[vivant] = vivant.etape
 	var lieu: Array = ligne["lieu"]
 	if not lieu.is_empty():
 		y_aller(Vector3(lieu[0], lieu[1], lieu[2]))
-	if ligne["commande"] == "":
-		return
 	var chat := get_tree().get_first_node_in_group("terminal")
-	if chat != null:
+	if ligne["commande"] != "" and chat != null:
 		_rendre(ligne if ligne["retour"] != "" else {})
 		chat.lancer(ligne["commande"], "bouton « Y aller »")
 		_parti = _sans_minimap() and not _a_rendre.is_empty()
 		_montrer()
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	for vivant: Node in etapes:
+		if is_instance_valid(vivant) and joueur != null and vivant.etape == etapes[vivant] and vivant.y_est(joueur.global_position):
+			vivant.remettre_debout("bouton « Y aller » de « %s »" % ligne["id"])
 
 
 ## Le portail : pose le joueur au point demandé.
