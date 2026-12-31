@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**145 choses : 66 sur le chemin de l'histoire, 47 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**145 choses : 67 sur le chemin de l'histoire, 46 à y mettre, 10 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -93,7 +93,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Le sorcier du Néant, et ton ombre | 17 | dans l'histoire | par la quête 17 — Aussi derrière le portail du sorcier. |  |
 | Morvan | 17 | dans l'histoire | par la quête 17 |  |
 | Le chevalier du pont |  | plus tard | pas dans la release — Sa place est écrite dans le Nord seul ; sa fiche est sur la branche chantier-trains-boss-pont-labyrinthe, pas dans main. |  |
-| L'éléphant de guerre, sauvage |  | à mettre dans l'histoire | à pied — À l'est du château. |  |
+| L'éléphant de guerre, sauvage | 7 — la bête d'Aldric, au-delà de l'arène : abattue ou laissée | dans l'histoire | par la quête 7 — À l'est du château. |  |
 | L'infernal (le sol se fend) | 13 | dans l'histoire | par la quête 13 — Deux sortent des cratères du lac pendant les dragons. |  |
 | Les gardes des feux (le fonceur, le souffleur) | 10b — colline | dans l'histoire | par la quête 10 bis |  |
 
