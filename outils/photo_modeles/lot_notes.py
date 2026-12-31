@@ -7,7 +7,7 @@ Chaque modèle passe par photo_modeles.py (--case=960x720 --separees, angle 25, 
 un paquet qui plante est refait modèle par modèle. Un .gltf est d'abord réuni en un .glb (mêmes données, rien de
 changé). Sortie : <dossier>/<chemin avec __ pour />.jpg, et <dossier>/rates.txt (chemin, puis la raison).
 """
-import base64, json, os, re, struct, subprocess, sys, tempfile, time
+import base64, json, os, re, shutil, struct, subprocess, sys, tempfile, time
 
 ICI = os.path.dirname(os.path.realpath(__file__))
 DEPOT = os.path.dirname(os.path.dirname(ICI))
@@ -27,15 +27,38 @@ def octets(uri, dossier):
         return f.read()
 
 
+def lire_glb(chemin):
+    """Le JSON et le morceau binaire d'un .glb."""
+    with open(chemin, "rb") as f:
+        donnees = f.read()
+    if donnees[:4] != b"glTF":
+        raise ValueError("pas un vrai .glb")
+    long_json = struct.unpack("<I", donnees[12:16])[0]
+    g = json.loads(donnees[20:20 + long_json])
+    reste = donnees[20 + long_json:]
+    binaire = reste[8:8 + struct.unpack("<I", reste[:4])[0]] if len(reste) >= 8 else b""
+    return g, binaire
+
+
+def externe(chemin):
+    """Un .glb qui lit des images ou des tampons à côté de lui : le studio ne copie que le .glb."""
+    g, _ = lire_glb(chemin)
+    return any("uri" in x and not x["uri"].startswith("data:") for x in g.get("images", []) + g.get("buffers", []))
+
+
 def reunir(gltf_chemin, glb_chemin):
-    """Un .gltf et ses fichiers à côté (tampons, images) en un seul .glb."""
+    """Un .gltf (ou un .glb qui lit des fichiers à côté) et ses tampons et images en un seul .glb."""
     dossier = os.path.dirname(gltf_chemin)
-    with open(gltf_chemin, encoding="utf-8") as f:
-        g = json.load(f)
+    interne = b""
+    if gltf_chemin.endswith(".glb"):
+        g, interne = lire_glb(gltf_chemin)
+    else:
+        with open(gltf_chemin, encoding="utf-8") as f:
+            g = json.load(f)
     blob = bytearray()
     decalage = []
     for b in g.get("buffers", []):
-        donnees = octets(b["uri"], dossier) if "uri" in b else b""
+        donnees = octets(b["uri"], dossier) if "uri" in b else interne
         blob += b"\0" * (-len(blob) % 4)
         decalage.append(len(blob))
         blob += donnees
@@ -106,9 +129,9 @@ def main():
                     rates.append((c, "pas habillé (aucun .scn)"))
             elif not os.path.isfile(vrai):
                 rates.append((c, "fichier absent"))
-            elif c.endswith(".glb"):
+            elif c.endswith(".glb") and not externe(vrai):
                 prets.append((c, vrai))
-            elif c.endswith(".gltf"):
+            elif c.endswith((".gltf", ".glb")):
                 la = "%s/g%d.glb" % (tmp, len(prets))
                 try:
                     reunir(vrai, la)
@@ -133,7 +156,7 @@ def main():
                     elif raison:
                         refaire.append((c, f))  # seul, il peut passer ; sinon sa raison sera notée
                     elif raison == "" and os.path.isfile(image):
-                        os.replace(image, os.path.join(dossier, c.replace("/", "__") + ".jpg"))
+                        shutil.move(image, os.path.join(dossier, c.replace("/", "__") + ".jpg"))
                     elif len(part) > 1:
                         refaire.append((c, f))
                     else:
