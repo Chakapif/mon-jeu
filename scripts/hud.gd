@@ -20,13 +20,12 @@ extends CanvasLayer
 ##   action "inventaire" (B) -> ouvre/ferme le sac
 ##   action "profil" (C)     -> ouvre/ferme le profil du personnage
 ##   action "pause" (Échap)  -> ferme tout
-##   J                       -> ouvre/ferme le journal de quête
-##   M                       -> demande la carte (signal carte_demandee)
+##   actions "journal" (J), "carte" (M), "talents" (N) -> journal, carte, talents
 ##   actions "objet_1" à "objet_6" (Alt + 1 à 6) -> barre d'objets
-##   1 à 6                   -> déclenchent les emplacements de la barre de sorts
+##   actions "sort_1" à "sort_9" (1 à 9) -> déclenchent les emplacements de la barre de sorts
 ##                              (autant que la classe a de cases) ; un sort se
 ##                              glisse d'une case à l'autre, la touche reste à la case
-## J, M et 1 à 6 n'ont pas d'action dans la table d'entrées (project.godot).
+## Le joueur les change dans Options, Touches (touches.gd) ; un bouton de souris aussi.
 
 ## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
 ## chiffre) ET qu'il contient un sort. `index` commence à 0. main.gd le
@@ -753,10 +752,17 @@ func _declencher_emplacement_sort(index: int) -> void:
 ## --- Clavier (voir note en tête de fichier) -------------------------------
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not (event is InputEventKey):
-		return
-	var touche := event as InputEventKey
-	if not touche.pressed or touche.echo:
+	_sur_appui(event)
+
+
+# Un bouton de souris que le joueur a donné à une action (touches.gd).
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		_sur_appui(event)
+
+
+func _sur_appui(touche: InputEvent) -> void:
+	if not touche.is_pressed() or touche.is_echo():
 		return
 
 	# Avant les sorts : Alt + 1 ne lance pas le sort 1.
@@ -773,15 +779,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_basculer_panneau(panneau_profil)
 	elif touche.is_action_pressed("pause"):
 		_fermer_tous_les_panneaux()
-	elif touche.physical_keycode == KEY_J:
+	elif touche.is_action_pressed("journal"):
 		_basculer_panneau(panneau_journal)
-	elif touche.physical_keycode == KEY_M:
+	elif touche.is_action_pressed("carte"):
 		_demander_carte()
-	elif touche.physical_keycode == KEY_N and panneau_talents != null:
+	elif touche.is_action_pressed("talents") and panneau_talents != null:
 		_basculer_panneau(panneau_talents)
-	elif touche.physical_keycode >= KEY_1 \
-			and touche.physical_keycode < KEY_1 + mini(emplacements_sorts.size(), 9):
-		_declencher_emplacement_sort(touche.physical_keycode - KEY_1)
+	elif case_de(touche) >= 0:
+		_declencher_emplacement_sort(case_de(touche))
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## La case de la barre de sorts dont [param evenement] est la touche (sort_1…), ou -1.
+func case_de(evenement: InputEvent) -> int:
+	for i in mini(emplacements_sorts.size(), 9):
+		if evenement.is_action_pressed("sort_%d" % (i + 1)):
+			return i
+	return -1

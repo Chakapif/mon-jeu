@@ -193,6 +193,7 @@
 	"dragonnets": true,
 	"petites_barres": true,
 	"barres_en_haut": true,
+	"touches_du_joueur": true,
 	"cethiel_resculpte": true,
 	"tisseombre": true,
 	"lit_et_coffre": true,

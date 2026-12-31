@@ -18,6 +18,7 @@ signal dit(texte: String)
 ## La barre a changé : à enregistrer.
 signal change
 
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const EMPLACEMENT := "pose"  # le motif du liseré, voir EmplacementSort.briller()
 const PEUT_POSER := Color(0.55, 0.85, 1.0)
 const CLIGNOTE_S := 0.9
@@ -45,7 +46,7 @@ static func nom_de(id: String) -> String:
 
 ## « 1 à 6 » : les touches des cases, celles que hud.gd écoute.
 func touches() -> String:
-	return "1 à %d" % _hud.emplacements_sorts.size()
+	return "%s à %s" % [NomsDeTouches.de_la_case(0), NomsDeTouches.de_la_case(mini(_hud.emplacements_sorts.size(), 9) - 1)]
 
 
 ## Met [param id] dans la case [param case], à partir de 0. [param comment] : pour le journal.
@@ -144,7 +145,7 @@ func _sur_touche(touche: InputEventKey) -> void:
 		annuler()
 		get_viewport().set_input_as_handled()
 		return
-	var case := touche.physical_keycode - KEY_1
+	var case: int = _hud.case_de(touche)
 	var id := choisi if choisi != "" else survole
 	if id == "" or case < 0 or case >= mini(_hud.emplacements_sorts.size(), 9):
 		return

@@ -231,6 +231,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Tisseombre : la forme du Vide | jouable |
 | La tombe du Livre | jouable |
 | Ton fantôme | jouable |
+| Changer ses touches | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tours du dôme ouvertes, on monte au cristal | jouable |
 | Tours du dôme en vieille pierre | jouable |
@@ -4034,6 +4035,16 @@ Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son é
 | attente entre deux dashs (s) | 4 | 4 | `scripts/bdd/data/fantomes.json` |
 | dégâts du gros coup, en part de la vie | 0.22 | 0.22 | `scripts/bdd/data/fantomes.json` |
 | niveaux gagnés en le battant | 2 | 2 | `scripts/bdd/data/pnjs.json` |
+
+## Changer ses touches
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Échap, Options, Touches : toutes les actions, par thème (bouger, combattre, barre de sorts, fenêtres, essais). Clic sur une touche, puis la nouvelle touche ou un bouton de la souris (milieu, côtés) ; Échap annule. Une touche déjà prise : il le dit et propose d'échanger. « ↺ » remet une ligne d'origine, « Tout remettre d'origine » toutes. Gardées à part de la partie : la mort, une nouvelle partie ou une vieille sauvegarde n'y touchent pas. Partout, le jeu écrit la touche telle qu'elle est sur ton clavier.
+
+- **Où** : Partout sur la carte d'essai : Échap, Options, Touches.
+- **Comment l'essayer** : Change le journal pour une autre lettre, puis la carte pour la même : il propose d'échanger. Ferme le jeu, rouvre-le : elles sont restées. Les textes (F1, « À tester », la barre de sorts) écrivent la nouvelle.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « touches_du_joueur » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
 
 ## Tour de guet ouverte, on monte au sommet
 

@@ -212,6 +212,7 @@
 	"nourriture": false,
 	"petites_barres": false,
 	"barres_en_haut": false,
+	"touches_du_joueur": false,
 	"cethiel_resculpte": false,
 	"epave": false,
 	"orage_des_iles": false,
