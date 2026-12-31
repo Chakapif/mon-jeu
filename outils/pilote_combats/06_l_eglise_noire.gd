@@ -52,7 +52,7 @@ func debut(p, etape: Dictionary) -> bool:
 func image(p, _etape: Dictionary) -> bool:
 	if is_instance_valid(_messe) and _messe.get("en_messe") and vivant(cible):
 		# Rien ne se vise pendant la messe : marcher à lui, jusqu'à 4 m.
-		var vers := cible.global_position - p._joueur.global_position
+		var vers: Vector3 = cible.global_position - p._joueur.global_position
 		p._orienter(vers)
 		tenir(p, KEY_W, Vector2(vers.x, vers.z).length() > 4.0)
 		return true
