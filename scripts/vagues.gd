@@ -290,6 +290,10 @@ func commande(arguments: PackedStringArray) -> String:
 		lancer(1)
 		return "Vagues lancées (/vague stop pour arrêter)."
 	if arguments[0].to_lower() == "stop":
+		# Le combat d'une quête : il s'arrête et la quête attend, sinon elle le rappelle.
+		var histoire := get_node_or_null("/root/Histoire")
+		if histoire != null and histoire.combat_en_cours() and not histoire.combat_en_pause:
+			return histoire.arreter_le_combat("/vague stop")
 		if not Catalogue.systeme_actif("assauts"):
 			return load("res://scripts/arret_general.gd").tout(get_tree())  # le même code que /stop
 		if not en_cours():  # les vagues du château (vagues_chateau.gd) gardent leur propre arrêt
