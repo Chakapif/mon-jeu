@@ -710,6 +710,8 @@ func _jouer_l_histoire() -> void:
 			_quetes_finies.append(numero)
 			_ligne_traversee(numero, true, "")
 			await _prendre_l_epee()
+			if _facon == null and _traversee != "":
+				await _placer_les_points()
 			await _garder_la_partie(numero)
 		else:
 			rouges.append("pas finie")
@@ -2528,15 +2530,27 @@ func _combattre(cible: Node3D) -> bool:
 			continue
 		await _viser(cible)
 		await _clic(_camera.unproject_position(cible.global_position + Vector3(0.0, 1.0, 0.0)), MOUSE_BUTTON_RIGHT)
-		await _appuyer(KEY_1)
+		var touche_sort := _touche_du_sort()
+		if touche_sort != KEY_NONE:
+			await _appuyer(touche_sort)
 		for k in 4:
 			await _attendre(0.2)
 			if _traversee != "" and _temps - _annonce_a < 1.0:
 				await _s_ecarter()
+		if _traversee != "":
+			await _boire_s_il_faut()
 	var mort: bool = not is_instance_valid(cible) or not cible.est_vivant()
 	if mort and _traversee != "":
-		await _se_reposer()
+		await _apres_le_combat()
 	return mort
+
+
+## Après un combat gagné : ses points, à manger s'il en a besoin, sinon le repos.
+func _apres_le_combat() -> void:
+	if _ennemi_eveille(12.0) == null:
+		await _placer_les_points()
+	if not await _manger_s_il_faut():
+		await _se_reposer()
 
 
 ## Un ennemi vivant, qui voit (pas un mannequin, pas un gardien contre son mur), à moins de « rayon ».
@@ -3009,3 +3023,152 @@ func _ecrire_la_table() -> void:
 		fichier.close()
 	if _chaine != "":
 		print(texte)
+
+
+# --- Ce que le héros possède : ses points, ses potions, sa nourriture, sa barre ------------------
+
+## Les branches où la façon met ses points : la façon épée, le tronc commun et le guerrier ;
+## jamais celle du Tisseombre. D'abord un talent qui apprend un sort.
+func _branches_voulues() -> Array:
+	match _facon_nom:
+		"epee": return ["tous", "guerrier"]
+		"arc": return ["tous", "elfe"]
+	return ["tous", "guerrier", "elfe", "mage"]
+
+
+func _talent_a_prendre(talents) -> String:
+	var choix := ""
+	for t in talents.talents():
+		var id := str(t.get("id", ""))
+		if not str(t.get("branche", "")) in _branches_voulues() or talents.refus(id) != "":
+			continue
+		if choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque"):
+			choix = id
+	return choix
+
+
+func _hud() -> Node:
+	for n: Node in _scene.find_children("*", "", true, false):
+		if n.get("grille_objets") != null:
+			return n
+	return null
+
+
+## Comme un joueur qui voit « point à placer » : N, un clic sur la case, N.
+func _placer_les_points() -> void:
+	if _joueur_commun == null or _voir_si_mort():
+		return
+	var talents = _joueur_commun.get("talents")
+	if talents == null or talents.points_restants() <= 0 or _talent_a_prendre(talents) == "":
+		return
+	var hud := _hud()
+	var panneau: Control = hud.get("panneau_talents") if hud != null else null
+	if panneau == null:
+		return
+	await _appuyer(KEY_N)
+	await _attendre(0.3)
+	for garde in 10:
+		var choix := _talent_a_prendre(talents)
+		if choix == "" or talents.points_restants() <= 0:
+			break
+		var case_: Control = null
+		for n: Node in panneau.find_children("*", "Control", true, false):
+			var d = n.get("_donnees")
+			if d is Dictionary and str(d.get("id", "")) == choix and (n as Control).is_visible_in_tree():
+				case_ = n as Control
+				break
+		if case_ == null:
+			_noter("points : la case de « %s » n'est pas à l'écran" % choix)
+			break
+		var avant: int = talents.points_mis()
+		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+		await _attendre(0.2)
+		if talents.points_mis() == avant:
+			_noter("points : clic sur « %s » sans effet (%s)" % [choix, talents.refus(choix)])
+			break
+		_noter("point placé : %s (%d restants)" % [choix, talents.points_restants()])
+	if panneau.visible:
+		await _appuyer(KEY_N)
+
+
+## B, clic droit sur la première case du sac qui va (potion de vie, ou à manger), B.
+## Rend la clé prise, "" s'il n'a rien.
+func _prendre_dans_le_sac(potion: bool) -> String:
+	var hud := _hud()
+	if hud == null or _voir_si_mort():
+		return ""
+	var grille: Control = hud.grille_objets
+	var trouve: Control = null
+	for c: Node in grille.get_children():
+		var cle := str(c.get("cle")) if c.get("cle") != null else ""
+		if cle == "" or not c is Control:
+			continue
+		var id := cle.get_slice(":", 0)
+		var bulle := str((c as Control).tooltip_text).to_lower()
+		if potion and id.ends_with("potion_vie") and bulle.contains("boire") \
+				or not potion and (bulle.contains("manger") or id in ["pain", "viande_sechee", "fromage", "poisson_fume", "pomme"]):
+			trouve = c
+			break
+	if trouve == null:
+		return ""
+	var prise := str(trouve.get("cle"))
+	await _appuyer(KEY_B)
+	await _attendre(0.25)
+	await _clic(trouve.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	await _attendre(0.15)
+	await _appuyer(KEY_B)
+	return prise
+
+
+var _potions_bues := 0
+var _boire_a := -100.0
+
+
+## Sous 35 % de vie en plein combat : une potion de vie du sac, s'il en a (une toutes les 10 s).
+func _boire_s_il_faut() -> void:
+	var p = _personnage()
+	if _joueur_commun == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv() > p.obtenir_pv_max() * 0.35 \
+			or _temps - _boire_a < 10.0:
+		return
+	_boire_a = _temps
+	var avant: int = p.obtenir_pv()
+	var prise := await _prendre_dans_le_sac(true)
+	if prise != "":
+		_potions_bues += 1
+		_noter("bu %s : vie %d → %d sur %d (%d potions bues)" % [prise, avant, p.obtenir_pv(), p.obtenir_pv_max(), _potions_bues])
+
+
+## Hors combat, sous 60 % : manger ce que le sac a, puis rester là le temps du repas.
+func _manger_s_il_faut() -> bool:
+	var p = _personnage()
+	if _joueur_commun == null or not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * 0.6 \
+			or _ennemi_eveille(15.0) != null:
+		return false
+	var avant: int = p.obtenir_pv()
+	var prise := await _prendre_dans_le_sac(false)
+	if prise == "":
+		return false
+	var depuis := _temps
+	while _temps - depuis < 22.0 and not _fini_sur_mort and p.obtenir_pv() < p.obtenir_pv_max() * 0.98 and _ennemi_eveille(12.0) == null:
+		await _attendre(1.0)
+	_noter("mangé %s : vie %d → %d sur %d" % [prise, avant, p.obtenir_pv(), p.obtenir_pv_max()])
+	return true
+
+
+## La touche du premier sort prêt de la barre (1 à 4) ; KEY_1 si la barre ne se lit pas.
+func _touche_du_sort() -> Key:
+	var hud := _hud()
+	var combat: Node = _joueur.get_node_or_null("CombatJoueur") if _joueur != null else null
+	if hud == null or hud.get("emplacements_sorts") == null or combat == null:
+		return KEY_1
+	if combat.has_method("en_action") and combat.en_action():
+		return KEY_NONE
+	var i := 0
+	for e in hud.emplacements_sorts:
+		if i >= 4:
+			break
+		var id := str(e.sort_actuel.get("id", "")) if e.sort_actuel is Dictionary else ""
+		if id != "" and (not combat.has_method("recharge_restante") or float(combat.recharge_restante(id)) <= 0.0):
+			return (KEY_1 + i) as Key
+		i += 1
+	return KEY_NONE
