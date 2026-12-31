@@ -163,16 +163,17 @@
 	"sans_pierre_s": 2.5,
 	"_corps": "Son corps, pour le toucher et pour passer : « pattes_m » le rayon d'une patte (on la frappe à son bord) ; « gueule_m » celui de sa tête, qu'on atteint quand elle est à moins de « gueule_basse_m » du sol (étranglé, à terre, quand il mord) ; « passe_m » le rond qu'il lui faut pour passer entre deux fûts ; « bouge_m » son corps qui bute dans le décor ; « hauteur_m » jusqu'où on le vise.",
 	"corps": {"pattes_m": 1.6, "gueule_m": 3.0, "gueule_basse_m": 6.0, "passe_m": 3.0, "bouge_m": 2.2, "hauteur_m": 17.0, "poitrail_m": 6.0},
-	"_futs": "Les six fûts de colonne où sa chaîne s'enroule, en cercle à « rayon_m » de l'anneau ; « haut_m » : leurs hauteurs, cassées.",
+	"_futs": "Les six fûts de colonne où sa chaîne s'enroule, en cercle à « rayon_m » de l'anneau, sauf « trou_deg » du côté de l'arrivée : aucun entre la caméra et lui au départ ; « haut_m » : leurs hauteurs, cassées.",
 	"futs": {
-		"rayon_m": 19.0,
+		"rayon_m": 24.0,
+		"trou_deg": 100.0,
 		"haut_m": [13.0, 9.5, 15.0, 11.0, 8.0, 12.5]
 	},
 	"anneau_m": 3.0,
-	"_pelage": "Son pelage à cette taille (la maquette choisie) : « couleur », « reflet » (metallic_specular), « rugueux » ; ses mèches tirées vers « meches ».",
-	"pelage": {"couleur": "#5c5754", "reflet": 0.2, "rugueux": 0.75, "meches": "#0d0c0b"},
+	"_pelage": "Son pelage à cette taille (la maquette choisie) : « couleur », « reflet » (metallic_specular), « rugueux » ; ses poils éclaircis de « eclaircit » (0,5 : de moitié).",
+	"pelage": {"couleur": "#5c5754", "reflet": 0.2, "rugueux": 0.75, "eclaircit": 0.5},
 	"_pas": "Il pèse : à chaque retombée (bond, charge, coup de patte), le sol tremble jusqu'à « tremble_m » de lui, plus fort de près, pendant « tremble_s ».",
 	"pas": {"tremble_m": 45.0, "tremble_s": 0.45, "force": 0.9},
-	"_camera": "Pendant le combat, la caméra du joueur recule de « recul_m », monte de « monte_m » et s'ouvre de « champ_deg » pour le voir en entier ; elle ne traverse ni les colonnes ni lui, et revient après.",
-	"camera": {"recul_m": 12.0, "monte_m": 3.0, "champ_deg": 12.0, "vitesse_m_s": 10.0}
+	"_camera": "Pendant le combat, la caméra du joueur recule de « recul_m », monte de « monte_m » et s'ouvre de « champ_deg » pour le voir en entier ; elle ne traverse ni les colonnes ni lui, et revient après. Tant que le joueur ne la tient pas, elle tourne (« tourne_deg_s », plus vite que son retour derrière le héros) pour le garder à « garde_deg » du centre.",
+	"camera": {"recul_m": 12.0, "monte_m": 3.0, "champ_deg": 12.0, "vitesse_m_s": 10.0, "garde_deg": 25.0, "tourne_deg_s": 200.0}
 }

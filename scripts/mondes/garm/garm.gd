@@ -104,6 +104,8 @@ func _ready() -> void:
 	super()
 	ecart_heros = 0.0
 	_a_sa_taille()
+	if fait_quoi == Garm.DORT:
+		epargner("couché, il dort")
 
 
 # Sa taille (« garrot_m ») : de quoi buter dans le décor, de quoi le viser, la barre en haut.
@@ -170,8 +172,6 @@ func _peser(quoi: String) -> void:
 	if loin < float(fiche["tremble_m"]):
 		SecousseCamera.secouer(get_tree(), float(fiche["force"]) * (1.0 - loin / float(fiche["tremble_m"])))
 	_noter("le sol tremble : %s retombe, héros à %.1f m" % [quoi, loin])
-	if fait_quoi == Garm.DORT:
-		epargner("couché, il dort")
 
 
 func _installer_modele() -> void:
@@ -183,7 +183,7 @@ func _installer_modele() -> void:
 
 
 # À cette taille, le pelage choisi sur la maquette : un peu plus clair, que la lumière froide
-# accroche ; ses mèches plus sombres. Il ne disparaît pas quand ses os sortent de sa boîte.
+# accroche ; ses poils éclaircis. Il ne disparaît pas quand ses os sortent de sa boîte.
 func _habiller_a_sa_taille() -> void:
 	var fiche: Dictionary = regles["pelage"]
 	for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
@@ -195,7 +195,7 @@ func _habiller_a_sa_taille() -> void:
 				matiere.metallic_specular = float(fiche["reflet"])
 				matiere.roughness = float(fiche["rugueux"])
 			elif matiere != null and matiere.resource_name == "poil":
-				matiere.albedo_color = matiere.albedo_color.lerp(Color(fiche["meches"]), 0.5)
+				matiere.albedo_color = matiere.albedo_color.lightened(float(fiche["eclaircit"]))
 				matiere.metallic_specular = 0.04
 				matiere.roughness = 1.0
 
