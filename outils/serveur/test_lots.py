@@ -18,7 +18,9 @@ class TestLots(unittest.TestCase):
             d = dict(id=i, nom=t, lot=lot, nb=4, genre='tache', cmd=['jeu-test', f'scripts/{t}.gd'], duree=duree, proprietaire='p', mem=2048, fils=1, prio=4, cle=None, depose=0, limite=0)
             j.ecrire(f'{j.TAC}/{i}/demande.json', json.dumps(d)); open(f'{j.TAC}/{i}/sortie.txt', 'w').close()
             open(f'{j.ATT}/4-{100 + n:06d}-{i}', 'w').close()
-        os.makedirs(f'{j.LOT}/{lot}'); j.ecrire(f'{j.LOT}/{lot}.json', json.dumps(dict(ids=self.ids, proprietaire='p', debut=0)))
+        os.makedirs(f'{j.LOT}/{lot}'); self.lot = lot; self.stop(True)
+
+    def stop(self, oui): self.j.ecrire(f'{self.j.LOT}/{self.lot}.json', json.dumps(dict(ids=self.ids, proprietaire='p', debut=0, stop_au_rouge=oui)))
 
     def tearDown(self): os.chdir(self.avant); self.tmp.cleanup()
 
@@ -39,6 +41,11 @@ class TestLots(unittest.TestCase):
         self.assertIsNone(self.code(b), 'un court du lot joue quand même')
         self.assertTrue(os.path.exists(f'{j.ATT}/4-000102-{b}'))
         self.assertIn('LONGS ARRÊTÉS', j.lire(j.JOURNAL))
+
+    def test_sans_l_option_rien_ne_s_arrete(self):
+        j = self.j; a, x, b, y = self.ids; self.stop(False)
+        os.unlink(f'{j.ATT}/4-000100-{a}'); j.finir(a, 1)
+        self.assertIsNone(self.code(y)); self.assertTrue(os.path.exists(f'{j.ATT}/4-000103-{y}'))
 
     def test_un_vert_ou_un_non_joue_n_arrete_rien(self):
         j = self.j; a, x, b, y = self.ids

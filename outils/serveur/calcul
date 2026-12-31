@@ -110,12 +110,12 @@ def prendre(la,ici,*plus):
 def options(p):
     for x in ('version','vers','ici','nom','memoire','raison'): p.add_argument('--'+x)
     for x in ('fils','duree'): p.add_argument('--'+x,type=int)
-    for x in ('brut','gros','reseau','detache','sans-import','priorite','premiere','mise-au-point'): p.add_argument('--'+x,action='store_true')
+    for x in ('brut','gros','reseau','detache','sans-import','priorite','premiere','mise-au-point','stop-au-rouge'): p.add_argument('--'+x,action='store_true')
     for x in ('rapporte','avec','env'): p.add_argument('--'+x,action='append',default=[])
 def mo(s):
     m=re.fullmatch(r'(\d+)\s*([GgMm]?)[oO]?',s) or non(f'mémoire illisible : {s} (exemple : 4G)'); return int(m[1])*(1024 if m[2] in ('G','g') else 1)
 def base(o,dossier):
-    q=dict(maison_pc=H,reseau=o.reseau,**{'import':not o.sans_import},priorite=o.priorite,premiere=o.premiere,mise_au_point=o.mise_au_point,ici=nom(o.ici) if o.ici else None,vers=os.path.abspath(os.path.expanduser(o.vers)) if o.vers else None,raison=o.raison,jeton=uuid.uuid4().hex); p=b''
+    q=dict(maison_pc=H,reseau=o.reseau,**{'import':not o.sans_import},priorite=o.priorite,premiere=o.premiere,mise_au_point=o.mise_au_point,stop_au_rouge=o.stop_au_rouge,ici=nom(o.ici) if o.ici else None,vers=os.path.abspath(os.path.expanduser(o.vers)) if o.vers else None,raison=o.raison,jeton=uuid.uuid4().hex); p=b''
     if o.version: q.update(ref=o.version,dossier_pc=DEPOT); propr=o.version
     elif dossier:
         d=lisible(dossier); q['dossier_pc']=d; propr=os.path.relpath(d,CACHE) if d.startswith(CACHE+'/') else os.path.basename(d)

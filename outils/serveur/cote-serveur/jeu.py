@@ -193,7 +193,7 @@ def preparer():
         for t in q['taches']:
             n=numero(); i=f"{n:06d}-{nom(t['nom'])}"; ids.append(i)
             deposer(0 if q.get('priorite') else 1,n,dict(base,id=i,nom=t['nom'],genre='tache',cle=cle,lot=lot,premiere=premiere,limite=int(q.get('a_la_fois') or LIM['TESTS_PAR_LOT']),cmd=t['cmd'],env=t.get('env',{}),mem=int(t['mem']),fils=min(large,int(t['fils'])),duree=int(t['duree']),blender=not nom_test(t['cmd']) and parle_de_blender(t)))
-        ecrire(f'{LOT}/{lot}.json',json.dumps(dict(ids=ids,proprietaire=propr,debut=time.time()))); rep=json.dumps(dict(lot=lot,ids=ids,import_pret=pret,secondes=round(time.time()-t0,1)))
+        ecrire(f'{LOT}/{lot}.json',json.dumps(dict(ids=ids,proprietaire=propr,debut=time.time(),stop_au_rouge=bool(q.get('stop_au_rouge'))))); rep=json.dumps(dict(lot=lot,ids=ids,import_pret=pret,secondes=round(time.time()-t0,1)))
         if jeton: jeton.write(rep); jeton.flush()
     print(rep,flush=True)
     try: rappels(q,lot,propr)
@@ -410,10 +410,11 @@ def finir(i,code,texte=None):
 NON_VERDICT=(75,76,130,137,143)   # jamais lancée, import raté, arrêtée, coupée, tuée pour la mémoire : ni vert ni rouge
 def long_de_lot(d): return int(bool(d.get('lot')) and d['nb']>1 and d['genre']=='tache' and not court(d))
 def arreter_les_longs(lot,cause):
-    """Un test du lot vient de rougir : ses longs qui n'ont pas fini s'arrêtent. En file : 75 (jamais lancée) ; en cours : 130.
-    Ni l'un ni l'autre n'est un vert : le train et l'intégrateur savent qu'ils n'ont pas été joués."""
+    """Un lot déposé avec --stop-au-rouge, dont un test vient de rougir : ses longs qui n'ont pas fini s'arrêtent. En file :
+    75 (jamais lancée) ; en cours : 130. Ni l'un ni l'autre n'est un vert : le train et l'intégrateur savent qu'ils n'ont pas
+    été joués. Sans l'option (le cas ordinaire : un rouge déjà connu sur main ne doit pas tout faire redéposer), rien ne s'arrête."""
     q=lire(f'{LOT}/{nom(lot)}.json')
-    if not q: return []
+    if not q or not json.loads(q).get('stop_au_rouge'): return []
     A=[]
     for i in json.loads(q)['ids']:
         if not os.path.isdir(f'{TAC}/{nom(i)}') or os.path.exists(f'{TAC}/{i}/code'): continue
