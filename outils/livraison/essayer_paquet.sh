@@ -60,8 +60,8 @@ cat "$rapport/pilote.txt" >> "$log" 2>/dev/null
 noter "versions.log : $(cat "$parties/avant/versions.log" 2>/dev/null | tr '\n' '|')"
 ok=$(grep -c " OK " "$rapport/pilote.txt" 2>/dev/null); ko=$(grep -c " ECHEC " "$rapport/pilote.txt" 2>/dev/null)
 erreurs=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue}.txt 2>/dev/null | grep -cE "SCRIPT ERROR|Invalid call")
-plats=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR")
-[ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat ou d'image en faute dans les journaux du jeu"
+plats=$(cat "$rapport"/{ouverture,premier,second,cartes,avancee,avancee-relue}.txt 2>/dev/null | grep -cE "n'a pas de relief|relief.exr de .* fait|SHADER ERROR|No loader found|Cannot open file|Failed loading resource|Resource file not found")
+[ "$plats" = 0 ] || noter "ECHEC : $plats ligne(s) de sol plat, d'image en faute ou de fichier absent dans les journaux du jeu"
 noter "BILAN : pilote $ok OK, $ko ECHEC ; $erreurs erreur(s) de script ; codes de sortie : premier $c1, second $c2, cartes $c3, avancée $c4, relue $c5 (139 : le jeu a planté)"
 [ "$ko" = 0 ] && [ "$ok" -gt 0 ] && [ "$erreurs" = 0 ] && [ $c = 124 ] && [ "$plats" = 0 ] \
 	&& [ "$c1" = 0 ] && [ "$c2" = 0 ] && [ "$c3" = 0 ] && [ "$c4" = 0 ] && [ "$c5" = 0 ]

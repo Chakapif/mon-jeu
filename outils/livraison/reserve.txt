@@ -1,0 +1,10 @@
+# Les dossiers où dorment des packs entiers, dont le jeu ne se sert qu'en partie. Dans ceux-là seulement, ce que
+# rien dans le jeu ne charge (reserve.py le cherche à chaque fabrication) reste hors du téléchargement.
+# Rien n'est effacé du dépôt : un fichier dont le jeu se sert à nouveau repart tout seul dans le paquet suivant.
+assets/kaykit
+assets/lieux/pont_du_grand_chemin
+assets/gare
+assets/sons/kenney_interface
+assets/sons/kenney_rpg
+assets/sons/niveau
+assets/sons/rpg
