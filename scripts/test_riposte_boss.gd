@@ -88,7 +88,7 @@ func _garlon() -> void:
 	var garlon: Node3D = _passage().monde.combat
 	garlon.recommencer()
 	await _secondes(0.3)
-	_placer(garlon.to_global(garlon._sol(garlon.ici() + Vector2(1.8, 0.0))) + Vector3.UP * 0.2)
+	_placer(garlon.global_position + Vector3(1.8, 0.4, 0.0))
 	garlon._s_arreter("pique", _heros())
 	_verifier(await _jusqu_a(func() -> bool: return garlon.etat == garlon.Etat.COUP, 5.0), "Garlon pique")
 	await _parer_et_tuer(garlon.cible)
