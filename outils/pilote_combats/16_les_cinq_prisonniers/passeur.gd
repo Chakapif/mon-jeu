@@ -149,21 +149,30 @@ func _courir_vers(point: Vector2) -> void:
 	_mains.courir((la - _mains.joueur().global_position) * Vector3(1, 0, 1))
 
 
-func _tracer(ici: Vector2, but: Vector2) -> void:
+# [param minces] : en dernier recours, le moindre éclat de sol sert d'appui, comme pour le jeu
+# (arches.gd, chemin_possible) : tant qu'il laisse le chrono courir, il y a un chemin (047333).
+func _tracer(ici: Vector2, but: Vector2, minces := false) -> void:
 	_route.clear()
 	_rang = 0
 	var sol := {}
 	var milieu := _plan(_terrain.global_position)
 	for x in range(-DEMI, DEMI + 1):
 		for z in range(-DEMI, DEMI + 1):
-			if _porte(milieu + Vector2(x, z)):
-				sol[Vector2i(x, z)] = true
+			var point := milieu + Vector2(x, z)
+			if _porte(point):
+				sol[Vector2i(x, z)] = point
+			elif minces:
+				for i in 4:
+					var eclat := point + Vector2(0.35, 0.35).rotated(i * PI / 2.0)
+					if _porte(eclat):
+						sol[Vector2i(x, z)] = eclat
+						break
 	var route := Route.new()
 	var numeros := {}
 	var bords: Array[Vector2i] = []
 	for case: Vector2i in sol:
 		numeros[case] = numeros.size()
-		route.add_point(numeros[case], milieu + Vector2(case))
+		route.add_point(numeros[case], sol[case])
 	for case: Vector2i in sol:
 		var plein := true
 		if [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)].any(func(v: Vector2i) -> bool: return not sol.has(case + v)):
@@ -174,7 +183,7 @@ func _tracer(ici: Vector2, but: Vector2) -> void:
 				route.connect_points(numeros[case], numeros[autre])
 		for vers: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			plein = plein and sol.has(case + vers)
-		if not plein and _assez_large(sol, case):
+		if not plein and (minces or _assez_large(sol, case)):
 			bords.append(case)
 	var depart := _la_plus_proche(sol, ici - milieu)
 	var fin := _la_plus_proche(sol, but - milieu)
@@ -193,8 +202,12 @@ func _tracer(ici: Vector2, but: Vector2) -> void:
 		var chemin := route.get_point_path(numeros[depart], numeros[fin])
 		if not chemin.is_empty():
 			_route.assign(chemin)
-			_mains.noter("route vers l'arche : %d cases, %d saut(s) de %.1f m au plus, de %s à %s" % [_route.size(), _compter_les_sauts(), portee, ici.round(), but.round()])
+			_mains.noter("route vers l'arche : %d cases, %d saut(s) de %.1f m au plus, de %s à %s%s" % [_route.size(), _compter_les_sauts(), portee,
+				ici.round(), but.round(), ", par des éclats de sol" if minces else ""])
 			return
+	if not minces:
+		_tracer(ici, but, true)
+		return
 	if _temps - _dit_a > 10.0:
 		_dit_a = _temps
 		_mains.noter("aucune route vers l'arche, même d'un saut de %.1f m, de %s à %s" % [saut + MARGE_M, ici.round(), but.round()])

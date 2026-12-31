@@ -13,6 +13,7 @@ const Tenir := preload("res://outils/pilote_combats/tenir.gd")
 const Parler := preload("res://outils/pilote_combats/12_le_visiteur/parler.gd")
 const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
 const MainsDesPortes := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
+const Montee := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/montee.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Y_RESTER := ["14_vorndrak/ciel"]
 const MAX_S := 260.0
@@ -23,6 +24,7 @@ var _mains
 var _vivres
 var _tenir
 var _parler
+var _montee = null
 var _cle := ""
 var _temps := 0.0
 var _echec := ""
@@ -58,12 +60,32 @@ func image(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_temps += 1.0 / 60.0
 	if not pilote._heros_vivant() or _temps > MAX_S:
 		return false
+	if _redescendre(pilote):
+		return true
 	if _parler == null:
 		_tenir.jouer()
 	elif not _parler.jouer():
 		_echec = _parler.echec
 		return false
 	_mains.appliquer(1.0 / 60.0)
+	return true
+
+
+# Posé sur une île après Vorndrak : tout droit vers la cour, il tombait de trente-quatre mètres
+# (047673). Il redescend par les ponts et l'escalier (montee.gd).
+func _redescendre(pilote: SceneTree) -> bool:
+	if _montee == null:
+		if pilote._joueur.global_position.y < 8.0 or not pilote._joueur.is_on_floor():
+			return false
+		_montee = Montee.new(MainsDesPortes.new(pilote))
+		if not _montee.sur_les_iles() or _montee.preparer_descente() != "":
+			_montee = null
+			return false
+	if pilote._joueur.global_position.y < 2.0 or not _montee.jouer(1.0 / 60.0):
+		_montee._mains.lacher_tout()
+		_montee = null
+		return false
+	_montee._mains.livrer()
 	return true
 
 
