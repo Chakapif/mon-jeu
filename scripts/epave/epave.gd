@@ -9,10 +9,11 @@ extends Node3D
 ## fusil et les fumées). Celui d'aujourd'hui sort de outils/epave/fabriquer.py.
 ##
 ## F ou un clic droit près de la brèche prend le fusil : la façon de jouer « soldat »
-## (facons_de_jouer.gd) commence, et le fusil, un objet, est à lui. Il ne reparaît ici que
-## quand le héros n'en a plus aucun, ni au sac ni au coffre : la mort le lui fait perdre
-## (soldat_du_futur.gd, possede_un_fusil()). Un seul à la fois ; un héros neuf le trouve aussi.
-## Journal : « [epave] découverte » (à vue), « [epave] approchée » (tout près), « [epave] fusil pris ».
+## (facons_de_jouer.gd) commence, et le fusil, un objet, est à lui. Le fusil de précision,
+## couché à côté, se prend de même (le Soldat déjà pris, il passe en main). Chacun ne reparaît
+## ici que quand le héros ne l'a plus, ni au sac ni au coffre : la mort les lui fait perdre
+## (soldat_du_futur.gd, possede()). Un seul de chaque ; un héros neuf les trouve aussi.
+## Journal : « [epave] découverte » (à vue), « [epave] approchée » (tout près), « [epave] fusil pris : … ».
 
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -28,13 +29,20 @@ const ROCHE := preload("res://assets/matieres/roche.webp")
 const BOUE := preload("res://assets/grand_siege/matieres/boue.webp")
 const SYSTEME := "epave"
 const FACON := "soldat"
+## Les deux objets fusils du Soldat (soldat_du_futur.gd), et le modèle du second.
+const CARABINE := "fusil_du_futur"
+const PRECISION := "fusil_de_precision"
+const SOLDAT := "res://scripts/bdd/data/soldat_du_futur.json"
 ## Les pièces qui arrêtent le héros.
 const DURES := ["Coque", "Verre", "Terre"]
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
-## Le fusil posé dans l'épave ; caché tant que le héros l'a en main.
+## Le fusil posé dans l'épave ; caché tant que le héros l'a.
 var fusil: Node3D
 var zone: Area3D
+## Le fusil de précision, posé à côté ; caché tant que le héros l'a.
+var precision: Node3D
+var zone_precision: Area3D
 
 var _feux := StandardMaterial3D.new()
 var _lueur := OmniLight3D.new()
@@ -141,39 +149,85 @@ func _poser_le_fusil(place: Node3D) -> void:
 	arme.position.y = 0.05
 	fusil.add_child(arme)
 	zone = ZoneACliquer.poser(fusil, Vector3(1.4, 1.2, 1.4), float(reglages["fusil"]["portee_m"]), _texte, prendre)
+	_poser_la_precision(place if place != null else self)
+
+
+# Le fusil de précision, couché à côté du premier ; ses bras, faits pour la main, sont cachés.
+func _poser_la_precision(parent: Node3D) -> void:
+	var fiche: Dictionary = reglages.get("precision", {})
+	var soldat: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOLDAT)) if FileAccess.file_exists(SOLDAT) else null
+	if fiche.is_empty() or not soldat is Dictionary or not (soldat as Dictionary).has("precision"):
+		return
+	var modele: Dictionary = soldat["precision"]["modele"]
+	precision = Node3D.new()
+	precision.name = "FusilDePrecision"
+	var decalage: Array = fiche["decalage"]
+	precision.position = Vector3(decalage[0], decalage[1], decalage[2])
+	precision.rotation.y = deg_to_rad(float(fiche["cap_deg"]))
+	parent.add_child(precision)
+	var arme: Node3D = (load(modele["chemin"]) as PackedScene).instantiate()
+	for piece: Node in arme.find_children("*", "MeshInstance3D", true, false):
+		var forme: Mesh = (piece as MeshInstance3D).mesh
+		if forme != null and forme.resource_name.begins_with("armmesh"):
+			(piece as MeshInstance3D).visible = false
+	arme.scale = Vector3.ONE * float(modele["grandeur"])
+	arme.rotation = Vector3(0, 0, deg_to_rad(90))
+	arme.position.y = 0.05
+	precision.add_child(arme)
+	zone_precision = ZoneACliquer.poser(precision, Vector3(1.0, 1.0, 1.0), float(reglages["fusil"]["portee_m"]),
+		_texte_precision, prendre_la_precision)
 
 
 func _texte() -> String:
 	return "prendre le fusil" if fusil.visible and _facons() != null else ""
 
 
+func _texte_precision() -> String:
+	return "prendre le fusil de précision" if precision.visible and _facons() != null else ""
+
+
 ## Vrai si le héros a pris le fusil.
 func prendre() -> bool:
+	return _prendre(fusil, CARABINE)
+
+
+## Vrai si le héros a pris le fusil de précision.
+func prendre_la_precision() -> bool:
+	return _prendre(precision, PRECISION)
+
+
+func _prendre(pose: Node3D, cle: String) -> bool:
 	var facons := _facons()
-	if facons == null or not fusil.visible:
+	if facons == null or pose == null or not pose.visible:
 		return false
-	var refus: String = facons.prendre(FACON)
+	var soldat := facons.get_node_or_null("SoldatDuFutur")
+	var refus: String = soldat.ramasser(cle) if soldat != null and soldat.has_method("ramasser") \
+		else facons.prendre(FACON)
 	if refus != "":
 		_message(refus)
 		get_node("/root/Debug").noter("epave", "fusil refusé : " + refus)
 		return false
-	fusil.visible = false
-	get_node("/root/Debug").noter("epave", "fusil pris")
+	pose.visible = false
+	get_node("/root/Debug").noter("epave", "fusil pris : " + cle)
 	return true
 
 
-# Le fusil est ici tant que le héros n'en a aucun. Sans le Soldat (une autre carte de réglages),
+# Chaque fusil est ici tant que le héros ne l'a pas. Sans le Soldat (une autre carte de réglages),
 # la façon prise suffit.
 func _suivre_le_fusil() -> void:
 	var facons := _facons()
 	if facons == null or fusil == null:
 		return
 	var soldat := facons.get_node_or_null("SoldatDuFutur")
-	var a_lui: bool = soldat.possede_un_fusil() if soldat != null and soldat.has_method("possede_un_fusil") \
-		else facons.en_cours == FACON
-	if fusil.visible == a_lui:
-		fusil.visible = not a_lui
-		get_node("/root/Debug").noter("epave", "le héros a le fusil : l'épave est vide" if a_lui else "fusil revenu dans l'épave")
+	var lu: bool = soldat != null and soldat.has_method("possede")
+	for pose: Node3D in [fusil, precision]:
+		if pose == null:
+			continue
+		var cle := CARABINE if pose == fusil else PRECISION
+		var a_lui: bool = soldat.possede(cle) if lu else facons.en_cours == FACON
+		if pose.visible == a_lui:
+			pose.visible = not a_lui
+			get_node("/root/Debug").noter("epave", ("le héros a %s : sa place est vide" if a_lui else "%s revenu dans l'épave") % cle)
 
 
 func _facons() -> Node:
@@ -217,7 +271,8 @@ func _noter_la_venue() -> void:
 func _shortcut_input(evenement: InputEvent) -> void:
 	if evenement.is_echo() or not evenement.is_action_pressed("fouiller"):
 		return
-	if zone != null and zone.a_portee() and prendre():
+	if zone != null and zone.a_portee() and prendre() \
+			or zone_precision != null and zone_precision.a_portee() and prendre_la_precision():
 		_f_a_servi = true
 
 

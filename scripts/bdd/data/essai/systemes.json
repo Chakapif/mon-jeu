@@ -193,6 +193,8 @@
 	"dragonnets": true,
 	"petites_barres": true,
 	"barres_en_haut": true,
+	"barres_plates": false,
+	"noms_au_dessus": true,
 	"cethiel_resculpte": true,
 	"tisseombre": true,
 	"lit_et_coffre": true,
@@ -200,5 +202,6 @@
 	"epave": true,
 	"orage_des_iles": true,
 	"sons_provisoires": true,
-	"sacs_a_vendre": true
+	"sacs_a_vendre": true,
+	"flammes_legeres": true
 }

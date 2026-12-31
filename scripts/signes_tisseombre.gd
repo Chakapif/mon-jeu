@@ -10,10 +10,13 @@ extends Node
 ## Dispersion : il se fond dans une brume noire et violette. Une bouffée qui s'ouvre à
 ## l'entrée et à la sortie, une brume épaisse tout le temps, et son corps presque mangé.
 ## Deux teintes : le noir se lit de jour, le violet pâle de nuit.
+## Le Trait du Vide et la Malédiction ont d'autres dessins à choisir (effets_vide.gd,
+## data/effets_vide.json) : tant que la version choisie est « aujourdhui », rien ne change ici.
 
 const Tisseombre := preload("res://scripts/tisseombre.gd")
 const FilOmbre := preload("res://scripts/fil_ombre.gd")
 const Robe := preload("res://scripts/robe_tisseombre.gd")
+const EffetsVide := preload("res://scripts/effets_vide.gd")
 const CORPS := preload("res://scripts/corps_ombre.gdshader")
 const DOUCE := preload("res://scripts/particule_douce.gdshader")
 const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
@@ -42,6 +45,7 @@ var _rongeurs: Array = []     # [fumée, l'ennemi maudit]
 var _fils: Array = []
 var _robe: RefCounted         # null si le héros n'a pas de cape
 var _brume: Array[CPUParticles3D] = []  # noire puis violette, pendant Dispersion
+var effets: EffetsVide         # les dessins à choisir du trait et de la malédiction
 
 
 func _init() -> void:
@@ -63,6 +67,8 @@ func _ready() -> void:
 		_fumees.append(_fumee(_joueur, FUMEES))
 	for teinte: String in ["coeur", "veine"]:
 		_brume.append(_nuee(BRUME, teinte, false))
+	effets = EffetsVide.new()
+	add_child(effets)
 	_regles.etat_change.connect(_sur_etat)
 	_regles.dispersion.connect(_sur_dispersion)
 	_regles.maudit.connect(_sur_maudit)
@@ -195,6 +201,11 @@ func _nuee(nombre: int, teinte: String, jaillit: bool) -> CPUParticles3D:
 
 
 func _sur_maudit(cible: Node3D) -> void:
+	if effets.neuve(Tisseombre.MALEDICTION):
+		if effets.garde_le_fil():
+			_tendre(cible, 0.5, 0.32)
+		effets.maudire(cible)
+		return
 	_tendre(cible, 0.5, 0.32)
 	var fumee := _fumee(cible, FUMEES_MAUDIT)
 	fumee.emitting = true

@@ -5,6 +5,8 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_mana.gd --fixed-fps 60
 
 const Cartes := preload("res://scripts/cartes.gd")
+const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 
 var _echecs := 0
 
@@ -94,8 +96,14 @@ func _lancer() -> void:
 	_verifier(_perso().obtenir_mana_max() == 1000, "1000 au maximum (%d)" % _perso().obtenir_mana_max())
 	duree = _duree_remplissage(false)
 	_verifier(absf(duree - 20.0) < 0.1, "barre pleine hors combat en 20 s (%.2f)" % duree)
+	# En combat, 100 s sans arme ; chaque arme a son retour de mana (mana_des_sorts.json,
+	# « par_arme ») : l'épée et l'arc en rendent moins, le bâton plus, pour que la barre se
+	# vide en 30 à 40 s quand on enchaîne tout, quelle que soit l'arme.
+	var colonne := ForceDesSorts.colonne_de(_perso().arme_de_combat())
+	var retour := ManaDesSorts.retour(colonne) * (1.0 + _perso().hate())
 	duree = _duree_remplissage(true)
-	_verifier(absf(duree - 100.0) < 0.1, "barre pleine en combat en 100 s (%.2f)" % duree)
+	_verifier(absf(duree - 100.0 / retour) < 0.1, "barre pleine en combat en 100 s divisées par le retour de l'arme en main (%s, × %.2f) : %.2f s attendues (%.2f)" % [
+		colonne, retour, 100.0 / retour, duree])
 	var saut := await _plus_grand_saut()
 	_verifier(saut > 0 and saut <= 3, "à l'écran, 3 points au plus par image (%d)" % saut)
 	var potion := Catalogue.obtenir_objet("potion_mana")

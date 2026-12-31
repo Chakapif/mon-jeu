@@ -216,9 +216,12 @@
 	"nourriture": false,
 	"petites_barres": false,
 	"barres_en_haut": false,
+	"barres_plates": false,
+	"noms_au_dessus": false,
 	"cethiel_resculpte": false,
 	"epave": false,
 	"orage_des_iles": false,
 	"sons_provisoires": false,
-	"sacs_a_vendre": false
+	"sacs_a_vendre": false,
+	"flammes_legeres": false
 }

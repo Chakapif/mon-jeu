@@ -513,6 +513,58 @@ Les noms des étapes, dans l'ordre. Rien n'est promis, et aucune date n'est fix�
 - **À construire** : rien maintenant pour la V2 ni la V3. Presque tout le jeu suppose aujourd'hui un seul joueur. Pour la V3, le moteur reste à choisir : Unreal a été évoqué.
 - **État** : idée, pour après la V1
 
+## Fiches 43 à 48 : le Tisseombre
+
+Six idées pour la même classe : cinq retenues, une écartée. Tous les nombres restent à régler.
+
+## 43. La minute parfaite
+
+- **En jeu** : à la soixantième seconde de forme du Vide, tout se tait. Puis toutes ses malédictions éclatent d'un coup, et la forme s'arrête là.
+- **Pourquoi c'est amusant** : tenir une minute devient un exploit, avec une vraie récompense au bout.
+- **On réutilise** : la forme du Vide, sa barre, les malédictions et leur éclatement.
+- **À construire** : le compte des secondes, le silence, l'éclatement général. Une minute doit d'abord être possible en jouant parfaitement.
+- **État** : retenue, pour l'alpha
+
+## 44. La dette du Vide
+
+- **En jeu** : quand il sort de la forme du Vide, une part de la vie qu'il a volée lui est réclamée pendant quelques secondes. Tuer un ennemi efface la dette.
+- **Pourquoi c'est amusant** : le moment où l'on sort de la forme devient dangereux, et se prépare.
+- **On réutilise** : la fin de la forme, et la vie rendue par les malédictions (en préparation).
+- **À construire** : la dette, et un signe clair à l'écran : ce qui reste à payer, et comment l'effacer.
+- **État** : retenue, pour l'alpha
+
+## 45. Se maudire soi-même
+
+- **En jeu** : il pose la malédiction sur lui et perd de la vie. Le prochain ennemi touché la reçoit déjà empilée.
+- **Pourquoi c'est amusant** : on paie d'avance, avec sa propre vie, pour frapper plus fort ensuite.
+- **On réutilise** : la malédiction, et son empilement (en préparation).
+- **À construire** : la malédiction sur le héros, son passage à l'ennemi, l'animation.
+- **État** : écartée
+
+## 46. Voir dans le Vide
+
+- **En jeu** : en forme du Vide, le monde perd ses couleurs. Il voit ce que les autres ne voient pas : les ennemis derrière les murs, des passages, les souvenirs des morts.
+- **Pourquoi c'est amusant** : la forme ne sert plus seulement à se battre, elle sert aussi à explorer.
+- **On réutilise** : la forme du Vide, les lieux déjà en place.
+- **À construire** : l'image sans couleurs, les silhouettes à travers les murs, les passages et les souvenirs à placer. Les attaques à éviter ou à parer doivent rester lisibles.
+- **État** : retenue, pour l'alpha
+
+## 47. Les murmures
+
+- **En jeu** : des voix le poussent à rester une seconde de plus dans la forme du Vide. Parfois, elles disent vrai.
+- **Pourquoi c'est amusant** : on ne sait jamais s'il faut les croire.
+- **On réutilise** : la forme du Vide et ses alertes.
+- **À construire** : les voix, et une règle pour les moments où elles disent vrai.
+- **État** : retenue, pour l'alpha
+
+## 48. Les traces
+
+- **En jeu** : son record de temps en forme du Vide marque son corps. Tout le monde le voit, et le monde y réagit.
+- **Pourquoi c'est amusant** : son apparence raconte ce qu'il a osé.
+- **On réutilise** : la robe qui s'abîme déjà pendant la forme.
+- **À construire** : le record gardé dans la partie, les marques sur le corps, les réactions des habitants.
+- **État** : retenue, pour l'alpha
+
 ## Modèle de fiche
 
 Copier ce bloc au-dessus de ce titre et remplir ce qu'on sait. Une case vide ne gêne pas.

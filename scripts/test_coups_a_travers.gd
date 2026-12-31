@@ -11,6 +11,7 @@ const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Mission := preload("res://scripts/mission.gd")
 const ICI := Vector3(-22.0, 0.1, 26.0)
 const SORTES := ["squelette_guerrier", "squelette_bretteur", "squelette_hache", "squelette_hache_bouclier",
 	"squelette_chevalier", "squelette_golem", "seigneur_draugr", "infernal"]
@@ -109,16 +110,18 @@ func _derriere_la_porte() -> void:
 	var brute: CharacterBody3D = _nuit.belier.brute
 	brute.tours = null
 	var depart := brute.global_position
-	brute.global_position = Vector3(12.4, 0.1, -5.6)
+	brute.global_position = Vector3(12.4, 0.1, -7.0)
 	_coups = 0
 	await _secondes(20.0)
 	_verifier(_coups == 0, "la brute du bélier : %d coup(s) à travers la grande porte en 20 s" % _coups)
 	_verifier(brute.global_position.distance_to(depart) < 8.0 and brute.global_position.z < -4.0, "elle reste dehors, à %.1f m de son poste" % brute.global_position.distance_to(depart))
-	brute.global_position = Vector3(12.4, 0.1, -5.6)
+	brute.global_position = Vector3(12.4, 0.1, -7.0)
 	Catalogue.forcer_systeme("murs_arretent_les_coups", false)
 	_coups = 0
 	await _secondes(20.0)
-	_verifier(_coups > 0, "témoin, le système éteint : elle touche à travers la porte (%d coup(s))" % _coups)
+	# La porte la tient maintenant à distance du bois (porte.gd, « devant_m ») : même sans le
+	# système, son coup n'atteint plus le héros collé derrière.
+	_verifier(_coups == 0 and brute.global_position.z < -5.5, "le système éteint, la porte épaisse la tient encore à distance (%d coup(s), z %.1f)" % [_coups, brute.global_position.z])
 	Catalogue.forcer_systeme("murs_arretent_les_coups", true)
 	brute.queue_free()
 	await _secondes(0.2)
@@ -134,9 +137,16 @@ func _derriere_la_herse() -> void:
 	_heros.global_position = Vector3(-12.0, 0.1, 46.8)
 	var eux: Array[CharacterBody3D] = []
 	for sorte: String in ["squelette_golem", "squelette_hache", "squelette_guerrier"]:
-		eux.append(_creer(sorte, Vector3(-13.2 + eux.size() * 1.2, 0.1, 44.2)))
+		eux.append(_creer(sorte, Vector3(-13.2 + eux.size() * 1.2, 0.1, 43.2)))
 	_coups = 0
 	await _secondes(15.0)
 	_verifier(_coups == 0, "trois ennemis à la herse baissée : %d coup(s) au travers en 15 s" % _coups)
+	# Qui vient la frapper s'arrête à sa portée devant la boîte : là, elle le retient (« butee_m »),
+	# le héros derrière ne le détourne pas. Depuis que la herse est épaissie (#1570), ils
+	# s'arrêtaient juste au-delà : plus personne n'était retenu.
+	var seuil: Vector3 = suite.herse.cible.global_position
+	for ennemi in eux.slice(1):  # le golem est la brute : elle, elle la soulève
+		var arret: float = suite.herse.cible.rayon + float(ennemi.portee_attaque) + Mission.MARGE
+		_verifier(suite.herse._bute(seuil - Vector3(0, 0, arret)), "%s s'arrête à %.1f m pour la frapper : elle le retient" % [ennemi.name, arret])
 	for ennemi in eux:
 		ennemi.queue_free()

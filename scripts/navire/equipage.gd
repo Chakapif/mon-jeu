@@ -15,9 +15,7 @@ const ORIGINE := "navire fantôme"
 
 
 ## À la place de navigation_ennemis.gd : aucun chemin, donc tout droit.
-class SansChemins extends Node:
-	func chemin(_de: Vector3, _a: Vector3) -> PackedVector3Array:
-		return PackedVector3Array()
+const SansChemins := preload("res://scripts/sans_chemins.gd")
 
 
 var reglages: Dictionary

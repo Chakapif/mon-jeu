@@ -14,6 +14,7 @@ extends Node3D
 ## Au journal, « [histoire] » : passage : prêtre abattu, registre lu ; messe : …
 
 const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
+const LumieresAOmbre := preload("res://scripts/lumieres_a_ombre.gd")
 const Phare := preload("res://scripts/histoire_acte1b/phare.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -305,6 +306,7 @@ func _batir_l_autel() -> void:
 	lueur.omni_range = 10.0
 	lueur.shadow_enabled = true
 	lueur.position = Vector3(0.0, 1.6, 0.9)
+	LumieresAOmbre.regler(lueur, "messe, autel")
 	_autel.add_child(lueur)
 	for piece: Node3D in _autel.get_children():  # chaque pied sur la pente
 		var bas: Variant = PlaceDeCombat.terrain(self, to_global(Vector3(piece.position.x, 30.0, piece.position.z)))

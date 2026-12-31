@@ -27,6 +27,8 @@ func _initialize() -> void:
 	for mot in OS.get_cmdline_user_args():
 		if mot.ends_with(".jpg") or mot.ends_with(".png"):
 			_sortie = mot
+	if _sortie.get_base_dir() != "":
+		DirAccess.make_dir_recursive_absolute(_sortie.get_base_dir())
 	_lancer.call_deferred()
 
 
@@ -42,7 +44,7 @@ func _lancer() -> void:
 	for nom in ["vagues", "meteorites"]:
 		Catalogue.forcer_systeme(nom, false)
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
-	await _images(90)
+	await _images(60)
 	_navire = get_first_node_in_group("navire_fantome")
 	var horloge: Node = get_first_node_in_group("horloge_du_monde")
 	if _navire == null or horloge == null:
@@ -59,12 +61,12 @@ func _lancer() -> void:
 		print("[ECHEC] il ne vient pas : ", refus)
 		quit(1)
 		return
-	await _images(30)
+	await _images(5)
 	for i in 400:
 		if horloge.etat("navire") != Horloge.SIGNES:
 			break
 		horloge.avancer(0.5)
-	await _images(30)
+	await _images(5)
 	if _navire.pont == null:
 		print("[ECHEC] pas de pont")
 		quit(1)
@@ -81,11 +83,13 @@ func _lancer() -> void:
 	_appareil.fov = 62.0
 	current_scene.add_child(_appareil)
 	_planche = Image.create(LARGE * 2, HAUT * 2, false, Image.FORMAT_RGB8)
-	await _images(240)  # la brume et la nuit ont fini de tomber
+	_navire.brume._vers(1.0, 0.0)  # la brume et la nuit tout de suite : une image coûte cher
+	_navire.brume.nuit(true, 0.0)
+	await _images(5)
 	await _deux_vues(0, "nuit")
 	_navire.brume._vers(0.0, 0.0)
 	_navire.brume.nuit(false, 0.0)
-	await _images(60)
+	await _images(5)
 	await _deux_vues(1, "jour")
 	_planche.save_jpg(_sortie, 0.88)
 	print("planche : ", _sortie)
@@ -113,14 +117,14 @@ func _poser_le_heros(ou: Vector3, vers: Vector3) -> void:
 	_joueur.reset_physics_interpolation()
 	var d := vers - ou
 	_joueur.cap = atan2(d.x, d.z)
-	await _images(10)
+	await _images(3)
 
 
 func _photo(oeil: Vector3, vise: Vector3, rang: int, colonne: int, quand: String) -> void:
 	_appareil.global_position = oeil
 	_appareil.look_at(vise, Vector3.UP)
 	_appareil.make_current()
-	await _images(40)
+	await _images(12)
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
 	var seule := image.duplicate() as Image
