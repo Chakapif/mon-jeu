@@ -25,11 +25,8 @@
 				"dit_quand": "porte",
 				"consignes": {"lac": {"journal": "L'œuf de Vorndrak est resté au bord du lac. Prends-le.", "ou": "sur la rive du lac"}},
 				"dit": [
-					{
-						"qui": "",
-						"texte": "L'œuf est froid contre toi. Un feu brûle au pied de la forteresse.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "L'œuf est froid contre toi. Un feu brûle au pied de la forteresse.", "voix": ""},
+					{"qui": "isaure", "texte": "Cet œuf a froid. Pose-le devant notre feu, puis rentre chez elle.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
@@ -48,7 +45,7 @@
 			"fini_par": "fait : sa porte ouverte, le héros assez près pour la voir ; refermée, il revient",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/en_chemin_du_retour.gd",
-			"journal": "Sur la route, la foudre violette tombe toujours au même endroit.",
+			"journal": "La foudre violette tombe sur la route. Va voir qui l'appelle.",
 			"lieu": [
 				-8,
 				0,
@@ -61,11 +58,8 @@
 				"reveille_m": 80,
 				"voit_m": 45,
 				"dit": [
-					{
-						"qui": "",
-						"texte": "Le ciel se fend au-dessus de la route. Toujours au même endroit.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "Le ciel se fend au-dessus de la route. Toujours au même endroit.", "voix": ""},
+					{"qui": "isaure", "texte": "C'est sur ta route, et ça se rapproche. Va voir ce que c'est.", "voix": ""}
 				]
 			},
 			"phrases_fin": [
@@ -85,7 +79,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[tour\\] arrivé en haut : tour .+ du dôme",
 			"exemple": "[tour] arrivé en haut : tour sud du dôme, 24 s après l'entrée",
-			"journal": "Une tour du dôme est ouverte, au bord de la route. Monte à son cristal.",
+			"journal": "Monte au cristal de la tour, au bord de la route.",
 			"lieu": [
 				0,
 				0,
@@ -94,11 +88,8 @@
 			"ou": "la tour du dôme, au bord de la route",
 			"en_chemin": {
 				"dit": [
-					{
-						"qui": "",
-						"texte": "La porte de la tour bat dans le vent, près de la route.",
-						"voix": ""
-					}
+					{"qui": "", "texte": "La porte de la tour bat dans le vent, près de la route.", "voix": ""},
+					{"qui": "maelle", "texte": "Monte à la tour. Vois d'en haut ce qui nous enferme, puis viens.", "voix": ""}
 				]
 			},
 			"phrases_fin": [

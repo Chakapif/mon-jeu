@@ -6,7 +6,7 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ## (grand_siege/coffre_de_l_aube.gd) ; ici on attend qu'il se pose, puis qu'il soit vidé. La nuit le
 ## pose un moment après l'aube (« recompense », « apres_s » de nuit.json) : tant qu'il peut venir, on
 ## l'attend. « sans_coffre_s » de plus sans lui, ou aucune nuit sur la carte (la partie rouverte
-## ailleurs) : il n'y en a pas, l'étape passe et le dit.
+## ailleurs) : il n'y en a pas, l'étape passe sans un mot, notre journal seul le sait.
 
 var _sans := 0.0
 var _vu := false
@@ -22,7 +22,6 @@ func _physics_process(delta: float) -> void:
 			return
 		_sans += delta
 		if _sans >= _il_peut_venir_s() + float(reglages.get("sans_coffre_s", 6.0)):
-			dire(reglages.get("sans_coffre", []))
 			_finir("aucun coffre ici, attendu %.0f s" % _sans)
 		return
 	_vu = true

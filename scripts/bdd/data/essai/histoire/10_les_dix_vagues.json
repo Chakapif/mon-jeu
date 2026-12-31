@@ -207,13 +207,10 @@
 			"fini_par": "héros : payer Thibault, ou dire à Roland qu'on s'en passe ; les vagues viennent quand même",
 			"type": "choisir",
 			"choix": "mercenaires",
-			"journal": "Des mercenaires, au marché. Paie Thibault, ou dis non à Roland.",
+			"journal": "Des mercenaires attendent, au marché. Parle à Thibault.",
 			"phrases": [
-				{
-					"qui": "thibault",
-					"texte": "Six épées. Ils restent tant qu'on paie. Pas une heure de plus.",
-					"voix": ""
-				}
+				{"qui": "thibault", "texte": "Six épées. Ils restent tant qu'on paie. Pas une heure de plus.", "voix": ""},
+				{"qui": "roland", "texte": "Si tu n'en veux pas, viens me le dire. On fera sans.", "voix": ""}
 			],
 			"options": [
 				{
@@ -247,7 +244,7 @@
 				0,
 				-13
 			],
-			"ou": "Thibault, au marché ; ou Roland, à ses mannequins"
+			"ou": "près de Thibault, au marché de la forteresse"
 		},
 		{
 			"id": "milieu",
@@ -278,19 +275,12 @@
 			"fini_par": "héros : rebâtir l'étal, ou dire à Roland qu'on le laisse ; les vagues viennent quand même",
 			"type": "choisir",
 			"choix": "etal",
-			"journal": "Un étal brûle. Coupe du bois et rebâtis-le, ou dis non à Roland.",
+			"journal": "Un étal brûle au marché. Coupe du bois, et rebâtis-le.",
 			"secours": false,
 			"phrases": [
-				{
-					"qui": "isaure",
-					"texte": "La table a brûlé. Six bûches, et je recommence à vendre.",
-					"voix": ""
-				},
-				{
-					"qui": "isaure",
-					"texte": "Gaspard a une hache. Les arbres sont devant les murs.",
-					"voix": ""
-				}
+				{"qui": "isaure", "texte": "La table a brûlé. Six bûches, et je recommence à vendre.", "voix": ""},
+				{"qui": "isaure", "texte": "Gaspard a une hache. Les arbres sont devant les murs.", "voix": ""},
+				{"qui": "roland", "texte": "Si tu as mieux à faire, viens me le dire. On le laissera.", "voix": ""}
 			],
 			"options": [
 				{
@@ -334,7 +324,7 @@
 				0,
 				-11.8
 			],
-			"ou": "au marché de la forteresse ; ou Roland, à ses mannequins"
+			"ou": "au marché de la forteresse"
 		},
 		{
 			"id": "dernieres",
