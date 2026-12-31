@@ -142,6 +142,7 @@ func jouer(delta: float) -> void:
 	_dash_permis = false
 	if _pilote_sol == null or _pilote_sol.terrain != _terrain():
 		_pilote_sol = PiloteSol.new(_terrain())  # un nouvel essai a de nouvelles dalles
+	_surveiller_la_chute()
 	var regarde := Vector3.INF
 	if _final.etape != Etape.PLATEFORME and _se_recevoir(delta):
 		_tourner_la_vue(_final.sorcier.global_position, delta)
@@ -174,6 +175,33 @@ func jouer(delta: float) -> void:
 	if regarde != Vector3.INF and not _vue_tenue:
 		_tourner_la_vue(regarde, delta)
 	_incliner_la_vue(delta)
+
+
+# Chaque chute, une ligne : d'où il est parti, si le sol y est encore (non : effacé sous lui ;
+# oui : il en est sorti), ce qu'il tenait, ce que faisait le Sorcier.
+var _dernier_sol := Vector3.INF
+var _chute_notee := true
+var chutes := 0
+
+
+func _surveiller_la_chute() -> void:
+	var ici := _joueur.global_position
+	if _joueur.is_on_floor():
+		_dernier_sol = ici
+		_chute_notee = false
+		return
+	if _chute_notee or _dernier_sol == Vector3.INF or ici.y > _dernier_sol.y - 3.0:
+		return
+	_chute_notee = true
+	chutes += 1
+	var sorcier: Node3D = _final.sorcier
+	_mains.noter("tombe (%d) : parti de (%.1f, %.1f, %.1f), là le sol %s ; à %.1f m du centre ; touches %s ; dash %s ; Sorcier : %s %s ; but %s ; atterrissage %s" % [
+		chutes, _dernier_sol.x, _dernier_sol.y, _dernier_sol.z,
+		"porte encore" if _sol(_dernier_sol) else "n'est plus",
+		_plat(_dernier_sol - sorcier.global_position).length(), _mains.touches_tenues(),
+		"en cours" if _combat.geste_du_dash() else "non", str(sorcier.get("_attaque")), str(sorcier.get("_sorte")),
+		"aucun" if _but == Vector3.INF else "(%.1f, %.1f)" % [_but.x, _but.z],
+		"aucun" if _atterrissage == Vector3.INF else "(%.1f, %.1f)" % [_atterrissage.x, _atterrissage.z]])
 
 
 func pas_refuses() -> int:

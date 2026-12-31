@@ -88,6 +88,14 @@ func tenir(action: String, tenue: bool) -> void:
 	pilote._touche(code, tenue)
 
 
+func touches_tenues() -> String:
+	var tenues: Array = []
+	for action: String in _tenues:
+		if _tenues[action]:
+			tenues.append(action)
+	return ",".join(tenues) if not tenues.is_empty() else "aucune"
+
+
 func tenue(action: String) -> bool:
 	return bool(_tenues.get(action, false))
 
@@ -164,13 +172,9 @@ func _pourquoi_rien(case: int) -> String:
 		if case < cases.size() and cases[case].sort_actuel is Dictionary:
 			dans_hud += ", case = " + str(cases[case].sort_actuel.get("id", "vide"))
 	var focus: Control = joueur().get_viewport().gui_get_focus_owner()
-	var tenues: Array = []
-	for action: String in _tenues:
-		if _tenues[action]:
-			tenues.append(action)
 	return "cible %s | mana %d | hud %s | focus %s | tenues %s | droit tenu %s" % [
 		cible.name if is_instance_valid(cible) else "aucune", int(c.stats.mana_courante),
-		dans_hud, focus.name if focus != null else "aucun", ",".join(tenues), _droit_tenu]
+		dans_hud, focus.name if focus != null else "aucun", touches_tenues(), _droit_tenu]
 
 
 ## Les touches voulues à cette image (un pilote qui « lâche tout, puis appuie » à chaque image) :
