@@ -28,6 +28,7 @@ signal etape_changee(avant: String, apres: String)
 signal engage_change(engage: bool, issue: String)
 
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Etalement := preload("res://scripts/etalement.gd")
 const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const DOSSIER := "res://scripts/bdd/data/lieux_vivants/%s.json"
@@ -68,9 +69,10 @@ func _ready() -> void:
 	tirage.randomize()
 	add_to_group(GROUPE)
 	_declarer_la_commande()
-	# Le sol n'a sa collision qu'après une image de physique.
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	# Le sol n'a sa collision qu'après une image de physique. Puis son tour : un lieu par image.
+	await Etalement.son_tour(self, "lieu " + id)
+	if not is_inside_tree():
+		return
 	_se_placer()
 	_preparer()
 	var garde: Dictionary = get_node("/root/Sauvegarde").lieux.get(id, {})

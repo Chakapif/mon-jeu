@@ -16,6 +16,7 @@ const Histoire := preload("res://scripts/histoire/histoire.gd")
 const Phare := preload("res://scripts/histoire_acte1b/phare.gd")
 const Cale := preload("res://scripts/histoire_acte1b/cale.gd")
 const Messe := preload("res://scripts/histoire_acte1b/messe.gd")
+const Etalement := preload("res://scripts/etalement.gd")
 const CHEMIN := "res://scripts/bdd/data/essai/histoire/acte1b/lieux.json"
 const SCENE_ESSAI := "res://scenes/essai.tscn"
 const INTERVALLE_S := 0.5
@@ -44,9 +45,10 @@ func _ready() -> void:
 		queue_free()
 		return
 	set_physics_process(false)
-	# Le sol n'a sa collision qu'après une image de physique.
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	# Le sol n'a sa collision qu'après une image de physique. Puis son tour (etalement.gd).
+	await Etalement.son_tour(self, "phare, cale et messe")
+	if not is_inside_tree():
+		return
 	_batir_le_phare()
 	cale = Cale.new(reglages, phare)
 	add_child(cale)

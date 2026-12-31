@@ -5,12 +5,15 @@ extends SceneTree
 ## Accueil ouvert : la carte d'essai se lit en tâche de fond (ouverture_d_avance.gd). Clic avant
 ## la fin : la barre avance, aucune image ne gèle pendant la lecture, la carte s'ouvre avec la scène
 ## lue. Retour à l'accueil, second clic : rien à relire. La carte de jeu, qui se lit comme avant,
-## attend la fin du fichier en cours. Chaque étape a sa ligne au journal (« ouverture »).
+## attend la fin du fichier en cours. Puis la carte d'essai rouverte avec l'étalement (etalement.gd) :
+## lieux, éléphants, phare et village de la quête 3 se posent un par image, dans l'ordre, et
+## tous sont posés. Chaque étape a sa ligne au journal (« ouverture »).
 ##   godot --headless --path . -s res://scripts/test_ouverture_d_avance.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Accueil := preload("res://scripts/accueil.gd")
 const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
+const Etalement := preload("res://scripts/etalement.gd")
 const GEL_MAX_MS := 500
 
 var _echecs := 0
@@ -103,6 +106,32 @@ func _lancer() -> void:
 	await _attendre_la_carte(Cartes.CARTES["jeu"]["scene"])
 	_verifier(current_scene.scene_file_path == Cartes.CARTES["jeu"]["scene"] and OuvertureDAvance.finie(),
 		"la carte de jeu s'ouvre, plus rien en lecture de fond")
+
+	print("\n-- La carte d'essai, ses gros travaux étalés --")
+	Etalement.meme_sans_fenetre = true
+	change_scene_to_file(Cartes.ACCUEIL)
+	await _images(3)
+	var avant := _journal.size()
+	current_scene.choisir("essai")
+	await _attendre_la_carte(essai)
+	for i in 600:
+		if Etalement.en_attente() == 0:
+			break
+		await process_frame
+	var tours: Array[String] = []
+	var images := {}
+	for ligne in _journal.slice(avant):
+		if ligne.contains("[ouverture]") and ligne.contains("étalement : "):
+			tours.append(ligne.get_slice("étalement : ", 1).get_slice(" à l'image", 0))
+			images[ligne.get_slice("à l'image ", 1).get_slice(",", 0)] = true
+	print("  tours : %s" % ", ".join(tours))
+	_verifier(Etalement.en_attente() == 0, "tout est posé")
+	_verifier(tours.size() >= 4 and images.size() == tours.size(), "%d gros travaux, chacun dans son image" % tours.size())
+	var village := tours.find("village vide de la quête 3")
+	var lieu := tours.find("lieu village_abandonne")
+	_verifier(village < 0 or lieu < 0 or lieu < village, "le lieu du village avant ce que la quête 3 y pose")
+	_verifier(get_first_node_in_group("elephants_guerre") == null or tours.has("éléphants de guerre"), "les éléphants ont eu leur tour")
+	Etalement.meme_sans_fenetre = false
 
 	Accueil.d_avance_sans_fenetre = false
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
