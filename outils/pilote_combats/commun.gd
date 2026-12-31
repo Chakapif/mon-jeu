@@ -407,15 +407,16 @@ var _effet_a := 0.0
 var _effet_de: Node3D = null
 
 
-func ennemi_menacant(p, rayon: float, meme_endormi := false) -> Node3D:
+## « depuis » : d'où se mesure le rayon (le héros, sinon).
+func ennemi_menacant(p, rayon: float, meme_endormi := false, depuis := Vector3.INF) -> Node3D:
 	var meilleur: Node3D = null
 	for e: Node in p.get_nodes_in_group(&"ennemis"):
 		if not vivant(e) or _laisses.has(e) or p._mannequin(e):
 			continue
 		if not meme_endormi and e.get("distance_detection") != null and float(e.get("distance_detection")) <= 0.0:
 			continue
-		var d := distance(p, e as Node3D)
-		if d < rayon and (meilleur == null or d < distance(p, meilleur)):
+		var d := distance(p, e as Node3D) if depuis == Vector3.INF else _a_plat_c((e as Node3D).global_position - depuis).length()
+		if d < rayon and (meilleur == null or distance(p, e as Node3D) < distance(p, meilleur)):
 			meilleur = e
 	return meilleur
 
