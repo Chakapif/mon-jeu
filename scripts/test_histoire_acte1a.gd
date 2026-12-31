@@ -201,7 +201,10 @@ func _le_village(emmene: bool) -> void:
 		_pas_de_l_enfant = float(village.reglages["enfant"]["vitesse"])
 	village.reglages["enfant"]["vitesse"] = 40.0 if emmene else _pas_de_l_enfant
 	var dite: String = _histoire.replique("pnj_marchande_armes")
-	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/route", "Isaure : « %s »" % dite)
+	_verifier("Ma sœur" in dite and _etape() == "03_le_village_vide/sac", "Isaure : « %s »" % dite)
+	_histoire.replique("pnj_marchand")  # test_histoire_quete3 y va à pied
+	_histoire.replique("pnj_chauffeur")
+	_verifier(_etape() == "03_le_village_vide/route", "Gaspard et le chauffeur ont parlé : la route du village (%s)" % _etape())
 	# L'entrée du village, loin des tables : à pied depuis la forge, par les chemins de la carte.
 	var entree: Vector3 = village.to_global(Vector3(2.2, 0, 22))
 	_verifier(await MarcheAuClavier.par_les_chemins(_heros, entree, "jusqu'au village", 120.0), "à pied, de la forge au village")

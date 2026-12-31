@@ -117,11 +117,17 @@ func _etape() -> String:
 	return histoire.deroulement.cle_de_l_etape() if histoire != null else ""
 
 
-# Une partie neuve : Maëlle a parlé, le tremplin attend sur la route.
+# Une partie neuve : Maëlle a parlé, le tremplin attend sur la route. Puis la quête 3, là où l'histoire
+# mène au train : le chauffeur a parlé, le héros part au lieu d'aller au village.
 func _commencer_l_histoire() -> String:
 	root.get_node("Histoire").replique("maelle")
 	await _images(90)
 	_verifier(_etape() == "01_trois_tas_d_os/souffle", "l'histoire est commencée (%s)" % _etape())
+	root.get_node("Histoire").deroulement.preparer(3)
+	for pnj: String in ["pnj_marchande_armes", "pnj_marchand", "pnj_chauffeur"]:
+		root.get_node("Histoire").replique(pnj)
+	await _images(10)
+	_verifier(_etape() == "03_le_village_vide/route", "quête 3, le chauffeur a parlé (%s)" % _etape())
 	return _etape()
 
 
