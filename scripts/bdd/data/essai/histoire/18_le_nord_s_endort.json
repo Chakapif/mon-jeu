@@ -164,7 +164,10 @@
 		"fait:fin": true,
 		"compte:fin_vue": true
 	},
-	"donne": {},
+	"donne": {
+		"emplacement": "jambes",
+		"rarete": "epique"
+	},
 	"passe": "Le Néant s'est refermé. Les morts se reposent, et Maëlle aussi.",
 	"a_tester": {
 		"commande": "/lieu lac"

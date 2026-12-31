@@ -259,7 +259,11 @@ func _garder() -> void:
 	get_node("/root/Sauvegarde").lieux[id] = {"etape": etape, "memoire": memoire}
 
 
+# Jamais à la place de celle de retour_sur.gd, qui connaît tous les lieux de la carte : un lieu posé
+# pendant la partie (l'essai d'une quête) la prenait, et « Y aller » ne trouvait plus rien.
 func _declarer_la_commande() -> void:
+	if get_tree().get_first_node_in_group(&"retour_sur") != null:
+		return
 	if ResourceLoader.exists(Commandes):
 		(load(Commandes) as GDScript).ajouter("lieu", "les lieux vivants : /lieu, /lieu <nom>, /lieu <nom> <étape>",
 			commande.bind(get_tree()))

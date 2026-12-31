@@ -52,6 +52,7 @@
 		"stop": {"famille": "combats", "exemple": "/stop"},
 		"nuit": {"famille": "combats", "exemple": "/nuit belier", "groupe": "lieu", "mots": {"nuit": "/nuit {suite}"}, "phrase": "au grand siège : la nuit repart de ce moment"},
 		"histoire": {"famille": "deplacer", "exemple": "/histoire 5", "groupe": "lieu", "mots": {"histoire": "/histoire {suite}"}, "systeme": "histoire", "phrase": "au début d'une quête de l'histoire, avec le niveau et la mémoire du monde qui vont avec"},
+		"cale": {"famille": "deplacer", "exemple": "/cale", "systeme": "histoire", "cachee": true, "phrase": "quête 5 : la scène de la cale, sur le pont du navire à quai, la trappe à ouvrir"},
 		"histoire_choix": {"famille": "reglages", "exemple": "/histoire_choix emmene", "groupe": "technique", "systeme": "histoire", "phrase": "choisit à la place du joueur, à une étape de choix de l'histoire"},
 		"histoire_passer": {"famille": "reglages", "exemple": "/histoire_passer", "groupe": "technique", "systeme": "histoire", "phrase": "l'étape en cours de l'histoire est faite"},
 		"degats": {"famille": "personnage", "exemple": "/degats 1000", "groupe": "heros", "mots": {"degats": "/degats {suite}", "attaque": "/degats {suite}"}, "systeme": "regle_degats"},

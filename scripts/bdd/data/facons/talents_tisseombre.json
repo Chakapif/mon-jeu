@@ -41,9 +41,9 @@
 			"prix_du_sang": { "nom": "Prix du sang", "effet": "Il frappe d'autant plus fort qu'il te reste peu de vie.", "au_plus": 2.0 }
 		} },
 		{ "id": "dispersion", "donne": "dispersion", "nom": "Dispersion", "choix": {
-			"ombre_qui_marche": { "nom": "Ombre qui marche", "effet": "Pendant Dispersion, le trait peut partir." },
+			"ombre_qui_marche": { "nom": "Ombre qui marche", "effet": "Pendant Dispersion, le trait part aussitôt, sans préparation, même en marchant." },
 			"retour": { "nom": "Retour", "effet": "À la fin, tu reviens là où tu t'es dispersé." },
-			"brume_qui_ronge": { "nom": "Brume qui ronge", "effet": "Un ennemi qui entre dans ta brume est maudit.", "rayon_m": 2.5, "toutes_les_s": 0.25 }
+			"brume_qui_ronge": { "nom": "Brume qui ronge", "effet": "Dès l'appui, tout ennemi à moins de 4 m est maudit, et celui qui entre ensuite dans ta brume aussi.", "rayon_m": 4.0, "toutes_les_s": 0.25 }
 		} },
 		{ "id": "couper", "demande": ["forme_du_vide"], "donne": "abandon", "nom": "L'Abandon : couper le fil", "choix": {
 			"coupure_qui_frappe": { "nom": "Coupure qui frappe", "effet": "Couper le fil lâche ce qui reste de la barre en dégâts tout autour.", "rayon_m": 6.0, "traits_par_barre": 10.0 },

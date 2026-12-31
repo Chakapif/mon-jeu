@@ -98,7 +98,10 @@
 		"mort:cethiel": true,
 		"fait:lac_noir": true
 	},
-	"donne": {},
+	"donne": {
+		"emplacement": "pieds",
+		"rarete": "rare"
+	},
 	"passe": "Mélusine avait lu la pierre. Aldric s'était mis en travers du chemin. Cethiel est morte la tête tournée vers le ciel. L'eau du lac est devenue noire.",
 	"a_tester": {
 		"commande": "/lieu melusine",

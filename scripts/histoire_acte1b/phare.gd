@@ -15,6 +15,7 @@ extends Node3D
 ## phare allumé, gardien abattu ; geste : … ; phare : … (ce qui se construit, ce qui manque).
 
 const GesteTenu := preload("res://scripts/histoire_acte1b/geste_tenu.gd")
+const LumieresAOmbre := preload("res://scripts/lumieres_a_ombre.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -45,27 +46,7 @@ void fragment() {
 
 ## À la place de navigation_ennemis.gd : la tour n'est pas dans la carte des chemins. Elle
 ## répond comme une carte des chemins pas encore prête : tout point est praticable.
-class SansChemins extends Node:
-	func est_prete() -> bool:
-		return false
-
-	func chemin(_de: Vector3, _a: Vector3) -> PackedVector3Array:
-		return PackedVector3Array()
-
-	func point_praticable(point: Vector3) -> Vector3:
-		return point
-
-	func au_plus_pres(point: Vector3) -> Vector3:
-		return point
-
-	func mene_a(_de: Vector3, _a: Vector3) -> bool:
-		return false
-
-	func par_un_passage(_route: PackedVector3Array) -> bool:
-		return false
-
-	func passages_sur(_route: PackedVector3Array) -> Array:
-		return []
+const SansChemins := preload("res://scripts/sans_chemins.gd")
 
 
 var reglages: Dictionary
@@ -659,6 +640,7 @@ func _ecrire_sur_le_mur() -> void:
 	bougie.omni_range = float(fiche_bougie.get("portee_m", 6.0))
 	bougie.shadow_enabled = true  # le gardien, grand sur le mur
 	bougie.position = flamme.position + Vector3.UP * 0.05
+	LumieresAOmbre.regler(bougie, "phare, bougie du gardien")
 	add_child(bougie)
 	_bougie = bougie
 	_noter("phare : « %s » écrit %d fois sur %d" % [texte, ecrits, int(fiche["fois"])])

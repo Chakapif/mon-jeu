@@ -130,6 +130,7 @@ func _exit_tree() -> void:
 	Commandes.oublier("histoire")
 	Commandes.oublier("histoire_choix")
 	Commandes.oublier("histoire_passer")
+	Commandes.oublier("histoire_reprendre")
 
 
 ## La carte vient de s'ouvrir (ou de se recharger après une mort) : la partie lue
@@ -161,6 +162,8 @@ func _ajouter_les_commandes() -> void:
 		_commande_choix, {"parametres": {"option": {"type": "texte", "description": "l'option voulue"}}})
 	Commandes.ajouter("histoire_passer", "l'étape en cours de l'histoire est faite (pour un essai)",
 		_commande_passer, {"parametres": {}})
+	Commandes.ajouter("histoire_reprendre", "reprend le combat de la quête arrêté par /vague stop (pour un essai)",
+		_commande_reprendre, {"parametres": {}})
 
 
 func _process(delta: float) -> void:
@@ -192,6 +195,9 @@ var _appelee := false
 
 
 func _provoquer(pas: float) -> void:
+	_lever_la_pause_perimee()
+	if combat_en_pause:
+		return
 	var etape := deroulement.etape_en_cours()
 	if str(etape.get("provoque", "")) != "vague_seule":
 		_provoque_cle = ""
@@ -235,6 +241,85 @@ func _appeler_la_vague(pourquoi: String, voulu: Dictionary = VAGUE_PAR_DEFAUT) -
 		pourquoi, int(voulu["ennemis"]), cote, roundi(horloge.dans("vagues"))])
 	_montrer_phrase("", "La cloche sonne. Des torches, vers %s. Ils arrivent !" % cote if cote != "" \
 		else "La cloche sonne. Ils arrivent !", "")
+
+
+# --- Le combat d'une quête, arrêté pour un essai -------------------------------
+# /vague stop, ou « Arrêter ce combat » (panneau des essais, panneau_essais.gd) : la vague
+# s'en va et la quête attend, rien ne la rappelle (porte.gd, _provoquer) jusqu'à « Reprendre
+# ce combat » ou /histoire_reprendre. Seuls ces outils d'essai la posent : le jeu, jamais.
+# Une autre étape la lève (passée, ou finie autrement).
+
+const COMBATS := &"combats_de_quete"  # combat_en_cours(), reprendre() : porte.gd
+var combat_en_pause := false
+var _pause_cle := ""
+
+
+## Une quête a un combat en cours : sa vague est appelée, ou va l'être.
+func combat_en_cours() -> bool:
+	if deroulement == null or deroulement.quete_en_cours().is_empty():
+		return false
+	if str(deroulement.etape_en_cours().get("provoque", "")) == "vague_seule":
+		return true
+	return get_tree().get_nodes_in_group(COMBATS).any(func(n: Node) -> bool: return n.combat_en_cours())
+
+
+func _numero_en_cours() -> int:
+	return int(deroulement.quete_en_cours().get("numero", 0))
+
+
+## Arrête le combat de la quête et la met en pause. Renvoie la réponse à montrer.
+func arreter_le_combat(par: String) -> String:
+	if not combat_en_cours():
+		return "Aucune quête n'a de combat en cours."
+	combat_en_pause = true
+	_pause_cle = deroulement.cle_de_l_etape()
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	if vagues != null and vagues.en_cours():
+		vagues.arreter()
+	var horloge := get_tree().get_first_node_in_group("horloge_du_monde")
+	if horloge != null and horloge.en_cours() == "vagues":
+		horloge.arreter()
+	get_node("/root/Debug").noter("histoire", "combat de la quête %d arrêté (%s) : la quête attend, rien ne le rappelle" % [_numero_en_cours(), par])
+	return "Combat arrêté : la quête %d attend. Pour le reprendre : /histoire_reprendre, ou « Reprendre ce combat » dans les essais (F2)." % _numero_en_cours()
+
+
+## La quête rappelle son combat, tout de suite.
+func reprendre_le_combat(par: String) -> String:
+	if not combat_en_pause:
+		return "Aucun combat arrêté."
+	combat_en_pause = false
+	get_node("/root/Debug").noter("histoire", "combat de la quête %d repris (%s) : elle rappelle sa vague" % [_numero_en_cours(), par])
+	get_tree().call_group(COMBATS, "reprendre")
+	var etape := deroulement.etape_en_cours()
+	if str(etape.get("provoque", "")) == "vague_seule":
+		_provoque_cle = "%s#%d" % [deroulement.cle_de_l_etape(), deroulement.compte_de_l_etape()]
+		_appeler_la_vague("le combat est repris", VAGUE_PAR_DEFAUT.merged(etape.get("vague", {}), true))
+	return "Combat repris : la quête %d rappelle sa vague." % _numero_en_cours()
+
+
+## Toutes les étapes de la quête en cours sont faites (/histoire_passer jusqu'à la suivante).
+func passer_la_quete(par: String) -> String:
+	var fiche := deroulement.quete_en_cours()
+	if fiche.is_empty():
+		return "Aucune quête en cours."
+	if combat_en_cours():
+		arreter_le_combat(par)
+	for garde in 40:
+		if str(deroulement.quete_en_cours().get("id", "")) != str(fiche["id"]):
+			break
+		deroulement.finir_etape()
+	_lever_la_pause_perimee()
+	var suivante := deroulement.quete_en_cours()
+	get_node("/root/Debug").noter("histoire", "quête %d passée (%s) ; en cours : %s" % [int(fiche["numero"]), par,
+		"quête %d" % int(suivante["numero"]) if not suivante.is_empty() else "aucune"])
+	return "Quête %d passée." % int(fiche["numero"]) if suivante.is_empty() \
+		else "Quête %d passée : la quête %d commence." % [int(fiche["numero"]), int(suivante["numero"])]
+
+
+func _lever_la_pause_perimee() -> void:
+	if combat_en_pause and deroulement.cle_de_l_etape() != _pause_cle:
+		combat_en_pause = false
+		get_node("/root/Debug").noter("histoire", "combat en pause levé : l'étape a changé")
 
 
 # La vague que l'horloge vient de préparer (vague_seule.gd) : son nombre, son intention, son
@@ -487,6 +572,11 @@ func _commande_passer(_recus: Dictionary) -> Dictionary:
 		return Commandes.reponse(false, "aucune étape en cours")
 	deroulement.finir_etape(str(etape.get("id", "")))
 	return Commandes.reponse(true, "étape passée : %s" % etape["journal"])
+
+
+func _commande_reprendre(_recus: Dictionary) -> Dictionary:
+	var ok := combat_en_pause
+	return Commandes.reponse(ok, reprendre_le_combat("/histoire_reprendre"))
 
 
 # Les phrases dites d'un coup attendent leur tour : une à la fois, un écart entre deux.
