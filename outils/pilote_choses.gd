@@ -17,7 +17,7 @@ const ETAPES := {
 	"08_le_chien_de_la_porte/geant": "_geant",
 	"08_le_chien_de_la_porte/enchanter": "_enchanter",
 	"08_le_chien_de_la_porte/gnipa": "_gnipa",
-	"09_le_roi_sans_couronne/trone": "_y_aller",
+	"09_le_roi_sans_couronne/trone": "_trone",
 	"09_le_roi_sans_couronne/toit": "_toit",
 	"09_le_roi_sans_couronne/rocher": "_rocher",
 	"10_les_dix_vagues/etal": "_etal",
@@ -44,7 +44,8 @@ func _init(pilote) -> void:
 
 ## Dans une partie, seulement celles dont l'essai court est vert ; les autres se laissent, comme avant.
 const PROUVEES := ["12_le_visiteur/forge", "12_le_visiteur/breche", "12_le_visiteur/maison",  # 047532
-	"08_le_chien_de_la_porte/geant", "08_le_chien_de_la_porte/enchanter", "10_les_dix_vagues/etal"]  # 047590
+	"08_le_chien_de_la_porte/geant", "08_le_chien_de_la_porte/enchanter", "10_les_dix_vagues/etal",  # 047590
+	"02_la_porte/os_des_morts", "04_le_phare/canon", "08_le_chien_de_la_porte/gnipa", "09_le_roi_sans_couronne/rocher"]  # 047680
 
 
 func sait(cle: String) -> bool:
@@ -625,12 +626,54 @@ func _gnipa(etape: Dictionary) -> void:
 	await p._attendre(1.0)
 
 
+## Quête 9 : dans la grande salle, jusqu'à la marche devant le trône.
+func _trone(etape: Dictionary) -> void:
+	var trone := _au_script("scripts/trone_grande_salle.gd")
+	var devant: Node3D = trone.get_node_or_null("Devant") if trone != null else null
+	if devant == null:
+		await _y_aller(etape)
+		return
+	for essai in 3:
+		if _arret():
+			return
+		await _marcher(devant.global_position, 2.0, 90.0)
+		await _pas(Vector3(devant.global_position.x, p._joueur.global_position.y, devant.global_position.z), 0.5, 6.0)
+		p._touche(KEY_W, false)
+		p._lacher_les_pivots()
+		await p._attendre(0.6)
+
+
+## Les trois volées du donjon (donjon_ouvert.tscn), dans le repère du bâtiment : le pied, puis chaque palier.
+const VOLEES := [Vector3(3.2, 0.9, 5.0), Vector3(4.74, 0.9, 4.6), Vector3(4.74, 2.9, 0.0), Vector3(4.7, 4.9, -4.6), Vector3(0.0, 6.9, -4.7),
+	Vector3(-4.7, 8.9, -4.6), Vector3(-4.7, 10.9, 0.0), Vector3(-4.7, 13.0, 4.4)]
+
+
 ## Quête 9 : en haut du donjon, puis dans le souffle.
 func _toit(etape: Dictionary) -> void:
-	await _marcher(_haut(etape), 1.5, 150.0)
+	var donjon := _batiment_pres_de(_haut(etape))
+	if donjon != null and _haut(etape).y - p._joueur.global_position.y > 4.0:
+		await _marcher(donjon.devant(), 1.5, 90.0)
+		await p._ouvrir_une_porte_proche()
+		await _marcher(donjon._batiment.to_global(VOLEES[0]), 1.0, 40.0)
+		p._touche(KEY_SHIFT, true)
+		var rates := 0
+		var i := 0
+		while i < VOLEES.size() and rates < 8 and not _arret():
+			if await _pas(donjon._batiment.to_global(VOLEES[i]), 0.7, 6.0):
+				i += 1
+				continue
+			rates += 1
+			await p._appuyer(KEY_SPACE)
+			await p._attendre(0.5)
+			if rates % 3 == 0:
+				i = maxi(i - 1, 0)
+		p._touche(KEY_SHIFT, false)
+		p._touche(KEY_W, false)
+		_noter("donjon : %d points sur %d, héros en %s" % [i, VOLEES.size(), p._arrondi(p._joueur.global_position) if p._heros_la() else "?"])
 	for t: Node in p.get_nodes_in_group("tremplin"):
 		if t is Node3D and is_instance_valid(t) and (t as Node3D).global_position.distance_to(_haut(etape)) < 8.0 and not _arret():
-			await _marcher((t as Node3D).global_position, 0.3, 20.0)
+			await _pas((t as Node3D).global_position, 0.3, 10.0)
+			p._touche(KEY_W, false)
 	await _se_poser()
 
 
