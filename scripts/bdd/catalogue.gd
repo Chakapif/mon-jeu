@@ -57,6 +57,8 @@ const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
+## Ceux dont objets.json ne parle pas (test_surprise_cachee.gd), sous la clé « objets ».
+const CHEMIN_OBJETS_A_PART := "res://scripts/bdd/data/soldat_du_futur.json"
 const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
@@ -1217,15 +1219,17 @@ static func experience_requise(niveau: int) -> int:
 # ---------------------------------------------------------------------------
 
 ## Les entrées utilisables de [param chemin]. Une faute n'écarte que son entrée,
-## et elle est notée dans lister_erreurs().
-static func _lire_json(chemin: String) -> Array:
+## et elle est notée dans lister_erreurs(). Une [param table] rangée dans un autre fichier se
+## lit sous sa clé [param cle].
+static func _lire_json(chemin: String, table: String = "", cle: String = "") -> Array:
 	var fichier := chemin.get_file()
-	var table := fichier.get_basename().trim_suffix("_essai")
+	if table == "":
+		table = fichier.get_basename().trim_suffix("_essai")
 	var schema := _schema(table)
 	var resultat: Array = []
 	if not _ids.has(table):
 		_ids[table] = {}
-	for entree in _appliquer_liste(_analyser(_chemin(chemin), table), chemin, table):
+	for entree in _appliquer_liste(_analyser(_chemin(chemin), table, cle), chemin, table):
 		if typeof(entree) != TYPE_DICTIONARY:
 			_noter(table, "%s : une entrée n'est pas un objet { }" % fichier, true)
 			continue
@@ -1332,7 +1336,7 @@ static func _verifier_references() -> void:
 
 static func _charger_objets() -> Dictionary:
 	var dict := {}
-	for o in _lire_json(chemin_objets):
+	for o in _lire_json(chemin_objets) + _lire_json(CHEMIN_OBJETS_A_PART, "objets", "objets"):
 		dict[o.id] = {
 			"id": o.id,
 			"nom": o.nom,
