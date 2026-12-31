@@ -327,7 +327,11 @@ func _tester_en_jeu() -> void:
 	_fenetre = _coffre.fenetre
 	_auto.chemin = CHEMIN
 	_auto.demarrer()
-	_auto.suivre(_scene.get_node("Player"))
+	# La partie relue (écrite plus haut en Vector3.ZERO) pose le héros à sa place, puis le
+	# retour sûr l'y repose cinq images physiques plus tard : avant cela, _aller() serait défait.
+	await _auto.suivre(_scene.get_node("Player"))
+	for i in 8:
+		await physics_frame
 	_joueur.reinitialiser()
 	_auto.coffre.vider()
 	_auto.compte = {}
