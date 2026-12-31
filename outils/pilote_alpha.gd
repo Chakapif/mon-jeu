@@ -3093,7 +3093,7 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 		cible = _retrouve(cible, id_suivi)
 	if _traversee != "" and not a_pied and is_instance_valid(cible) and _distance(cible) > 15.0:
 		# Pas de déplacement direct : à pied, par le chemin des ennemis, puis tout droit.
-		if _distance(cible) > 60.0 and _part_de_vie() < 0.95 and _ennemi_a_ses_trousses(25.0) == null \
+		if _distance(cible) > 60.0 and _part_de_vie() < _vie_pour_partir() and _ennemi_a_ses_trousses(25.0) == null \
 				and _joueur.global_position.distance_to(_dernier_combat_ou) > 30.0:
 			_noter("long trajet (%.0f m) avec %d %% de vie : il se repose d'abord" % [_distance(cible), roundi(_part_de_vie() * 100)])
 			await _se_reposer()
@@ -3538,7 +3538,7 @@ func _se_reposer() -> void:
 	if _fini_sur_mort or _joueur_commun == null:
 		return
 	var p = _personnage()
-	if not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * 0.9:
+	if not p.has_method("obtenir_pv_max") or p.obtenir_pv() >= p.obtenir_pv_max() * _vie_pour_partir():
 		return
 	if _temps - _coup_recu_a < 3.0:
 		await _attendre(3.0)  # le dernier coup vient de tomber : il souffle, puis regarde
@@ -3558,7 +3558,7 @@ func _se_reposer() -> void:
 	var depuis := _temps
 	# Seul l'ennemi qui le poursuit ou le frappe le relève, pas celui qui garde son poste à côté.
 	var au_plus := 90.0
-	while p.obtenir_pv() < p.obtenir_pv_max() * 0.95 and _temps - depuis < au_plus and not _fini_sur_mort:
+	while p.obtenir_pv() < p.obtenir_pv_max() * minf(_vie_pour_partir() + 0.05, 0.95) and _temps - depuis < au_plus and not _fini_sur_mort:
 		if _ennemi_a_ses_trousses(25.0) != null or _temps - _coup_recu_a < 2.0:
 			break
 		if not await _se_soigner_d_un_sort(0.75):
@@ -3566,6 +3566,13 @@ func _se_reposer() -> void:
 	_nouveau_a = _temps  # un repos voulu n'est pas tourner en rond
 	_noter("repos : vie %d → %d sur %d, en %d s%s" % [avant, p.obtenir_pv(), p.obtenir_pv_max(), roundi(_temps - depuis),
 		" (un ennemi le poursuit)" if _ennemi_a_ses_trousses(25.0) != null else ""])
+
+
+## Avec Soin et Grand soin dans sa barre (60 % de la vie en deux secondes), il repart à 75 % ; sans, à
+## 90 %. Chaque repos d'une minute et demie compte : Vorndrak vient au bout d'une heure de monde.
+func _vie_pour_partir() -> float:
+	var talents = _joueur_commun.get("talents") if _joueur_commun != null else null
+	return 0.75 if talents != null and talents.rang("soin") > 0 and talents.rang("grand_soin") > 0 else 0.9
 
 
 ## Un marchand à moins de 60 m : à moitié de vie, il ne traverse pas la carte pour manger.
