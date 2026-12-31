@@ -61,6 +61,7 @@ func _lancer() -> void:
 	print("        loup derrière : %s" % ("oui" if _loup != null else "aucun sur la carte"))
 	_formes()
 	_joueur.set_physics_process(false)
+	await _les_deux_places()
 	for allure: String in ALLURES:
 		for entre: bool in [true, false]:
 			var passes := 0
@@ -102,6 +103,31 @@ func _formes() -> void:
 					hauteurs.append("%.2f m sous (%.1f ; %.1f) : %s" % [y, x + dx, z, choc["collider"].name])
 		z += 0.1
 	_verifier(hauteurs.is_empty(), "un seul sol de la salle au perron, sans marche (de %.3f à %.3f m) %s" % [plus_bas, plus_haut, hauteurs])
+
+
+# Les deux places de la partie où il est resté figé (la carte d'essai, monde) : posé là, il
+# doit pouvoir partir dans chacune des huit directions.
+func _les_deux_places() -> void:
+	for place: Vector3 in [Vector3(54.317, 4.835, -162.552), Vector3(53.866, 4.851, -163.015)]:
+		var figees: Array[String] = []
+		for i in 8:
+			var a := TAU * i / 8.0
+			var sens := Vector3(sin(a), 0.0, cos(a))
+			_joueur.velocity = Vector3.ZERO
+			_joueur.global_position = place + Vector3.UP * 0.05
+			_joueur.reset_physics_interpolation()
+			await physics_frame
+			for n in 60:
+				var vy := _joueur.velocity.y - _gravite / 60.0
+				if _joueur.is_on_floor():
+					vy = -0.5
+				_joueur.velocity = Vector3(sens.x * 5.0, vy, sens.z * 5.0)
+				_joueur.move_and_slide()
+				await physics_frame
+			var fait := Vector2(_joueur.global_position.x - place.x, _joueur.global_position.z - place.z).length()
+			if fait < 0.3:
+				figees.append("%d° : %.2f m" % [i * 45, fait])
+		_verifier(figees.is_empty(), "posé en %s, il part dans les huit directions %s" % [place, figees])
 
 
 # Un passage : le héros part sur l'axe de la porte, et demande à aller [param angle] degrés de
