@@ -55,12 +55,14 @@ static func prend_le_clic(depuis: Node, point: Vector2) -> Node3D:
 	if camera == null:
 		return null
 	var touche: Object = _au_bout_du_rayon(depuis, camera, point)
-	if touche is CharacterBody3D:
+	if _d_un_personnage(touche):
 		return null  # une bête, un compagnon devant : pas une chose, même sous le texte d'un coffre
 	var objet := texte_sous(depuis, point)
 	if objet == null:
 		objet = _du_groupe(touche)
-	return objet if objet != null and assez_pres(objet) else null
+	# Une zone à cliquer seulement (zone_a_cliquer.gd) : un coffre, lui, laisse viser l'ennemi
+	# qui est devant lui à l'écran.
+	return objet if objet != null and objet.has_method("assez_pres") and objet.assez_pres() else null
 
 
 ## Vrai si le héros en est assez près, qu'il y ait quelque chose à faire ou non.
@@ -101,6 +103,16 @@ static func _sans_rien(zone: Node3D) -> bool:
 	if not zone is Area3D or not zone.get("texte") is Callable or not zone.get("refus") is Callable:
 		return false
 	return zone.texte.call() == "" and (not zone.refus.is_valid() or str(zone.refus.call()) == "")
+
+
+# Le corps d'un personnage, ou ce qu'il porte (sa zone de clic, CLIC_PNJ).
+static func _d_un_personnage(touche: Object) -> bool:
+	var noeud: Node = touche as Node
+	while noeud != null:
+		if noeud is CharacterBody3D:
+			return true
+		noeud = noeud.get_parent()
+	return false
 
 
 static func _du_groupe(touche: Object) -> Node3D:
