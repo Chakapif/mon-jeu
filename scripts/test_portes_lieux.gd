@@ -91,7 +91,7 @@ func _porte(nom: String, lieu: Node3D, dehors: Vector3, vers_dedans: Vector3, en
 	for allure: float in ALLURES:
 		var rates: Array[String] = []
 		var passes := 0
-		for sens in [1.0, -1.0]:
+		for sens: float in [1.0, -1.0]:
 			for angle: int in ANGLES:
 				var axe := (vers_dedans * sens).rotated(Vector3.UP, deg_to_rad(angle))
 				var dit: String = await _passer(lieu, dehors if sens > 0.0 else dedans, axe, allure, entre if sens > 0.0 else sorti)
