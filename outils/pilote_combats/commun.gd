@@ -63,7 +63,7 @@ func portee(p) -> float:
 
 
 func distance(p, n: Node3D) -> float:
-	var vers := n.global_position - p._joueur.global_position
+	var vers: Vector3 = n.global_position - p._joueur.global_position
 	return Vector2(vers.x, vers.z).length()
 
 
@@ -90,7 +90,7 @@ func frapper(p) -> bool:
 		lacher(p)
 		return false
 	_pv_min = mini(_pv_min, vie(p))
-	var vers := cible.global_position - p._joueur.global_position
+	var vers: Vector3 = cible.global_position - p._joueur.global_position
 	var d := Vector2(vers.x, vers.z).length()
 	var tourne: bool = p._orienter(vers)
 	var loin := d > portee(p) * 0.85
