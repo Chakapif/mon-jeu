@@ -2,7 +2,8 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ## =============================================================================
 ## graver.gd — Quête 11, l'aube : le héros grave le nom de Roland, puis rentre
 ## =============================================================================
-## Étape « roland » de 11_la_nuit_du_grand_siege.json. Une pierre est posée devant le héros.
+## Étape « roland » de 11_la_nuit_du_grand_siege.json. Une pierre est posée devant le héros, au sol,
+## là où il peut aller à pied (_place_de_la_pierre).
 ## Rester près d'elle « graver_s » secondes grave le nom : sur la pierre (on le lit), et sur
 ## le mur des noms du compte (histoire_du_compte.gd), qui survit à la mort. La ligne
 ## « passage : nom de Roland » finit l'étape, et la quête. Puis, « rentrer_s » plus tard et le
@@ -11,6 +12,9 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 
 const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+
+const PAS_M := 0.5        # le sol se lit tous les demi-mètres
+const MARCHE_M := 0.6     # d'un pas au suivant
 
 var _pierre: Node3D
 var _nom: Label3D
@@ -82,9 +86,71 @@ func _poser_la_pierre(lui: Node3D) -> void:
 	scene.add_child(_pierre)
 	var devant := -lui.global_transform.basis.z
 	devant.y = 0.0
-	_pierre.global_position = lui.global_position + devant.normalized() * float(reglages.get("devant_m", 4.0))
-	_pierre.look_at(lui.global_position, Vector3.UP, true)
+	devant = devant.normalized() if devant.length() > 0.01 else Vector3.FORWARD
+	_pierre.global_position = _place_de_la_pierre(lui, devant)
+	var vers := (lui.global_position - _pierre.global_position) * Vector3(1, 0, 1)
+	_pierre.look_at(_pierre.global_position + (vers if vers.length() > 0.1 else -devant), Vector3.UP, true)
 	noter("une pierre attend le nom de Roland, à (%.0f, %.0f, %.0f)" % [_pierre.global_position.x, _pierre.global_position.y, _pierre.global_position.z])
+
+
+# Devant lui d'abord, puis autour, puis plus près ; de plain-pied d'abord, puis sur une pente. Posée à
+# sa hauteur sans chercher le sol, elle flottait au-dessus de l'escalier de la cour haute, hors de
+# portée. Aucune place : à ses pieds.
+func _place_de_la_pierre(lui: Node3D, devant: Vector3) -> Vector3:
+	var ici := lui.global_position
+	var devant_m := float(reglages.get("devant_m", 4.0))
+	for denivele: float in [0.5, 2.0]:
+		for loin: float in [devant_m, devant_m * 0.75, devant_m * 0.5]:
+			for tour: int in [0, 1, -1, 2, -2, 3, -3, 4]:
+				var sens := devant.rotated(Vector3.UP, tour * PI / 4.0)
+				var place: Variant = _au_bout_d_un_pas(lui, sens, loin)
+				if place != null and absf(place.y - ici.y) <= denivele and _degagee(place, sens):
+					return place
+	var sol: Variant = _sol(ici, ici.y)
+	return sol if sol != null else ici
+
+
+# Le sol à [param loin] mètres, si on y va tout droit : ni mur, ni vide, ni marche trop haute. null sinon.
+func _au_bout_d_un_pas(lui: Node3D, sens: Vector3, loin: float) -> Variant:
+	var depart: Variant = _sol(lui.global_position, lui.global_position.y)
+	if depart == null:
+		return null
+	var avant: Vector3 = depart
+	var pas := ceili(loin / PAS_M)
+	for i in range(1, pas + 1):
+		var sol: Variant = _sol(lui.global_position + sens * loin * i / pas, avant.y)
+		if sol == null or absf(sol.y - avant.y) > MARCHE_M or not _rayon(avant + Vector3.UP, sol + Vector3.UP).is_empty():
+			return null
+		avant = sol
+	return avant
+
+
+func _sol(point: Vector3, pres_de_y: float) -> Variant:
+	var touche := _rayon(Vector3(point.x, pres_de_y + 1.5, point.z), Vector3(point.x, pres_de_y - 1.5, point.z))
+	return touche["position"] if not touche.is_empty() else null
+
+
+# La pierre tient là : rien dans son volume, un demi-mètre au-dessus du sol pour laisser passer une pente.
+func _degagee(place: Vector3, sens: Vector3) -> bool:
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(1.1, 1.3, 0.35)
+	var demande := PhysicsShapeQueryParameters3D.new()
+	demande.shape = boite
+	demande.collision_mask = 1
+	demande.transform = Transform3D(Basis(Vector3.UP, atan2(sens.x, sens.z)), place + Vector3.UP * 1.15)
+	return get_viewport().world_3d.direct_space_state.intersect_shape(demande, 16).all(
+		func(t: Dictionary) -> bool: return t["collider"] is CharacterBody3D)
+
+
+# Le premier décor touché : jamais un corps vivant.
+func _rayon(de: Vector3, a: Vector3) -> Dictionary:
+	var exclus: Array[RID] = []
+	for essai in 30:
+		var touche := get_viewport().world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, a, 1, exclus))
+		if touche.is_empty() or not touche["collider"] is CharacterBody3D:
+			return touche
+		exclus.append(touche["rid"])
+	return {}
 
 
 func _graver() -> void:
