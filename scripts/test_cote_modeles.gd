@@ -3,8 +3,8 @@ extends SceneTree
 ## test_cote_modeles.gd — Les modèles choisis pour la côte de la quête 4, sur la vraie carte d'essai
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_cote_modeles.gd
-## La carcasse dans le sable (« Shipwreck », bckface) : posée au pied du phare, au sec, son sable
-## dans la grève, et le journal le dit. Code 1 si échec.
+## La carcasse (« Shipwreck », bckface) : posée au pied du phare, au sec, sans le sable du scan,
+## un peu enfoncée, légère (30 000 triangles au plus), et le journal le dit. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -59,10 +59,13 @@ func _tester_la_carcasse(phare: Node3D) -> void:
 	if epave == null:
 		return
 	var mailles := epave.find_children("*", "MeshInstance3D", true, false)
-	_verifier(mailles.size() > 0 and (mailles[0] as MeshInstance3D).mesh.get_faces().size() / 3 > 100000, "c'est le scan, pas une coque en planches")
+	var triangles := 0
+	for m: MeshInstance3D in mailles:
+		triangles += m.mesh.get_faces().size() / 3
+	_verifier(triangles > 10000 and triangles <= 30000, "c'est le scan, pas une coque en planches, et léger (%d triangles)" % triangles)
 	var sol: Variant = PlaceDeCombat.terrain(phare, Vector3(epave.global_position.x, 80.0, epave.global_position.z))
 	_verifier(sol != null and float(sol) > float(phare.reglages["eau_y"]), "au sec sur la grève (sol %s, eau %.1f)" % [sol, float(phare.reglages["eau_y"])])
-	var sable := epave.global_position.y + float(fiche["enfonce_m"])  # le sable du scan, à plat sous la coque
-	_verifier(sol != null and absf(sable - float(sol)) < 1.2, "son sable à la hauteur de la grève (%.2f contre %.2f)" % [sable, float(sol) if sol != null else 0.0])
+	var bas := epave.global_position.y  # le bas de la coque
+	_verifier(sol != null and bas < float(sol) - 0.1 and bas > float(sol) - 1.5, "un peu enfoncée dans le sol (bas %.2f, sol %.2f)" % [bas, float(sol) if sol != null else 0.0])
 	_verifier(epave.global_basis.y.normalized().dot(Vector3.UP) > cos(deg_to_rad(20.0)), "elle suit la pente de la grève, sans basculer")
 	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[histoire] phare : épave") and "carcasse.glb" in l), "au journal : la carcasse posée")
