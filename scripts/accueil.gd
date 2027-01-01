@@ -134,7 +134,7 @@ func _proposer_la_decouverte() -> void:
 		for carte: String in boutons:
 			boutons[carte].get_parent().visible = carte == PartieDecouverte.CARTE
 		boutons[PartieDecouverte.CARTE].text = "Jeu libre"
-		boutons[PartieDecouverte.CARTE].get_parent().get_node("Explication").text = "Tout le monde ouvert, sans guide. Ici, mourir fait tout perdre."
+		boutons[PartieDecouverte.CARTE].get_parent().get_node("Explication").text = "Tout le monde ouvert, sans guide. Ici, mourir ramène au château."
 		cartes.add_child(decouverte)
 		cartes.move_child(decouverte, 0)
 		bouton.grab_focus()
@@ -196,7 +196,7 @@ static func etat_sauvegarde(chemin: String) -> String:
 	var partie = lu.get("partie", lu) if lu is Dictionary else null
 	if partie is Dictionary and partie.get("quitter_tue") is bool and partie["quitter_tue"] \
 			and partie.get("quitte_expres") is bool and partie["quitte_expres"]:
-		return "Quitté en plein combat : tu es mort"
+		return "Quitté en plein combat : il est à refaire"
 	var joueur = partie.get("joueur") if partie is Dictionary else null
 	var personnage = joueur.get("personnage") if joueur is Dictionary else null
 	if not personnage is Dictionary:

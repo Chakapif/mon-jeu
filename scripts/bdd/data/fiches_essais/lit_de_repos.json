@@ -2,7 +2,7 @@
 	"id": "lit_de_repos",
 	"nom": "Se reposer dans un lit",
 	"f1": "construction/maison",
-	"description": "Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa mana en 5 secondes, une part à chaque seconde. Un coup reçu, une attaque ou une touche de déplacement le relève tout de suite. Le lit sert entre les combats : il faut 10 secondes sans coup reçu ni ennemi tout près. Après une mort, on repart du dernier lit où l'on a dormi.",
+	"description": "Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa mana en 5 secondes, une part à chaque seconde. Un coup reçu, une attaque ou une touche de déplacement le relève tout de suite. Le lit sert entre les combats : il faut 10 secondes sans coup reçu ni ennemi tout près.",
 	"ou": "Dans les maisons posées avec /poser maison ; la première attend près d'une tour du dôme.",
 	"lieu": [26.6, 1.5, 152.0],
 	"comment": "Perdre un peu de vie, s'éloigner des ennemis, attendre 10 secondes, puis clic droit sur le lit. Essayer aussi juste après un coup : une phrase dit pourquoi c'est refusé.",

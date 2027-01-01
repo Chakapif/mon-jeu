@@ -10,7 +10,8 @@ extends StaticBody3D
 ## Seul le modèle du héros va sur le lit : son corps reste à côté, là où il se relèvera.
 ## Une partie enregistrée pendant le repos reprend donc debout.
 ##
-## Après une mort, on repart du dernier lit où l'on a dormi (retour_au_spawn.gd).
+## Là où une mort ramène au départ, on repart du dernier lit où l'on a dormi (retour_au_spawn.gd).
+## Avec « quete_refaite_a_la_mort », c'est toujours du château.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Refus := preload("res://scripts/refus.gd")

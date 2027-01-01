@@ -768,7 +768,8 @@ pose et suit le défi ; `fantome_combat.gd` le fait combattre. Dans `fantomes.js
   arme (`sans_arme`). Sinon il porte les armes du héros, avec leur `modele_realiste`
   (`objets.json`).
 
-Il n'existe que là où la mort fait tout perdre (`tout_perdu_a_la_mort`). Pour une autre
+Il n'existe que là où la mort fait tout perdre (`tout_perdu_a_la_mort`) : depuis que la carte
+d'essai ramène au château, il ne s'y montre plus, même dans une partie d'avant. Pour une autre
 carte : son nom à la ligne `ton_fantome` de `systemes_reserves.json`, et le système
 allumé dans son `systemes.json`.
 
@@ -1146,11 +1147,22 @@ départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
 `recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
 jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
 restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
-mort va là. Allumés sur la carte d'essai et sur Jeanzantest. Là, `coffre_perdu_a_la_mort`
+mort va là. Allumé sur Jeanzantest, où `coffre_perdu_a_la_mort`
 vide aussi le coffre et `compte`, sauf ce que nomme `COMPTE_GARDE` (le record des vagues) :
 le signal `partie_finie` laisse le noter avant que la partie neuve s'écrive.
 `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`, plus doux, ne servent que si
 `tout_perdu_a_la_mort` est éteint.
+
+Carte d'essai et grand siège : `quete_refaite_a_la_mort`. Le héros se relève au château et garde
+tout ; seule la quête en cours repart de sa première étape. `histoire/refaire_la_quete.gd` dit ce
+qui revient en arrière (son en-tête) ; la place et les phrases sont dans `mort.json`.
+
+- Au début de chaque quête, l'état de départ est retenu avec la partie (`Joueur.histoire.depart`).
+- À la mort, `Sauvegarde.revenir_au_chateau()` écrit tout de suite la partie du réveil.
+- Une étape qui prend quelque chose au héros le dit par `memoire().prendre("pain", 1)` (ou
+  « pieces ») : il le retrouve si une mort lui fait refaire la quête.
+- Un script de quête qui note un fait dans la mémoire du monde n'a rien à prévoir : ce qui est
+  noté depuis le début de la quête s'efface avec elle.
 
 ## Habitants réalistes (système `habitants_realistes`, carte d'essai)
 

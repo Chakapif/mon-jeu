@@ -157,9 +157,9 @@
 	"la_mort": {
 		"phrase": "Tiens jusqu'à l'aube.\nSi cette porte cède, tu meurs.",
 		"phrase_sans_perte": "Tiens jusqu'à l'aube.\nEssai : ta partie ne risque rien.",
-		"phrase_quitte": "Tu as quitté le siège en plein assaut : tu es mort."
+		"phrase_quitte": "Tu as quitté le siège en plein assaut : tout est à refaire."
 	},
-	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« tout_perdu_a_la_mort »). Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
+	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« quete_refaite_a_la_mort ») : retour au château, la quête du siège à refaire. Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
 	"foule_mortelle": {"serre_m": 2.5, "marge_m": 3.0, "profondeur_m": 110, "chaussee_m": 7.0, "un_mort_m2": 2.6, "geste_s": 0.8, "autour": 6, "lisiere_m": 4.0, "ouvre_m": 3.5, "sortent": 3, "pnj": ["squelette_guerrier", "squelette_hache", "squelette_bretteur"]},

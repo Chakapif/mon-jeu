@@ -1,11 +1,11 @@
 {
 	"id": "ton_fantome",
 	"nom": "Ton fantôme",
-	"description": "Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son équipement et ses sorts : une silhouette pâle, à demi transparente. Il te regarde passer sans t'attaquer. Si tu le défies, il se bat comme un joueur : il dashe, lève son bouclier, frappe et lance ses sorts. Le battre rend un seul de ses objets, à choisir.",
+	"description": "En réserve : il ne se montre que là où la mort fait tout perdre, et ce n'est plus le cas sur la carte d'essai. Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son équipement et ses sorts : une silhouette pâle, à demi transparente. Il te regarde passer sans t'attaquer. Si tu le défies, il se bat comme un joueur : il dashe, lève son bouclier, frappe et lance ses sorts. Le battre rend un seul de ses objets, à choisir.",
 	"ou": "Là où tu es mort, à 20 m au moins du départ. Un crâne pâle le montre sur la carte. Trois fantômes au plus : le plus faible s'efface.",
 	"lieu": null,
 	"commande": "/fantome",
-	"comment": "Mourir en portant au moins un objet, puis revenir sur place : clic droit sur le fantôme pour le défier. Sans mourir : F1, « Ton fantôme », ou « /fantome » dans le terminal. Quand son bouclier est levé, rien ne passe : attendre, puis frapper pendant qu'il est à découvert. Son gros coup fait sortir des pointes de givre, avec un bord doré : lever le bouclier ou reculer. Derrière un mur, sa foudre n'arrive pas.",
+	"comment": "D'abord, dans F1, allumer « Tout perdu à la mort ». Mourir en portant au moins un objet, puis revenir sur place : clic droit sur le fantôme pour le défier. Sans mourir : F1, « Ton fantôme », ou « /fantome » dans le terminal. Quand son bouclier est levé, rien ne passe : attendre, puis frapper pendant qu'il est à découvert. Son gros coup fait sortir des pointes de givre, avec un bord doré : lever le bouclier ou reculer. Derrière un mur, sa foudre n'arrive pas.",
 	"trace": "\\[fantome\\] n° \\d+ défié",
 	"reglages": [
 		{"nom": "fantômes gardés au plus", "fichier": "fantomes.json", "cle": "combien_max"},

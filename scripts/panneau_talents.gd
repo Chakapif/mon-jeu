@@ -561,7 +561,7 @@ func _mode_d_emploi() -> Label:
 		+ "Mélange les branches : tout ce que tu prends agit.\n" \
 		+ "Le coup ultime s'ouvre après quelques points dans sa branche.\n" \
 		+ "Sort appris : glisse-le dans ta barre, ou survole-le et appuie sur sa touche.\n" \
-		+ ("Après une mort, ton arbre se remet niveau après niveau." if _talents.s_enregistre() else "")
+		+ ("Après une mort, ton arbre se remet niveau après niveau." if _talents.s_enregistre() and get_node("/root/Sauvegarde").tout_perdu() else "")
 	texte.add_theme_font_size_override("font_size", 12)
 	texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texte.custom_minimum_size.x = LARGEUR_DROITE
