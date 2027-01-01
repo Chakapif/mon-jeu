@@ -7,6 +7,7 @@ extends SceneTree
 ## sur lui : chaque fois il ressort tout seul, côté côte, debout, et le journal le dit. Sur le
 ## pont, rien ne le déplace. Fabriqué : le navire appelé par l'horloge, le héros immortel.
 
+const SortieDeCoque := preload("res://scripts/navire/sortie_de_coque.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const PONT := Vector3(-2.4, 3.1, 0.6)   # au milieu du navire, à côté de la chaloupe
@@ -144,8 +145,14 @@ func _sur_sa_route() -> void:
 			de_suite += 1
 			dedans += 1
 			pire = maxi(pire, de_suite)
+			if de_suite == 1 or de_suite == ENFERME_MAX + 1:  # où, et ce qu'en dit le navire
+				print("    image %d, %d de suite dans la coque, en %s du navire ; pour le navire : %s" % [i, de_suite, _ici().snappedf(0.01),
+					SortieDeCoque.enferme(_navire.pont, _heros, _navire.reglages["navire"]["pont"])])
 		else:
 			de_suite = 0
+	for ligne: String in _lignes.slice(depuis):
+		if ligne.contains("coque"):
+			print("    au journal : ", ligne)
 	_verifier(dedans > 0 or _sorti(depuis), "le navire est bien passé sur lui (%d image(s) dans la coque)" % dedans)
 	_verifier(pire <= ENFERME_MAX, "il n'est jamais resté dans la coque plus d'une demi-seconde (au pire %d images de suite, %d en tout)" % [pire, dedans])
 	_verifier(not _enferme() and _heros.is_on_floor(), "à la fin il est dehors, debout (en %s du navire)" % _ici().snappedf(0.1))
