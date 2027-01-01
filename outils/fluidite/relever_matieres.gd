@@ -90,7 +90,7 @@ func _les_sorts() -> void:
 		for id: String in forces:
 			if id.begins_with("_") or id == "attaque" or not is_instance_valid(combat):
 				continue
-			joueur.restaurer_tout()
+			joueur.personnage.restaurer_tout()
 			combat._recharges.clear()
 			combat._occupe = 0.0
 			if not joueur.capacite(id).is_empty() and combat.lancer(id):
