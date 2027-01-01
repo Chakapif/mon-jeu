@@ -18,6 +18,8 @@
 	{ "id": "bombe_choc", "description": "Projette en l'air les ennemis tout autour, puis les laisse à terre. Contre un mur, ils se font plus mal." },
 	{ "id": "baton", "degats": 10 },
 	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },
+	{ "id": "buche", "valeur": 13, "pile_max": 60 },
+	{ "id": "pierre", "valeur": 15, "pile_max": 60 },
 	{ "id": "bouclier_rond", "armure": 38 },
 	{ "id": "ecu", "armure": 38 },
 	{ "id": "casque", "armure": 20 },
