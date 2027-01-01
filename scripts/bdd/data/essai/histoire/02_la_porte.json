@@ -71,6 +71,12 @@
 			"ici": true,
 			"en_chemin": {
 				"deja": "talents",
+				"_sans_point": "Il arrive au plus tôt au niveau 4, et le premier point vient au niveau 5 : l'objectif dit alors comment le gagner.",
+				"consignes": {"sans_point": {
+					"journal": "Ton premier point de talent vient au niveau {premier_point}. Abats encore des morts.",
+					"ou": "au vieux champ de bataille, à l'orée du bois",
+					"repere": [-35, 0.4, -28]
+				}},
 				"dit": [
 					{
 						"qui": "roland",

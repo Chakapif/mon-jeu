@@ -1,7 +1,7 @@
 {
 	"id": "esquive_parfaite",
 	"nom": "Esquive parfaite",
-	"description": "Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est la touche {sort_1} qui est prête tout de suite. Partir trop tôt évite le coup, sans rien de plus.",
+	"description": "L'esquive s'apprend dans les talents. Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est le coup puissant qui est prêt tout de suite. Partir trop tôt évite le coup, sans rien de plus.",
 	"ou": "Contre tout coup annoncé : squelettes à hache, bonds, gardiens, éléphant, dragons.",
 	"lieu": null,
 	"commande": "/ennemis_appeler squelette_hache",

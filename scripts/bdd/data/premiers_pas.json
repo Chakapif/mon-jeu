@@ -3,14 +3,16 @@
 	"_armes": "Décision du game designer : les armes de départ restent dans le sac, et le joueur l'apprend ici, juste après ses premiers pas. Aucun bouton n'ouvre le sac : la ligne se coche quand il prend une arme en main.",
 	"_touches": "Jamais une touche écrite en dur : {avancer} (une action de project.godot), {sort:dash} (sa case dans la barre), {cle:H} (sa place sur un clavier anglais). Le jeu écrit la vraie, celle du clavier du joueur.",
 	"_sans_le_sort": "Le texte montré tant que le sort de la ligne n'est pas sur la barre : jamais une touche « ? ». Choix provisoire (31/12).",
+	"_sans_sort_au_depart": "Rien n'est su au niveau 1 : aucune ligne ne demande un sort avant le premier point, au niveau 5 (talents.json). Choix provisoire (01/01/2027).",
 	"_plus_tard": "plus_tard : dans l'onglet seulement, à faire quand on veut. Une partie neuve ne les montre pas à l'écran, et ses Premiers pas sont finis sans elles. Choix provisoire (31/12).",
 	"listes": {
 		"essai": [
 			{"id": "pas_bouger", "texte": "Marche : {avancer}. Tourne la vue : souris, clic droit tenu", "commande": "/lieu depart", "trace": "\\[premiers_pas\\] marche et regarde"},
 			{"id": "pas_armes", "texte": "Tes armes sont dans le sac, {inventaire} : clic droit sur l'une d'elles pour la prendre en main", "sans_bouton": true, "trace": "\\[butin\\] équipé : "},
-			{"id": "pas_cible", "texte": "Choisis le mannequin : {cible_suivante}. Frappe : {sort:coup_puissant}", "sans_le_sort": "Choisis le mannequin : {cible_suivante}. Frappe avec un sort de ta barre", "commande": "/lieu mannequins", "trace": "\\[premiers_pas\\] frappe sa cible"},
-			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en. Le dash se remet sur ta barre ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
-			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : remets « Lever de bouclier » sur ta barre ({talents}), puis pare", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : paré"},
+			{"id": "pas_cible", "texte": "Choisis le mannequin : {cible_suivante}. Ton arme le frappe toute seule", "commande": "/lieu mannequins", "trace": "\\[premiers_pas\\] frappe sa cible"},
+			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en en courant. L'esquive s'apprend ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
+			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : écarte-toi, ce coup étourdit. Il se pare une fois la parade apprise ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : (paré|esquivé)"},
+			{"id": "pas_point", "texte": "Au niveau 5, ton premier point : ouvre l'arbre ({talents}) et apprends un sort. Abats des morts pour monter", "lieu": [-35, 0.4, -28], "trace": "\\[talents\\] (point mis|choix pris) : "},
 			{"id": "pas_nage", "plus_tard": true, "texte": "Entre dans l'eau du lac : tu nages, moins vite qu'à terre", "commande": "/lieu lac", "trace": "\\[nage\\] nage en"},
 			{"id": "pas_plongeon", "plus_tard": true, "texte": "En plein vol, une épée en main : {sort_1} plonge sur l'ennemi", "commande": "/plongeon", "trace": "\\[plongeon\\] choc en "},
 			{"id": "pas_meubles", "plus_tard": true, "texte": "Ta maison se meuble : {cle:H}, puis armoire, brasero ou lustre", "sans_bouton": true, "trace": "\\[butin\\] construit \\((armoire|brasero|lustre)\\)"},
@@ -23,9 +25,10 @@
 		"grand_siege": [
 			{"id": "pas_bouger", "texte": "Marche : {avancer}. Tourne la vue : souris, clic droit tenu", "lieu": [0, 0.5, 24], "trace": "\\[premiers_pas\\] marche et regarde"},
 			{"id": "pas_armes", "texte": "Tes armes sont dans le sac, {inventaire} : clic droit sur l'une d'elles pour la prendre en main", "sans_bouton": true, "trace": "\\[butin\\] équipé : "},
-			{"id": "pas_cible", "texte": "Choisis l'ennemi : {cible_suivante}. Frappe : {sort:coup_puissant}", "sans_le_sort": "Choisis l'ennemi : {cible_suivante}. Frappe avec un sort de ta barre", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_guerrier 1", "trace": "\\[premiers_pas\\] frappe sa cible"},
-			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en. Le dash se remet sur ta barre ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
-			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : remets « Lever de bouclier » sur ta barre ({talents}), puis pare", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : paré"}
+			{"id": "pas_cible", "texte": "Choisis l'ennemi : {cible_suivante}. Ton arme le frappe toute seule", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_guerrier 1", "trace": "\\[premiers_pas\\] frappe sa cible"},
+			{"id": "pas_point", "texte": "Tu as des points de talent : ouvre l'arbre ({talents}) et apprends tes sorts", "sans_bouton": true, "trace": "\\[talents\\] (point mis|choix pris) : "},
+			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en en courant. L'esquive s'apprend ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
+			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : écarte-toi, ce coup étourdit. Il se pare une fois la parade apprise ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : (paré|esquivé)"}
 		]
 	}
 }

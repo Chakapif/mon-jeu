@@ -5,7 +5,7 @@
 	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
 	"lieu": null,
 	"commande": "/ennemis_appeler squelette_guerrier 5",
-	"comment": "Ouvrir les talents (N) avec au moins six points (F1, « +10 niveaux », deux fois), en prendre cinq dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
+	"comment": "Ouvrir les talents (N) avec au moins quatre points (F1, « +10 niveaux », deux fois), en prendre trois dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
 	"trace": "\\[combat\\] (géant : \\d+ s|pluie de flèches : \\d+ s|pluie de météores : \\d+ s|sort pluie_meteores_mage )",
 	"reglages": [
 		{"nom": "Durée du Géant (s)", "fichier": "capacites.json", "cle": "geant_chevalier.duree"},

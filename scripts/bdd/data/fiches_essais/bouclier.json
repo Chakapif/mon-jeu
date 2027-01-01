@@ -1,11 +1,11 @@
 {
 	"id": "bouclier",
-	"nom": "Bouclier sur la touche {sort_2}",
-	"description": "Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.",
+	"nom": "Bouclier : la parade",
+	"description": "La parade s'apprend dans l'arbre de talents, onglet « Pour tous » ; sa touche lève alors le bouclier.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"commande": "/ennemis_appeler squelette_guerrier",
-	"comment": "Appuyer sur 2 face à des squelettes.",
+	"comment": "Prendre la parade dans les talents ({talents}), puis lever le bouclier face à des squelettes.",
 	"trace": "-> joueur : .*\\(bouclier\\)",
 	"reglages": [
 		{
