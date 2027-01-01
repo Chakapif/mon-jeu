@@ -62,10 +62,11 @@ func _etape_du_cycle() -> int:
 	return int(_evenement().memoire.etat.get("etape", 0))
 
 
-## Un dragon que le héros voit et peut frapper.
+## Cethiel, telle que le héros la voit. Pas « en mouvement » : les outils de l'essai figent, à
+## l'ouverture de la carte, les ennemis qui y sont déjà, et elle en est.
 func _cethiel_debout() -> bool:
 	return get_nodes_in_group("ennemis").any(func(e: Node) -> bool:
-		return str(e.get("id_pnj")) == "dragon_boss" and e.est_vivant() and e.is_visible_in_tree() and e.can_process())
+		return str(e.get("id_pnj")) == "dragon_boss" and e.est_vivant() and e.is_visible_in_tree())
 
 
 func _vorndrak_vole() -> bool:
@@ -162,8 +163,7 @@ func _partie_signes() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _etape_du_cycle() >= 2 and not _evenement().scene_en_cours(), 90.0), "la scène finit")
 	await _secondes(0.5)
 	_verifier(str(_histoire().etape_en_cours()["journal"]) == fiche, "il redevient : « %s »" % _histoire().etape_en_cours()["journal"])
-	_verifier(_cethiel_debout(), "Cethiel est là, on peut la frapper (vivante %s, visible %s, en mouvement %s, %s)" % [_cethiel().est_vivant(),
-		_cethiel().is_visible_in_tree(), _cethiel().can_process(), _cethiel().get("id_pnj")])
+	_verifier(_cethiel_debout(), "Cethiel est là")
 	var encore := Horloge.de(current_scene)
 	_verifier(float(encore.reglages["evenements"]["dragons"]["signes_s"]) >= 60.0, "venus d'eux-mêmes, ils préviennent toujours longtemps")
 
