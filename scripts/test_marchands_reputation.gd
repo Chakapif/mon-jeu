@@ -52,6 +52,7 @@ func _lancer() -> void:
 	root.size = Vector2i(1280, 720)
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(_scene)
+	current_scene = _scene  # comme en jeu : le préchauffage des effets (vrai rendu) y pose ses nœuds
 	await _images(20)
 	for nom in ["Ennemis", "BulleEnnemis"]:
 		_scene.get_node(nom).process_mode = Node.PROCESS_MODE_DISABLED
@@ -151,6 +152,11 @@ func _photo(nom: String) -> void:
 		return
 	while get_first_node_in_group("prechauffage") != null:  # l'écran « Chargement… »
 		await process_frame
+	# L'image est prise dans les premières secondes de la partie : le titre de la première quête
+	# passerait par-dessus la boutique. Il n'est caché que pour l'image.
+	var titre_de_quete := root.find_child("EcranHistoire", true, false)
+	if titre_de_quete != null:
+		titre_de_quete.visible = false
 	await _images(5)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [_images_dans, nom])
