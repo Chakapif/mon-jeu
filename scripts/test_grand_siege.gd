@@ -376,6 +376,20 @@ func _tester_le_belier() -> void:
 	await _images(60 * 20)
 	_verifier(_nuit.vivants().size() >= 3, "ils entrent : %d dans la place" % _nuit.vivants().size())
 	_nuit.recommencer()
+	# Huit pierres, pas une de moins, et huit en haut du tas.
+	var belier: Node3D = _nuit.belier
+	belier.venir(1000.0)
+	for i in 60 * 30:
+		await physics_frame
+		if belier.frappe():
+			break
+	var tas: int = _nuit.preparatifs._pierres.size()
+	for i in tas - 1:
+		belier.ecraser()
+	var encore: bool = belier.frappe()
+	belier.ecraser()
+	_verifier(tas == 8 and encore and not belier.frappe(), "%d pierres en haut ; sept ne suffisent pas, la huitième le brise" % tas)
+	_nuit.recommencer()
 
 
 # Le mur tombe, puis la herse : trop tard, trop tôt, relevée.

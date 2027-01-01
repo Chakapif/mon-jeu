@@ -76,6 +76,7 @@ static func commencant_par(debut: String) -> Array:
 
 ## Exécute une ligne "/nom arguments". Renvoie toujours une phrase.
 static func executer(ligne: String) -> String:
+	ligne = bonne_ecriture(ligne)
 	var mots := ligne.substr(1).split(" ", false)
 	if mots.is_empty() or not _table.has(mots[0].to_lower()):
 		return "Commande inconnue : %s (/aide liste les commandes)" % ligne
@@ -93,6 +94,14 @@ static func executer(ligne: String) -> String:
 	var recus: Dictionary = fiche["lire"].call(mots) if fiche.has("lire") else _parametres_tapes(mots, fiche["parametres"])
 	var refus := _verifier(fiche["parametres"], recus)
 	return refus if refus != "" else fonction.call(recus)["texte"]
+
+
+## « /histoire passer » pour « /histoire_passer » : l'espace vaut le trait, si cette commande existe.
+static func bonne_ecriture(ligne: String) -> String:
+	var mots := ligne.strip_edges().split(" ", false)
+	if mots.size() < 2 or mots[0].to_lower() != "/histoire" or not _table.has("histoire_" + mots[1].to_lower()):
+		return ligne
+	return " ".join(PackedStringArray(["/histoire_" + mots[1].to_lower()]) + mots.slice(2))
 
 
 ## --- Pour l'assistant -------------------------------------------------------

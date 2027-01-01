@@ -558,7 +558,7 @@ func _tester_le_dragon() -> void:
 	var fait: Node = (load(str(d.etape_en_cours()["script"])) as GDScript).new()
 	_scene.add_child(fait)
 	fait.commencer(d, d.etape_en_cours())
-	for cas: Array in [["", "lac"], ["porte", "feu"], ["couve", "minute"], ["petit", "grandit"], ["grand", "Monte"]]:
+	for cas: Array in [["", "lac"], ["porte", "feu"], ["couve", "éclore"], ["petit", "grandit"], ["grand", "Monte"]]:
 		joueur.dragon = {} if cas[0] == "" else {"etape": cas[0]}
 		_heros.global_position = Vector3(72.0, 0.0, -104.0)
 		await _attendre(1.2)

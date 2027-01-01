@@ -117,6 +117,12 @@ func _sur_une_carte(scene: String, avec_histoire: bool) -> void:
 	chat.envoyer("/histoire_passer jusqu'au bout")
 	var etape_apres := str(histoire.deroulement.etape_en_cours().get("id", ""))
 	_verifier(str(_derniere().get("resultat", "")).begins_with("étape passée") and etape_avant != "" and etape_apres != etape_avant, "/histoire_passer fait avancer d'une étape : %s -> %s" % [etape_avant, etape_apres])
+	etape_avant = etape_apres
+	chat.envoyer("/histoire passer")
+	etape_apres = str(histoire.deroulement.etape_en_cours().get("id", ""))
+	_verifier(str(_derniere().get("resultat", "")).begins_with("étape passée") and etape_apres != etape_avant, "/histoire passer, avec une espace, fait pareil : %s -> %s" % [etape_avant, etape_apres])
+	chat.envoyer("/histoire 12")
+	_verifier(_derniere().get("resultat") == MaitreDuJeu.REFUS, "/histoire 12 reste refusée")
 	# Les boutons livrés et l'histoire passent par lancer() et Commandes.executer() : rien ne les arrête.
 	Commandes.ajouter("essai_du_bouton", "", func(_mots) -> String: return "fait")
 	_verifier(chat.lancer("/essai_du_bouton", "un bouton") == "fait" and Commandes.executer("/essai_du_bouton") == "fait", "un bouton et l'histoire lancent toujours leurs commandes")

@@ -2,11 +2,11 @@ extends "res://scripts/histoire/en_chemin.gd"
 ## =============================================================================
 ## oeuf_et_dragon.gd — L'œuf de Vorndrak, du lac au feu, puis le dragon à monter
 ## =============================================================================
-## Étapes « oeuf » (quête 15, faite quand l'œuf couve) et « dragon » (quête 16, faite en selle). L'œuf
+## Étapes « oeuf » (quête 15, faite quand il éclot) et « dragon » (quête 16, faite en selle). L'œuf
 ## et le dragon sont ceux du jeu (oeuf_de_la_carte.gd). Ici, ce qui les empêche de manquer :
 ##   pas d'œuf, pas de dragon   l'œuf resté au lac y est de nouveau (« oeuf_ou »), à prendre ;
 ##   l'œuf porté                le feu ;
-##   il couve, il grandit       l'objectif dit d'attendre (une minute, puis trois) ;
+##   il couve, il grandit       l'objectif dit d'attendre ;
 ##   le dragon est grand        le repère est sur lui.
 ## « dit_quand » : le temps où ses phrases du début sont vraies (« porte », « grand »).
 ## « consignes » de la fiche : « lac », « feu », « couve », « petit ». Le temps que la fiche n'a pas
@@ -18,7 +18,7 @@ const Nuit := preload("res://scripts/histoire/acte4/nuit_des_esprits.gd")
 func deja(quoi: String) -> bool:
 	match quoi:
 		"oeuf":
-			return _temps() in ["couve", "petit", "grand"]
+			return _temps() in ["petit", "grand"]
 		"dragon":
 			return get_tree().get_nodes_in_group("dragon_allie").any(func(d: Node) -> bool: return d.get("en_selle") == true)
 	return super.deja(quoi)

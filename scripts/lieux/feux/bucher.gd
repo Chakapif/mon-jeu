@@ -32,6 +32,7 @@ var petit := false
 
 var _flamme: Node3D
 var _amorce: Node3D     # la petite flamme du bois qui prend
+var _invite: Label3D    # quoi faire, la torche en main
 var _fumee := CPUParticles3D.new()
 var _colonne := MeshInstance3D.new()
 var _force := 0.0      # celle de la colonne
@@ -55,6 +56,7 @@ func _ready() -> void:
 
 func allumer(duree := 1.2) -> void:
 	allume = true
+	inviter("")
 	prise = 0.0
 	_flamme.allumer(duree)
 	_amorce.eteindre(0.6)
@@ -68,6 +70,25 @@ func eteindre(duree := 0.8) -> void:
 	_flamme.eteindre(duree)
 	_fumee.emitting = false
 	_vers(0.0, duree * 2.0)
+
+
+## Une ligne au-dessus du bois ; "" : rien. Aucune touche dedans : il suffit d'approcher la torche.
+func inviter(texte: String) -> void:
+	if _invite == null:
+		if texte == "":
+			return
+		_invite = Label3D.new()
+		_invite.name = "Invite"
+		_invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_invite.pixel_size = 0.001  # la même taille à l'écran de loin comme de près (enclume.gd)
+		_invite.fixed_size = true
+		_invite.no_depth_test = true
+		_invite.font_size = 32
+		_invite.outline_size = 8
+		_invite.position.y = HAUT + 0.5
+		add_child(_invite)
+	_invite.text = texte
+	_invite.visible = texte != ""
 
 
 ## Le bois prend tant que la torche est contre lui, et refroidit sinon, à cette part de la

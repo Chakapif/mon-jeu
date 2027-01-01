@@ -42,6 +42,7 @@ static func toutes() -> PackedStringArray:
 
 ## La réponse du jeu à cette ligne ; "" : c'est un message. [param capture] : la touche de capture.
 static func repondre(texte: String, capture: String) -> String:
+	texte = Commandes.bonne_ecriture(texte)
 	var nom := nom_de(texte)
 	if nom == "" or not (libres().has(nom) or nom in toutes()):
 		return ""

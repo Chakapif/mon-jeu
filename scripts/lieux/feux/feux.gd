@@ -354,6 +354,8 @@ func _sur_pose(point: Vector3) -> void:
 # Contre le bois, la torche le fait prendre ; un coup reçu, et c'est à refaire. Morte, un feu la ranime.
 func _chauffer_le_bois(delta: float) -> void:
 	if not torche.visible:
+		for bucher in buchers:
+			bucher.inviter("")
 		return
 	var ou := torche.global_position
 	if torche.porteur != null:
@@ -369,6 +371,8 @@ func _chauffer_le_bois(delta: float) -> void:
 		bucher.prise = maxf(bucher.prise - coup, 0.0)
 		var contre: bool = vive and not torche.en_vol and _a_plat(ou, bucher.global_position) <= float(fiche["contre_m"]) \
 			and absf(ou.y - bucher.global_position.y) < 4.0
+		var pres: bool = vive and torche.porteur != null and _a_plat(ou, bucher.global_position) <= float(fiche["invite_m"])
+		bucher.inviter("" if not pres else str(fiche["invites"]["contre" if contre else "loin"]))
 		if bucher.chauffer(delta, fiche["buchers"][i].get("prend_s", fiche["prend_s"]), contre, fiche["refroidit_part"]):
 			_allumer(bucher, "à la torche")
 

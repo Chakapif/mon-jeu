@@ -9,21 +9,21 @@
 			"id": "oeuf",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/oeuf_et_dragon.gd",
-			"trace": "^\\[œuf de dragon\\] étape : couve",
-			"exemple": "[œuf de dragon] étape : couve",
-			"journal": "L'œuf de Vorndrak est froid. Pose-le devant le feu de la forteresse.",
+			"trace": "^\\[œuf de dragon\\] étape : petit",
+			"exemple": "[œuf de dragon] étape : petit",
+			"journal": "L'œuf de Vorndrak est froid. Pose-le devant un feu de camp.",
 			"lieu": [
 				80,
 				0,
 				9
 			],
-			"ou": "devant le feu de camp, dans la cour de la forteresse",
+			"ou": "au feu le plus proche",
 			"en_chemin": {
 				"deja": "oeuf",
 				"demande": {"groupe": "oeuf_de_la_carte"},
 				"oeuf_ou": [60, 0, -98],
 				"dit_quand": "porte",
-				"consignes": {"lac": {"journal": "L'œuf de Vorndrak est resté au bord du lac. Prends-le.", "ou": "sur la rive du lac"}},
+				"consignes": {"lac": {"journal": "L'œuf de Vorndrak est resté au bord du lac. Prends-le.", "ou": "sur la rive du lac"}, "couve": {"journal": "L'œuf chauffe. Il va éclore.", "ou": "devant le feu"}},
 				"dit": [
 					{"qui": "", "texte": "L'œuf est froid contre toi. Un feu brûle dans la cour de la forteresse.", "voix": ""},
 					{"qui": "isaure", "texte": "Cet œuf a froid. Pose-le devant notre feu. Maëlle t'attend, après.", "voix": ""}
@@ -55,7 +55,7 @@
 			"en_chemin": {
 				"demande": {"lieu_vivant": "sorcier"},
 				"reveille": "sorcier",
-				"reveille_m": 80,
+				"reveille_m": 120,
 				"voit_m": 45,
 				"dit": [
 					{"qui": "", "texte": "Le ciel se fend au-dessus de la route. Toujours au même endroit.", "voix": ""},
@@ -101,7 +101,7 @@
 			"id": "route",
 			"type": "parler",
 			"qui": "maelle",
-			"journal": "Reviens au bord de la route, là où tu t'es levé.",
+			"journal": "Tu as touché le dôme. Va dire à Maëlle ce que tu as vu, au bord de la route.",
 			"phrases": [
 				{
 					"qui": "maelle",

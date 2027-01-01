@@ -590,7 +590,7 @@ func _les_etapes_sur_le_chemin() -> void:
 	# Vraiment déjà faites : elles passent.
 	var d := _derouler(joueur)
 	for cas: Array in [["1", "loup", func() -> void: joueur.compagnon = {"nom": "loup", "couche": false}],
-			["15", "oeuf", func() -> void: joueur.dragon = {"etape": "couve"}],
+			["15", "oeuf", func() -> void: joueur.dragon = {"etape": "petit"}],
 			["12", "maison", func() -> void: root.get_node("Sauvegarde").compte["maison"] = [{"piece": "sol", "place": [0, 0, 0]}, {"piece": "lit", "place": [0, 0, 1]}]]]:
 		_depouiller(joueur)
 		_amener(d, cas[0], cas[1])

@@ -35,6 +35,9 @@ var _tenues := 0
 var _pause := -1.0
 var _suivante := 0
 var _retenu := false
+var _cor_sonne := false
+var _fiche: Dictionary = {}   # l'étape dont l'objectif dit la pause, et le sien
+var _journal := ""
 
 
 func _commencer() -> void:
@@ -160,15 +163,52 @@ func _mener_nos_vagues(delta: float) -> void:
 	if _vagues == null or _vagues.en_cours():
 		return  # pas de vagues ici, ou une est là (la nôtre, ou une autre venue seule)
 	_pause -= delta
+	_annoncer_la_suivante()
 	if _pause > 0.0:
 		return
 	_pause = -1.0
+	_cor_sonne = false
+	_rendre_l_objectif()
 	noter("l'armée envoie sa vague %d sur %d (vague %d des vagues)" % [_tenues + 1, _total(), _suivante])
 	if not _vagues.vague_finie.is_connected(_sur_vague_finie):
 		_vagues.vague_finie.connect(_sur_vague_finie)
 	if _vagues.has_signal("vague_preparee") and not _vagues.vague_preparee.is_connected(_sur_vague_preparee):
 		_vagues.vague_preparee.connect(_sur_vague_preparee)
 	_vagues.lancer(_suivante)
+
+
+# Entre deux vagues : l'objectif dit qu'elles reviennent, puis un cor, juste avant.
+func _annoncer_la_suivante() -> void:
+	var etape: Dictionary = deroulement.etape_en_cours()
+	var dit := str(reglages.get("objectif_pause", ""))
+	if _tenues > 0 and _pause > 0.0 and dit != "" and etape.get("type", "") == "tenir" and etape.get("journal", "") != dit:
+		_rendre_l_objectif()
+		_fiche = etape
+		_journal = str(etape["journal"])
+		etape["journal"] = dit
+		noter("l'objectif, entre deux vagues : %s" % dit)
+		deroulement.change.emit()
+	if _tenues > 0 and not _cor_sonne and _pause <= float(reglages.get("cor_avant_s", 5.0)):
+		_cor_sonne = true
+		var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+		if str(reglages.get("cor", "")) != "" and heros != null:
+			get_node("/root/Sons").jouer(str(reglages["cor"]), heros.global_position)
+		noter("un cor : la vague %d sur %d vient dans %d s" % [_tenues + 1, _total(), roundi(maxf(_pause, 0.0))])
+
+
+# La fiche reste en mémoire d'une carte à l'autre : elle retrouve son objectif.
+func _rendre_l_objectif() -> void:
+	if _fiche.is_empty():
+		return
+	_fiche["journal"] = _journal
+	_fiche = {}
+	deroulement.change.emit()
+
+
+func _exit_tree() -> void:
+	if not _fiche.is_empty():
+		_fiche["journal"] = _journal
+		_fiche = {}
 
 
 # Une des nôtres est tenue : la série s'arrête là, la suivante attend la pause.

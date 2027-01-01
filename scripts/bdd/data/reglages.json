@@ -52,6 +52,8 @@
 	"geant_transparence": 0.7,
 	"geant_fondu_s": 0.15,
 	"vie_par_seconde": 5.0,
+	"_vie_barre_pleine_s": "Hors combat, le temps de remplir une barre de vie vide, quel que soit son maximum. 0 : vie_par_seconde, en points.",
+	"vie_barre_pleine_s": 0.0,
 	"_reparer_s": "Réparer une porte, un mur ou un étal (a_reparer.gd) : le temps à rester sur place, même en plein combat ; un coup reçu ou un pas de plus de reparer_bouge_m l'interrompt, et rien n'est dépensé (PROVISOIRE).",
 	"reparer_s": 3.0,
 	"reparer_bouge_m": 1.5,
