@@ -385,6 +385,8 @@ func victoire() -> bool:
 
 ## La manche ne finit pas tant que l'évènement n'est pas gagné.
 func _retenir(oui: bool) -> void:
+	if oui and _a_son_heure:
+		return  # venus de l'horloge : aucune série à retenir, et une vague libre peut finir de son côté
 	var source := get_tree().get_first_node_in_group("vagues")
 	if source == null or not source.has_method("retenir_fin"):
 		return

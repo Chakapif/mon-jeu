@@ -5,6 +5,8 @@ extends "res://scripts/test_dragons_a_leur_quete.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_dragons_de_l_histoire.gd
 ##   … -- seulement=chute          une partie (voir PARTIES)
 ## signes      au lac, l'histoire les fait venir en quinze secondes au plus, et l'objectif le dit ;
+## vague       une vague libre ne les retarde pas : annoncée, elle est reportée ; en route ou devant le
+##             héros, elle finit de son côté. La fin de l'un ne finit pas l'autre ;
 ## seuls       Vorndrak ne meurt pas avant Cethiel ; chacun seul, le duel se lit sans erreur ;
 ## chute       le héros se pose pendant que Vorndrak tombe : il finit sa chute, son corps se voit et
 ##             se fouille, puis il ne revient pas ; pareil quand ils sont tués par la fonction de /kill ;
@@ -19,7 +21,7 @@ extends "res://scripts/test_dragons_a_leur_quete.gd"
 
 const Kill := preload("res://scripts/commande_kill.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
-const PARTIES := ["signes", "seuls", "chute", "cethiel", "vorndrak", "suite"]
+const PARTIES := ["signes", "vague", "seuls", "chute", "cethiel", "vorndrak", "suite"]
 const ENFIN := "fait:15_celle_qui_attendait"
 
 
@@ -152,10 +154,101 @@ func _partie_signes() -> void:
 	_verifier("Ils t'ont senti" in str(_histoire().etape_en_cours()["journal"]), "l'objectif le dit : « %s »" % _histoire().etape_en_cours()["journal"])
 	_avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.LA, 400.0)
 	await _secondes(1.0)
-	_verifier(str(_histoire().etape_en_cours()["journal"]) == fiche, "là, il redevient : « %s »" % _histoire().etape_en_cours()["journal"])
 	_verifier(_vorndrak_vole(), "Vorndrak est dans le ciel, visible")
+	_placer(LAC)
+	_verifier(await _jusqu_a(func() -> bool: return _etape_du_cycle() == 1 and _evenement().scene_en_cours(), 20.0), "la scène de l'arrivée se joue")
+	await _secondes(0.5)
+	_verifier("elle va sortir" in str(_histoire().etape_en_cours()["journal"]), "l'objectif le dit : « %s »" % _histoire().etape_en_cours()["journal"])
+	_verifier(await _jusqu_a(func() -> bool: return _etape_du_cycle() >= 2 and not _evenement().scene_en_cours(), 90.0), "la scène finit")
+	await _secondes(0.5)
+	_verifier(_cethiel_debout() and str(_histoire().etape_en_cours()["journal"]) == fiche, "Cethiel est là, il redevient : « %s »" % _histoire().etape_en_cours()["journal"])
 	var encore := Horloge.de(current_scene)
 	_verifier(float(encore.reglages["evenements"]["dragons"]["signes_s"]) >= 60.0, "venus d'eux-mêmes, ils préviennent toujours longtemps")
+
+
+func _partie_vague() -> void:
+	for cas: Array in [[13, "cethiel", "annoncée"], [13, "cethiel", "en route, sans le héros"],
+			[13, "cethiel", "là, devant le héros"], [14, "vorndrak", "là, devant le héros"]]:
+		print("   quête %d, une vague %s" % [cas[0], cas[2]])
+		await _neuve(cas[0], cas[1])
+		if cas[0] == 14:
+			_joueur.histoire.noter("mort:cethiel")
+		_evenement().allure = 0.05
+		_evenement()._mise.allure = 0.05
+		var fiche := str(_histoire().etape_en_cours()["journal"])
+		await _une_vague(cas[2])
+		var ils := _ennemis_de_vague()
+		_placer(LAC)
+		Horloge.imposee = 1
+		var attendu := 0.0
+		while _horloge.etat("dragons") == Horloge.ATTENTE and attendu < 240.0:
+			await _secondes(0.5)
+			attendu += 0.5
+		Horloge.imposee = -1
+		_verifier(attendu <= 12.0 and _horloge.dans("dragons") <= 15.0, "les dragons s'annoncent après %.0f s, là dans %.0f s" % [attendu, _horloge.dans("dragons")])
+		if cas[2] == "annoncée":
+			_verifier(_horloge.etat("vagues") == Horloge.ATTENTE and _horloge.dans("vagues") > 60.0, "elle est reportée : dans %.0f s" % _horloge.dans("vagues"))
+			_verifier(_ennemis_de_vague() == 0 and _seule._signes == null and _seule._eclaireurs.is_empty(), "ni signes, ni éclaireurs (%d)" % _ennemis_de_vague())
+		else:
+			_verifier(_horloge.etat("vagues") == Horloge.LA and _ennemis_de_vague() == ils, "elle est toujours là (%d sur %d en scène)" % [_ennemis_de_vague(), ils])
+		await _secondes(1.0)
+		_verifier("Ils t'ont senti" in str(_histoire().etape_en_cours()["journal"]), "l'objectif le dit")
+		_placer(LOIN)
+		_avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.LA, 60.0)
+		_verifier(await _jusqu_a(func() -> bool: return str(_histoire().etape_en_cours()["journal"]) == fiche, 6.0), "le héros parti pendant l'annonce, l'objectif redevient : « %s »" % _histoire().etape_en_cours()["journal"])
+		if cas[2] != "annoncée" and cas[0] == 13:
+			await _la_vague_finit(cas[2])
+		_placer(LAC)
+		_verifier(await _jusqu_a(func() -> bool: return _etape_du_cycle() >= 2 and not _evenement()._en_cours, 60.0), "les dragons sont prêts au combat")
+		if cas[0] == 13:
+			await _tuer_cethiel()
+		await _tuer_vorndrak()
+		_verifier(await _jusqu_a(func() -> bool: return _evenement().victoire() and _horloge.etat("dragons") == Horloge.ATTENTE, 15.0), "les deux tombés, la victoire est là")
+		if cas[0] == 14:
+			_verifier(_horloge.etat("vagues") == Horloge.LA, "la vague, elle, n'est pas finie pour autant")
+			await _la_vague_finit(cas[2])
+			_verifier(_evenement().victoire() and _joueur.histoire.sait("mort:vorndrak"), "sa fin n'efface pas la victoire")
+		_placer(LOIN)
+		_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.SIGNES, 2000.0)
+		_verifier(_horloge.etat("vagues") == Horloge.SIGNES, "l'horloge tourne toujours : la suivante s'annonce")
+
+
+# Les dragons là ou non, elle va au bout : battue devant le héros, ou repartie sans lui.
+func _la_vague_finit(comment: String) -> void:
+	var dragons: String = _horloge.etat("dragons")
+	if comment.begins_with("là"):
+		_placer(DEVANT)
+		_avancer_jusqu_a(func() -> bool: return _seule.presente, 5.0)
+		await _tuer_la_vague()
+		await _secondes(1.0)
+	else:
+		var coups := int(_seule._garde["coups"])
+		_avancer_jusqu_a(func() -> bool: return int(_seule._garde["coups"]) > coups, 60.0)
+		_verifier(int(_seule._garde["coups"]) > coups, "elle frappe le château, comme seule (%d coups)" % _seule._garde["coups"])
+		_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.ATTENTE, 400.0)
+	_verifier(_horloge.etat("vagues") == Horloge.ATTENTE and not _vagues.en_cours(), "la vague est finie")
+	_verifier(_horloge.etat("dragons") == dragons, "les dragons, non (« %s »)" % _horloge.etat("dragons"))
+
+
+# Annoncée ; en route vers le château, le héros au loin ; ou devant lui, ses ennemis en scène.
+func _une_vague(comment: String) -> void:
+	_placer(DEVANT if comment.begins_with("là") else LOIN)
+	Horloge.imposee = 1
+	var refus: String = _horloge.appeler("vagues")
+	Horloge.imposee = -1
+	_seule._garde["intention"] = "porte"
+	if _seule._garde["fiches"].is_empty():
+		_seule._garde["fiches"] = _vagues.composer(maxi(_seule.numero(), 1))
+	if comment != "annoncée":
+		_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.LA, 200.0)
+		_avancer_jusqu_a(func() -> bool: return false, 2.0)
+		await _secondes(2.0)
+	_verifier(refus == "" and _horloge.en_cours() == "vagues" and (_ennemis_de_vague() > 0) == comment.begins_with("là"),
+		"la vague est %s (%d ennemis en scène)" % [comment, _ennemis_de_vague()])
+
+
+func _ennemis_de_vague() -> int:
+	return _vagues.ennemis_vivants().filter(func(e: Variant) -> bool: return is_instance_valid(e) and e.est_vivant()).size()
 
 
 func _partie_seuls() -> void:

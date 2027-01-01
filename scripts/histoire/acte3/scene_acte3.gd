@@ -26,6 +26,7 @@ var deroulement  # deroulement.gd
 var etape := {}
 var reglages := {}
 var _journal := ""        # l'objectif de la fiche, pendant que les dragons s'annoncent
+var _dit := ""            # ce que l'objectif dit à la place, « » : celui de la fiche
 var _deja_mort := false
 var _a_dire: Array = []   # [{"qui", "texte", "voix", "apres_s"}]
 var _prochaine := 0.0
@@ -233,10 +234,9 @@ func loin_du_lac() -> float:
 
 ## Le héros est au lac : les dragons y sont, ou on les appelle (horloge du monde, sans attendre
 ## leur heure). Repartis (le héros est mort, la carte a été quittée, personne n'est venu) : on
-## les rappelle quand il revient. Refusé (une vague, un autre évènement) : on réessaie toutes
-## les « reessai_s ». Chaque changement est au journal.
+## les rappelle quand il revient. Une vague libre ne les retient pas (horloge_du_monde.gd).
+## Refusé (un combat, une scène) : on réessaie toutes les « reessai_s ». Chaque changement est au journal.
 func garder_les_dragons(delta: float) -> void:
-	_dire_qu_ils_viennent()
 	_dragons_reessai -= delta
 	if _dragons_reessai > 0.0:
 		return
@@ -281,21 +281,26 @@ func _rappeler_le_mort() -> void:
 	_deja_mort = not _deja_mort
 
 
-# Tant que leurs signes durent, l'objectif dit ce qui se passe (« signes_journal ») ; là, ou
-# repartis, il redevient celui de la fiche.
+# Tant que leurs signes durent, l'objectif dit ce qui se passe (« signes_journal ») ; pendant la
+# scène de l'arrivée aussi (« scene_journal »). Ensuite, ou repartis, il redevient celui de la fiche.
 func _dire_qu_ils_viennent() -> void:
 	var horloge := HorlogeDuMonde.de(self)
-	var texte := str(reglages.get("signes_journal", ""))
-	if texte == "" or etape.is_empty():
+	if etape.is_empty() or not reglages.has("signes_journal"):
 		return
-	var viennent: bool = horloge != null and horloge.etat(DRAGONS) == HorlogeDuMonde.SIGNES
-	if viennent == (_journal != ""):
+	var voulu := ""
+	if horloge != null and horloge.etat(DRAGONS) == HorlogeDuMonde.SIGNES:
+		voulu = str(reglages["signes_journal"])
+	elif horloge != null and horloge.etat(DRAGONS) == HorlogeDuMonde.LA:
+		var evenement := get_tree().get_first_node_in_group("evenement_manche")
+		if evenement != null and evenement.scene_en_cours():
+			voulu = str(reglages.get("scene_journal", ""))
+	if voulu == _dit:
 		return
-	if viennent:
+	_dit = voulu
+	_rendre_l_objectif()
+	if voulu != "":
 		_journal = str(etape["journal"])
-		etape["journal"] = texte
-	else:
-		_rendre_l_objectif()
+		etape["journal"] = voulu
 	noter("étape %s : l'objectif dit « %s »" % [etape.get("id", "?"), etape["journal"]])
 	deroulement.change.emit()
 
@@ -328,6 +333,7 @@ func _process(delta: float) -> void:
 	if visible != ici:
 		visible = ici  # le nœud vit sous /root/Histoire : rien de lui ne se voit sur une autre carte
 		noter("%s %s (carte %s)" % [name, "de nouveau là" if ici else "caché", carte()])
+	_dire_qu_ils_viennent()  # où que soit le héros : il a pu partir pendant l'annonce
 	_prochaine -= delta
 	if _prochaine <= 0.0 and not _a_dire.is_empty():
 		var phrase: Dictionary = _a_dire.pop_front()

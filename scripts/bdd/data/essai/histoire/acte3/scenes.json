@@ -151,13 +151,14 @@
 		"entre_portails_m": 2.0
 	},
 	"lac": {
-		"_": "Quête 13, étape « cethiel ». Aldric a parlé ; il se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z], hors des murs, au plus près du sol où l'on marche), muet, et le héros passe (« passe_m » : assez près pour passer devant lui). Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure : ils s'annoncent « signes_s », et l'objectif dit « signes_journal » ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ». « demande » : celui que l'étape attend (evenements_manche.json) ; mort dans une venue d'avant alors que l'histoire ne le sait plus, la venue recommence. La mort de Cethiel finit l'étape ; Aldric rentre alors à sa place.",
+		"_": "Quête 13, étape « cethiel ». Aldric a parlé ; il se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z], hors des murs, au plus près du sol où l'on marche), muet, et le héros passe (« passe_m » : assez près pour passer devant lui). Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure : ils s'annoncent « signes_s », et l'objectif dit « signes_journal », puis « scene_journal » pendant la scène de leur arrivée ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ». « demande » : celui que l'étape attend (evenements_manche.json) ; mort dans une venue d'avant alors que l'histoire ne le sait plus, la venue recommence. La mort de Cethiel finit l'étape ; Aldric rentre alors à sa place.",
 		"centre": [
 			100.0,
 			-105.0
 		],
 		"pres_m": 75.0,
 		"demande": "boss",
+		"scene_journal": "Vorndrak arrive. Le lac bouge : elle va sortir.",
 		"signes_s": 15.0,
 		"signes_journal": "Ils t'ont senti. Tiens-toi prêt.",
 		"reessai_s": 10.0,
