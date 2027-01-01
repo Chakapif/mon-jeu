@@ -7,11 +7,10 @@ extends RefCounted
 ## plusieurs secondes en plein combat. Ici, chacune est dessinée une fois pendant le chargement :
 ##   - les acteurs, les portails et le feu de la vague 10 (prechauffage_evenement.gd) ;
 ##   - les zones des gardiens des îles, de l'annonce au coup (effets_zone/choc.gd) ;
-##   - toutes les matières de la carte, avec et sans lampe (prechauffage_matieres.gd).
+## Les matières de la carte, elles, sont prêtes avant le tour de la caméra (prechauffage_matieres.gd).
 
 const SYSTEME := "effets_prepares"
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
-const Matieres := preload("res://scripts/prechauffage_matieres.gd")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const Gardien := preload("res://scripts/gardien.gd")
 const GARDIENS := "res://scripts/bdd/data/gardiens_iles.json"
@@ -20,9 +19,8 @@ const COUP := 8
 const DEVANT_M := 10.0
 
 
-## [param pivot] : celui de la caméra. [param dire] : ce que l'écran affiche, comme prechauffage.gd « _dire ».
-## Rend la main quand tout a été dessiné.
-static func preparer(pivot: Node3D, dire := Callable()) -> void:
+## [param pivot] : celui de la caméra. Rend la main quand tout a été dessiné.
+static func preparer(pivot: Node3D) -> void:
 	var arbre := pivot.get_tree()
 	var camera := pivot.get_viewport().get_camera_3d()
 	if camera == null:
@@ -31,7 +29,6 @@ static func preparer(pivot: Node3D, dire := Callable()) -> void:
 	for evenement in arbre.get_nodes_in_group("evenement_manche"):
 		evenement.preparer_d_avance()
 	await _zones(arbre, camera)
-	await Matieres.preparer(arbre, camera, dire)
 	arbre.root.get_node("Debug").noter("carte", "effets préparés d'avance en %d ms" % (Time.get_ticks_msec() - debut))
 
 

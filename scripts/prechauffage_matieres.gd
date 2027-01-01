@@ -12,10 +12,10 @@ extends RefCounted
 ## Pas vu ici : une matière qui n'existe pas encore (sort, lieu chargé plus tard), et les marques au sol (Decal).
 
 const Mots := preload("res://scripts/mots_du_chargement.gd")
-const PAR_FOIS := 2           # matières nouvelles à la fois quand Godot les fabrique : la barre avance
-const AU_PLUS := 16           # et quand il les a déjà en réserve : une seconde en tout
-const RAPIDE_MS := 120        # en dessous, pour deux images, il les avait
-## Écrit quand tout a été préparé, pour cette carte graphique et cette version de Godot. Absent : c'est le premier
+const AU_PLUS := 32           # carrés par image quand Godot a tout en réserve ; un seul quand il fabrique
+const VITE_MS := 40.0
+const LENT_MS := 100.0
+## Écrit après la première préparation, pour cette carte graphique et cette version de Godot. Absent : c'est le premier
 ## lancement, et l'écran le dit.
 const DEJA_FAIT := "user://matieres_preparees.cfg"
 const HAUT_M := 600.0         # hors de portée de toutes les lampes de la carte
@@ -24,54 +24,72 @@ const LAMPE_M := 0.5          # leur portée : chacune n'éclaire que sa colonne
 ## Les colonnes de carrés, de gauche à droite : [x, lampe ronde, projecteur].
 const COLONNES := [[-2.25, false, false], [-0.75, true, false], [0.75, true, true], [2.25, false, true]]
 
-## Au-delà, le reste se fabriquera en jouant, comme avant. Une mesure sur une machine sans carte graphique l'allonge.
+## Le temps que le joueur attend au plus, à l'horloge : au premier lancement, puis aux suivants. Le reste se fabriquera
+## en jouant, comme avant, et le journal le comptera (matieres_en_jeu.gd). Une mesure peut les changer.
 static var plafond_ms := 60000
+static var plafond_ensuite_ms := 15000
 
 ## Ce qui est déjà prêt dans cette partie : la carte rouverte après une mort ne le refait pas.
 static var _pretes := {}
 
 
 ## [param dire] : ce que l'écran affiche (texte, part de 0 à 1) ; peut manquer. Les plus proches du héros d'abord :
-## si le temps manque, c'est le bout de la carte qui attendra.
+## si le temps manque, c'est le bout de la carte qui attendra. Un carré par image tant que Godot fabrique : entre deux
+## carrés, la fenêtre répond et la barre avance. Une matière commencée ne s'interrompt pas ; on n'en commence donc plus
+## une quand la plus longue déjà vue ferait dépasser le temps.
 static func preparer(arbre: SceneTree, camera: Camera3D, dire := Callable()) -> void:
 	var debut := Time.get_ticks_msec()
-	var a_faire := ramasser(arbre.current_scene, camera.global_position)
-	var coin := _coin(arbre.current_scene, camera)
-	var faites := 0
-	var par_fois := PAR_FOIS
 	var deja := _deja_fait(arbre)
+	var limite := float(plafond_ensuite_ms if deja else plafond_ms)
 	var mots := "matieres" if deja else "matieres_premiere_fois"
-	@warning_ignore("integer_division")
-	var limite := plafond_ms / 4 if deja else plafond_ms  # tout est en réserve : rien ne justifie une longue attente
-	while faites < a_faire.size() and Time.get_ticks_msec() - debut < limite and is_instance_valid(coin):
+	var a_faire := ramasser(arbre.current_scene, camera.global_position)
+	var carres := []  # [rang de la matière, colonne]
+	for i in a_faire.size():
+		for colonne: Array in COLONNES:
+			if not colonne[2] or a_faire[i]["projecteur"]:
+				carres.append([i, colonne])
+	var coin := _coin(arbre.current_scene, camera)
+	var fait := 0
+	var par_image := 1
+	var pire := 0.0
+	var images := 0
+	while fait < carres.size() and is_instance_valid(coin):
+		var ecoule := float(Time.get_ticks_msec() - debut)
+		if ecoule + pire > limite:
+			break
 		if dire.is_valid():
-			dire.call(Mots.dire(mots, [faites, a_faire.size()]), float(faites) / a_faire.size())
-		var carres: Array[Node3D] = []
-		for i in range(faites, mini(faites + par_fois, a_faire.size())):
-			_pretes[a_faire[i]["cle"]] = true
-			for colonne: Array in COLONNES:
-				if colonne[2] and not a_faire[i]["projecteur"]:
-					continue
-				var carre := _carre(a_faire[i]["matiere"], a_faire[i]["en_nombre"])
-				coin.add_child(carre)
-				@warning_ignore("integer_division")
-				carre.position = Vector3(colonne[0] + 0.1 * ((i - faites) % 4), 0.1 * ((i - faites) / 4), -DEVANT_M)
-				carres.append(carre)
-		faites = mini(faites + par_fois, a_faire.size())
-		var depart := Time.get_ticks_msec()
-		await arbre.process_frame  # posés
+			dire.call(Mots.dire(mots, [carres[fait][0], a_faire.size()]), maxf(float(fait) / carres.size(), ecoule / limite))
+		var poses: Array[Node3D] = []
+		for rang in mini(par_image, carres.size() - fait):
+			var matiere: Dictionary = a_faire[carres[fait + rang][0]]
+			var carre := _carre(matiere["matiere"], matiere["en_nombre"])
+			coin.add_child(carre)
+			@warning_ignore("integer_division")
+			carre.position = Vector3(carres[fait + rang][1][0] + 0.1 * (rang % 4), 0.1 * (rang / 4 % 4), -DEVANT_M)
+			poses.append(carre)
+		var avant := Time.get_ticks_usec()
 		await arbre.process_frame  # dessinés
-		par_fois = mini(par_fois * 2, AU_PLUS) if Time.get_ticks_msec() - depart < RAPIDE_MS else PAR_FOIS
-		for carre in carres:
+		var ms := (Time.get_ticks_usec() - avant) / 1000.0
+		pire = maxf(pire, ms)
+		images += 1
+		for carre in poses:
 			if is_instance_valid(carre):
 				carre.queue_free()
+		fait += poses.size()
+		par_image = mini(par_image * 2, AU_PLUS) if ms < VITE_MS else maxi(par_image / 2, 1) if ms > LENT_MS else par_image
 	if is_instance_valid(coin):
 		coin.queue_free()
 	if is_instance_valid(camera):
 		camera.make_current()
-	if faites >= a_faire.size():
-		_retenir(arbre)
-	arbre.root.get_node("Debug").noter("carte", "matières préparées d'avance : %d sur %d, en %d ms" % [faites, a_faire.size(), Time.get_ticks_msec() - debut])
+	# Une matière compte quand toutes ses versions sont faites.
+	var faites: int = a_faire.size() if fait >= carres.size() else carres[fait][0]
+	for i in faites:
+		_pretes[a_faire[i]["cle"]] = true
+	_retenir(arbre)
+	var duree := Time.get_ticks_msec() - debut
+	arbre.root.get_node("Debug").noter("matieres", "préparées d'avance (%s) : %d sur %d, il en reste %d, en %d ms sur %d au plus ; %d images, une toutes les %d ms, la pire %d ms" % [
+		"lancement suivant" if deja else "premier lancement", faites, a_faire.size(), a_faire.size() - faites, duree, roundi(limite),
+		images, duree / maxi(images, 1), roundi(pire)])
 
 
 # Un pilote ou un Godot changé refait tout.

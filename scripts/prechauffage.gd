@@ -15,6 +15,8 @@ extends CanvasLayer
 ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
 const DIRECTIONS := 4
 const Effets := preload("res://scripts/prechauffage_effets.gd")
+const Matieres := preload("res://scripts/prechauffage_matieres.gd")
+const MatieresEnJeu := preload("res://scripts/matieres_en_jeu.gd")
 const Etalement := preload("res://scripts/etalement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
@@ -25,8 +27,8 @@ const SANS_NOUVELLE := 120
 var pivot: Node3D
 var _texte: Label  # null derrière l'écran de la mort : rien à dire, il a le sien
 var _barre: BarreDeChargement
-var _effets_prets := false
-var _silence := 0  # images sans nouvelle de la préparation des effets
+var _matieres_pretes := false
+var _silence := 0  # images sans nouvelle de la préparation des matières
 
 
 func _ready() -> void:
@@ -75,55 +77,59 @@ func _prechauffer() -> void:
 	var images := 0
 	var a_poser := maxi(Etalement.en_attente(), 1)
 	while Etalement.en_attente() > 0 and images < ETALEMENT_MAX:
-		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.2 * (1.0 - float(Etalement.en_attente()) / a_poser))
+		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.1 * (1.0 - float(Etalement.en_attente()) / a_poser))
 		await get_tree().process_frame
 		images += 1
 	if images > 0:
 		get_node("/root/Debug").noter("ouverture", "écran de chargement : %d images pour ce qui se pose une chose par image%s" % [
 			images, "" if Etalement.en_attente() == 0 else ", %d pas encore posés" % Etalement.en_attente()])
 	get_viewport().disable_3d = false
+	# Les matières avant le tour de la caméra : lui les fabriquerait toutes en une image, et la fenêtre ne répondrait plus.
+	if Catalogue.systeme_actif(Effets.SYSTEME):
+		await _preparer_les_matieres()
 	var depart := pivot.rotation.y
 	for i in DIRECTIONS:
-		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.2 + 0.1 * float(i) / DIRECTIONS)
+		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.8 + 0.1 * float(i) / DIRECTIONS)
 		pivot.rotation.y = depart + i * TAU / DIRECTIONS
 		# Deux images : la première peut être celle d'avant la rotation.
 		for j in 2:
 			await get_tree().process_frame
 	pivot.rotation.y = depart
 	if Catalogue.systeme_actif(Effets.SYSTEME):
-		_dire(Mots.dire("effets"), 0.3)
-		await _preparer_les_effets()
+		_dire(Mots.dire("effets"), 0.9)
+		await Effets.preparer(pivot)
+		MatieresEnJeu.poser(get_tree())
 	queue_free()
 
 
-# Un gain, jamais une condition pour jouer : si la préparation s'arrête sur une erreur, elle ne rend jamais la
+# Un gain, jamais une condition pour jouer : une préparation arrêtée en route peut ne jamais rendre la
 # main. Sans nouvelle d'elle pendant SANS_NOUVELLE images, le jeu s'ouvre quand même, et le journal le dit.
-func _preparer_les_effets() -> void:
+func _preparer_les_matieres() -> void:
 	var camera := get_viewport().get_camera_3d()
-	_effets_prets = false
+	_matieres_pretes = false
 	_silence = 0
-	_lancer_les_effets()
-	while not _effets_prets and _silence < SANS_NOUVELLE:
+	_lancer_les_matieres()
+	while not _matieres_pretes and _silence < SANS_NOUVELLE:
 		_silence += 1
 		await get_tree().process_frame
 	# Une erreur de script rend la main comme si tout allait bien : c'est ce qui reste qui le dit.
 	var coin := get_tree().current_scene.get_node_or_null("PrechauffageMatieres")
 	if coin != null and coin.is_queued_for_deletion():
 		coin = null
-	if coin != null or not _effets_prets:
-		get_node("/root/Debug").noter("carte", "PRÉPARATION ABANDONNÉE (%s) : le jeu s'ouvre quand même" % (
-			"erreur en route" if _effets_prets else "plus de nouvelle depuis %d images" % SANS_NOUVELLE))
+	if coin != null or not _matieres_pretes:
+		get_node("/root/Debug").noter("matieres", "PRÉPARATION ABANDONNÉE (%s) : le jeu s'ouvre quand même" % (
+			"erreur en route" if _matieres_pretes else "plus de nouvelle depuis %d images" % SANS_NOUVELLE))
 	if coin != null:
 		coin.queue_free()
 	if is_instance_valid(camera):
 		camera.make_current()
 
 
-func _lancer_les_effets() -> void:
-	await Effets.preparer(pivot, _avancer_les_effets)
-	_effets_prets = true
+func _lancer_les_matieres() -> void:
+	await Matieres.preparer(get_tree(), get_viewport().get_camera_3d(), _avancer_les_matieres)
+	_matieres_pretes = true
 
 
-func _avancer_les_effets(texte: String, part: float) -> void:
+func _avancer_les_matieres(texte: String, part: float) -> void:
 	_silence = 0
-	_dire(texte, 0.3 + 0.7 * part)
+	_dire(texte, 0.1 + 0.7 * part)
