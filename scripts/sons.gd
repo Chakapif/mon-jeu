@@ -383,6 +383,17 @@ func jouer(evenement: String, position = null) -> Node:
 	return lecteur
 
 
+## Coupe les bruitages brefs en cours, et le combat n'est plus en cours pour la musique : la scène d'avant est finie.
+func finir_la_scene() -> void:
+	var coupes := 0
+	for lecteur: Node in _lecteurs + _lecteurs_3d:
+		if lecteur.playing:
+			lecteur.stop()
+			coupes += 1
+	get_node("Jeu").en_combat = false
+	get_node("/root/Debug").noter("sons", "fin de la scène : %d bruitage(s) coupé(s)" % coupes)
+
+
 ## Joue [param evenement] s'il est dans la table (un son provisoire, là où ils sont posés),
 ## sinon [param repli] ; sans l'un ni l'autre, rien, et une ligne au journal la première fois.
 func jouer_ou(evenement: String, repli: String, position = null) -> Node:

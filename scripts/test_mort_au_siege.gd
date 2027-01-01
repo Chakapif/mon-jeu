@@ -41,6 +41,8 @@ func _lancer() -> void:
 		await _une_remise_ratee()
 	if "suite" in voulus:
 		await _morts_de_suite()
+	if OS.has_feature("template"):  # ces fiches ne partent pas dans le programme livré
+		_erreurs.lues = _erreurs.lues.filter(func(l: String) -> bool: return not "fiches_essais" in l)
 	_finir()
 
 
@@ -121,6 +123,7 @@ func _ce_qui_l_attend() -> String:
 func _chaque_moment() -> void:
 	await _dans_la_gorge()
 	await _jusqu_a_l_heure(A_L_HEURE)
+	await _sans_eclair()
 	var neuve := _gorge()
 	var deja_mortes := _references_mortes()
 	print("        neuve, références à ce qui n'est plus là : %s" % [deja_mortes])
@@ -138,6 +141,7 @@ func _chaque_moment() -> void:
 		await _mourir_au_siege(nom)
 		var debout_ms := Time.get_ticks_msec()
 		await _jusqu_a_l_heure(A_L_HEURE)
+		await _sans_eclair()
 		print("        %s, références à ce qui n'est plus là, en plus : %s" % [nom, _moins(_references_mortes(), deja_mortes)])
 		var vieux := _sons_d_avant((Time.get_ticks_msec() - debout_ms) / 1000.0 + 0.6)  # 0,6 : le pas du relevé des sons
 		_verifier(vieux.is_empty(), "%s : aucun bruit d'avant la mort ne continue %s" % [nom, vieux])
@@ -271,6 +275,11 @@ func _chercher(quoi: Variant, ou: String, trouvees: Dictionary, profondeur: int)
 					_chercher(quoi[cle], ou + "{}", trouvees, profondeur + 1)
 
 
+# Un éclair change la lune une demi-seconde : la photo attend qu'il soit passé.
+func _sans_eclair() -> void:
+	await _jusqu_a(func() -> bool: return _nuit().ciel._eclat <= 0.0, 10.0)
+
+
 # Ce qu'on entend sans fin : musique, pluie, feux, bruits qui reviennent. Par leur nom : le morceau, lui, est tiré au sort.
 func _ce_qui_joue() -> Array:
 	var sons := root.get_node("Sons")
@@ -364,6 +373,9 @@ func _quitter_en_plein_assaut() -> void:
 
 func _une_remise_ratee() -> void:
 	for comment: String in ["une erreur", "aucune réponse"]:
+		if comment == "une erreur" and OS.has_feature("template") and not OS.is_debug_build():
+			print("        dans le programme livré, l'erreur provoquée (une donnée effacée) ferme le jeu : pas jouée")
+			continue
 		print("\n-- La remise en place rate : %s. La carte se recharge --" % comment)
 		await _dans_la_gorge()
 		await _amener_la_nuit("echelles")
@@ -383,9 +395,7 @@ func _une_remise_ratee() -> void:
 			and _heros() != null and _joueur.personnage.est_vivant(), AU_PLUS_S), "pas d'écran noir sans fin : il est debout, %.1f s plus tard" % ((Time.get_ticks_msec() - debut) / 1000.0))
 		(SurPlace as Object).set("muette", false)
 		_a_l_abri()
-		# Dans le programme livré, une erreur n'arrête pas la fonction : elle continue avec une valeur vide, rien ne se recharge.
-		var recharge := _lignes.any(func(l: String) -> bool: return l.begins_with("[mort] ") and "la carte se recharge" in l)
-		_verifier(recharge or comment == "une erreur" and not OS.is_debug_build(), "c'est au journal : %s" % [
+		_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[mort] ") and "la carte se recharge" in l), "c'est au journal : %s" % [
 			_lignes.filter(func(l: String) -> bool: return l.begins_with("[mort] "))])
 		_verifier(_d().cle_de_l_etape() == NUIT, "la nuit est toujours à faire (%s)" % _d().cle_de_l_etape())
 		_comparer(avant, "après la panne")

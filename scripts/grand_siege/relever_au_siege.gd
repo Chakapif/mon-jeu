@@ -77,6 +77,7 @@ static func _nuit_neuve(arbre: SceneTree, carte: Node, nuit: Node3D, apres: Dict
 		histoire._oublier_ce_qui_se_disait()
 	if not SurPlace._retirer_les_restes(arbre, carte, retires) or not arbre.root.get_node("Sauvegarde").rendre_le_coup_mortel(apres):
 		return false
+	arbre.root.get_node("Sons").finir_la_scene()  # le cor et le mur qui tombe ne sonnent pas dans la nuit neuve
 	var finie := [false]  # recommencer() le dit à sa dernière ligne
 	nuit.nuit_recommencee.connect(func() -> void: finie[0] = true, CONNECT_ONE_SHOT)
 	nuit.recommencer()
