@@ -403,4 +403,3 @@ static func versions() -> Array[String]:
 		if tendance not in vues:
 			vues.append(tendance)
 	return vues
-
