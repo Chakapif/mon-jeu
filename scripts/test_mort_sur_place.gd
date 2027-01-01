@@ -143,6 +143,13 @@ func _le_noir(deja: int) -> void:
 		_verifier("carte rechargée" in dite[0] or duree <= NOIR_AU_PLUS_S, "%s, sur cette machine" % dite[0])
 
 
+# Le paquet des joueurs n'a pas les fiches d'essai, exprès : le panneau d'essai le dit à chaque ouverture.
+func _finir() -> void:
+	if OS.has_feature("template"):
+		_erreurs.lues = _erreurs.lues.filter(func(l: String) -> bool: return not "fiches_essais" in l)
+	super()
+
+
 func _ligne(quoi: String) -> String:
 	var lignes := _lignes.filter(func(l: String) -> bool: return quoi in l)
 	return lignes.back() if not lignes.is_empty() else "aucune ligne « %s »" % quoi
@@ -194,7 +201,7 @@ func _chercher(quoi: Variant, ou: String, trouvees: Dictionary, profondeur: int)
 	match typeof(quoi):
 		TYPE_OBJECT:
 			if not is_instance_valid(quoi):
-				if str(quoi) != "<null>":
+				if str(quoi) == "<Freed Object>":  # sinon, une variable vide
 					trouvees[ou] = true
 			elif quoi is RefCounted and not quoi is Resource and quoi.get_script() != null and profondeur < 3:
 				for propriete: Dictionary in quoi.get_property_list():
@@ -642,6 +649,12 @@ func _une_panne() -> void:
 		await _mourir()
 		debug.ligne_notee.disconnect(ecoute)
 		sur_place.set("muette", false)
+		if comment == "une erreur" and OS.has_feature("template") and not OS.is_debug_build():
+			_verifier(_joueur.personnage.est_vivant(), "le programme livré saute la ligne en faute et continue : il est debout")
+			if is_instance_valid(casse):
+				casse.free()
+			await _finir_la_quete(id)
+			continue
 		_verifier(carte != current_scene, "la carte s'est rechargée")
 		_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[mort] ") and "la carte se recharge" in l), "c'est au journal : %s" % _ligne("la carte se recharge"))
 		_au_chateau()

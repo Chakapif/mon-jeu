@@ -69,7 +69,7 @@ static func retenir(carte: Node) -> void:
 	for pnj: Node in arbre.get_nodes_in_group("pnj_amicaux") + _caches(arbre):
 		if pnj is Node3D:
 			var vu: Array = pnj.get_meta(&"histoire_avant", [pnj.process_mode, pnj.visible])  # mort : histoire.gd l'a caché
-			habitants[pnj] = [pnj.global_transform, vu[0], vu[1]]
+			habitants[pnj] = [pnj.get_meta(&"place_d_origine", pnj.global_transform), vu[0], vu[1]]  # une scène l'a déjà déplacé
 	carte.set_meta(HABITANTS, habitants)
 	carte.set_meta(ENNEMIS, arbre.get_nodes_in_group("ennemis").filter(_pose_par_la_carte.bind(carte)).map(Reapparition.recette))
 
