@@ -22,6 +22,7 @@ const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const ISAURE := "pnj_marchande_armes"
 const THIBAULT := "pnj_marchand_armures"
 const GASPARD := "pnj_marchand"
@@ -59,6 +60,7 @@ func _lancer() -> void:
 	_tester_ce_qui_s_ouvrira()
 	_tester_le_calcul()
 	_tester_l_etal_rebati()
+	_tester_ce_qu_il_peut_acheter()
 	_tester_la_tendance()
 	_tester_la_carte_de_jeu()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -94,7 +96,8 @@ func _tester_le_meme_stock() -> void:
 	var quetes := QuetesRendues.new()
 	un.cycle = -1
 	un.renouveler_si_besoin(quetes, RandomNumberGenerator.new(), 10, "epee")
-	_verifier(_journal.size() == 1 and _journal[0].contains("marchand : stock refait") and _journal[0].contains("potion_vie ×"),
+	_verifier(_journal.size() == 1 and _journal[0].contains("marchand : stock refait") and _journal[0].contains("potion_vie ×")
+		and _journal[0].contains("prix : rare ×3") and _journal[0].contains("epique ×5"),
 		"le stock refait est écrit au journal : %s" % (_journal[0] if not _journal.is_empty() else "rien"))
 	var avant := un.stock.duplicate()
 	un.proposer_une_tenue(root.get_node("Joueur"), RandomNumberGenerator.new())
@@ -303,8 +306,14 @@ func _tester_le_calcul() -> void:
 	for id: String in ["epee", "cuirasse", "bottes"]:
 		print("        %s, niveau 10 : %s" % [id, ", ".join(["commun", "peu_commun", "rare", "epique"].map(func(rarete: String) -> String:
 			return "%s %s" % [rarete, Butin.texte_monnaie(Marchand.prix_achat(Butin.cle(id, rarete, 10)))]))])
-	_verifier(Marchand.prix_achat("epee:rare:10") == roundi(Butin.prix("epee:rare") * (1.0 + float(Catalogue.reglages_marchand()["prix_par_niveau"]) * 9.0)),
-		"les prix sont ceux d'avant : la valeur de l'objet, sa couleur, et son niveau")
+	var par_niveau := 1.0 + float(Catalogue.reglages_marchand()["prix_par_niveau"]) * 9.0
+	_verifier(Marchand.prix_achat("epee:peu_commun:10") == roundi(Butin.prix("epee:peu_commun") * par_niveau) and Marchand.prix_achat("potion_vie") == Butin.prix("potion_vie"),
+		"le vert et ce qui ne s'équipe pas gardent leur prix : la valeur de l'objet, sa couleur, et son niveau")
+	_verifier(Marchand.prix_achat("epee:rare:10") == roundi(Butin.prix("epee:rare") * par_niveau * 3.0)
+		and Marchand.prix_achat("bottes:epique:10") == roundi(Butin.prix("bottes:epique") * par_niveau * 5.0),
+		"le bleu coûte trois fois son prix d'avant, le violet cinq fois (« prix », butin.json)")
+	_verifier(Marchand.prix_rachat("epee:rare:10") == floori(Butin.prix("epee:rare") * float(Catalogue.reglages_marchand()["multiplicateur_rachat"])),
+		"ce que le marchand en donne ne change pas")
 
 
 # Un étal brûlé garde quelques pièces, au niveau du héros ; rebâti, il est plein comme avant, sans
@@ -325,6 +334,122 @@ func _tester_l_etal_rebati() -> void:
 	_verifier(en_double.is_empty(), "rebâti : aucune pièce en plus d'exemplaires qu'avant le feu %s" % [en_double.map(func(cle: String) -> String:
 		return "%s × %d" % [cle, apres[cle]])])
 	_verifier(apres == avant, "rebâti : l'étal d'avant le feu, ni plus ni moins (%d articles pour %d)" % [apres.size(), avant.size()])
+
+
+# La bourse supposée du héros au moment où sa réputation atteint [param reputation] : ce qu'il a
+# gagné moins ses dépenses habituelles (« bourse_supposee », butin.json), au prorata des quêtes
+# finies. {"pieces", "quetes" finies, "niveau" : celui de la quête qui suit}.
+func _bourse_a(reputation: int) -> Dictionary:
+	var supposee: Dictionary = GainsFixes.reglages()["marchand"]["bourse_supposee"]
+	var points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/essai/histoire/reputation.json"))["quetes"]
+	var fiches := Recit.quetes()
+	var finies := 0
+	var mesurees := 0
+	var acquise := 0
+	for rang in fiches.size():
+		var id := str(fiches[rang]["id"])
+		if acquise < reputation:
+			acquise += int(points.get(id, 0))
+			finies = rang + 1
+		if id.begins_with("%d_" % int(supposee["jusqu_a_la_quete"])):
+			mesurees = rang + 1
+	var en_argent := (float(supposee["argent_gagne"]) - float(supposee["argent_depense"])) * finies / maxi(mesurees, 1)
+	return {"pieces": roundi(en_argent * int(Catalogue.reglages_butin().get("cuivre_par_argent", 100))), "quetes": finies,
+		"niveau": int(fiches[mini(finies, fiches.size() - 1)].get("niveau", 1))}
+
+
+func _armure_de(cle: String) -> float:
+	return float(Catalogue.obtenir_objet(cle).get("armure", 0)) if cle != "" else 0.0
+
+
+func _part_arretee(portes: Dictionary, niveau: int) -> float:
+	var armure := 0.0
+	for sorte: String in portes:
+		armure += _armure_de(portes[sorte])
+	return minf(armure / Catalogue.facteur_de_niveau(niveau) * float(Catalogue.reglages_butin()["reduction_par_point_armure"]),
+		float(Catalogue.reglages_butin()["reduction_armure_max"])) * 100.0
+
+
+# Ce que les [param finies] premières quêtes ont donné au héros, la meilleure armure par emplacement.
+func _pieces_des_quetes(finies: int) -> Dictionary:
+	var joueur := root.get_node("Joueur")
+	var portes := {}
+	for fiche: Dictionary in Recit.quetes().slice(0, finies):
+		var dons: Variant = fiche.get("donne", {})
+		joueur.personnage.definir_niveau(int(fiche.get("niveau", 1)))
+		for don: Variant in (dons if dons is Array else [dons]):
+			if not don is Dictionary or str(don.get("emplacement", "arme")) == "arme":
+				continue
+			var cle := PiecesDesQuetes.fabriquer(joueur, don)
+			if cle != "" and _armure_de(cle) > _armure_de(portes.get(don["emplacement"], "")):
+				portes[don["emplacement"]] = cle
+	joueur.personnage.definir_niveau(1)
+	return portes
+
+
+# Il achète, tant que sa bourse suit, la pièce de [param couleurs] qui arrête le plus de coups par
+# pièce dépensée. Renvoie ce qu'il a acheté ; [param portes] et la bourse changent.
+func _acheter_le_mieux(portes: Dictionary, couleurs: Dictionary, niveau: int, bourse: int) -> Array:
+	var achetees: Array = []
+	while true:
+		var mieux := ""
+		var mieux_vaut := 0.0
+		for id: String in couleurs:
+			var cle := Butin.cle(id, couleurs[id], niveau, "force")
+			var sorte := str(Catalogue.obtenir_objet(cle)["emplacement"])
+			var gain := _armure_de(cle) - _armure_de(portes.get(sorte, ""))
+			if sorte != "arme" and gain > 0.0 and Marchand.prix_achat(cle) <= bourse and gain / Marchand.prix_achat(cle) > mieux_vaut:
+				mieux = cle
+				mieux_vaut = gain / Marchand.prix_achat(cle)
+		if mieux == "":
+			return achetees
+		bourse -= Marchand.prix_achat(mieux)
+		portes[str(Catalogue.obtenir_objet(mieux)["emplacement"])] = mieux
+		achetees.append(mieux)
+	return achetees
+
+
+# Combien de pièces de cette couleur sa bourse lui offre, les moins chères d'abord ; [param part] :
+# le prix divisé par ce nombre (celui d'avant le réglage « prix »).
+func _combien(couleurs: Dictionary, rarete: String, niveau: int, bourse: int, part := 1.0) -> int:
+	var prix: Array = []
+	for id: String in couleurs:
+		if couleurs[id] == rarete and Catalogue.obtenir_objet(id)["emplacement"] != "arme":
+			prix.append(roundi(Marchand.prix_achat(Butin.cle(id, rarete, niveau, "force")) / part))
+	prix.sort()
+	var nombre := 0
+	for un: int in prix:
+		if un <= bourse:
+			bourse -= un
+			nombre += 1
+	return nombre
+
+
+func _tester_ce_qu_il_peut_acheter() -> void:
+	print("\n-- Ce qu'il peut vraiment acheter (bourse supposée : « bourse_supposee », butin.json)")
+	var tout_vert := {}
+	for id: String in GainsFixes.couleurs_du_marchand(0):
+		tout_vert[id] = "peu_commun"
+	var offertes := {}
+	for reputation: int in [5, 9]:
+		var bourse := _bourse_a(reputation)
+		var couleurs: Dictionary = GainsFixes.couleurs_du_marchand(reputation)
+		var rarete := GainsFixes.couleur_du_marchand(reputation)
+		var part := GainsFixes.part_du_prix(rarete)
+		offertes[reputation] = _combien(couleurs, rarete, bourse["niveau"], bourse["pieces"])
+		print("        réputation %d : %d quêtes finies, niveau %d, bourse %s ; pièces %s à sa portée, les moins chères d'abord : %d (au prix d'avant ce réglage : %d)"
+			% [reputation, bourse["quetes"], bourse["niveau"], Butin.texte_monnaie(bourse["pieces"]), rarete, offertes[reputation],
+			_combien(couleurs, rarete, bourse["niveau"], bourse["pieces"], part)])
+		for cas: Array in [["avant (du vert seulement)", tout_vert], ["après", couleurs]]:
+			var portes := _pieces_des_quetes(bourse["quetes"])
+			var nu := _part_arretee(portes, bourse["niveau"])
+			var achetees := _acheter_le_mieux(portes, cas[1], bourse["niveau"], bourse["pieces"])
+			print("          %s : habillé par les quêtes il arrête %.1f %% des coups ; il achète %d pièce(s) %s et en arrête %.1f %%"
+				% [cas[0], nu, achetees.size(), achetees, _part_arretee(portes, bourse["niveau"])])
+	_verifier(_bourse_a(5)["quetes"] == 6 and _bourse_a(9)["quetes"] == 11 and _bourse_a(5)["pieces"] == 5400 and _bourse_a(9)["pieces"] == 9900,
+		"la bourse supposée : 54 d'argent à la réputation 5 (6 quêtes), 99 à la 9 (11 quêtes) %s %s" % [_bourse_a(5), _bourse_a(9)])
+	_verifier(offertes[9] >= 1 and offertes[9] <= 2, "à la réputation 9, il s'offre une ou deux pièces violettes, pas sept : %d" % offertes[9])
+	_verifier(offertes[5] >= 1 and offertes[5] <= 3, "à la réputation 5, une à trois pièces bleues : %d" % offertes[5])
 
 
 func _tester_la_tendance() -> void:
@@ -351,10 +476,16 @@ func _tester_la_carte_de_jeu() -> void:
 		"rien d'écrit pour le marchand sans hasard")
 	_verifier(Marchand.a_venir(GASPARD, 0).is_empty() and etal._a_la_couleur_de(9) and int(Catalogue.reglages_marchand()["edition"]) == 0,
 		"rien d'annoncé, aucun étal refait pour une couleur, la même édition du stock")
+	_verifier(Marchand.prix_achat("epee:rare") == Butin.prix("epee:rare") and Marchand.prix_achat("bottes:epique") == Butin.prix("bottes:epique"),
+		"carte de jeu : le bleu et le violet gardent leur prix")
 	print("\n-- Jeanzantest")
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	_verifier(not GainsFixes.actif() and Marchand.a_venir(GASPARD, 0).is_empty() and int(Catalogue.reglages_marchand()["edition"]) == 3,
 		"Jeanzantest : ni butin sans hasard, ni rien d'annoncé, et son édition du stock à lui")
+	var du_niveau := 1.0 + float(Catalogue.reglages_marchand().get("prix_par_niveau", 0.0)) * 9.0
+	_verifier(GainsFixes.part_du_prix("epique") == 1.0 and Marchand.prix_achat("epee:rare:10") == roundi(Butin.prix("epee:rare") * du_niveau)
+		and Marchand.prix_achat("bottes:epique:10") == roundi(Butin.prix("bottes:epique") * du_niveau),
+		"Jeanzantest : le bleu et le violet gardent leur prix")
 	_journal.clear()
 	var autre := Marchand.new()
 	autre.renouveler_si_besoin(QuetesRendues.new(), RandomNumberGenerator.new(), 1, "epee")

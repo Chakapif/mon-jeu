@@ -58,6 +58,12 @@ static func reglages() -> Dictionary:
 	return Catalogue.reglages_butin().get("sans_hasard", {})
 
 
+## Par combien le prix d'achat d'un équipement de cette couleur est multiplié chez les marchands
+## (« prix » de « marchand », butin.json) : 1 sans ligne, et partout où le butin n'est pas sans hasard.
+static func part_du_prix(rarete: String) -> float:
+	return float(reglages().get("marchand", {}).get("prix", {}).get(rarete, 1.0))
+
+
 ## Vrai si [param source] a une ligne dans les réglages.
 static func connue(source: String) -> bool:
 	return reglages().get("sources", {}).has(source)
@@ -260,9 +266,11 @@ static func stock_du_marchand(marchand: RefCounted, quetes: GestionnaireQuetes, 
 		for id: String in couleurs:
 			if couleurs[id] != du_palier:
 				moins_belles[str(Catalogue.obtenir_objet(id)["emplacement"])] = couleurs[id]
-		debug.noter("butin", "sans hasard, marchand : stock refait, réputation %d, équipement %s%s, %d article(s) : %s"
+		var prix: Dictionary = reglages().get("marchand", {}).get("prix", {})
+		debug.noter("butin", "sans hasard, marchand : stock refait, réputation %d, équipement %s%s%s, %d article(s) : %s"
 			% [reputation, du_palier, "" if moins_belles.is_empty() else " (ce qui se gagne reste en dessous : %s)" % ", ".join(
 				moins_belles.keys().map(func(ou: String) -> String: return "%s %s" % [ou, moins_belles[ou]])),
+			"" if prix.is_empty() else ", prix : %s" % ", ".join(prix.keys().map(func(rarete: String) -> String: return "%s ×%s" % [rarete, prix[rarete]])),
 			stock.size(), ", ".join(stock.keys().map(func(cle: String) -> String: return "%s ×%d" % [cle, stock[cle]]))])
 	return stock
 

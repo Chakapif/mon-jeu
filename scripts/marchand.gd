@@ -346,9 +346,12 @@ static func prix_achat(cle: String) -> int:
 	var choisis: Dictionary = reglages.get("equipements", {})
 	if not choisis.is_empty() and _s_equipe(cle) and Catalogue.obtenir_objet(cle)["rarete"] == choisis["rarete"]:
 		return int(choisis["prix"])
-	var niveau := int(Catalogue.obtenir_objet(cle).get("niveau", 1))
+	var objet := Catalogue.obtenir_objet(cle)
+	var niveau := int(objet.get("niveau", 1))
+	# Le bleu et le violet des marchands sans hasard ont leur prix (GainsFixes.part_du_prix).
+	var part := GainsFixes.part_du_prix(str(objet.get("rarete", ""))) if _s_equipe(cle) else 1.0
 	return maxi(roundi(Butin.prix(cle) * float(reglages.get("multiplicateur_vente", 1.0))
-		* (1.0 + float(reglages.get("prix_par_niveau", 0.0)) * (niveau - 1))), 1)
+		* (1.0 + float(reglages.get("prix_par_niveau", 0.0)) * (niveau - 1)) * part), 1)
 
 
 ## Ce que le marchand lui en donne : toujours moins que le prix d'achat.
