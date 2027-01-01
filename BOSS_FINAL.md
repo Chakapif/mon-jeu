@@ -27,7 +27,7 @@ Un **portail noir** attend au sommet de l'île volante la plus haute, à côté 
 
 - **On entre à tout niveau**, et rien ne prévient : on assume. (Choix provisoire : `portail.niveau_min`, dans `boss_final/ossature.json`.)
 - **Le combat est toujours de niveau 60** : la vie du Sorcier et des esprits ne baisse pas pour un héros plus faible. Une erreur coûte la même part de sa vie à tout le monde. Un essai (`/phase`) s'adapte encore au niveau du héros. (Choix provisoire : `reference.niveau`, dans `boss_final/commun.json`.)
-- **Quitter le jeu en plein combat compte comme une mort.** Une coupure de courant ou un plantage, non. Une fois le Sorcier vaincu, on ne risque plus rien.
+- **Quitter le jeu en plein combat n'est pas une mort** : on revient avant le combat, sans rien perdre. Une fois le Sorcier vaincu, on ne risque plus rien.
 - 💡 Le portail s'ouvre quand les gardiens des îles ne reviennent plus, et reste ouvert : on a le temps de ranger ses affaires au coffre et de s'équiper.
 - 💡 Une fois franchi, on ne revient plus en arrière.
 - 💡 Une colonne noire bordée de violet monte jusqu'au ciel, pour le repérer sans texte ni flèche.
@@ -71,7 +71,7 @@ Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'
 - Le nombre d'échecs n'est pas limité par un compteur : le sol détruit par le Sorcier ne revient jamais ([voir plus bas](#ses-trois-magies)), et après deux ou trois échecs il n'en reste presque plus.
 
 ### Mourir
-Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre personnel, et la partie recommence. Aucune exception pour ce combat. Quitter le jeu avant la fin, c'est mourir aussi.
+Comme partout sur la carte d'essai : on se relève au château, on garde tout, et la quête en cours repart du début. Aucune exception pour ce combat. Quitter le jeu avant la fin ne compte pas comme une mort : on revient avant le combat.
 
 ### La durée
 **Environ 23 minutes bien jouées** : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
