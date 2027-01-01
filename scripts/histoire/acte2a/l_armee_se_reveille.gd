@@ -119,7 +119,7 @@ func _lever(lieu: Node3D, quoi: Dictionary) -> void:
 	var ennemi := Apparition.creer(str(quoi.get("pnj", "garde_du_tumulus")))
 	ennemi.name = "LeveDuTumulus%d" % _leves.size()
 	get_tree().current_scene.add_child(ennemi)
-	ennemi.global_position = Vector3(ici.x, sol(ici.x, ici.z) + 0.1, ici.z)
+	ennemi.deplacer_poste(Vector3(ici.x, sol(ici.x, ici.z) + 0.1, ici.z))
 	ennemi.look_at(Vector3(heros().global_position.x, ennemi.global_position.y, heros().global_position.z), Vector3.UP, true)
 	_leves.append(ennemi)
 	if ennemi.has_signal("mort"):

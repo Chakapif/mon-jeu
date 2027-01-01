@@ -55,6 +55,6 @@ func _poser_ceux_du_chemin(lieu: Node3D) -> void:
 		var croise := Apparition.creer(str(quoi.get("pnj", "squelette_guerrier")))
 		croise.name = "EnChemin%d" % i
 		get_tree().current_scene.add_child(croise)
-		croise.global_position = Vector3(monde.x, sol(monde.x, monde.z) + 0.1, monde.z)
+		croise.deplacer_poste(Vector3(monde.x, sol(monde.x, monde.z) + 0.1, monde.z))
 		croise.look_at(Vector3(lieu.global_position.x, croise.global_position.y, lieu.global_position.z), Vector3.UP, true)
 		noter("en chemin vers %s : %s en (%.0f, %.0f)" % [etape.get("lieu_vivant", ""), quoi.get("pnj", ""), monde.x, monde.z])

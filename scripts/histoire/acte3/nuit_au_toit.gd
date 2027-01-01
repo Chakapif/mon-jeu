@@ -61,7 +61,8 @@ func _venir() -> void:
 		mort.name = "NuitAuToit%d" % i
 		mort.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd) : la nuit finie, le toit est tranquille
 		get_tree().current_scene.add_child(mort)
-		mort.global_position = Vector3(ou.x, sol(ou.x, ou.z) + 0.1, ou.z)
+		mort.deplacer_poste(Vector3(ou.x, sol(ou.x, ou.z) + 0.1, ou.z))  # son poste est là, pas au centre du monde
+		mort.distance_detection = 10000.0  # il a suivi ses traces : il vient, même si le héros attend dedans
 		mort.mort.connect(func() -> void: _abattus += 1)
 		_venus.append(mort)
 	noter("la nuit : %d morts viennent autour %s, en (%.0f, %.0f)" % [viennent.size(), "de la maison" if pres else "du héros", centre.x, centre.z])
