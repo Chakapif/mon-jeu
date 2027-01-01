@@ -22,11 +22,22 @@ const FANTOME := "res://scenes/boss_final/foudre/fantome.tscn"
 const Logique := preload("res://scripts/boss_final/foudre/logique.gd")
 const Aide := preload("res://scripts/boss_final/commun/aide.gd")
 const PARTIES := ["logique", "donnees", "cases", "boule", "ciel", "sol", "libre", "portes", "obstacles", "memoire", "mur", "balayage",
-	"labyrinthe", "echiquier", "morceaux", "assemblage", "mort", "fantome", "arret", "journal", "combat", "branchement"]
+	"labyrinthe", "echiquier", "morceaux", "assemblage", "mort", "fantome", "arret", "journal", "combat", "branchement", "chrono"]
 const TOUS := ["air", "eau", "feu", "terre"]
 const ALLURE := 4
 const PAS_S := 1.0 / 60.0
 const LIEU := Vector3(0, 600, 0)
+
+
+## Les erreurs de script, comptées : hors d'un jeu livré, elles laissent le code de sortie à 0.
+class Oreille extends Logger:
+	var erreurs: Array[String] = []
+
+	func _log_error(_fonction: String, fichier: String, ligne: int, code: String, raison: String,
+			_notifier: bool, sorte: int, _piles: Array[ScriptBacktrace]) -> void:
+		if sorte == ERROR_TYPE_SCRIPT:
+			erreurs.append("%s:%d %s %s" % [fichier.get_file(), ligne, code, raison])
+
 
 var _monde: Node3D
 var _joueur: CharacterBody3D
@@ -1150,6 +1161,61 @@ func _tester_arret() -> void:
 	_verifier(_p.tonnerre.muet(), "le silence de la mort est posé")
 	_p.free()
 	_verifier(AudioServer.get_bus_effect_count(0) == effets, "supprimée à ce moment-là, le son revient")
+
+
+## Les 3 minutes finissent pendant la chasse des quatre morceaux. Le combat renvoie le joueur avant
+## que la phase ait fait son calcul de la même image : elle le cherchait encore.
+func _tester_chrono() -> void:
+	var oreille := Oreille.new()
+	await _preparer()
+	_p.commencer_phase(2)
+	var phase: Node3D = _p.phase
+	phase._suite = []
+	_poser(_en(0, 16))
+	phase._chasser()
+	# Tant qu'il est là, rien ne change : les contraires le poursuivent, les mêmes le fuient.
+	for charge: int in [Formes.ZERO, Formes.UN]:
+		_aimant().prendre(charge)
+		_verifier(phase.morceaux.all(func(m: Node3D) -> bool:
+			return phase._proie_de(m) == (_joueur if m.charge == Formes.contraire(charge) else null)),
+			"charge %d : seuls les contraires le poursuivent" % charge)
+	await _pas()
+	_verifier(phase.temps == phase.Temps.CHASSE, "la chasse est en cours")
+	OS.add_logger(oreille)
+	_p.renvoyer()
+	_verifier(_p.aimants.is_empty() and phase.morceaux.all(func(m: Node3D) -> bool: return phase._proie_de(m) == null),
+		"renvoyé, il n'est plus une proie")
+	await _secondes(0.3)
+	OS.remove_logger(oreille)
+	_verifier(oreille.erreurs.is_empty(), "le temps écoulé en pleine chasse : aucune erreur de script : %s" % [oreille.erreurs])
+	_verifier(_p.phase == null and not is_instance_valid(phase) and _joueur.is_physics_processing(), "la phase est partie, le joueur est libre")
+
+	# Le même instant, dans le combat entier : c'est son chrono qui finit.
+	Catalogue.forcer_systeme("boss_final", true)
+	await _preparer()
+	_p.queue_free()
+	_p = null
+	var boss := CombatFinal.new()
+	_monde.add_child(boss)
+	await _secondes(0.3)
+	boss.entrer()
+	await _secondes(0.3)
+	await boss.aller_a_la_plateforme("foudre")
+	await _secondes(0.5)
+	_p = boss.plateforme
+	_p.commencer_phase(2)
+	_p.phase._chasser()
+	await _pas()
+	oreille.erreurs.clear()
+	OS.add_logger(oreille)
+	boss.chrono = 0.001
+	await _secondes(0.3)
+	OS.remove_logger(oreille)
+	_p = null
+	_verifier(oreille.erreurs.is_empty(), "le chrono du combat finit en pleine chasse : aucune erreur de script : %s" % [oreille.erreurs])
+	_verifier(boss.plateforme == null and boss.etape == CombatFinal.Etape.BARRIERE and boss.regles.poses.size() == 3,
+		"un élément est perdu, le combat continue : %s" % [boss.regles.poses])
+	_verifier(boss.chrono > 170.0 and _combat.est_vivant(), "un chrono neuf (%.0f s), le joueur est vivant" % boss.chrono)
 
 
 ## Tout ce qui se joue laisse une trace dans le journal de partie.
