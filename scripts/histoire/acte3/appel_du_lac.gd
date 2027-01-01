@@ -98,4 +98,5 @@ func _rendre_aldric() -> void:
 
 
 func _exit_tree() -> void:
+	super()
 	_rendre_aldric()

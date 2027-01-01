@@ -7,11 +7,14 @@ extends Node
 ##      fois fouillé, et le retour attend) ;
 ##   2. après "reapparition" secondes, un NOUVEL ennemi revient au poste de
 ##      départ, sous le même nom, en pleine forme et au repos ;
-##   3. si le joueur est à moins de 10 m du poste, on attend qu'il s'éloigne.
+##   3. si le joueur est à moins de 10 m du poste, on attend qu'il s'éloigne ; et un ennemi que
+##      l'histoire retient (horloge_du_monde.gd) attend qu'elle finisse.
 ## Puis ce nœud se supprime.
 
 const CorpsAuSol := preload("res://scripts/corps_au_sol.gd")
 const DISTANCE_MIN := 10.0  # mètres entre le joueur et le poste
+const HORLOGE := "res://scripts/horloge_du_monde.gd"  # chargée au besoin : elle mène jusqu'à ennemi.gd
+const RETENU_S := 5.0       # entre deux regards, tant que l'histoire le retient
 
 var _cadavre: Node
 var _parent: Node
@@ -21,6 +24,7 @@ var _nom: StringName
 var _poste: Transform3D
 var _attente_cadavre: float
 var _attente_retour: float
+var _retenu := false
 
 
 static func prevoir(ennemi: Node, poste: Transform3D) -> void:
@@ -64,6 +68,14 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	if _attente_retour > 0.0 or _joueur_trop_pres():
+		return
+	# Un dragon de l'histoire : tant qu'elle dure, c'est elle qui le rappelle (evenement_manche.gd).
+	if (load(HORLOGE) as GDScript).ennemi_retenu(self, str(_reglages.get("id_pnj", ""))):
+		_attente_retour = RETENU_S
+		_retenu = true
+		return
+	if _retenu and _parent.has_node(NodePath(String(_nom))):
+		queue_free()  # elle l'a rappelé entre-temps : il est déjà là
 		return
 	var ennemi: Node3D = _scene.instantiate()
 	for nom in _reglages:

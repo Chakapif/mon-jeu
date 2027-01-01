@@ -327,7 +327,7 @@ func _tenir_a_jour() -> void:
 
 # Le temps du monde : il ne passe pas ici pendant un boss, une scène ou un chargement.
 func _sur_pas(secondes: float) -> void:
-	if _horloge.en_cours() != ID or _horloge.etat(ID) != Horloge.LA:
+	if _horloge.etat(ID) != Horloge.LA:  # un autre peut être là en même temps : ceux que l'histoire appelle
 		return
 	var depuis: float = _horloge.depuis(ID)
 	if presente:

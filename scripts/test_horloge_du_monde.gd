@@ -343,6 +343,12 @@ func _appeler_pour_un_essai() -> void:
 	var dit: String = _vagues.commande(PackedStringArray(["stop"]))
 	_verifier(_horloge.etat("dragons") == Horloge.ATTENTE and dit.begins_with("Arrêté : "), "/stop l'arrête : « %s »" % dit)
 	_verifier(is_equal_approx(_horloge.memoire["evenements"]["dragons"]["quand_s"], prevu), "sa vraie venue garde son heure")
+	_horloge.appeler("dragons", 15.0)
+	_verifier(absf(_horloge.dans("dragons") - 15.0) < 1.0, "appelés avec quinze secondes de signes : là dans %.0f s" % _horloge.dans("dragons"))
+	_vagues.commande(PackedStringArray(["stop"]))
+	_horloge.appeler("dragons")
+	_verifier(absf(_horloge.dans("dragons") - float(_horloge.reglages["evenements"]["dragons"]["signes_s"])) < 1.0, "appelés sans rien dire : %.0f s, comme avant" % _horloge.dans("dragons"))
+	_vagues.commande(PackedStringArray(["stop"]))
 	_seule._garde["intention"] = "porte"  # « éprouver » ou « passer » : un essai choisit celle qui vient
 	_horloge.memoire["evenements"]["vagues"]["rang"] = 5
 	dit = _vagues.commande(PackedStringArray(["seule"]))

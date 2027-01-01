@@ -152,6 +152,15 @@ func _oublier_pour_la_force(id: String) -> void:
 		fiche["sans_force"] = maxi(int(fiche["rang"]) - (0 if fiche["etat"] == ATTENTE else 1), 0)
 
 
+## Vrai si [param id] (pnjs.json) est d'un événement que l'histoire retient encore (« ennemis ») :
+## mort, il ne revient pas de lui-même. L'histoire le rappelle quand elle a besoin de lui.
+static func ennemi_retenu(noeud: Node, id: String) -> bool:
+	for regle: Dictionary in Catalogue.reglages_horloge().get("evenements", {}).values():
+		if id in regle.get("ennemis", []) and attend_la_fin(noeud, regle):
+			return true
+	return false
+
+
 static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
 	if bool(regle.get("pendant_l_histoire", true)) or not Catalogue.systeme_actif("histoire"):
 		return false
@@ -160,8 +169,10 @@ static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
 
 
 ## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son
-## heure. [param signes_s] : combien de temps il s'annonce cette fois ; négatif, comme d'habitude.
-## Renvoie pourquoi c'est impossible, "" si c'est fait.
+## heure. Renvoie pourquoi c'est impossible, "" si c'est fait.
+## [param signes_s] : combien de temps il s'annonce cette fois ; sans lui, celui des données. Donné,
+## c'est l'histoire qui appelle : elle passe devant un événement libre moins important. Annoncé, il
+## est reporté à sa venue suivante ; déjà là, il finit de son côté, en même temps que l'autre.
 func appeler(id: String, signes_s := -1.0) -> String:
 	if id not in _ordre:
 		return "« %s » n'est pas sur cette carte en ce moment." % id
@@ -171,6 +182,11 @@ func appeler(id: String, signes_s := -1.0) -> String:
 	var deja := en_cours()
 	if a_part(id):
 		deja = id if etat(id) != ATTENTE else ""
+	elif deja != "" and signes_s >= 0.0 and _ordre.find(id) < _ordre.find(deja):
+		_noter("%s %s : l'histoire appelle %s" % [deja, "reporté" if etat(deja) == SIGNES else "continue de son côté", id])
+		if etat(deja) == SIGNES:
+			finir(deja)
+		deja = ""
 	if deja != "":
 		return "Pas maintenant : « %s » est déjà en cours. /stop pour l'arrêter." % deja
 	var fiche: Dictionary = memoire["evenements"][id]
