@@ -66,15 +66,15 @@ func _le_siege(coupe: bool) -> void:
 	await _partir(coupe)
 	_au_chateau(not coupe)  # une panne ne soigne pas : il a la vie qu'il avait
 	_comparer(avant, "siège")
-	_apres(coupe, id, faits)
 	if coupe:
-		_verifier(await _jusqu_a(func() -> bool: return _auto.carte == "grand_siege" and _heros() != null, 90.0), "la nuit n'est pas finie : il y repart de lui-même")
-		await _secondes(3.0)
-		_a_l_abri()
-		await _chemins_prets()
-		await _graver_le_nom()
-	else:
-		await _finir_la_quete(id)
+		_apres(coupe, id, faits)
+	else:  # au siège, mourir ne refait que la nuit (grand_siege/relever_au_siege.gd)
+		_verifier(_quete() == id and _etape() == "nuit" and int(_joueur.histoire.depart.get("fois", 0)) == 0, "seule la nuit est à refaire (%s/%s)" % [_quete(), _etape()])
+	_verifier(await _jusqu_a(func() -> bool: return _auto.carte == "grand_siege" and _heros() != null, 90.0), "la nuit n'est pas finie : il y repart de lui-même")
+	await _secondes(3.0)
+	_a_l_abri()
+	await _chemins_prets()
+	await _graver_le_nom()
 	if _auto.en_visite():
 		_verifier(await _jusqu_a(func() -> bool: return _auto.carte == "essai" and _heros() != null, 260.0), "puis rentré sur la grande carte")
 		await _secondes(2.0)
