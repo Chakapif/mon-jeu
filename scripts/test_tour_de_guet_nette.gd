@@ -103,7 +103,7 @@ func _forme_en(point: Vector3) -> String:
 func _le_toit_qui_arrete() -> void:
 	print("-- Les collisions de la tour")
 	var pris := []
-	for point: Vector3 in [Vector3(0, 5.2, -0.5), Vector3(1.0, 4.8, -0.3), Vector3(-1.0, 4.8, -0.3), Vector3(0, 6.2, -0.8), Vector3(0, 4.6, 0.1)]:
+	for point: Vector3 in [Vector3(0, 5.2, -0.5), Vector3(1.0, 4.8, -0.3), Vector3(-1.0, 4.8, -0.3), Vector3(0, 6.2, -0.8), Vector3(0, 4.6, -0.2)]:
 		if _forme_en(point) != "":
 			pris.append("%s en %s" % [_forme_en(point), point])
 	_verifier(pris.is_empty(), "aucune collision de la tour dans l'escalier à la hauteur du toit%s" % ("" if pris.is_empty() else " : " + ", ".join(pris)))

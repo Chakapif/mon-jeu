@@ -28,7 +28,8 @@ extends Node
 ## dessine, ou un dessin sans corps sous ses pieds), un mur porteur (solide pour le bras de la
 ## caméra, d'au moins « decor_porteur_m » de haut et de long : le bras s'arrête devant, la
 ## caméra s'approche) et ce qui, aussi grand, est sous un nœud du groupe « mur_porteur » (la
-## muraille ; un brasero posé là s'efface). Une
+## muraille ; un brasero posé là s'efface), et ce qui est sous un nœud du groupe « decor_qui_reste »
+## (le canon : on vise avec, la caméra derrière lui ; elle ne s'approche pas pour autant). Une
 ## pièce faite d'un seul tenant (sol, mur, porte et plafond du Verrou) a une boîte qui contient
 ## le héros et la caméra : elle s'effaçait autour de lui. Si ce qui reste le cache (le bras est
 ## passé par une ouverture de ses collisions), la caméra s'approche devant (camera_rig.gd,
@@ -45,6 +46,9 @@ const LARGEUR := 1.0
 const TOUT := 90.0
 ## Un petit dessin du décor qui gêne : sa trame s'étale sur cette longueur (m), il pâlit d'un coup.
 const ENTIER := 20.0
+## Ce qui est sous un nœud de ce groupe ne s'efface jamais, et la caméra ne vient pas devant.
+const RESTE := &"decor_qui_reste"
+const JAMAIS := "ne s'efface jamais"
 
 var materiaux: Array[Material] = []
 
@@ -195,6 +199,8 @@ func _devant_ce_qui_reste(bout: Vector3, pieds: Vector3) -> float:
 	for maillage: GeometryInstance3D in _gardes_vus:
 		if not maillage is MeshInstance3D:
 			continue  # un paquet (la muraille) : ses blocs arrêtent déjà le bras
+		if _gardes_vus[maillage] == JAMAIS:
+			continue  # le canon : le héros est dedans, ou juste derrière
 		var triangles: TriangleMesh = (maillage as MeshInstance3D).mesh.generate_triangle_mesh()
 		if triangles != null:
 			restent.append([triangles, maillage.global_transform.affine_inverse(), String(maillage.name)])
@@ -288,6 +294,8 @@ func _ne_s_efface_pas(maillage: GeometryInstance3D, boite: AABB, dessous: Dictio
 	var corps: CollisionObject3D = null
 	var noeud: Node = maillage.get_parent()
 	while noeud != null and not noeud is Viewport:
+		if noeud.is_in_group(RESTE):
+			return JAMAIS
 		if grand and noeud.is_in_group(&"mur_porteur"):
 			return "mur porteur (%s)" % noeud.name
 		if corps == null and noeud is CollisionObject3D:

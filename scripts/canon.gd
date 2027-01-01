@@ -60,6 +60,7 @@ var _apercu: Node3D  # la visée sobre des objets à lancer ; null : points et r
 
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
+	add_to_group(&"decor_qui_reste")  # fondu_arbres.gd : on vise avec lui, il ne s'efface jamais
 	if Catalogue.systeme_actif("ennemis_dans_les_tours"):
 		position += ecart_pour_les_ennemis
 	_invite.text = ToucheFouiller.invite("entrer dans le canon")

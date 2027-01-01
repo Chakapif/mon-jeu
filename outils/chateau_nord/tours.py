@@ -230,7 +230,15 @@ def _porche(P, bas):
 	P.choc("CollisionLinteau", (0, (cle + y1) / 2 + .1, z1 - .25), (3.2, y1 - cle, .5))
 	toit_du_porche = Piece("toit")
 	bati(toit_du_porche, (0, 0, 0), z1 - z0, X, 2.5, .35, axe="x", n=5, k=4, creux=.06)
-	P.greffer(toit_du_porche, place(0, y1 - .05, (z0 + z1) / 2, math.pi / 2))
+	# Le toit s'arrête dans l'épaisseur du mur du fût : plus loin, il sortait dans l'escalier.
+	pose = Piece("toit_pose")
+	pose.greffer(toit_du_porche, place(0, y1 - .05, (z0 + z1) / 2, math.pi / 2))
+	mur = 4.43  # entre le dedans (4,25 m) et le dehors (4,6 m) du fût, axe à z = -4,03
+	pose.evider(volume_debout([(math.sin(math.pi * i / 16) * mur, math.cos(math.pi * i / 16) * mur - 4.03) for i in range(32)], y1 - 1, y1 + 4))
+	for choc in pose.chocs:  # la collision, convexe, s'arrête au même mur : au faîte, puis aux deux rives
+		fond = min(p.z for p in choc["points"])
+		choc["points"] = [Vector((p.x, p.y, math.sqrt(4.6 ** 2 - p.x ** 2) - 4.03)) if p.z < fond + .01 else p for p in choc["points"]]
+	P.greffer(pose, place(0, 0, 0))
 
 
 def puits(nom="puits", graine=29):
