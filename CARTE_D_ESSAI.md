@@ -26,7 +26,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Boss final : le Sorcier dans le Néant | en préparation |
-| Bouclier sur la touche 2 | jouable |
+| Bouclier : la parade | jouable |
 | La boutique à deux onglets, comme la fenêtre de Maëlle | jouable |
 | De vrais boutons dans les fenêtres | jouable |
 | La branche du Sicaire | jouable |
@@ -316,7 +316,7 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branche. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Cinq onglets : Arc, Épée, Magie, Sicaire, Pour tous, et les branches se mélangent. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.
+Au niveau 1, le héros ne sait rien : son arme frappe seule. Un point tous les cinq niveaux, douze au niveau 60, communs à tous les onglets, dix au plus dans une branche. Parade, esquive et premier coup de l'arme coûtent un point chacun, comme les autres sorts ; une touche vide dit quand vient le prochain point. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Un onglet par façon de jouer, et « Pour tous » ; les branches se mélangent. Un coup ultime s'ouvre après trois points dans sa branche. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
 - **Comment l'essayer** : Le bouton « Y aller » ouvre la fenêtre (ou la touche N). Clic gauche : prendre ; cliquer l'autre option la prend à la place ; clic droit : rendre le point. Gratuit partout, hors combat. « /talents meilleurs » place les points tout seul.
@@ -324,9 +324,9 @@ Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branch
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Un point tous les tant de niveaux | 3 | 3 | `scripts/bdd/data/talents.json` |
+| Un point tous les tant de niveaux | 5 | 5 | `scripts/bdd/data/talents.json` |
 | Points au plus dans une branche | 10 | 10 | `scripts/bdd/data/talents.json` |
-| Points à mettre avant le coup ultime | [0.0, 5.0] | [0.0, 5.0] | `scripts/bdd/data/talents.json` |
+| Points à mettre avant le coup ultime | [0.0, 3.0] | [0.0, 3.0] | `scripts/bdd/data/talents.json` |
 | Anciens bonus, gagnés avec les niveaux | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arm… (la suite dans le fichier) | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arm… (la suite dans le fichier) | `scripts/bdd/data/talents.json` |
 | Mana que rendent les talents | { "par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04 } | { "par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04 } | `scripts/bdd/data/mana_des_sorts.json` |
 
@@ -352,7 +352,7 @@ Trois nouvelles armes à deux mains. L'épée fauche large devant toi, le martea
 
 **État** : jouable (suivi : [#157](https://github.com/Chakapif/mon-jeu/issues/157))
 
-Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.
+Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et le tir puissant, appris dans les talents, part de sa touche, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.
 
 - **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac au début de la partie ; vendues, jetées ou rangées, elles ne reviennent pas.
 - **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.
@@ -493,7 +493,7 @@ Les barres de vie des ennemis sont dessinées à plat sur l'écran, par un seul 
 Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Un corps touché par le feu brûle, noircit et fume. La charge laboure la terre, la téléportation laisse une forme de givre, le bouclier magique est une coque de glace qui se fêle, le soin fait pousser l'herbe. Le tourbillon emporte l'herbe et la poussière jusqu'au bord de sa portée, le coup brutal fend le sol, la flèche explosive saute comme une grenade, et une flèche perdue reste plantée. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
+- **Comment l'essayer** : Viser un squelette (clic droit), puis lancer la boule de feu ou la foudre, apprises dans les talents (N), sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
 - **Pour le mettre dans le jeu** : Mettre "beaux_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. Pour l'allumer sur une seule autre carte : ajouter le nom de cette carte à cette ligne.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -599,14 +599,14 @@ Le combat final, en construction : tout l'enchaînement est là, avec le vrai So
 | Ton ombre : secondes de coups pour la tuer, joueur moyen | 7 | 7 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 
-## Bouclier sur la touche 2
+## Bouclier : la parade
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
+La parade s'apprend dans l'arbre de talents, onglet « Pour tous » ; sa touche lève alors le bouclier.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Appuyer sur 2 face à des squelettes.
+- **Comment l'essayer** : Prendre la parade dans les talents (N), puis lever le bouclier face à des squelettes.
 - **Pour le mettre dans le jeu** : Reporter capacites, barre et remplacements de scripts/bdd/data/essai/classes.json dans scripts/bdd/data/classes.json, puis les enlever de essai/.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1745,7 +1745,7 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est la touche 1 qui est prête tout de suite. Partir trop tôt évite le coup, sans rien de plus.
+L'esquive s'apprend dans les talents. Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est le coup puissant qui est prêt tout de suite. Partir trop tôt évite le coup, sans rien de plus.
 
 - **Où** : Contre tout coup annoncé : squelettes à hache, bonds, gardiens, éléphant, dragons.
 - **Comment l'essayer** : Attendre qu'un squelette lève sa hache : la terre se fend. Dasher hors du cercle juste avant le choc : un reflet d'acier, des filets clairs aux mains, et les cases des sorts cernées d'acier. Lancer alors la foudre ou la boule de feu en courant.
@@ -2847,10 +2847,10 @@ Trois meubles de plus pour la maison que l'on construit. L'armoire gothique se m
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche 1, tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.
+Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche du coup puissant (à apprendre dans les talents), tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.
 
 - **Où** : Contre les ennemis ordinaires, sur toute la carte d'essai.
-- **Comment l'essayer** : Choisir un squelette et le blesser : quand il s'effrite et que la touche 1 se cerne d'acier, appuyer sur 1 au contact. Avec un arc ou une arbalète, c'est un coup de pied.
+- **Comment l'essayer** : Choisir un squelette et le blesser : quand il s'effrite et que la case du coup puissant se cerne d'acier, appuyer sur sa touche au contact. Avec un arc ou une arbalète, c'est un coup de pied.
 - **Pour le mettre dans le jeu** : Mettre "mise_a_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -4359,7 +4359,7 @@ Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son 
 Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Épée : le Géant, où il frappe plus de deux fois plus fort et prend deux fois moins de dégâts. Arc : la pluie de flèches, 3 s à tirer à toute vitesse sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magie : la pluie de météores, 1,5 s sur place pour placer le cercle, puis des météores qu'on voit venir : il faut retenir les ennemis dedans. Un point de plus transforme chacun, d'une façon ou d'une autre.
 
 - **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
-- **Comment l'essayer** : Ouvrir les talents (N) avec au moins six points (F1, « +10 niveaux », deux fois), en prendre cinq dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.
+- **Comment l'essayer** : Ouvrir les talents (N) avec au moins quatre points (F1, « +10 niveaux », deux fois), en prendre trois dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/ultimes_talents.gd et scripts/meteore_du_heros.gd.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
