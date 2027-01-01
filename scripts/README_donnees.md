@@ -266,7 +266,8 @@ attaquer ni subir de dégâts, PV et mana remontent de **5 par seconde**. Toute
 baisse des PV ou de la mana relance l'attente (dash compris, puisqu'il coûte de
 la mana). Une attaque gratuite doit appeler `signaler_combat()`.
 
-Les vitesses sont dans `data/reglages.json`. Sur la carte d'essai, la mana est
+Les vitesses sont dans `data/reglages.json`. Sur la carte d'essai, une barre de vie
+vide est pleine en **120 s** hors combat (`vie_barre_pleine_s`), et la mana est
 une part de la barre : pleine en **20 s** hors combat et en **100 s** pendant le
 combat (`mana_barre_pleine_s`, `mana_barre_pleine_en_combat_s`). Quand la mana
 d'une classe change, la partie enregistrée suit, barre pleine.

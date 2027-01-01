@@ -7,7 +7,7 @@ extends Node
 ## les points de vie et la mana remontent. Pendant le combat, seule la mana peut
 ## remonter, à son propre rythme. Les vitesses sont dans data/reglages.json :
 ##   vie_par_seconde, mana_par_seconde, mana_par_seconde_en_combat : en points ;
-##   mana_barre_pleine_s, mana_barre_pleine_en_combat_s : durée pour remplir une
+##   vie_barre_pleine_s, mana_barre_pleine_s, mana_barre_pleine_en_combat_s : durée pour remplir une
 ##     barre vide, quel que soit le maximum. Au-dessus de 0, elle remplace la
 ##     vitesse en points.
 ##
@@ -132,7 +132,7 @@ func avancer_temps(duree: float) -> void:
 
 	_cumul_mana += hors_combat * _vitesse_mana("") \
 		+ (duree - hors_combat) * _vitesse_mana("_en_combat")
-	_cumul_pv += calme * Catalogue.reglage("vie_par_seconde") * facteur
+	_cumul_pv += calme * _vitesse_vie() * facteur
 
 	# La petite marge évite qu'une erreur d'arrondi (0.9999999) retarde un point.
 	var pv := int(_cumul_pv + 0.0001)
@@ -147,6 +147,12 @@ func avancer_temps(duree: float) -> void:
 		_cumul_mana -= mana
 		if personnage.obtenir_mana() < personnage.obtenir_mana_max():
 			personnage.modifier_mana(mana)
+
+
+# Points de vie rendus par seconde, hors combat.
+func _vitesse_vie() -> float:
+	var secondes := Catalogue.reglage("vie_barre_pleine_s")
+	return personnage.obtenir_pv_max() / secondes if secondes > 0.0 else Catalogue.reglage("vie_par_seconde")
 
 
 # Points de mana rendus par seconde, [param quand] : "" ou "_en_combat".

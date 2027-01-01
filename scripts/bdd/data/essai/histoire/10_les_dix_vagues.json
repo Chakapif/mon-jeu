@@ -105,15 +105,18 @@
 			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 			"journal": "L'armée marche sur le château.",
 			"reglages": {
-				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses_longues : après cette vague-là, le temps d'aller au bois et de rebâtir l'étal. pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
+				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses_longues : après cette vague-là, le temps d'aller au bois et de rebâtir l'étal. objectif_pause : ce que dit l'objectif entre deux vagues, quand l'étape n'attend pas autre chose du héros. cor : il sonne cor_avant_s avant la vague suivante. pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
 				"vagues": 10,
 				"premiere": 4,
 				"_remplacees": "La vague 10 du château appelle les dragons, pas l'armée : la 9 revient à sa place, les suivantes gardent leur force. Choix provisoire.",
 				"remplacees": {"10": 9},
 				"premiere_pause_s": 6.0,
-				"pause_s": 90.0,
+				"objectif_pause": "Ils reviennent. Soigne-toi, tiens-toi prêt.",
+				"cor": "siege_cor_des_morts",
+				"cor_avant_s": 5.0,
+				"pause_s": 15.0,
 				"pauses_longues": {
-					"6": 150.0
+					"6": 45.0
 				},
 				"part_de_la_bourse": 0.5,
 				"prix_min": 150,

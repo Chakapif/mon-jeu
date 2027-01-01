@@ -296,11 +296,14 @@ func _tester_chaine() -> void:
 	_aller(1)
 	_lieu.vive = true
 	await _images(60)
+	_verifier(_bucher(1)._invite != null and _bucher(1)._invite.visible and _bucher(1)._invite.text == _lieu.fiche["invites"]["contre"],
+		"au-dessus du bois, une ligne dit qu'il prend")
 	_combat.recevoir_degats(COUP, true, "test")
 	await _images(2)
 	_verifier(_bucher(1).prise < 0.1, "un vrai coup reçu, tout est à refaire")
 	_lieu.vive = true
-	_verifier(await _attendre(func() -> bool: return _bucher(1).allume, 12.0), "la torche contre lui, il prend")
+	_verifier(await _attendre(func() -> bool: return _bucher(1).allume, 3.5), "la torche contre lui, il prend en trois secondes")
+	_verifier(not _bucher(1)._invite.visible, "pris, la ligne s'en va")
 	_verifier(not _bucher(2).allume, "le troisième ne répond pas aussitôt")
 	_verifier(await _attendre(func() -> bool: return _bucher(2).allume, 9.0), "il répond quelques secondes plus tard")
 	_verifier(await _attendre(func() -> bool: return _bucher(4).allume, 17.0), "puis le quatrième, puis le cinquième")
@@ -310,9 +313,7 @@ func _tester_chaine() -> void:
 	_verifier(garde["feux"] == 5, "la partie retient cinq feux : %s" % garde)
 	_aller(5)
 	_lieu.vive = true
-	await _images(60 * 9)
-	_verifier(not _bucher(5).allume and _bucher(5).prise > 0.5, "mouillé, il prend plus lentement")
-	_verifier(await _attendre(func() -> bool: return _bucher(5).allume, 8.0), "mais il prend")
+	_verifier(await _attendre(func() -> bool: return _bucher(5).allume, 3.5), "mouillé, il prend quand même en trois secondes")
 	_verifier(await _attendre(func() -> bool: return _lieu.etape == "complete", 9.0), "la porte de guerre répond : la chaîne est complète")
 	garde = _ce_que_lit_le_siege()
 	_verifier(garde["feux"] == 7, "la partie retient sept feux : %s" % garde)

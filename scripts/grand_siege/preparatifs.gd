@@ -51,7 +51,7 @@ func _ready() -> void:
 	var tas := _place("pierres")
 	for i in int(_regles["pierres"]["nombre"]):
 		var bloc := Forteresse.vue("bloc")
-		bloc.position = Vector3(-0.95 + i * 0.95, 0.02, -2.0)
+		bloc.position = place_de_la_pierre(i)
 		bloc.rotation.y = i * 1.3
 		bloc.visible = false
 		tas.add_child(bloc)
@@ -178,6 +178,13 @@ func _invite_du_preparatif(nom: String) -> String:
 
 
 # --- Les pierres -----------------------------------------------------------------------
+
+## Trois contre le bord, trois derrière, le reste par-dessus.
+static func place_de_la_pierre(i: int) -> Vector3:
+	if i < 6:
+		return Vector3(-0.95 + (i % 3) * 0.95, 0.02, -2.0 + 0.85 * (i / 3))
+	return Vector3(-0.475 + (i - 6) * 0.95, 0.62, -1.6)
+
 
 func pierres() -> int:
 	return _pierres.filter(func(p: Node3D) -> bool: return p.visible).size()
