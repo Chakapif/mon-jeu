@@ -91,7 +91,8 @@ func _ready() -> void:
 	get_parent().child_entered_tree.connect(func(_n: Node) -> void: _passer_devant.call_deferred())
 
 
-# Les touches vont d'abord au dernier enfant de la racine : il le reste, avant la carte et le chat qui arrivent.
+# Les touches vont d'abord au dernier enfant de la racine : il repasse devant la carte qui arrive. Le chat, lui, se remet
+# dernier à chaque image : il regarde donc le groupe de cet écran (terminal_test.gd, « _en_jeu »).
 func _passer_devant() -> void:
 	if is_inside_tree() and get_index() != get_parent().get_child_count() - 1:
 		get_parent().move_child(self, -1)
@@ -128,6 +129,7 @@ func _suivre() -> void:
 	_noter("carte rendue au joueur en %.1f s, %d touche(s) ou clic(s) sans effet pendant l'écran" % [
 		(Time.get_ticks_msec() - _debut) / 1000.0, _retenues])
 	set_process_input(false)
+	remove_from_group(GROUPE)  # le chat répond dès que les touches vont au jeu, sans attendre la fin du fondu
 	var lever := create_tween()
 	lever.tween_property(_fond, "modulate:a", 0.0, LEVER_S)
 	await lever.finished
