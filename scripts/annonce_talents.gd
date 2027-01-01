@@ -7,6 +7,7 @@ extends PanelContainer
 ## fenêtre, sur le sort à reprendre (case_talent.gd).
 ## L'arbre a changé depuis sa dernière partie : une fois, l'annonce dit aussi pourquoi ses
 ## points sont à replacer, même s'il n'y a perdu aucun sort (Talents.changement_a_dire()).
+## Son premier point (Talents.premier_point_a_mettre()) s'annonce aussi, jusqu'à ce qu'il le place.
 ## Il revient à chaque ouverture de la carte, DUREE secondes, tant qu'ils ne sont
 ## pas repris et qu'il reste des points (Talents.perdus) ; puis plus jamais.
 ## Créé par hud.gd, au-dessus de la barre de sorts. Il ne prend jamais la souris.
@@ -20,7 +21,7 @@ var texte := Label.new()
 var _talents: RefCounted  # talents.gd
 var _fenetre: Control     # l'arbre ouvert dit déjà tout
 var _reste := DUREE
-var _note := false
+var _note := ""  # le dernier texte écrit au journal
 var _montre := false
 
 
@@ -64,25 +65,36 @@ func rafraichir() -> void:
 	if change and _montre and _fenetre.visible:
 		_talents.changement_dit()  # il l'a lu, et il ouvre l'arbre
 	var remise: bool = _talents.barre_remise
-	visible = (change or remise or not perdus.is_empty()) and _reste > 0.0 and not _fenetre.visible
+	var premier: bool = _talents.premier_point_a_mettre()
+	visible = (change or remise or premier or not perdus.is_empty()) and _reste > 0.0 and not _fenetre.visible
 	if not visible:
 		return
 	_montre = true
 	var points: int = _talents.points_restants()
 	texte.text = "%d point%s à placer, touche %s" % [points, "s de talents" if points > 1 else " de talent",
 		NomsDeTouches.des_actions(["talents"])]
+	if premier and not change and perdus.is_empty():
+		texte.text = ("Ton premier point de talent" if points == 1 else "%d points de talents" % points) \
+			+ " : touche %s, apprends un sort" % NomsDeTouches.des_actions(["talents"])
 	if remise:
 		texte.text = "Ta barre de sorts est remise en place." + ("\n" + texte.text if points > 0 else "")
 	if change:
-		texte.text = "L'arbre de talents a changé : tes points te sont rendus.\n" + texte.text
-		if not perdus.is_empty():
+		var touche: String = NomsDeTouches.des_actions(["talents"])
+		texte.text = "L'arbre de talents a changé : un point tous les %d niveaux, et chaque sort en coûte un, parade et esquive comprises.\n%s" % [
+			int(Catalogue.arbre_talents()["niveaux_par_point"]),
+			"%d point%s rendu%s, à placer : touche %s" % [points, "s" if points > 1 else "", "s" if points > 1 else "", touche] if points > 0
+			else "Ton premier point vient au niveau %d" % _talents.niveau_du_prochain_point()]
+		if not _talents.places_gardees().is_empty():
 			texte.text += ". Tes sorts d'avant attendent, grisés dans la barre."
 	# Il rétrécit avec le texte, en restant posé au même endroit.
 	offset_left = 0.0
 	offset_right = 0.0
 	offset_top = -MARGE_BAS
 	offset_bottom = -MARGE_BAS
-	if not _note:
-		_note = true
+	if _note != texte.text and premier and not change and perdus.is_empty():
+		_note = texte.text
+		get_node("/root/Debug").noter("talents", "annoncé : « %s »" % texte.text)
+	elif _note == "":
+		_note = texte.text
 		get_node("/root/Debug").noter("talents", "%ssorts à reprendre dans l'arbre : %s, %d à placer" % ["annoncé, l'arbre a changé ; " if change else "",
 			", ".join(perdus.map(func(t: Dictionary) -> String: return t["debloque"])), points])

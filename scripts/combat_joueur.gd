@@ -108,6 +108,7 @@ const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const EsquiveParfaite := preload("res://scripts/esquive_parfaite.gd")
 const MiseAMort := preload("res://scripts/mise_a_mort.gd")
 const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
@@ -297,8 +298,22 @@ func lancer_case(index: int) -> bool:
 	var barre := _barre()
 	if index < 0 or index >= barre.size():
 		return false
+	# Il porte une torche, une lance : la parade pas dans la barre, une autre case la lance.
+	var porteur := _joueur.get_node_or_null("Porteur")
+	if porteur != null and porteur.porte() != null and porteur.une_autre_case_lance() and index == porteur.case_qui_lance():
+		return porteur.sur_la_case(index)
+	if barre[index] == "" and Catalogue.systeme_actif("arbre_talents"):
+		_dire_la_case_vide(index)
+		return false
 	var id: String = barre[index] if _mise_a_mort == null else _mise_a_mort.a_la_place_de(barre[index])
 	return lancer(id) if _touches == null else _touches.presser(id)
+
+
+# Rien n'est su sans l'arbre de talents : la case vide dit où et quand un sort s'apprend.
+func _dire_la_case_vide(index: int) -> void:
+	var dit: String = get_node("/root/Joueur").talents.ou_apprendre(NomsDeTouches.des_actions(["talents"]))
+	_joueur.get_node("Ciblage").message(dit)
+	get_node("/root/Debug").noter("talents", "case %d vide : « %s »" % [index + 1, dit])
 
 
 ## Lance la capacité [param id]. Renvoie false, sans rien dépenser, si elle
