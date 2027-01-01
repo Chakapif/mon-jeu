@@ -347,7 +347,7 @@ func veut_mourir(cle: String) -> bool:
 		for mot in OS.get_cmdline_user_args():
 			if mot.begins_with("mourir="):
 				_a_mourir = mot.substr(7).split(",", false)
-	return cle in _a_mourir and p._temps - p._coup_recu_a < 1.0 and not p._a_terre
+	return cle in _a_mourir and p._temps - p._coup_recu_a < 5.0 and not p._a_terre
 
 
 func se_laisser_tuer(cle: String) -> void:
@@ -367,6 +367,21 @@ func se_laisser_tuer(cle: String) -> void:
 				await c._pas(lui.global_position, 1.5, 4.0)
 				p._touche(KEY_W, false)
 	_dire("MORT VOULUE | %s | %s en %d s" % [cle, "mort" if p._a_terre else "TOUJOURS EN VIE", roundi(p._temps - depuis)])
+
+
+## Relevé au château : aucune vague ne doit l'y attendre, ni personne sur son dos.
+func au_reveil() -> void:
+	await p._attendre(6.0)
+	if not p._heros_la():
+		return
+	var vagues: Node = p.get_first_node_in_group("vagues")
+	var en_cours: bool = vagues != null and vagues.en_cours()
+	var autour := 0
+	for e: Node in p.get_nodes_in_group("ennemis"):
+		if e is Node3D and e.is_inside_tree() and e.has_method("est_vivant") and e.est_vivant() and not p._mannequin(e) and p._distance(e) < 45.0:
+			autour += 1
+	_dire("AU RÉVEIL | héros en %s, vie %d | vague en cours : %s | ennemis vivants à 45 m : %d%s" % [p._arrondi(p._joueur.global_position), p._personnage().obtenir_pv(),
+		"OUI" if en_cours else "non", autour, " | FAUTE : une vague l'attendait" if en_cours else ""])
 
 
 # --- Chez lui, sans frapper (quête 12) ----------------------------------------------------------
@@ -502,7 +517,8 @@ func _suivre_l_etape(ici: Vector3) -> void:
 		_etape_agit = -1.0
 	if cle == "":
 		return
-	if _etape_dit == "" and p._temps - _etape_a >= 1.5:
+	# « Tu reviens de loin. Tout est à refaire. » : quatre secondes après une mort, ce n'est pas encore l'objectif.
+	if _etape_dit == "" and p._temps - _etape_a >= 1.5 and not _objectif().contains("Tu reviens de loin"):
 		_etape_dit = _juger(p._histoire.deroulement.etape_en_cours())
 	if _etape_agit < 0.0 and (ici.distance_to(_etape_ou) > 3.0 or p._dialogue.est_ouvert() or p._ennemi_eveille(20.0) != null):
 		_etape_agit = p._temps - _etape_a

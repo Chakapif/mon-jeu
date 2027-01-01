@@ -4074,7 +4074,7 @@ func _sur_ligne_notee(texte: String) -> void:
 		if texte.contains("joueur touché") or texte.contains("touche le joueur") or texte.contains("capturé") or texte.begins_with("[chute]") \
 				or texte.begins_with("[coup doré]"):
 			_dernier_coup = "à %s, %s" % [_heure(_temps), texte.left(150)]
-		if texte.contains("mort du joueur") or texte.contains("le héros capturé") or texte.contains("[histoire] mort :"):
+		if texte.contains("mort du joueur") or texte.contains("mort : retour au château") or texte.contains("le héros capturé") or texte.contains("[histoire] mort :"):
 			_derniere_mort = texte.left(160)
 
 
@@ -5402,9 +5402,12 @@ func _se_relever() -> void:
 		await _facon.preparer(self)
 	await _placer_les_points()
 	var en_cours: Dictionary = _histoire.deroulement.quete_en_cours() if is_instance_valid(_histoire) else {}
+	print("RELEVÉ | %d morts en tout | %s, étape %s" % [_morts_traversee, str(en_cours.get("id", "aucune quête")), _histoire.deroulement.cle_de_l_etape() if not en_cours.is_empty() else "-"])
 	_noter("relevé en %d s, en %s : niveau %d, arme « %s », quête en cours %s, étape %s" % [roundi(_temps - depuis),
 		_arrondi(_joueur.global_position), _personnage().obtenir_niveau(), _personnage().equipement.obtenir("arme"),
 		str(en_cours.get("numero", "aucune")), _histoire.deroulement.cle_de_l_etape() if not en_cours.is_empty() else "-"])
+	if _curieux != null:
+		await _curieux.au_reveil()
 	if _morts_de_suite >= MORTS_DE_SUITE_MAX:
 		_arreter_la_traversee("DIFFICULTÉ", "%d morts de suite à l'étape %s, %d morts en tout, %d s de jeu ; les dernières : %s" % [
 			_morts_de_suite, _derniere_mort_a, _morts_traversee, roundi(_temps),
@@ -6337,6 +6340,9 @@ var _tenues := {}            # touche -> tenue (ce combat)
 ## un coup annoncé, après son temps de réaction, roulade (le sort d'esquive de sa barre), parade, ou
 ## un pas de côté ; ses sorts dès qu'ils sont prêts ; il boit sous 40 % et fuit sous 25 %.
 func _combat_de_joueur(cible_brut) -> void:
+	if _curieux != null and _curieux.veut_mourir(_cle_en_cours):
+		await _curieux.se_laisser_tuer(_cle_en_cours)
+		return
 	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	var debut := _temps
 	var a_distance := _est_a_distance()
