@@ -89,6 +89,7 @@ func _effacer() -> void:
 func _ouvrir(carte: String) -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
 	await _images(60)
 	_heros = current_scene.get_node("Player")
@@ -639,6 +640,7 @@ func _tester_quitter_pendant_la_fuite() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	_verifier(_auto.perdre_la_partie(Vector3.UP), "la partie est perdue")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _relancer()
 	_verifier(_joueur.inventaire.compter(_cher) == 1 and _total(_cher) == 1, "mort avant la fouille : l'objet l'attend dans son sac")
 

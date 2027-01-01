@@ -79,6 +79,7 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Debug").ligne_notee.connect(_lignes.append)
 	change_scene_to_file("res://scenes/essai.tscn")
 	await _jusqu_a(func() -> bool: return root.get_node_or_null("Histoire") != null and get_first_node_in_group("joueur") != null, 20.0)

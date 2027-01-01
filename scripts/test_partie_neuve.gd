@@ -236,5 +236,5 @@ func _les_autres_cartes() -> void:
 	print("\n-- Les autres cartes --")
 	for cas: Array in [["", false], ["essai", true]]:
 		Catalogue.choisir_reglages(cas[0])
-		_verifier(_auto.tout_perdu() == cas[1] and not Catalogue.systeme_actif("coffre_perdu_a_la_mort"),
-			"%s : la règle de la mort ne change pas, le coffre reste" % ("carte d'essai" if cas[1] else "carte de jeu"))
+		_verifier(not _auto.tout_perdu() and _auto.quete_refaite() == cas[1] and not Catalogue.systeme_actif("coffre_perdu_a_la_mort"),
+			"%s, le coffre reste" % ("carte d'essai : mourir fait refaire la quête, rien n'est perdu" if cas[1] else "carte de jeu : la règle de la mort ne change pas"))

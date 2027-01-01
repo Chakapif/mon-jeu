@@ -117,6 +117,7 @@ func _ouvrir() -> void:
 			break
 	await _temps(1.0)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	# Les squelettes de la carte resteraient dans nos jambes.
 	current_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
 	for ennemi in get_nodes_in_group("ennemis"):

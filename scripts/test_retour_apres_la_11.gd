@@ -65,6 +65,7 @@ func _ouvrir() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").personnage.immortel = true
 
 

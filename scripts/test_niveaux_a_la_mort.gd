@@ -66,6 +66,7 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		if carte == "essai":
 			Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+			Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 			Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", true)
 			Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 		var p = joueur.personnage

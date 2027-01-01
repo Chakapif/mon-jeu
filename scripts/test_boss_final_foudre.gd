@@ -1240,6 +1240,7 @@ func _a_une_raison() -> bool:
 func _tester_branchement() -> void:
 	Catalogue.forcer_systeme("boss_final", true)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _preparer()
 	_p.queue_free()
 	_p = null

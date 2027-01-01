@@ -200,7 +200,7 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("gobelin_voleur"):
 		_bouton(appels, "Appeler_gobelin_voleur", "Gobelin voleur", func() -> void:
 			get_tree().call_group("gobelin_voleur", "envoyer"))
-	if Catalogue.systeme_actif("ton_fantome"):
+	if load("res://scripts/registre_fantomes.gd").actif():
 		_bouton(appels, "Appeler_fantome", "Ton fantôme", func() -> void:
 			get_tree().call_group("fantomes_de_la_carte", "essayer"))
 	var lieux := _rangee("Aller à")

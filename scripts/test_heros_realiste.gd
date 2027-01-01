@@ -269,6 +269,7 @@ func _tester_le_vol() -> void:
 func _tester_la_mort() -> void:
 	print("\n-- La mort --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_joueur.get_node("StatsVitales").invincible = false
 	_joueur.get_node("CombatJoueur").tuer(true)
 	var pire := -INF

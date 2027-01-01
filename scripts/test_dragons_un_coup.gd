@@ -100,6 +100,7 @@ func _ouvrir(plafonne: bool, rarete: String, niveau: int) -> void:
 	Catalogue.forcer_systeme("coups_plafonnes", plafonne)
 	Catalogue.forcer_systeme("duel_dragons", false)  # à deux, les mêmes prix : test_duel_dragons.gd
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	var joueur := root.get_node("Joueur")
 	joueur.reinitialiser()
 	_personnage().gagner_niveaux(niveau - 1)

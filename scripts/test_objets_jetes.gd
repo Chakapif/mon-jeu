@@ -27,6 +27,7 @@ func _lancer() -> void:
 
 	await _ouvrir(Cartes.CARTES["essai"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_ajouter_au_catalogue()  # le réglage a relu les données
 	_sol = _scene.get_node("Essais/ObjetsAuSol")
 	await _tester_jet()

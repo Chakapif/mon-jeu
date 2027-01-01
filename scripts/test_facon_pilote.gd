@@ -380,6 +380,7 @@ func _tester_le_choc() -> void:
 	await _images()
 	_donnees.personnage.immortel = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	var place: Vector3 = _avion._pilote.centre
 	_avion._pilote.place = place + Vector3.UP * 35.0
 	_orienter(-1.1, _avion._pilote.cap)

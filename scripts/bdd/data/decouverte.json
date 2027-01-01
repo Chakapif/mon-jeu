@@ -36,7 +36,7 @@
 					"touches": [{"sort": "dash", "sert": "dash"}]},
 				{"id": "bouclier", "texte": "Lève ton bouclier.", "aide": "Lui aussi revient bien plus vite : ici, on pare souvent.", "fait": {"sort": "blocage"},
 					"touches": [{"sort": "blocage", "sert": "bouclier"}]},
-				{"id": "mort", "texte": "Ici, mourir prend tout : niveau, sac et équipement.", "aide": "Restent le coffre personnel et l'arbre de talents. Pendant la découverte, rien n'est perdu.", "fait": {"bouton": "Compris"},
+				{"id": "mort", "texte": "Ici, mourir te ramène au château.", "aide": "Tu gardes tout ; la quête en cours est à refaire. Pendant la découverte, rien n'est à refaire.", "fait": {"bouton": "Compris"},
 					"touches": []}
 			]
 		},
@@ -104,7 +104,7 @@
 					"touches": [{"nom": "Clic droit", "sert": "s'allonger"}]},
 				{"id": "sol", "texte": "Dehors, bâtis un sol.", "aide": "Vert, il tient ; rouge, le bandeau dit pourquoi. Le bois et la pierre sont dans ton sac.", "fait": {"trace": "\\[butin\\] construit \\(sol\\)"},
 					"touches": [{"actions": ["construire"], "sert": "bâtir, finir"}, {"actions": ["sort_1"], "sert": "un sol"}, {"nom": "Clic gauche", "sert": "poser"}]},
-				{"id": "brasero", "texte": "Pose un brasero sur ce sol.", "aide": "Descends d'abord : on ne pose rien sous ses pieds. Le lit, le coffre et l'armoire se posent pareil ; après une mort, on repart de son lit.", "fait": {"trace": "\\[butin\\] construit \\(brasero\\)"},
+				{"id": "brasero", "texte": "Pose un brasero sur ce sol.", "aide": "Descends d'abord : on ne pose rien sous ses pieds. Le lit, le coffre et l'armoire se posent pareil.", "fait": {"trace": "\\[butin\\] construit \\(brasero\\)"},
 					"touches": [{"actions": ["sort_8"], "sert": "un brasero"}, {"actions": ["construire_tourner"], "sert": "tourner"}, {"nom": "Clic gauche", "sert": "poser"}, {"actions": ["construire"], "sert": "bâtir, finir"}]}
 			]
 		},

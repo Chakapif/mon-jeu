@@ -32,6 +32,7 @@ const GROUPE_BUT := "but_histoire"
 const TITRE_S := 3.5            # le titre reste au milieu
 const VERS_SA_PLACE_S := 0.8    # puis il file sous la minimap
 const ANNONCE_S := 2.5          # « Nouvel objectif », « Quête terminée »
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const PAGE_DELAI_S := 0.8       # avant que le clic ne ferme la page
 const PHRASES_PAGE := 3
 const LARGEUR_OBJECTIF := 188.0  # la minimap et son cadre
@@ -64,6 +65,7 @@ var _page_id := ""
 var _page_apres := Callable()
 var _page_ouverte_depuis := 0.0
 var _pause_avant := false
+var _reprise := ""  # ce que dit l'objectif juste après une mort, avant la première étape
 var _pages_en_attente: Array = []  # [fiche, apres]
 var _but: Node3D
 var _but_cle := ""
@@ -113,6 +115,7 @@ func _ready() -> void:
 		deroulement.quete_commencee.connect(func(fiche: Dictionary) -> void: _quete_commencee.call_deferred(fiche))
 		deroulement.etape_commencee.connect(func(_etape: Dictionary) -> void: _etape_changee.call_deferred())
 		deroulement.quete_finie.connect(func(fiche: Dictionary) -> void: _annoncer("Quête terminée", str(fiche["titre"]), ANNONCE_S, false))
+		deroulement.quete_recommencee.connect(func(fiche: Dictionary) -> void: _quete_refaite.call_deferred(fiche))
 		deroulement.quete_a_venir.connect(func(fiche: Dictionary) -> void: montrer_page_a_venir(fiche))
 		deroulement.change.connect(_rafraichir_objectif)
 	if _histoire.has_signal("carte_rouverte"):
@@ -130,6 +133,23 @@ func _quete_commencee(fiche: Dictionary) -> void:
 	_annonces = _annonces.filter(func(a: Dictionary) -> bool: return a["gros"] != "Nouvel objectif")
 	_annoncer("Quête %s · %s" % [Recit.dite_de(fiche), fiche["titre"]], _consigne(), TITRE_S, true)
 	_rafraichir_objectif()
+
+
+# Le héros est mort, la quête est à refaire (mort.json) : la phrase d'abord, au milieu et dans
+# l'objectif, puis la première étape. L'écran noir de la mort parti : dessous, rien ne se lirait.
+func _quete_refaite(fiche: Dictionary) -> void:
+	var regles := RetourAuSpawn.regles()
+	var duree := float(regles["reprise_s"])
+	_annonces.clear()
+	_reprise = str(regles["reprise"])
+	_rafraichir_objectif()
+	while get_tree().get_first_node_in_group(RetourAuSpawn.GROUPE_ECRAN) != null:
+		await get_tree().process_frame
+	_annoncer("Quête %s · %s" % [Recit.dite_de(fiche), fiche["titre"]], _reprise, duree, true)
+	await get_tree().create_timer(duree, false).timeout
+	_reprise = ""
+	_rafraichir_objectif()
+	_annoncer("Nouvel objectif", _consigne(), ANNONCE_S, true)
 
 
 func _etape_changee() -> void:
@@ -391,7 +411,7 @@ func _rafraichir_objectif() -> void:
 	if not is_instance_valid(_objectif):
 		return
 	var titre := _titre_en_cours()
-	var consigne := _consigne()
+	var consigne := _reprise if _reprise != "" else _consigne()
 	_objectif.visible = titre != "" and etape_ici()
 	_noter_ailleurs()
 	_objectif_titre.text = titre

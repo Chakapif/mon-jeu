@@ -150,6 +150,7 @@ func _carte(manche: int, reprise := true) -> Array:
 	root.add_child(carte)
 	current_scene = carte  # la foudre des îles se pose dans la scène en cours
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	for i in 10:
 		await physics_frame
 	return [carte, evenement, attaques]
@@ -433,6 +434,7 @@ func _vrais_acteurs() -> void:
 	root.add_child(carte)
 	current_scene = carte  # la foudre des îles se pose dans la scène en cours
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	for i in 30:
 		await physics_frame
 	var personnage = root.get_node("Joueur").personnage

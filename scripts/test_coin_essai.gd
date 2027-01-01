@@ -264,6 +264,7 @@ func _lancer() -> void:
 	print("\n-- Tout perdre à la mort --")
 	_verifier(sauvegarde.tout_perdu(), "allumé sur la carte d'essai")
 	panneau.regler_systeme("tout_perdu_a_la_mort", false)
+	panneau.regler_systeme("quete_refaite_a_la_mort", false)
 	essai = await _recharge(essai)
 	panneau = essai.get_node("Essais/PanneauF1")
 	_verifier(not sauvegarde.tout_perdu() and joueur.inventaire.pieces == 321, "éteint dans F1, partie gardée")

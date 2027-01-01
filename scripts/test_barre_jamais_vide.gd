@@ -128,6 +128,7 @@ func _la_mort() -> void:
 	print("-- La mort, sans perdre la partie --")
 	var vraie := _barre()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_donnees.personnage.immortel = false
 	var combat: Node = _carte.get_node("Player/CombatJoueur")
 	if _facons != null:

@@ -106,6 +106,7 @@ func _ouvrir() -> void:
 		if current_scene != null and current_scene.is_node_ready() and i > 10:
 			break
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste, après une mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	for groupe in ["postes_ennemis", "vagues"]:
 		for noeud in get_nodes_in_group(groupe):
 			noeud.set_physics_process(false)

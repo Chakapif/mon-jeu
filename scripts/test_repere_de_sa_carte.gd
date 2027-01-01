@@ -215,6 +215,7 @@ func _le_vrai_siege() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Histoire.ici(current_scene).deroulement.preparer(11)
 	await _secondes(1.0)
 	var ecran: Node = EcranHistoire.ici(current_scene)

@@ -185,6 +185,7 @@ func _tester_la_mort() -> void:
 	_verifier(_soldat.en_main and _soldat.possede(precision), "fusil en main, un autre au sac, un au coffre, le fusil de précision au sac")
 	_lignes.clear()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	donnees.personnage.immortel = false
 	_combat.tuer(true, "essai")
 	await _images(3)

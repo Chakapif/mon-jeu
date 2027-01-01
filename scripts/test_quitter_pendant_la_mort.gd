@@ -43,6 +43,7 @@ func _ouvrir(regle: String) -> void:
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", regle == TOUT)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)  # la règle de la carte d'essai : test_mort_au_chateau.gd
 	Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", regle == NIVEAUX)
 	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", regle == NIVEAUX)
 

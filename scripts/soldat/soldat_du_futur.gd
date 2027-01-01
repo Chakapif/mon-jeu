@@ -8,7 +8,7 @@ extends Node
 ## sac ; une autre arme équipée le range au sac ; l'équiper depuis le sac fait revenir le Soldat.
 ## Rendu, le fusil retourne au sac et l'arme d'avant revient. La partie le garde, comme tout objet.
 ## Le fusil de précision (PRECISION) est un second objet : la molette passe de l'un à l'autre s'il
-## a les deux. À la mort, tous sont perdus : ni sac, ni arme, ni coffre du compte. L'épave
+## a les deux. Là où la mort fait tout perdre, tous sont perdus : ni sac, ni arme, ni coffre du compte. L'épave
 ## (epave.gd) montre de nouveau chacun, à reprendre, dès que le héros ne l'a plus (possede()).
 ##
 ## Ici, ce qui décide ; l'arme à l'écran est dans fusil_vue.gd, le viseur et la barre dans
@@ -386,6 +386,8 @@ func _sur_la_vie(pv: int, _pv_max: int) -> void:
 
 
 func _perdre_les_fusils(pourquoi: String) -> void:
+	if get_node("/root/Sauvegarde").quete_refaite():
+		return  # le héros garde tous ses objets à la mort (histoire/refaire_la_quete.gd)
 	var perdus: Array[String] = []
 	var lesquels: Array[String] = []
 	var coffre: Inventaire = _coffre_du_compte()

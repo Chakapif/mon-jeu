@@ -21,8 +21,10 @@ const RARETES := ["commun", "peu_commun", "rare", "epique", "legendaire"]
 static var _reglages := {}
 
 
+## Seulement là où la mort fait tout perdre : ailleurs, le héros se relève avec ses affaires, et aucun
+## ancien fantôme n'a plus rien à rendre. Ceux d'une partie d'avant restent dans le compte, sans se montrer.
 static func actif() -> bool:
-	return Catalogue.systeme_actif(SYSTEME)
+	return Catalogue.systeme_actif(SYSTEME) and Catalogue.systeme_actif("tout_perdu_a_la_mort")
 
 
 static func reglages() -> Dictionary:

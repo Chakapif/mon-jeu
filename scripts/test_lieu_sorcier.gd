@@ -39,6 +39,7 @@ func _lancer() -> void:
 		_cartes()
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	_monde = Node3D.new()
 	root.add_child(_monde)

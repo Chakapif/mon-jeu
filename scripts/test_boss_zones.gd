@@ -40,6 +40,7 @@ func _lancer() -> void:
 	# La charge tue le joueur : la carte reste, on y regarde la suite.
 	Catalogue.forcer_systeme("coups_plafonnes", false)  # la règle d'origine ; plafonnés : test_dragons_un_coup.gd
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	# On mesure ici les dessins d'avant ; les nouveaux ont leur test : test_effets_dragons.gd.
 	Catalogue.forcer_systeme("effets_dragons", false)
 	await _images(30)

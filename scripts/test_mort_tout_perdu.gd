@@ -36,6 +36,14 @@ func _images(n: int) -> void:
 
 # Attend la scène (rechargée ou nouvelle) et fige les ennemis.
 func _attendre_scene() -> void:
+	await _attendre_la_scene()
+	if current_scene.scene_file_path == Cartes.CARTES["essai"]["scene"]:
+		# La carte d'essai ramène au château (test_mort_au_chateau.gd). Ici, la règle qui reste celle de
+		# Jeanzantest, essayée sur la carte d'essai comme avant.
+		Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+
+
+func _attendre_la_scene() -> void:
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene.is_node_ready() and i > 10:
@@ -93,6 +101,9 @@ func _joueur_sans_l_histoire(donnees: Variant) -> Variant:
 	var copie: Dictionary = donnees.duplicate()
 	if copie.has("quetes"):
 		copie["quetes"] = _sans_l_histoire("quetes", copie["quetes"])
+	var histoire: Dictionary = copie.get("histoire", {})
+	if histoire.get("faits", {}).is_empty() and histoire.get("compteurs", {}).is_empty():
+		copie.erase("histoire")  # la quête 1 a retenu son état de départ (refaire_la_quete.gd), sans un seul fait
 	return copie
 
 
@@ -209,7 +220,7 @@ func _lancer() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_scene()
 	await _images(5)
-	_verifier(_auto.tout_perdu() and _auto.actif, "tout perdu par défaut")
+	_verifier(_auto.tout_perdu() and _auto.actif, "la règle « tout perdu » est allumée")
 	print("        première ouverture : %d PV sur %d" % [_joueur.personnage.obtenir_pv(), _joueur.personnage.obtenir_pv_max()])
 	_retenir_le_neuf()
 	_enrichir()
@@ -273,6 +284,7 @@ func _lancer() -> void:
 
 	print("\n-- Interrupteur éteint dans F1 --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	ancienne = current_scene
 	await _mourir_et_revenir()
 	_verifier(is_instance_valid(ancienne) and _riche(), "la carte et la partie restent")

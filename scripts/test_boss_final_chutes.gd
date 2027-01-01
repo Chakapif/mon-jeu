@@ -36,6 +36,7 @@ func _secondes(duree: float) -> void:
 func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	_personnage = root.get_node("Joueur").personnage
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:

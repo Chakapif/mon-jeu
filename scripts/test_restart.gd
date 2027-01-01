@@ -376,6 +376,7 @@ func _devant_les_cartes() -> void:
 func _sans_partie_neuve() -> void:
 	print("\n-- La partie neuve ne peut pas s'ouvrir --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _rester_sur_la_carte("« tout perdu à la mort » éteint")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	DirAccess.make_dir_absolute(ECRIT + ".tmp")  # à la place du fichier où la partie s'écrit d'abord

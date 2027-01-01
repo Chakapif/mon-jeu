@@ -72,6 +72,7 @@ func _lancer() -> void:
 func _ouvrir(carte: String) -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme("geants_vague", false)  # venu au hasard, il fausserait la vague
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
 	await _images(60)

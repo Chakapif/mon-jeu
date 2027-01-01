@@ -17,6 +17,7 @@ const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 
 const SYSTEME := "histoire"
 const NOM := "Histoire"
@@ -99,6 +100,7 @@ func _ready() -> void:
 	_ecoute.deroulement = deroulement
 	add_child(_ecoute)
 	deroulement.lire_compte = func() -> Dictionary: return get_node("/root/Sauvegarde").compte
+	deroulement.lire_le_monde = func() -> Dictionary: return get_node("/root/Sauvegarde").monde_de_la_partie()
 	deroulement.note.connect(func(message: String) -> void: get_node("/root/Debug").noter("histoire", message))
 	PiecesDesQuetes.ranger(joueur)
 	deroulement.dit.connect(_montrer_phrase)
@@ -149,13 +151,26 @@ func carte_ouverte() -> void:
 	deroulement.faire_taire()
 	deroulement.appeler()
 	deroulement.avancer()
-	deroulement.relancer()
+	deroulement.retenir_le_depart()
+	if deroulement.memoire().a_refaire:
+		_oublier_ce_qui_se_disait()
+	if not deroulement.recommencer():
+		deroulement.relancer()
 	# Les pièces des quêtes finies qui manquent : sac plein alors, ou une partie d'avant.
 	PiecesDesQuetes.rattraper(deroulement.joueur, deroulement, deroulement._noter)
 	_lancer_l_ouverture()
 	_cacher_les_morts()
 	_rafraichir()
 	carte_rouverte.emit(get_tree().current_scene)
+
+
+# Le héros est mort : les phrases qui attendaient leur tour et le combat en pause étaient d'avant.
+func _oublier_ce_qui_se_disait() -> void:
+	_file_phrases.clear()
+	_reste_phrase = 0.0
+	_sous_titre.visible = false
+	combat_en_pause = false
+	_provoque_cle = ""
 
 
 # Une quête finie fait monter la réputation (reputation.json) : le journal, la barre, l'annonce.
@@ -194,6 +209,8 @@ func _process(delta: float) -> void:
 		deroulement.sur_position(heros.global_position, str(get_node("/root/Sauvegarde").carte))
 	if heros != null:
 		_verifier_le_secours(heros)
+	if not deroulement.memoire().a_rendre.is_empty():  # le sac était plein : dès qu'il y a une place
+		deroulement.rendre_ce_qui_a_ete_pris(false)
 	_provoquer(INTERVALLE_S)
 
 
@@ -590,7 +607,7 @@ func _noter_ce_qui_change(numero: String, avant: Dictionary, apres: Dictionary, 
 	for quoi: String in ["quetes", "faits"]:
 		var changes: Array[String] = []
 		for cle: Variant in avant[quoi].keys() + apres[quoi].keys():
-			if str(cle) not in changes and (not avant[quoi].has(cle) or not apres[quoi].has(cle) or avant[quoi][cle] != apres[quoi][cle]):
+			if str(cle) not in changes and (not avant[quoi].has(cle) or not apres[quoi].has(cle) or str(avant[quoi][cle]) != str(apres[quoi][cle])):  # un fait peut passer d'un nombre à « faux »
 				changes.append(str(cle))
 		parties.append("%s %d → %d, changés : %s" % ["quêtes" if quoi == "quetes" else "mémoire du monde",
 			avant[quoi].size(), apres[quoi].size(),
@@ -652,8 +669,8 @@ func _avancer_les_phrases(delta: float) -> void:
 
 
 func _phrase_suivante() -> void:
-	if _file_phrases.is_empty():
-		return
+	if _file_phrases.is_empty() or get_tree().get_first_node_in_group(RetourAuSpawn.GROUPE_ECRAN) != null:
+		return  # derrière l'écran noir de la mort, personne ne la lirait
 	var ecran := get_node_or_null("EcranHistoire")  # ecran_histoire.gd : les importantes attendent la fin du combat
 	if ecran != null and ecran.phrase_attend(_file_phrases[0]):
 		return

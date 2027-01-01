@@ -75,6 +75,7 @@ func _suivre_la_carte(carte := "jeanzantest") -> void:
 func _lancer() -> void:
 	await _ouvrir_la_carte()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _luthien_dans_la_cour()
 	await _l_introduction()
 	await _la_vue_de_cote()

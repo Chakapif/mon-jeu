@@ -77,7 +77,7 @@ func _entree(numero: int, niveau: int, arme := "epee") -> Dictionary:
 
 func _tester_le_registre() -> void:
 	print("-- Le registre --")
-	Catalogue.choisir_reglages("essai")
+	_regle_du_fantome()
 	_moi.relire_donnees()
 	_moi.reinitialiser()
 	var compte := {"succes": ["a"]}
@@ -211,6 +211,7 @@ func _tester_la_mort() -> void:
 	var ancienne := FileAccess.open(FICHIER, FileAccess.WRITE)
 	ancienne.store_string(JSON.stringify({"version": 5, "compte": {"succes": ["premier_boss"], "coffre": [{"cle": "epee:rare", "quantite": 1.0}]}}))
 	ancienne.close()
+	_regle_du_fantome()
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_la_carte()
 	_verifier(_auto.actif and _auto.compte == {"succes": ["premier_boss"]} and _epees_du_coffre() == 1
@@ -602,3 +603,11 @@ func _nettoyer() -> void:
 	for fichier: String in [FICHIER, FICHIER + ".precedent", FICHIER + ".tmp", _auto.chemin_carnet]:
 		if FileAccess.file_exists(fichier):
 			DirAccess.remove_absolute(fichier)
+
+
+# Le fantôme ne se montre que là où la mort fait tout perdre : la carte d'essai n'a plus cette règle, elle est
+# allumée ici pour lui, avant que la carte s'ouvre.
+func _regle_du_fantome() -> void:
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("ton_fantome", true)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)

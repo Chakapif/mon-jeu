@@ -82,6 +82,7 @@ func _lancer() -> void:
 		await _tester_autres_cartes()
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _ouvrir("essai")
 	_lieu = Lieu.trouver(self, "tumulus")
 	_verifier(_lieu != null, "carte d'essai : le tumulus existe")

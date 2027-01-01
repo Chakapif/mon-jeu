@@ -26,6 +26,7 @@ func _lancer() -> void:
 	print("=== Les boss de l'histoire, vaincus de plusieurs façons ===")
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	for reste in [CHEMIN, CHEMIN + ".precedent"]:
 		DirAccess.remove_absolute(reste)
 	var auto := root.get_node("Sauvegarde")
@@ -117,6 +118,7 @@ func _fermer_et_rouvrir() -> void:
 	sauvegarde.fermer_carte()
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	sauvegarde.chemin = CHEMIN
 	sauvegarde.demarrer()
 	change_scene_to_file("res://scenes/essai.tscn")

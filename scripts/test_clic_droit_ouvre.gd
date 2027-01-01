@@ -217,6 +217,7 @@ func _fin_du_mouvement(porte: Node3D) -> void:
 func _tester_mort() -> void:
 	print("\n-- Mort --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _devant(_coffre, 2.5)
 	_joueur.personnage.definir_pv(0)
 	await _clic_droit()

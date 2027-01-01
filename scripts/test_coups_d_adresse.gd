@@ -56,6 +56,7 @@ func _ouvrir(carte: String) -> void:
 	await _banc.ouvrir(carte)
 	_carte = carte
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	var ici := CoupEvite.de(_banc.joueur)
 	if ici != null:
 		ici.evite.connect(func(_par: Node, attaque: String, sort: String) -> void: _evites.append([attaque, sort]))

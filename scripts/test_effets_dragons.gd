@@ -42,6 +42,7 @@ func _lancer() -> void:
 	root.add_child(_scene)
 	current_scene = _scene
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _images(30)
 	_joueur = get_first_node_in_group("joueur")
 	_boss = get_first_node_in_group("boss")

@@ -1,0 +1,13 @@
+{
+	"_lisez_moi": "Ce qui se passe à la mort du héros avec le système « quete_refaite_a_la_mort » (retour_au_spawn.gd, sauvegarde.gd, histoire/refaire_la_quete.gd) : il se relève au château et la quête en cours repart de sa première étape. Rien d'autre n'est perdu. PROVISOIRE, au game designer de trancher.",
+	"_chateau": "Où il se relève, par carte : [x, y, z]. Dans la cour, derrière la grande porte. Une carte sans ligne : son point de départ.",
+	"chateau": {"essai": [80.0, 0.5, 0.0]},
+	"_ecran": "L'écran noir. titre ; releve : dessous ; quete : à la suite, seulement si une quête est en cours ; monde : quand la carte se recharge, ce qui fige l'image.",
+	"titre": "Tu es mort.",
+	"releve": "Tu te relèves au château.",
+	"quete": "La quête recommence.",
+	"monde": "Le monde se remet en place, l'image peut s'arrêter un moment.",
+	"_reprise": "Dit au réveil, au milieu et dans l'objectif, pendant reprise_s secondes ; puis l'objectif de la première étape.",
+	"reprise": "Tu reviens de loin. Tout est à refaire.",
+	"reprise_s": 4.0
+}

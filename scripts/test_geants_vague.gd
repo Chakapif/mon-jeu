@@ -60,6 +60,7 @@ func _lancer() -> void:
 	await _ouvrir("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme(SOLIDES, false)  # les vagues ordinaires, pour compter les petits
 	_vagues = current_scene.get_node("Vagues")
 	_geants = _vagues.get_node("GeantsVague")
