@@ -20,7 +20,7 @@ func _rendre_ce_qui_manque() -> void:
 		return joueur.personnage.equipement.a_lui(str(e["id"]))).filter(func(cle: String) -> bool:
 		return not Enchantements.choix(cle, 1).is_empty())  # les mêmes que dans sa fenêtre
 	var pieces: int = (1 if portees.is_empty() else 0) + 1 - Enchantements.a_sacrifier(joueur).size()
-	var simple := Butin.cle(str(_regle["piece"]), "commun", joueur.personnage.obtenir_niveau())
+	var simple := _piece_a_donner(joueur)
 	var rendu := false
 	if pieces > 0:
 		rendu = true
@@ -37,3 +37,13 @@ func _rendre_ce_qui_manque() -> void:
 		_rendu_dans = ENCORE_S
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 		dire(_regle.get("dit_besoin", []))
+
+
+# À son niveau, ou juste en dessous : la même qu'une pièce qu'il protège serait protégée aussi, et ne
+# se sacrifierait pas.
+func _piece_a_donner(joueur: Node) -> String:
+	for niveau: int in range(joueur.personnage.obtenir_niveau(), 0, -1):
+		var cle := Butin.cle(str(_regle["piece"]), "commun", niveau)
+		if not joueur.inventaire.est_protege(cle):
+			return cle
+	return Butin.cle(str(_regle["piece"]), "commun", joueur.personnage.obtenir_niveau())

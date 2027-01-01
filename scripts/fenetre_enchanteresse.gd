@@ -221,8 +221,10 @@ func _sacrifices() -> Array:
 	return permis
 
 
-# Un choix qui manque, ou qui n'existe plus. La rune, elle, reste toujours à choisir.
+# Un choix qui manque, ou qui n'existe plus. La rune, elle, reste toujours à choisir. Si l'un des
+# deux change pendant « Tu confirmes ? », ce n'est plus ce qu'il a accepté : la question est à refaire.
 func _choisir_d_office() -> void:
+	var avant := [emplacement, sacrifice]
 	var places := _places()
 	if emplacement not in places:
 		enchantement = ""
@@ -232,6 +234,8 @@ func _choisir_d_office() -> void:
 	var permis := _sacrifices()
 	if sacrifice not in permis:
 		sacrifice = "" if permis.is_empty() else permis[0]
+	if [emplacement, sacrifice] != avant:
+		_a_confirmer = false
 
 
 func _montrer_les_pieces() -> void:

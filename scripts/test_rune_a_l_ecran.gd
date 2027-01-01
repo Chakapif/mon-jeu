@@ -73,12 +73,14 @@ func _lancer() -> void:
 	await _jouer("l'armure de départ, sans un sou", TENUE, SAC, 0)
 	await _jouer("sans un sou, rien à sacrifier", TENUE, {"potion_vie": 2}, 0)
 	await _jouer("tout ce qu'il a est protégé", TENUE, SAC, 0, true)
+	await _jouer("il protège déjà la pièce qu'elle donne", TENUE, {"casque:commun:%d" % NIVEAU: 1}, 0, true)
 	await _jouer("rien sur le dos, rien au sac", {}, {}, 0)
 	var plein := {}
 	for i in 200:  # des bûches et rien d'autre, jusqu'à la dernière case
 		plein["buche"] = 200 * int(Catalogue.obtenir_objet("buche")["pile_max"])
 	await _jouer("un sac plein de bûches", TENUE, plein, 0)
 	await _le_refus()
+	await _le_sac_change()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
@@ -201,6 +203,24 @@ func _le_refus() -> void:
 	_verifier(_bouton("Graver").disabled and _fenetre.bilan.text.begins_with("Pas assez d'argent") and _fenetre.avis[0].text == _fenetre.bilan.text,
 		"trop chère : « %s »" % _fenetre.bilan.text)
 	_bien_range()
+	_fenetre.fermer()
+
+
+# Le sacrifice accepté quitte le sac pendant « Tu confirmes ? » : rien d'autre n'est détruit à sa place.
+func _le_sac_change() -> void:
+	print("-- Le sac change pendant la question --")
+	await _arriver(TENUE, SAC, 0)
+	await _lui_parler()
+	await _cliquer(_boutons_sous(TITRES[1])[0])
+	await _cliquer(_bouton("Graver"))
+	var oui := _bouton("Oui, graver")
+	_verifier(oui != null, "elle demande : « %s »" % _fenetre.bilan.text)
+	_joueur.inventaire.retirer(_fenetre.sacrifice, 1)
+	await _images(3)
+	var avant: Dictionary = _joueur.inventaire.vers_dictionnaire()
+	_verifier(_bouton("Oui, graver") == null and _bouton("Graver") != null, "la question est à refaire (%s)" % _fenetre.sacrifice)
+	_fenetre.confirmer()
+	_verifier(_joueur.inventaire.vers_dictionnaire() == avant and _etape() == "enchanter", "rien n'est détruit ni gravé")
 	_fenetre.fermer()
 
 
