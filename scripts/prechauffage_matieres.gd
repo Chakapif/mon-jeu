@@ -4,9 +4,10 @@ extends RefCounted
 ## =============================================================================
 ## Avec gl_compatibility, Godot fabrique une matière à son premier dessin, puis la refabrique la première fois
 ## qu'une lampe l'éclaire : tout le jeu attend, autour d'une seconde. Mesuré sur une vraie partie : 84 arrêts en
-## cinquante minutes. Ici, derrière l'écran « Chargement… », chacune passe devant une caméra à part, très haut dans
-## le ciel, sur deux petits carrés : l'un éclairé par une lampe, l'autre non. Ce que MultiMesh et particules dessinent a
-## encore une autre version : ces matières-là passent sur un MultiMesh.
+## cinquante minutes. Ici, derrière l'écran « Chargement… », chacune passe devant une caméra à part, très haut, tournée
+## vers le ciel vide, sur de petits carrés : sans lampe, sous une lampe ronde et, pour ce qu'un projecteur de la carte
+## atteint, sous un projecteur. Ce que MultiMesh et particules dessinent a encore une autre version : ces matières-là
+## passent sur un MultiMesh.
 ## Godot garde le résultat sur le disque : c'est long au premier lancement seulement (et après un changement de pilote).
 ## Pas vu ici : une matière qui n'existe pas encore (sort, lieu chargé plus tard), et les marques au sol (Decal).
 
@@ -15,9 +16,9 @@ const PAR_IMAGE := 2          # matières nouvelles à chaque image : la barre a
 const LONG_MS := 3000         # au-delà, rien n'était en réserve : c'est le premier lancement, et l'écran le dit
 const HAUT_M := 600.0         # hors de portée de toutes les lampes de la carte
 const DEVANT_M := 3.0
-const ECART_M := 1.2          # des deux carrés au milieu : la lampe n'atteint que le sien
-const LAMPE_M := 1.0
-const CALQUE := 1 << 18       # d'affichage : la caméra à part ne voit que les carrés, ses images vont vite
+const LAMPE_M := 0.5          # leur portée : chacune n'éclaire que sa colonne
+## Les colonnes de carrés, de gauche à droite : [x, lampe ronde, projecteur].
+const COLONNES := [[-2.25, false, false], [-0.75, true, false], [0.75, true, true], [2.25, false, true]]
 
 ## Au-delà, le reste se fabriquera en jouant, comme avant. Une mesure sur une machine sans carte graphique l'allonge.
 static var plafond_ms := 60000
@@ -40,10 +41,12 @@ static func preparer(arbre: SceneTree, camera: Camera3D, dire := Callable()) -> 
 		var carres: Array[Node3D] = []
 		for i in range(faites, mini(faites + PAR_IMAGE, a_faire.size())):
 			_pretes[a_faire[i]["cle"]] = true
-			for cote: float in [-ECART_M, ECART_M]:
+			for colonne: Array in COLONNES:
+				if colonne[2] and not a_faire[i]["projecteur"]:
+					continue
 				var carre := _carre(a_faire[i]["matiere"], a_faire[i]["en_nombre"])
 				coin.add_child(carre)
-				carre.position = Vector3(cote, 0.1 * (i - faites), -DEVANT_M)
+				carre.position = Vector3(colonne[0], 0.1 * (i - faites), -DEVANT_M)
 				carres.append(carre)
 		faites = mini(faites + PAR_IMAGE, a_faire.size())
 		await arbre.process_frame  # posés
@@ -59,10 +62,11 @@ static func preparer(arbre: SceneTree, camera: Camera3D, dire := Callable()) -> 
 
 
 ## Une matière par version à fabriquer, pour tout ce qui peut se dessiner sous [param racine], caché ou non :
-## [{"cle", "matiere", "en_nombre", "loin"}], de la plus proche de [param ici] à la plus lointaine.
+## [{"cle", "matiere", "en_nombre", "loin", "projecteur"}], de la plus proche de [param ici] à la plus lointaine.
 static func ramasser(racine: Node, ici: Vector3) -> Array:
 	var trouvees := {}
 	var cles := {}  # matière -> sa clé : la calculer prend du temps
+	var projecteurs := racine.find_children("*", "SpotLight3D", true, false)
 	for dessin: GeometryInstance3D in racine.find_children("*", "GeometryInstance3D", true, false):
 		var maille: Mesh = null
 		if dessin is MeshInstance3D or dessin is CPUParticles3D:
@@ -78,13 +82,18 @@ static func ramasser(racine: Node, ici: Vector3) -> Array:
 			for s in maille.get_surface_count():
 				matieres.append(dessin.get_active_material(s) if dessin is MeshInstance3D else maille.surface_get_material(s))
 		var loin := dessin.global_position.distance_to(ici)
+		var place := dessin.global_transform * dessin.get_aabb() if not projecteurs.is_empty() else AABB()
+		var eclaire := projecteurs.any(func(l: SpotLight3D) -> bool: return place.grow(l.spot_range).has_point(l.global_position))
 		for matiere in matieres:
 			while matiere != null:
 				if not cles.has(matiere):
 					cles[matiere] = _cle(matiere)
 				var cle: String = cles[matiere] + ("" if dessin is MeshInstance3D else " en nombre")
-				if not _pretes.has(cle) and (not trouvees.has(cle) or loin < trouvees[cle]["loin"]):
-					trouvees[cle] = {"cle": cle, "matiere": matiere, "en_nombre": not dessin is MeshInstance3D, "loin": loin}
+				if not _pretes.has(cle):
+					if not trouvees.has(cle):
+						trouvees[cle] = {"cle": cle, "matiere": matiere, "en_nombre": not dessin is MeshInstance3D, "loin": loin, "projecteur": false}
+					trouvees[cle]["loin"] = minf(loin, trouvees[cle]["loin"])
+					trouvees[cle]["projecteur"] = eclaire or trouvees[cle]["projecteur"]
 				matiere = matiere.next_pass
 	var rangees := trouvees.values()
 	rangees.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["loin"] < b["loin"])
@@ -103,23 +112,31 @@ static func _cle(matiere: Material) -> String:
 	return " ".join(choix)
 
 
-# Une caméra et une lampe, loin au-dessus de la carte.
+# Une caméra et ses lampes, loin au-dessus de la carte, tournées vers le ciel : rien de la carte n'est dans le champ.
 static func _coin(scene: Node, camera: Camera3D) -> Node3D:
 	var coin := Node3D.new()
 	coin.name = "PrechauffageMatieres"
 	scene.add_child(coin)
-	coin.global_position = Vector3(camera.global_position.x, camera.global_position.y + HAUT_M, camera.global_position.z)
+	coin.global_position = camera.global_position + Vector3.UP * HAUT_M
+	coin.rotation.x = PI / 2.0
 	var vue := Camera3D.new()
 	vue.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	vue.fov = 75.0
-	vue.cull_mask = CALQUE
 	vue.environment = camera.environment
 	coin.add_child(vue)
 	vue.make_current()
-	var lampe := OmniLight3D.new()
-	lampe.omni_range = LAMPE_M
-	lampe.position = Vector3(ECART_M, 0.0, -DEVANT_M + 0.3)
-	coin.add_child(lampe)
+	for colonne: Array in COLONNES:
+		if colonne[1]:
+			var ronde := OmniLight3D.new()
+			ronde.omni_range = LAMPE_M
+			coin.add_child(ronde)
+			ronde.position = Vector3(colonne[0], 0.0, -DEVANT_M + 0.2)
+		if colonne[2]:
+			var projecteur := SpotLight3D.new()
+			projecteur.spot_range = LAMPE_M
+			projecteur.spot_angle = 60.0
+			coin.add_child(projecteur)
+			projecteur.position = Vector3(colonne[0], 0.0, -DEVANT_M + 0.2)
 	return coin
 
 
@@ -139,6 +156,5 @@ static func _carre(matiere: Material, en_nombre: bool) -> GeometryInstance3D:
 		dessin = MeshInstance3D.new()
 		dessin.mesh = forme
 	dessin.material_override = matiere
-	dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dessin.layers = CALQUE
+	dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON  # l'ombre d'une matière ajourée a sa version
 	return dessin
