@@ -8,22 +8,28 @@ extends CanvasLayer
 ## (« Reducing stutter from shader compilations »). On fait donc faire un tour
 ## à la caméra derrière un écran noir, puis ce nœud s'efface.
 ##
-## Ne couvre que ce qui est visible depuis le point de départ : un effet qui
-## n'existe pas encore (sort, montée de niveau) se compile à sa première vue.
-## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie.
+## Le tour de caméra ne couvre que ce qui est visible depuis le point de départ. Avant lui, sur la carte
+## d'essai, les matières de tout le jeu se préparent une par une (matieres/preparation.gd), même celles
+## de ce qui n'existe pas encore ; prechauffage_effets.gd ajoute quelques effets entiers.
 
 ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
 const DIRECTIONS := 4
 const Effets := preload("res://scripts/prechauffage_effets.gd")
+const Matieres := preload("res://scripts/matieres/preparation.gd")
+const MatieresEnJeu := preload("res://scripts/matieres/matieres_en_jeu.gd")
 const Etalement := preload("res://scripts/etalement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 ## Au plus, en images, l'attente de ce qui se pose une chose par image (etalement.gd).
 const ETALEMENT_MAX := 600
+## Images sans nouvelle de la préparation des matières : au-delà, le jeu s'ouvre sans elle.
+const SANS_NOUVELLE := 120
 
 var pivot: Node3D
 var _texte: Label  # null derrière l'écran de la mort : rien à dire, il a le sien
 var _barre: BarreDeChargement
+var _matieres_pretes := false
+var _silence := 0
 
 
 func _ready() -> void:
@@ -32,6 +38,7 @@ func _ready() -> void:
 		queue_free()
 		return
 	add_to_group("prechauffage")
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_prechauffer()
 	# Rechargée derrière l'écran noir de la mort, qui attend la fin de ce tour. Sa dernière ligne, s'il
 	# en a une (retour_au_spawn.gd), dit où on en est.
@@ -76,22 +83,57 @@ func _prechauffer() -> void:
 	var images := 0
 	var a_poser := maxi(Etalement.en_attente(), 1)
 	while Etalement.en_attente() > 0 and images < ETALEMENT_MAX:
-		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.5 * (1.0 - float(Etalement.en_attente()) / a_poser))
+		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.1 * (1.0 - float(Etalement.en_attente()) / a_poser))
 		await get_tree().process_frame
 		images += 1
 	if images > 0:
 		get_node("/root/Debug").noter("ouverture", "écran de chargement : %d images pour ce qui se pose une chose par image%s" % [
 			images, "" if Etalement.en_attente() == 0 else ", %d pas encore posés" % Etalement.en_attente()])
 	get_viewport().disable_3d = false
+	# Avant le tour de la caméra : lui les fabriquerait toutes en une image, et la fenêtre ne répondrait plus.
+	if Catalogue.systeme_actif(Effets.SYSTEME) and get_tree().get_first_node_in_group("ecran_mort") == null:
+		await _preparer_les_matieres()
 	var depart := pivot.rotation.y
 	for i in DIRECTIONS:
-		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.5 + 0.5 * float(i) / DIRECTIONS)
+		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.8 + 0.1 * float(i) / DIRECTIONS)
 		pivot.rotation.y = depart + i * TAU / DIRECTIONS
 		# Deux images : la première peut être celle d'avant la rotation.
 		for j in 2:
 			await get_tree().process_frame
 	pivot.rotation.y = depart
 	if Catalogue.systeme_actif(Effets.SYSTEME):
-		_dire(Mots.dire("effets"), 0.95)
+		_dire(Mots.dire("effets"), 0.9)
 		await Effets.preparer(pivot)
+		MatieresEnJeu.poser(get_tree())
 	queue_free()
+
+
+# Un gain, jamais une condition pour jouer : arrêtée par une erreur, la préparation ne rendrait pas la main.
+# Sans nouvelle d'elle, le jeu s'ouvre quand même, et le journal le dit. Le monde attend en pause : la nuit
+# et les combats n'avancent pas derrière l'écran. La pause est rendue comme on l'a trouvée.
+func _preparer_les_matieres() -> void:
+	var en_pause := get_tree().paused
+	get_tree().paused = true
+	_matieres_pretes = false
+	_silence = 0
+	_lancer_les_matieres()
+	while not _matieres_pretes and _silence < SANS_NOUVELLE:
+		_silence += 1
+		await get_tree().process_frame
+	get_tree().paused = en_pause
+	# Une erreur de script rend la main comme si tout allait bien : c'est ce qui reste qui le dit.
+	var vue := get_tree().root.get_node_or_null(Matieres.NOM)
+	if vue != null and not vue.is_queued_for_deletion():
+		get_node("/root/Debug").noter("matieres", "PRÉPARATION ABANDONNÉE (%s) : le jeu s'ouvre quand même" % (
+			"erreur en route" if _matieres_pretes else "plus de nouvelle depuis %d images" % SANS_NOUVELLE))
+		vue.queue_free()
+
+
+func _lancer_les_matieres() -> void:
+	await Matieres.preparer(get_tree(), _avancer_les_matieres)
+	_matieres_pretes = true
+
+
+func _avancer_les_matieres(texte: String, part: float) -> void:
+	_silence = 0
+	_dire(texte, 0.1 + 0.7 * part)
