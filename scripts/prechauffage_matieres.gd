@@ -39,8 +39,11 @@ static func preparer(arbre: SceneTree, camera: Camera3D, dire := Callable()) -> 
 	var coin := _coin(arbre.current_scene, camera)
 	var faites := 0
 	var par_fois := PAR_FOIS
-	var mots := "matieres" if _deja_fait(arbre) else "matieres_premiere_fois"
-	while faites < a_faire.size() and Time.get_ticks_msec() - debut < plafond_ms and is_instance_valid(coin):
+	var deja := _deja_fait(arbre)
+	var mots := "matieres" if deja else "matieres_premiere_fois"
+	@warning_ignore("integer_division")
+	var limite := plafond_ms / 4 if deja else plafond_ms  # tout est en réserve : rien ne justifie une longue attente
+	while faites < a_faire.size() and Time.get_ticks_msec() - debut < limite and is_instance_valid(coin):
 		if dire.is_valid():
 			dire.call(Mots.dire(mots, [faites, a_faire.size()]), float(faites) / a_faire.size())
 		var carres: Array[Node3D] = []
