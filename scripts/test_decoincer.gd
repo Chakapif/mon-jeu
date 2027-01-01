@@ -51,6 +51,7 @@ func _lancer() -> void:
 	await _pris()
 	await _pris_porte_fermee()
 	await _pris_ennemi_au_contact()
+	await _pris_un_mort_a_cote()
 	await _mur_pousse_expres()
 	await _le_mur_de_biais()
 	await _sous_une_forme_basse(false)
@@ -166,6 +167,26 @@ func _pris_ennemi_au_contact() -> void:
 		pris[0].global_position = pris[1]
 	_verifier(fin["ligne"] == "", "en combat, rien ne se passe")
 	_verifier(fin["apres"].distance_to(fin["pris_en"]) < 0.5, "il n'a pas été déplacé")
+
+
+# Abattu, il reste dans le groupe tant que son corps est là : il ne retient plus le filet.
+func _pris_un_mort_a_cote() -> void:
+	print("-- pris, un mort à côté --")
+	var mort: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+	mort.id_pnj = "squelette_guerrier"
+	mort.position = _joueur.global_position + Vector3(0.0, 80.0, 0.0)
+	current_scene.add_child(mort)
+	await _images(5)
+	mort.subir_degats(9999999)
+	var fin: Dictionary = await _marcher_puis_prendre(Vector3(6.0, 0.0, 0.0), func(c: Vector3) -> Array:
+		mort.process_mode = Node.PROCESS_MODE_DISABLED
+		mort.global_position = c + Vector3(1.5, 0.0, 0.0)
+		return [])
+	_verifier(is_instance_valid(mort) and mort.is_in_group("ennemis") and not mort.est_vivant(), "son corps est encore là, dans le groupe des ennemis")
+	_verifier("remis" in str(fin["ligne"]), "un mort ne se bat plus : le héros est remis")
+	if is_instance_valid(mort):
+		mort.queue_free()
+	await _images(5)
 
 
 func _mur_pousse_expres() -> void:

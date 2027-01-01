@@ -16,7 +16,7 @@ extends Node
 ## Et jamais une place qu'il ne voit pas d'où il est (pieds, taille, tête) : une porte ou une
 ## herse refermée derrière lui reste fermée. Il n'agit que si le héros ne peut aller dans aucun
 ## des huit sens : adossé à un mur ou le poussant exprès, rien. En combat (un coup donné ou reçu
-## il y a peu, un ennemi à moins de « ennemi_m »), rien.
+## il y a peu, un ennemi vivant à moins de « ennemi_m »), rien.
 ## Enfoncé dans le sol (vu une fois devant Talos à genoux, 31/12, cause pas prouvée), il est remonté
 ## dessus, touche tenue ou non, en combat ou non : de là, il ne pourrait plus rien faire.
 ## Au journal, « [heros] » : coincé, où, contre quelles formes, et où il est remis.
@@ -97,6 +97,8 @@ func _en_combat() -> bool:
 		return true
 	var loin := float(reglages["ennemi_m"])
 	for ennemi in _heros.get_tree().get_nodes_in_group("ennemis"):
+		if ennemi.has_method("est_vivant") and not ennemi.est_vivant():
+			continue  # son corps reste là un moment : il ne se bat plus
 		if ennemi is Node3D and (ennemi as Node3D).global_position.distance_to(_heros.global_position) < loin:
 			return true
 	return false
