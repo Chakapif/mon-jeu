@@ -54,8 +54,13 @@ func _physics_process(delta: float) -> void:
 	temps += delta
 
 
+## Sur une carte qui n'a pas ce que le banc attend (le grand siège), l'essai s'arrête en le disant.
 func ouvrir(carte: String) -> void:
 	ennemis.clear()  # ils partent avec la carte d'avant
+	joueur = null  # le héros aussi : s'en servir encore fermait Godot net (signal 11)
+	combat = null
+	auto = null
+	ciblage = null
 	var chemin: String = Cartes.CARTES[carte]["scene"]
 	get_tree().change_scene_to_file(chemin)
 	await get_tree().process_frame
@@ -65,6 +70,9 @@ func ouvrir(carte: String) -> void:
 	Catalogue.forcer_systeme("attaque_1_zone", false)  # on compte les coups d'un seul ennemi
 	Catalogue.forcer_systeme("caracteristiques", false)  # ni critique ni hâte au hasard des objets
 	await images(5)
+	for nom: String in ["BulleEnnemis", "Player/CombatJoueur", "Player/Ciblage"]:
+		if scene.get_node_or_null(nom) == null:
+			await _arreter("la carte « %s » n'a pas « %s » : le banc ne sait pas s'y installer" % [carte, nom])
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis"]:
 		var noeud := scene.get_node_or_null(nom)
 		if noeud != null:
@@ -110,6 +118,8 @@ func poser(ecart: Vector3, id := "squelette_guerrier", actif := false, increvabl
 
 ## Le héros au milieu, en pleine forme, sans ennemi ni recharge, [param arme] en main.
 func vider(arme := "epee") -> void:
+	if not is_instance_valid(joueur) or not is_instance_valid(combat):
+		await _arreter("plus de héros : la carte a changé sans passer par ouvrir()")
 	Input.action_release("avancer")
 	if auto != null:
 		auto.engagee = false
@@ -132,6 +142,14 @@ func vider(arme := "epee") -> void:
 	joueur.velocity = Vector3.ZERO
 	joueur.cap = 0.0
 	await images(30)
+
+
+# Code 1, et rien après : la suite de l'essai se servirait d'un héros parti avec sa carte.
+func _arreter(pourquoi: String) -> void:
+	printerr("ÉCHEC du banc de combat : %s." % pourquoi)
+	get_tree().quit(1)
+	while true:
+		await get_tree().process_frame
 
 
 func choisir(ennemi: Node3D, attaquer := false) -> void:
