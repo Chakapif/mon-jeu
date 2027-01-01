@@ -20,7 +20,7 @@ func _lancer() -> void:
 	print("\n-- Quête 14, Vorndrak vaincu --")
 	await _rouvrir()
 	_d().preparer(14)
-	_d().finir_etape("longue_vue")
+	_joueur.histoire.noter("fait:15_celle_qui_attendait")  # avant, l'histoire garde le portail noir fermé : test_relecture_en_jeu.gd
 	await _les_faire_venir()
 	await _les_vaincre()
 	await _secondes(2.0)
