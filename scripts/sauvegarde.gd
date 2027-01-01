@@ -62,6 +62,7 @@ const FormesGardees := preload("res://scripts/formes_gardees.gd")
 const HistoireDuCompte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
 const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
+const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
 
 const VOISINE_M := 6.0  # une place enregistrée dans le décor se remplace par une autre, à cette distance au plus
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
@@ -450,6 +451,17 @@ func _relever() -> void:
 	actif = apres["actif"]
 	_position_relue = apres["position"]
 	_recharger(false, true)
+
+
+## Comme recommencer(), sans recharger la carte (histoire/relever_sur_place.gd).
+func relever_sur_place() -> void:
+	var apres := _a_relever
+	_a_relever = {}
+	await SurPlace.relever(get_tree(), apres)
+	actif = apres["actif"]
+	if actif:
+		_minuterie.start()
+		demander_sauvegarde()
 
 
 func _prendre_la_partie(joueur: Joueur, apres: Dictionary) -> void:

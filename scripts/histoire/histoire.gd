@@ -164,6 +164,17 @@ func carte_ouverte() -> void:
 	carte_rouverte.emit(get_tree().current_scene)
 
 
+## La carte va être remise en place sans être rechargée (relever_sur_place.gd) : les scripts d'étape et les
+## décors s'en vont, comme avec une carte qu'on quitte. carte_ouverte() les refera.
+func retirer_de_la_carte() -> void:
+	_lever_le_secours()
+	for noeud: Variant in _scripts.values() + _decors.values():
+		if is_instance_valid(noeud) and noeud is Node:
+			(noeud as Node).free()
+	_scripts.clear()
+	_decors.clear()
+
+
 # Le héros est mort : les phrases qui attendaient leur tour et le combat en pause étaient d'avant.
 func _oublier_ce_qui_se_disait() -> void:
 	_file_phrases.clear()

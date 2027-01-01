@@ -40,6 +40,15 @@ func _process(delta: float) -> void:
 	acte.noter("nuit : %s" % ("elle tombe sur la forteresse" if voulue else "le jour se lève"))
 
 
+# Retirée en pleine nuit, la carte restant là (relever_sur_place.gd) : le jour est rendu tel qu'il était.
+func _exit_tree() -> void:
+	if _tween != null:
+		_tween.kill()
+	if is_instance_valid(_soleil) and _monde != null:
+		for cle: String in _jour:
+			(_soleil if cle == "light_energy" else _monde).set(cle, _jour[cle])
+
+
 func _trouver() -> bool:
 	if _soleil != null and is_instance_valid(_soleil):
 		return true
