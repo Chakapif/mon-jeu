@@ -66,6 +66,7 @@ func _lancer() -> void:
 	await _la_protection_dure()
 	await _le_squelette_frappe("la protection finie, le squelette frappe comme avant")
 	await _elle_tombe_s_il_attaque()
+	await _elle_tombe_s_il_lance_un_objet()
 	_ailleurs_rien_ne_change()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -199,6 +200,28 @@ func _elle_tombe_s_il_attaque() -> void:
 	_verifier(not _perso.repit, "la protection tombe aussitôt")
 	_verifier(_avis() != null and not _avis().is_visible_in_tree(), "l'écran ne le dit plus")
 	_verifier(_trace("[sécurité] protection levée : il attaque", depuis), "au journal : « [sécurité] protection levée : il attaque »")
+
+
+# Une bombe blesse sans passer par les sorts du héros : la lancer est attaquer.
+func _elle_tombe_s_il_lance_un_objet() -> void:
+	print("-- Il lance un objet pendant la protection")
+	var lanceur := _scene.get_node_or_null("LancerObjets")
+	_verifier(lanceur != null, "la carte d'essai a les objets à lancer")
+	if lanceur == null:
+		return
+	await _partir()
+	await _revenir()
+	_verifier(_perso.repit, "revenu, il est protégé")
+	root.get_node("Joueur").inventaire.ajouter("bombe_feu", 1)
+	var depuis := _lignes.size()
+	var vie: int = _squelette.personnage.obtenir_pv()
+	lanceur._lancer("bombe_feu", PackedVector3Array([_heros.global_position + Vector3.UP * 1.5, _squelette.global_position]))
+	await _images(3)
+	_verifier(not _perso.repit, "la bombe partie, la protection tombe aussitôt")
+	_verifier(_avis() != null and not _avis().is_visible_in_tree(), "l'écran ne le dit plus")
+	_verifier(_trace("[sécurité] protection levée : il attaque (objet lancé", depuis), "au journal : « [sécurité] protection levée : il attaque (objet lancé … »")
+	await _attendre(func() -> bool: return _squelette.personnage.obtenir_pv() < vie, 5.0)
+	_verifier(_squelette.personnage.obtenir_pv() < vie, "et la bombe blesse le squelette (%d -> %d)" % [vie, _squelette.personnage.obtenir_pv()])
 
 
 # Le retour protégé tient à l'abri (système « retour_sur ») : sans lui, le passage fait comme avant.
