@@ -12,12 +12,15 @@ extends RefCounted
 
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const PAR_IMAGE := 2          # matières nouvelles à chaque image : la barre avance
-const PLAFOND_MS := 60000     # au-delà, le reste se fabriquera en jouant, comme avant
 const LONG_MS := 3000         # au-delà, rien n'était en réserve : c'est le premier lancement, et l'écran le dit
 const HAUT_M := 600.0         # hors de portée de toutes les lampes de la carte
 const DEVANT_M := 3.0
 const ECART_M := 1.2          # des deux carrés au milieu : la lampe n'atteint que le sien
 const LAMPE_M := 1.0
+const CALQUE := 1 << 18       # d'affichage : la caméra à part ne voit que les carrés, ses images vont vite
+
+## Au-delà, le reste se fabriquera en jouant, comme avant. Une mesure sur une machine sans carte graphique l'allonge.
+static var plafond_ms := 60000
 
 ## Ce qui est déjà prêt dans cette partie : la carte rouverte après une mort ne le refait pas.
 static var _pretes := {}
@@ -30,7 +33,7 @@ static func preparer(arbre: SceneTree, camera: Camera3D, dire := Callable()) -> 
 	var a_faire := ramasser(arbre.current_scene, camera.global_position)
 	var coin := _coin(arbre.current_scene, camera)
 	var faites := 0
-	while faites < a_faire.size() and Time.get_ticks_msec() - debut < PLAFOND_MS and is_instance_valid(coin):
+	while faites < a_faire.size() and Time.get_ticks_msec() - debut < plafond_ms and is_instance_valid(coin):
 		if dire.is_valid():
 			var mots := "matieres_premiere_fois" if Time.get_ticks_msec() - debut > LONG_MS else "matieres"
 			dire.call(Mots.dire(mots, [faites, a_faire.size()]), float(faites) / a_faire.size())
@@ -109,6 +112,7 @@ static func _coin(scene: Node, camera: Camera3D) -> Node3D:
 	var vue := Camera3D.new()
 	vue.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	vue.fov = 75.0
+	vue.cull_mask = CALQUE
 	vue.environment = camera.environment
 	coin.add_child(vue)
 	vue.make_current()
@@ -136,4 +140,5 @@ static func _carre(matiere: Material, en_nombre: bool) -> GeometryInstance3D:
 		dessin.mesh = forme
 	dessin.material_override = matiere
 	dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dessin.layers = CALQUE
 	return dessin
