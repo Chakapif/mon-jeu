@@ -49,6 +49,17 @@ func _tout() -> void:
 	current_scene.add_child(_cam)
 	root.get_node("Joueur").personnage.immortel = true
 	physics_frame.connect(func() -> void: _t += 1.0 / Engine.physics_ticks_per_second)
+	# La cour se remplit, vue de devant la grande salle, pendant le duel.
+	_nuit.aller_au_moment(PackedStringArray(["porte"]))
+	_nuit.heros().global_position = Vector3(0.0, 7.1, 51.0)
+	_nuit.heros().cap = PI
+	await _attendre("l'armée entre dans la cour", 60.0)
+	_nuit.heros().global_position = Vector3(0.0, 7.1, 51.0)
+	await _images(30 * 28)
+	_nuit.heros().global_position = Vector3(0.0, 7.1, 51.0)
+	await _images(20)
+	await _photo("00_la_cour_se_remplit")
+	_lignes.clear()
 	print("/nuit derniere_charge -> ", _nuit.aller_au_moment(PackedStringArray(["derniere_charge"])))
 	await _attendre("le roi appelle son cheval", 40.0)
 	await _photo("01_mon_cheval")
@@ -110,6 +121,11 @@ func _photo(nom: String) -> void:
 	await _images(2)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("%s/cote_%s.jpg" % [_dossier, nom], 0.85)
+	if nom.begins_with("00"):
+		_cam.look_at_from_position(Vector3(4.0, 11.0, 53.0), Vector3(0.0, 0.0, 22.0))
+		await _images(2)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/cour_%s.jpg" % [_dossier, nom], 0.85)
 	if nom.begins_with("1") or nom.begins_with("09"):  # la crête, vue du milieu de la cour
 		_cam.look_at_from_position(_d.centre() + Vector3(-6.0, 4.0, 4.0), Vector3(88.0, 27.0, -50.0))
 		await _images(2)
