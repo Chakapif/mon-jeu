@@ -103,12 +103,12 @@ func _sur_un_ennemi(barres: CanvasLayer, douze: Array) -> void:
 func _sur_le_heros(heros: Node3D) -> void:
 	var portes := get_first_node_in_group(EffetsPortes.GROUPE)
 	_notes.clear()
-	Etourdissement.appliquer(heros, 2.0)
+	LigneEffets.montrer(heros, "Maudit", "maudit", 5.0)
 	await _images(6)
 	var zone := heros.get_node("../Hud/Racine/ZoneVitales") as Control
 	var ligne := zone.get_node_or_null("LigneEffets") as Control
-	_verifier(ligne != null and portes.en_cours(heros).size() == 1 and _notes.any(func(n: String) -> bool: return "héros : Étourdi, 2.0 s" in n),
-		"le héros étourdi : une ligne sous ses barres, et au journal %s" % [_notes])
+	_verifier(ligne != null and portes.en_cours(heros).size() == 1 and _notes.any(func(n: String) -> bool: return "héros : Maudit, 5.0 s" in n),
+		"un effet sur le héros : une ligne sous ses barres, et au journal %s" % [_notes])
 	if ligne == null:
 		return
 	var rangee: Rect2 = (ligne.get_node("Rangee") as Control).get_global_rect()
@@ -124,11 +124,19 @@ func _sur_le_heros(heros: Node3D) -> void:
 	_verifier(rangee.position.y >= zone.get_node("BarreMana").get_global_rect().end.y and rangee.end.x < ecran.x * 0.3 and rangee.end.y < ecran.y * 0.2,
 		"près de ses barres, dans le coin, jamais au milieu de l'écran %s" % rangee)
 	var texte := ((ligne.get_node("Rangee").get_child(0) as Node).get_child(1) as Label).text
-	_verifier(texte == "Étourdi 2 s", "elle se lit : « %s »" % texte)
+	_verifier(texte == "Maudit 5 s", "elle se lit : « %s »" % texte)
+	# Étourdi par un coup : l'effet vient seul, et part quand il se relève.
+	Etourdissement.appliquer(heros, 2.0)
+	await _images(6)
+	var noms: Array = portes.en_cours(heros).map(func(e: Dictionary) -> String: return e["nom"])
+	_verifier(Etourdissement.est_etourdi(heros) and "Étourdi" in noms and _notes.any(func(n: String) -> bool: return "héros : Étourdi, 2.0 s" in n),
+		"le héros étourdi : « Étourdi » dans sa ligne et au journal (étourdi : %s, aucun mot permis : %s, effets : %s)" % [
+			Etourdissement.est_etourdi(heros), get_first_node_in_group(Etourdissement.SANS_TEXTE) != null, noms])
 	Etourdissement.lever(heros)
+	LigneEffets.retirer(heros, "Maudit")
 	await _images(3)
 	_verifier(portes.en_cours(heros).is_empty() and not ligne.visible and not ligne.is_processing(),
-		"relevé plus tôt : la ligne se vide, se cache et ne calcule plus")
+		"relevé, et l'autre effet retiré : la ligne se vide, se cache et ne calcule plus")
 
 
 # Le système éteint (les autres cartes) : rien ne se crée, rien ne s'écrit.
