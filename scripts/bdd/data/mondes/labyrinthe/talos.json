@@ -16,7 +16,16 @@
 		"taille_m": 11.0, "hanche_m": 5.6, "ecart_m": 3.2, "pied": [1.3, 0.55, 2.4],
 		"pas_m": 3.2, "pas_s": 1.1, "leve_m": 2.2, "course": 1.3,
 		"bronze": [0.42, 0.30, 0.16], "vert_de_gris": [0.20, 0.34, 0.28], "verdi": 0.35,
-		"cuivre_rouge": [1.0, 0.25, 0.05], "or": [1.0, 0.78, 0.3]
+		"cuivre_rouge": [1.0, 0.25, 0.05], "or": [1.0, 0.78, 0.3],
+		"_modele": "Son modèle (assets/creatures/talos/talos.glb, fait par outils/talos/ ; corps_talos.gd). « taille_m » : sa hauteur dans le fichier. « loin_m » : au-delà, sa version légère. « cheville_m » : du milieu du pied gauche posé à sa cheville (vers sa gauche, vers le haut, vers l'avant). « leve_part », « leve_max_m » : le combat lève le pied plus haut que la jambe ne monte, on en montre cette part, jusqu'à ce plafond. « pointe_deg » : le pied levé pique du bout. « appui_m » : le bassin s'écarte d'autant du pied levé. « choc_m_s », « ressort », « frein » : le bassin s'enfonce quand un pied se pose, puis remonte. « suit_par_s » : la vitesse à laquelle le corps rejoint le milieu de ses pieds ; au-delà de « saut_m » il y est mis d'un coup. « penche_*_deg » : ce que tourne le bassin, puis le buste, quand il se penche à fond. « poignet_m » : le poignet au-dessus du point que vise la main. « oeil » : l'éclat de l'œil selon ce qu'il fait. « boucles » : les gestes qui tournent en rond.",
+		"modele": {
+			"taille_m": 11.0, "loin_m": 90.0, "cheville_m": [-0.34, 1.15, -0.30],
+			"leve_part": 0.5, "leve_max_m": 2.4, "pointe_deg": 12.0, "appui_m": 0.5,
+			"choc_m_s": 1.3, "ressort": 70.0, "frein": 11.0, "suit_par_s": 5.0, "saut_m": 12.0,
+			"penche_bassin_deg": 16.0, "penche_torse_deg": 42.0, "poignet_m": 1.0,
+			"oeil": { "eveille": 1.6, "par_colere": 0.5, "a_genoux": 0.7, "colere": 4.0 },
+			"boucles": ["debout", "endormi", "marche", "a_genoux"]
+		}
 	},
 	"_marche": "Il garde le héros sous lui : à plus de « loin_m » de son milieu, il avance ; à plus de « rocher_m », il lance un rocher. « entre_s » : le temps entre deux attaques.",
 	"marche": { "loin_m": 5.0, "rocher_m": 15.0, "entre_s": [0.8, 1.2], "bord_m": 19.0 },
