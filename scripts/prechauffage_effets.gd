@@ -7,22 +7,22 @@ extends RefCounted
 ## plusieurs secondes en plein combat. Ici, chacune est dessinée une fois pendant le chargement :
 ##   - les acteurs, les portails et le feu de la vague 10 (prechauffage_evenement.gd) ;
 ##   - les zones des gardiens des îles, de l'annonce au coup (effets_zone/choc.gd) ;
-##   - le décor sans brouillard, comme le montre la longue-vue : ses matières ont alors une
-##     autre version.
+##   - toutes les matières de la carte, avec et sans lampe (prechauffage_matieres.gd).
 
 const SYSTEME := "effets_prepares"
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+const Matieres := preload("res://scripts/prechauffage_matieres.gd")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const Gardien := preload("res://scripts/gardien.gd")
 const GARDIENS := "res://scripts/bdd/data/gardiens_iles.json"
 const ANNONCE := 12   # images : le sol se découpe dans un fil à part, il faut lui laisser le temps
 const COUP := 8
 const DEVANT_M := 10.0
-const DIRECTIONS := 4
 
 
-## [param pivot] : celui de la caméra. Rend la main quand tout a été dessiné.
-static func preparer(pivot: Node3D) -> void:
+## [param pivot] : celui de la caméra. [param dire] : ce que l'écran affiche, comme prechauffage.gd « _dire ».
+## Rend la main quand tout a été dessiné.
+static func preparer(pivot: Node3D, dire := Callable()) -> void:
 	var arbre := pivot.get_tree()
 	var camera := pivot.get_viewport().get_camera_3d()
 	if camera == null:
@@ -31,8 +31,7 @@ static func preparer(pivot: Node3D) -> void:
 	for evenement in arbre.get_nodes_in_group("evenement_manche"):
 		evenement.preparer_d_avance()
 	await _zones(arbre, camera)
-	if Catalogue.systeme_actif("longue_vue"):
-		await _sans_brouillard(arbre, pivot, camera)
+	await Matieres.preparer(arbre, camera, dire)
 	arbre.root.get_node("Debug").noter("carte", "effets préparés d'avance en %d ms" % (Time.get_ticks_msec() - debut))
 
 
@@ -64,19 +63,3 @@ static func _zones(arbre: SceneTree, camera: Camera3D) -> void:
 	for effet in effets:
 		if is_instance_valid(effet):
 			effet.queue_free()
-
-
-static func _sans_brouillard(arbre: SceneTree, pivot: Node3D, camera: Camera3D) -> void:
-	var monde := arbre.current_scene.get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if monde == null or not monde.environment.fog_enabled:
-		return
-	var avant := camera.environment
-	var depart := pivot.rotation.y
-	camera.environment = monde.environment.duplicate()
-	camera.environment.fog_enabled = false
-	for i in DIRECTIONS:
-		pivot.rotation.y = depart + i * TAU / DIRECTIONS
-		for j in 2:
-			await arbre.process_frame
-	pivot.rotation.y = depart
-	camera.environment = avant

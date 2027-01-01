@@ -439,8 +439,16 @@ func _tout_montrer(carte: Node) -> void:
 	var monde := carte.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if monde != null and (monde.environment.fog_enabled or monde.environment.volumetric_fog_enabled):
 		camera.environment = monde.environment.duplicate()
-		camera.environment.fog_enabled = false
+		_vider_la_brume(camera.environment)
 		camera.environment.volumetric_fog_enabled = false
+
+
+# La même image que sans brume. L'éteindre (fog_enabled) ferait refabriquer toutes les matières du décor
+# par Godot, qui en garde une version avec et une sans : une seconde d'arrêt, plusieurs fois de suite.
+static func _vider_la_brume(air: Environment) -> void:
+	air.fog_density = 0.0
+	air.fog_height_density = 0.0
+	air.fog_sky_affect = 0.0
 
 
 # Grossi vingt fois, un corps lointain se voit de près : son détail reste, et la version simple

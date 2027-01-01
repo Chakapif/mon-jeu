@@ -6,5 +6,6 @@
 	"pose": "Les lieux se mettent en place : encore %d",
 	"regard": "Préparation de l'image : regard %d sur %d\nElle peut s'arrêter un instant, c'est normal.",
 	"effets": "Préparation des effets",
+	"matieres": "Préparation des matières : %d sur %d\nC'est long la première fois seulement.",
 	"voyage": "En route vers %s"
 }

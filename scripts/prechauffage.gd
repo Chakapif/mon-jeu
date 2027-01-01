@@ -89,5 +89,5 @@ func _prechauffer() -> void:
 	pivot.rotation.y = depart
 	if Catalogue.systeme_actif(Effets.SYSTEME):
 		_dire(Mots.dire("effets"), 0.95)
-		await Effets.preparer(pivot)
+		await Effets.preparer(pivot, _dire)
 	queue_free()
