@@ -332,7 +332,8 @@ func _arriver_en_planant() -> void:
 	var avant := _heros().global_position
 	_verifier(not _d.cheval._a_portee(), "en vol, le cheval ne le prend pas")
 	await _secondes(0.1)
-	_verifier(not _d.cheval.en_selle and _heros().global_position.distance_to(avant) < 1.6, "il n'est pas ramené dessus (%.1f m)" % _heros().global_position.distance_to(avant))
+	_verifier(not _d.cheval.en_selle and _vol().etat != VolPlane.Etat.MONTURE and _heros().global_position.distance_to(_d.cheval.global_position) > 1.0,
+		"il vole toujours, et n'est pas ramené dessus (de %s à %s)" % [avant.snappedf(0.1), _heros().global_position.snappedf(0.1)])
 	_verifier(await _jusqu_a(func() -> bool:
 		if _vol().etat == VolPlane.Etat.SOL:
 			_heros().global_position = _d.cheval.global_position + Vector3(1.0, 0.1, 0.0)

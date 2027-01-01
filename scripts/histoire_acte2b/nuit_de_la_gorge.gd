@@ -201,16 +201,20 @@ func _sur_pv(pv: int, pv_max: int) -> void:
 		get_node("/root/Joueur").personnage.modifier_pv.call_deferred(rendu)
 
 
-# Le roi va appeler son cheval : Roland tombe d'abord, et on laisse le temps de le lire.
+# Le roi va appeler son cheval : Roland est tombé d'abord, et ce qu'on dit de lui est lu avant que le roi
+# parle. Le reste a passé son moment.
 func _sur_appel(derniere: Node) -> void:
-	if _roland_fait:
+	var de_lui: Array = reglages.get("roland", [])
+	var avant := _a_dire.size()
+	_a_dire = _a_dire.filter(func(phrase: Dictionary) -> bool: return phrase in de_lui)
+	if _a_dire.size() < avant:
+		noter("%d phrase(s) laissée(s) : le roi va charger" % (avant - _a_dire.size()))
+	if not _roland_fait:
+		_roland_prend_le_coup("le dernier coup de la nuit, avant la charge du roi")
+	if _a_dire.is_empty():
 		return
-	if not _a_dire.is_empty():  # ce qui restait à dire a passé son moment : Roland d'abord
-		noter("%d phrase(s) laissée(s) : le roi va charger" % _a_dire.size())
-		_a_dire.clear()
 	_prochaine = 0.0
-	_roland_prend_le_coup("le dernier coup de la nuit, avant la charge du roi")
-	derniere.laisser_parler((reglages.get("roland", []).size() - 1) * float(reglages.get("entre_deux_phrases_s", 5.5)) + 2.5)
+	derniere.laisser_parler((_a_dire.size() - 1) * float(reglages.get("entre_deux_phrases_s", 5.5)) + 2.5)
 
 
 func _sur_ligne(ligne: String) -> void:
