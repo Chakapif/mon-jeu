@@ -56,6 +56,7 @@ func _lancer() -> void:
 	current_scene = scene
 	_hud = scene.get_node("Hud")
 	_hud.sort_demande.connect(func(i: int) -> void: _demandes.append(i))
+	BancTalents.savoir(_joueur)  # une barre à remplir ; ce qui s'apprend : test_arbre_entier.gd
 	_perso.gagner_niveaux(59)
 	await _images()
 	await _touche(KEY_N)

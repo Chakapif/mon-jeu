@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_infernal.gd
 ## Sur la carte d'essai : une plate-forme en l'air (sol plat), puis une vraie vague.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const ARENE := Vector3(-180.0, 60.0, -180.0)
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
@@ -60,6 +61,7 @@ func _lancer() -> void:
 	_scene = current_scene
 	_joueur = _scene.get_node("Player")
 	_perso = root.get_node("Joueur").personnage
+	BancTalents.savoir(root.get_node("Joueur"))  # sa case 2 pare, sa case 3 esquive
 	_ciel = get_first_node_in_group("meteorites")
 	_ciel.set_physics_process(false)
 	_reglages = Catalogue.obtenir_pnj("infernal")["infernal"]

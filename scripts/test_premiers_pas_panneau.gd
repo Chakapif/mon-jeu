@@ -55,8 +55,7 @@ func _lancer() -> void:
 	var touche := NomsDeTouches.des_actions(["avancer"])
 	_verifier(premiere != null and premiere.text.contains("Marche : " + touche) and not premiere.text.contains("{"),
 		"la première ligne dit la vraie touche (%s)" % (premiere.text if premiere != null else "absente"))
-	# Un héros neuf a ses sorts de départ : aucune touche inconnue. Sans le sort sur la barre, la
-	# ligne dit quoi faire.
+	# Un héros neuf ne sait aucun sort : aucune touche inconnue, la ligne dit quoi faire.
 	var inconnues: Array = panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return "?" in l["texte"]).map(func(l: Dictionary) -> String: return l["texte"])
 	_verifier(inconnues.is_empty(), "partie neuve : chaque ligne nomme sa touche %s" % [inconnues])
 	for carte: String in ["essai", "grand_siege"]:
@@ -66,7 +65,7 @@ func _lancer() -> void:
 	_verifier(apres.size() == 8 and apres.all(func(l: Dictionary) -> bool: return panneau.find_child(l["id"], true, false) == null),
 		"les %d gestes à faire plus tard ne sont pas à l'écran d'une partie neuve" % apres.size())
 	_verifier(apres.all(func(l: Dictionary) -> bool: return panneau.liste.lignes.any(func(m: Dictionary) -> bool: return m["id"] == l["id"])), "ils sont dans la liste de l'onglet")
-	_verifier(panneau.liste.de_depart().size() == 5, "une partie neuve a toujours ses cinq lignes (%d)" % panneau.liste.de_depart().size())
+	_verifier(panneau.liste.de_depart().size() == 6, "une partie neuve a ses six lignes, le premier point compris (%d)" % panneau.liste.de_depart().size())
 	for ligne: String in ["[nage] nage en (100, -105), 1.2 m d'eau", "[plongeon] choc en (3, 4) : tombé de 12 m, 1 touché(s)", "[butin] construit (lustre)",
 			"[lieu] mur_de_boucliers : Poste004 (squelette_guerrier) se relève du sol en (32, -86) : le héros à 12.0 m ; debout dans 1.6 s",
 			"[château] réparé : la grande porte, 4 bûches, en (61, 0)", "[talents] fenêtre ouverte chez Roland", "[météorites] choc en (1, 2)", "[fantome] n° 3 défié : niveau 4"]:
@@ -74,7 +73,7 @@ func _lancer() -> void:
 	await process_frame
 	var pas_cochees: Array = apres.map(func(l: Dictionary) -> String: return l["id"]).filter(func(id: String) -> bool: return not panneau.liste.est_cochee(id))
 	_verifier(pas_cochees.is_empty(), "chacun se coche par sa ligne du journal ; pas cochés : %s" % [pas_cochees])
-	_verifier(not panneau.liste.tout_fait() and is_instance_valid(panneau), "et les cinq du départ restent à faire")
+	_verifier(not panneau.liste.tout_fait() and is_instance_valid(panneau), "et les six du départ restent à faire")
 	# Le joueur change sa touche : la ligne suit.
 	InputMap.action_erase_events("avancer")
 	var nouvelle := InputEventKey.new()

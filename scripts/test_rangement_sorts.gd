@@ -66,7 +66,7 @@ func _lancer() -> void:
 	await _tester_a_l_identique()
 	for arme: String in HEROS:
 		await _tester_les_talents(arme)
-		_tester_vingt_points(arme)
+		_tester_douze_points(arme)
 	_verifier(["barre", "talents", "sort_ranger", "talent_mettre", "talents_lire"].all(AideCommandes.marche_ici), "toutes sont dans /aide")
 	root.get_node("Debug")._modules.erase("log")
 	scene.free()
@@ -156,6 +156,7 @@ func _tester_ce_qui_manque() -> void:
 func _tester_une_case() -> void:
 	print("-- Un sort, une case")
 	_un_heros("arc", ["fleche_explosive"])
+	_joueur.talents.mettre("boule_de_feu")  # rien n'est su sans l'arbre : un point pour elle
 	var avant := _barre()
 	var dit := Commandes.executer("/barre 6 boul de feu")
 	_verifier(_barre()[5] == "boule_de_feu", "« %s » %s" % [dit, _barre()])
@@ -202,7 +203,7 @@ func _tester_un_point() -> void:
 func _tester_les_talents(arme: String) -> void:
 	print("-- /talents meilleurs, ", arme)
 	var t: RefCounted = _joueur.talents
-	_debutant(arme, 30)
+	_debutant(arme, 50)
 	_journal.lignes.clear()
 	_verifier(t.points_restants() == 10 and t.points_mis() == 0, "10 points libres, rien d'appris")
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
@@ -234,9 +235,9 @@ func _tester_les_talents(arme: String) -> void:
 	_verifier(FileAccess.get_file_as_string(CHEMIN) == avant, "le même fichier qu'avant, à l'octet près")
 
 
-# Niveau 60, vingt points : rien n'est laissé sans le dire, et tout se rend.
-func _tester_vingt_points(arme: String) -> void:
-	print("-- vingt points, ", arme)
+# Niveau 60, douze points : rien n'est laissé sans le dire, et tout se rend.
+func _tester_douze_points(arme: String) -> void:
+	print("-- douze points, ", arme)
 	var t: RefCounted = _joueur.talents
 	_debutant(arme, 60)
 	var barre := _barre()
@@ -251,7 +252,7 @@ func _tester_vingt_points(arme: String) -> void:
 	dit = Commandes.executer("/talents meilleurs")
 	_verifier(("aucun point libre" if reste == 0 else "%d points gardés : " % reste) in dit, "redemandé : « %s »" % dit)
 	Commandes.executer("/talents annuler")
-	_verifier(t.points_mis() == 0 and t.points_restants() == 20 and _barre() == barre, "annulé : 20 points et la barre d'avant")
+	_verifier(t.points_mis() == 0 and t.points_restants() == 12 and _barre() == barre, "annulé : 12 points et la barre d'avant")
 
 
 # Des rangements, la partie fermée puis rouverte, tout défait : le même fichier.

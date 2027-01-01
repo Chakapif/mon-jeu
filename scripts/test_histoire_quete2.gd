@@ -154,6 +154,17 @@ func _avant_la_nuit() -> void:
 	await _secondes(1.0)
 	_verifier(joueur.inventaire.compter("bombe_feu") == avant + 3, "Gaspard : trois bombes (%d)" % joueur.inventaire.compter("bombe_feu"))
 	_verifier(_etape() == "02_la_porte/point", "un point de talent à placer, au niveau %d (%s)" % [joueur.personnage.obtenir_niveau(), _etape()])
+	# Arrivé avant son premier point : l'objectif dit comment le gagner, et l'étape ne passe pas seule.
+	var niveau: int = joueur.personnage.obtenir_niveau()
+	var objectif: String = _histoire.deroulement.etape_en_cours()["journal"]
+	joueur.personnage.definir_niveau(4)
+	await _secondes(2.0)
+	var dit: String = _histoire.deroulement.etape_en_cours()["journal"]
+	_verifier(_etape() == "02_la_porte/point" and "niveau 5" in dit and _ecran.ou_aller().distance_to(Vector3(-35.0, 0.4, -28.0)) < 5.0,
+		"au niveau 4, aucun point : « %s », le repère au champ de bataille %s" % [dit, _ecran.ou_aller()])
+	joueur.personnage.definir_niveau(maxi(niveau, 5))
+	await _secondes(2.0)
+	_verifier(_etape() == "02_la_porte/point" and _histoire.deroulement.etape_en_cours()["journal"] == objectif, "le point gagné, l'objectif redevient « %s »" % objectif)
 	var libres: Array = joueur.talents.talents().filter(func(un: Dictionary) -> bool: return joueur.talents.refus(str(un["id"])) == "")
 	if _etape() == "02_la_porte/point" and not libres.is_empty():
 		root.find_child("PanneauTalents", true, false)._mettre(str(libres[0]["id"]))

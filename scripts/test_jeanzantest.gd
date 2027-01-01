@@ -6,6 +6,7 @@ extends SceneTree
 ## La carte, ses réglages par couches, le départ, les tenues, les cartes à choisir,
 ## Maëlle, Gaspard, la mort et la sauvegarde. Les coups sont dans test_pouvoirs.gd.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
@@ -1191,12 +1192,12 @@ func _controler_les_iles_fermees() -> void:
 
 # Sur la carte d'essai, les info-bulles : la part de l'attaque et les dégâts, sans rien des styles.
 func _controler_l_essai_au_survol() -> void:
+	BancTalents.savoir(_joueur)  # ses info-bulles, pas ce qui s'apprend (test_arbre_entier.gd)
 	var lues: Array = _barre().filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String: return _infobulle(current_scene, id))
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
 	var vaut := func(id: String) -> String: return fournisseur._en_part_de_l_attaque(
 		_joueur.degats_du_sort(int(_joueur.capacite(id)["degats"]), _joueur.capacite(id), _joueur.personnage.bonus_de_degats()), 1)
 	var boule: String = vaut.call("boule_de_feu")
-	# Les sorts de départ de l'arbre de talents.
 	var attendues := ["Coup puissant\nDégâts : %s" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash",
 		"Boule de feu\nDégâts : %s\nExplosion : %s" % [boule, boule]]
 	_verifier(lues == attendues and "de ton attaque" in boule, "essai : les info-bulles disent la part de l'attaque %s" % [lues])

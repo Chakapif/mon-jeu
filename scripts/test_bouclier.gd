@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_bouclier.gd
 ## Code de sortie 1 si un test échoue.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
@@ -36,6 +37,7 @@ func _charger(chemin: String) -> void:
 	root.get_node("Joueur").reinitialiser()
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
+	BancTalents.savoir(root.get_node("Joueur"))  # la parade apprise, en case 2
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_joueur = _scene.get_node("Player")

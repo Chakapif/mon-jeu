@@ -54,7 +54,7 @@ func _estoc() -> void:
 	_verifier(not _combat.lancer("coup_puissant"), "sans, à 6 m : trop loin")
 	await _avec([])
 	_donnees.personnage.gagner_niveaux(maxi(60 - _donnees.personnage.obtenir_niveau(), 0))
-	await _prendre(["estoc"])
+	await _prendre(["coup_puissant", "estoc"])  # l'estoc demande d'abord le coup puissant
 	e = _poser(Vector3(0.0, 0.0, 6.0))
 	await _viser(e)
 	var ici := _joueur.global_position
