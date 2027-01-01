@@ -20,6 +20,8 @@
 		{"nom": "Pierres d'un petit rocher", "fichier": "pierre.json", "cle": "pierres_petit"},
 		{"nom": "Pierres d'un rocher moyen", "fichier": "pierre.json", "cle": "pierres_moyen"},
 		{"nom": "Pierres d'un grand rocher", "fichier": "pierre.json", "cle": "pierres_grand"},
+		{"nom": "Valeur d'une pierre (cuivre ; le marchand en donne 40 %)", "fichier": "objets.json", "cle": "pierre.valeur"},
+		{"nom": "Pierres par case du sac", "fichier": "objets.json", "cle": "pierre.pile_max"},
 		{"nom": "Retour d'un rocher (s)", "fichier": "pierre.json", "cle": "repousse"}
 	],
 	"etat": "jouable",

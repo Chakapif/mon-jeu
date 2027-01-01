@@ -22,6 +22,8 @@
 		{"nom": "Bûches d'un petit arbre", "fichier": "bois.json", "cle": "buches_petit"},
 		{"nom": "Bûches d'un arbre moyen", "fichier": "bois.json", "cle": "buches_moyen"},
 		{"nom": "Bûches d'un grand arbre", "fichier": "bois.json", "cle": "buches_grand"},
+		{"nom": "Valeur d'une bûche (cuivre ; le marchand en donne 40 %)", "fichier": "objets.json", "cle": "buche.valeur"},
+		{"nom": "Bûches par case du sac", "fichier": "objets.json", "cle": "buche.pile_max"},
 		{"nom": "Repousse d'un arbre (s)", "fichier": "bois.json", "cle": "repousse"}
 	],
 	"etat": "jouable",
