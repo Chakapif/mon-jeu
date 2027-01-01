@@ -25,9 +25,14 @@ static func invite(action: String) -> String:
 
 
 static func absorber(depuis: Node) -> void:
-	var butin := butin_joueur(depuis)
-	if butin == null or not butin._corps_marques().any(butin.a_portee):
+	if corps_a_portee(depuis).is_empty():
 		depuis.get_viewport().set_input_as_handled()
+
+
+## Les corps que F fouillerait maintenant.
+static func corps_a_portee(depuis: Node) -> Array:
+	var butin := butin_joueur(depuis)
+	return [] if butin == null else butin._corps_marques().filter(butin.a_portee)
 
 
 ## Ce qu'un clic droit ouvrirait à ce point de l'écran, ou null. Un mur ou un

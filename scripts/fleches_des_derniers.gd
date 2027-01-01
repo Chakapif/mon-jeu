@@ -5,6 +5,7 @@ extends CanvasLayer
 ## Posé par vagues_chateau.gd, et par vagues.gd là où l'histoire se joue. Quand il en reste peu : une flèche rouge au bord de
 ## l'écran pour chacun, ou un petit triangle au-dessus de lui s'il est visible.
 ## Réglages : assauts.json, plaisirs, « trois_derniers ».
+## La même, dorée, mène au coin ouvert (epreuves.gd).
 
 const Assaut := preload("res://scripts/assaut.gd")
 const ROUGE := Color(0.95, 0.2, 0.15)
@@ -18,19 +19,22 @@ const MINIMAP := Vector2(225.0, 285.0)  # coin en haut à droite
 var _restants := Callable()
 var _heros: Node3D
 var _fiche := {}
+var _couleur := ROUGE
 var _reperes: Array[Dictionary] = []
 var _dessin: Control
 var _couleur := ROUGE
 var _marge_bas := MARGE_BAS
 
 
-## [param restants] : rend les ennemis de la vague encore debout ou à venir.
-func _init(restants: Callable, heros: Node3D) -> void:
+## [param restants] : rend les ennemis de la vague encore debout ou à venir, ou tout autre
+## nœud à montrer. [param fiche] : ses réglages, ceux des trois derniers si elle est vide.
+func _init(restants: Callable, heros: Node3D, fiche := {}, couleur := ROUGE) -> void:
 	name = "FlechesDesDerniers"
 	layer = 1
 	_restants = restants
 	_heros = heros
-	_fiche = Assaut.reglages()["plaisirs"]["trois_derniers"]
+	_fiche = fiche if not fiche.is_empty() else Assaut.reglages()["plaisirs"]["trois_derniers"]
+	_couleur = couleur
 
 
 func _ready() -> void:

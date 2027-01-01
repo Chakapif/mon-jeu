@@ -590,6 +590,9 @@ func tout_effacer() -> void:
 	_joueur.noter_tout_perdu()
 	_joueur.reinitialiser()
 	_joueur.donner_le_depart()
+	var reveil := get_tree().current_scene.get_node_or_null("Reveil")
+	if reveil != null:
+		reveil.reposer()
 	_poser(get_tree().current_scene.get_node("SpawnPoint").global_position)
 
 

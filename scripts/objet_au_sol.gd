@@ -24,8 +24,9 @@ var _visuel: Node3D
 var _halo: HaloDivin  # sous un objet divin seulement
 
 
-## [param apparence] : nom, icône et couleur, comme dans le sac.
-func _init(sa_fiche: Dictionary, apparence: Dictionary) -> void:
+## [param apparence] : nom, icône et couleur, comme dans le sac. [param action] : ce que
+## fait F, écrit à portée.
+func _init(sa_fiche: Dictionary, apparence: Dictionary, action := "ramasser") -> void:
 	fiche = sa_fiche
 	add_to_group("objets_jetes")
 	var objet := Catalogue.obtenir_objet(fiche["cle"])
@@ -55,7 +56,7 @@ func _init(sa_fiche: Dictionary, apparence: Dictionary) -> void:
 		_visuel.add_child(icone)
 	var nombre: int = fiche["quantite"]
 	SigneButin.poser(self, objet["rarete"], "%s\n%s%s" % [
-		ToucheFouiller.invite("ramasser"),
+		ToucheFouiller.invite(action),
 		apparence["nom"], "  x%d" % nombre if nombre > 1 else ""], HAUTEUR_SIGNE)
 	$SigneButin.visible = false
 	if Catalogue.rarete_a_part(objet["rarete"]) and Catalogue.reglage("halo_divin") > 0.0:

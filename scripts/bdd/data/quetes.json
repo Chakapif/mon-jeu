@@ -6,6 +6,7 @@
 		"donneur": "pnj_villageoise",
 		"repetable": false,
 		"systeme": "styles",
+		"sauf_systeme": "reveil_blanc",
 		"objectif": {
 			"type": "tuer",
 			"cible": "squelette",

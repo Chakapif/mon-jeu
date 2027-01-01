@@ -64,7 +64,6 @@ func _lancer() -> void:
 	_ev.allure = 0.05
 	_ev._mise.allure = 0.05
 	await _images(60)
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.personnage.definir_niveau(14)
 	await _images(200)
 	_la_vie_ne_depend_que_du_niveau()

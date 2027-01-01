@@ -853,8 +853,10 @@ func _sur_pv_ennemi(pv: int, pv_max: int, id: int, famille: String) -> void:
 	var comptee := pv_max
 	if plafonds.has(_style_de_jauge):
 		comptee = mini(pv_max, _donnees.personnage.degats_au_niveau(int(plafonds[_style_de_jauge])))
-	# Un coup qui vaut plus en plein vol (dragon_cible.gd) ne remplit pas la jauge plus vite.
 	var ennemi := instance_from_id(id) as Node
+	if ennemi != null and ennemi.has_meta(&"sans_jauge"):
+		return  # ce n'est pas le héros qui l'a blessé (foule_de_coin.gd, gardien_d_epreuve.gd)
+	# Un coup qui vaut plus en plein vol (dragon_cible.gd) ne remplit pas la jauge plus vite.
 	var fois := float(ennemi.get("fois")) if ennemi != null and "fois" in ennemi else 1.0
 	var part := poids * (avant.x - pv) / fois / maxf(comptee, 1.0)
 	if comptee < pv_max:

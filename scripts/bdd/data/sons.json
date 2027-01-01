@@ -12,6 +12,7 @@
 		"barriere_crepite_s": 4.0,
 		"son_long_s": 10.0,
 		"pas_ennemis_max": 4,
+		"avertissements": {"pousse_db": 12, "plafond_db": -1, "baisse_des_db": -18, "baisse_taux": 4, "retour_ms": 250},
 		"tirs": {"squelette_arbaletrier": "arbalete", "squelette_mage_feu": "boule_de_feu", "squelette_mage_foudre": "foudre"}
 	},
 	"evenements": {
@@ -57,7 +58,8 @@
 		"ennemi_coup": {"fichiers": ["res://assets/sons/sifflements/swish-4.wav", "res://assets/sons/sifflements/swish-5.wav", "res://assets/sons/sifflements/swish-6.wav"], "volume_db": -8, "hauteur": 0.1, "portee": 25},
 		"ennemi_touche": {"fichiers": ["res://assets/sons/os/os_0.ogg", "res://assets/sons/os/os_1.ogg", "res://assets/sons/os/os_2.ogg", "res://assets/sons/os/os_3.ogg", "res://assets/sons/os/os_4.ogg"], "volume_db": -6, "hauteur": 0.1, "portee": 30},
 		"ennemi_mort": {"fichiers": ["res://assets/sons/os/os_5.ogg", "res://assets/sons/os/os_6.ogg", "res://assets/sons/os/os_7.ogg", "res://assets/sons/os/os_8.ogg", "res://assets/sons/os/os_9.ogg"], "volume_db": -3, "hauteur": 0.05, "portee": 35},
-		"cri_de_brute": {"fichiers": ["res://assets/sons/rpg/creature_roar_03.ogg"], "volume_db": 6, "max_db": 2, "hauteur": 0.05, "ton": 1.2, "portee": 45},
+		"cri_de_brute": {"fichiers": ["res://assets/sons/rpg/creature_roar_03.ogg"], "volume_db": 0, "max_db": 2, "hauteur": 0.05, "ton": 1.2, "portee": 45},
+		"cri_du_saut": {"fichiers": ["res://assets/sons/rpg/creature_hurt_01.ogg"], "volume_db": 4, "max_db": 4, "hauteur": 0.03, "ton": 0.75, "portee": 120},
 		"repousse": {"fichiers": ["res://assets/sons/kenney_rpg/chop.ogg"], "volume_db": 0, "hauteur": 0.05, "ton": 0.6, "portee": 35},
 		"choc": {"fichiers": ["res://assets/sons/rpg/stones_01.ogg", "res://assets/sons/rpg/stones_02.ogg"], "volume_db": 2, "hauteur": 0.05, "portee": 40},
 		"etourdi": {"fichiers": ["res://assets/sons/kenney_rpg/metalPot1.ogg", "res://assets/sons/kenney_rpg/metalPot2.ogg"], "volume_db": -3, "hauteur": 0.05, "portee": 35},

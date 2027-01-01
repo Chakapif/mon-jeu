@@ -6,7 +6,8 @@ extends "res://scripts/vagues.gd"
 ## signaux, donc /vague et le combat du lac (evenement_manche.gd) marchent pareil.
 ##
 ## Une vague part quand on l'accepte auprès de Luthien (quête « quete_vagues »), jamais
-## toute seule. Ses paquets marchent vers la porte ; dans la cour, ils abîment le château,
+## toute seule. Un coin ouvert (epreuves.gd) fait partir la suivante sans elle, une fois
+## son temps écoulé. Ses paquets marchent vers la porte ; dans la cour, ils abîment le château,
 ## foncent vers elle, puis frappent le donjon (siege_du_donjon.gd). Où en est la partie : Joueur.assaut (assaut.gd). La force des
 ## coups : danger_des_vagues.gd. Chiffres : assauts.json.
 
@@ -33,6 +34,7 @@ const SortieDeTerre := preload("res://scripts/sortie_de_terre.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
 const CommandeRestart := preload("res://scripts/commande_restart.gd")
+const Epreuves := preload("res://scripts/epreuves.gd")
 const RECORD := "record_vagues"
 const TROPHEE := "cethiel_battu"
 const INTRODUCTION := "quete_premiers_os"
@@ -44,6 +46,7 @@ const RYTHME_S := 0.25
 const SOUS_LE_SOL := -3.0
 
 var _assaut: Assaut
+var _epreuves: Epreuves  # null si les coins de la carte sont éteints
 var _quetes: GestionnaireQuetes
 var _navigation: Node
 var _paquets: Array[Dictionary] = []
@@ -92,6 +95,11 @@ func _ready() -> void:
 	add_child(Fleches.new(_a_montrer, _joueur))
 	if Catalogue.systeme_actif("commande_restart"):
 		add_child(CommandeRestart.new(self))
+	if Epreuves.actif():
+		_epreuves = Epreuves.new(self, _assaut)
+		add_child(_epreuves)
+		_epreuves.change.connect(change.emit)
+		_epreuves.alerte.connect(func(_rang: int) -> void: partir_seule())
 	_quetes.change.connect(_sur_quetes)
 	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
 	_assaut.change.connect(_montrer_le_chateau)
@@ -103,6 +111,8 @@ func _ready() -> void:
 # Quitter ne sauve de rien. Une foule illisible : la vague reprend depuis son début.
 func _reprendre() -> void:
 	get_node("/root/Joueur").vague = 0
+	if Catalogue.obtenir_quete(INTRODUCTION).is_empty():
+		_quetes.abandonner(INTRODUCTION)  # acceptée avant le réveil, elle ne se rendrait plus
 	if _quetes.situation(Assaut.QUETE) != "en_cours":
 		_assaut.foule = {}
 		return
@@ -131,9 +141,28 @@ func _foule_lisible(lue: Dictionary) -> Dictionary:
 func lancer(depart := 1) -> void:
 	_retirer_les_ennemis()
 	numero = maxi(depart, 1)
+	if _epreuves != null:
+		_epreuves.avancer_a_l_alerte()
 	# Au deuxième pas de calcul : le dialogue est refermé, et le lac a fini d'apprendre
 	# l'arrêt de la vague d'avant. Plus tôt, Cethiel serait battu sans combat.
 	_suite_dans = 1.5 * get_physics_process_delta_time()
+
+
+## La vague suivante part sans Luthien : le temps d'un coin est écoulé. Son cadeau pour la
+## vague d'avant, pas encore donné, attend le retour du héros. Faux si rien n'est parti.
+func partir_seule() -> bool:
+	if en_cours() or _assaut.gagnee or not _bilan.is_empty():
+		return false
+	if _quetes.situation(Assaut.QUETE) == "a_rendre":
+		if _assaut.atteinte:
+			_assaut.atteinte = false  # elle s'était cachée : rien pour cette vague
+		else:
+			_assaut.cadeaux_dus = mini(_assaut.cadeaux_dus + 1, Assaut.CADEAUX_MAX)
+		_quetes.abandonner(Assaut.QUETE)  # accepter() refuse une quête à rendre
+	var dialogue := get_node("../Dialogue")
+	if dialogue.est_ouvert() and dialogue._interlocuteur == _luthien:
+		dialogue.fermer()  # elle proposait encore cette vague, ou de rendre la précédente
+	return _quetes.accepter(Assaut.QUETE)  # _sur_quetes() la lance
 
 
 func arreter() -> void:
@@ -214,15 +243,25 @@ func _tout_recommence() -> void:
 
 func _nouvelle_partie() -> void:
 	_assaut.nouvelle_partie()
+	_assaut.attendre_le_reveil()
+	_fermer_le_coin()
 	get_node("/root/Joueur").recompenses_dues = 0
 	_quetes.abandonner(Assaut.QUETE)
 	if Assaut.reglages()["introduction"]:
 		_quetes.abandonner(INTRODUCTION)
-	# À la fin de l'image : les niveaux sont alors perdus.
+	# À la fin de l'image : les niveaux et l'équipement sont alors perdus.
 	var bulle := get_tree().get_first_node_in_group("postes_ennemis")
 	if bulle != null:
 		bulle.remettre_a_la_force.call_deferred()
+	var reveil := get_parent().get_node_or_null("Reveil")
+	if reveil != null:
+		reveil.reposer.call_deferred()
 	_noter(0)
+
+
+func _fermer_le_coin() -> void:
+	if _epreuves != null:
+		_epreuves.fermer()
 
 
 func restants() -> int:
@@ -374,6 +413,8 @@ func _faire_partir(paquet: Dictionary) -> void:
 	if _depuis < float(reglages["depart_s"]) + paquet["apres_s"] or not _navigation.est_prete():
 		return
 	var en_route := _vivants.size() + _sorties.size()
+	if _epreuves != null:
+		en_route += _epreuves.vivants()
 	for autre in _paquets:
 		if autre["parti"]:
 			en_route += autre["a_creer"].size()
@@ -409,6 +450,8 @@ func _finir_la_vague() -> void:
 		_montrer_la_reparation(vie_avant)
 	if cethiel and not _assaut.gagnee:
 		_sous_titre.text = "Cethiel est vaincu. Luthien a déjà compté les suivants."
+	if _epreuves != null and not _assaut.gagnee:
+		_epreuves.ouvrir(finie)
 	_noter(0)
 
 
@@ -549,6 +592,33 @@ func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 		paquet["membres"].append(ennemi)
 	_total += 1
 	change.emit()
+
+
+## Une foule marche sur le château, ou va reprendre sa marche. Faux contre Cethiel.
+func a_une_foule() -> bool:
+	return en_cours() and _suite_dans <= 0.0 and _total > 0
+
+
+## Le gardien d'un coin (epreuves.gd) se joint à la foule, sans paquet : la vague ne finit plus
+## sans lui. Il part à [param reste_m] de la porte, ou d'où il est si c'est négatif. Son corps
+## et ses objets restent l'affaire d'epreuves.gd. Faux, et rien ne change, s'il n'y a pas de
+## foule, ou si celle d'une partie rouverte n'est pas encore remise.
+func accueillir(gardien: CharacterBody3D, route: String, reste_m: float) -> bool:
+	if not a_une_foule() or not _a_remettre.is_empty():
+		return false
+	var points := _points_de(route)
+	if reste_m >= 0.0:
+		gardien.global_position = _sur_la_route(points, reste_m, 0.0)
+		gardien.reset_physics_interpolation()
+	_mettre_en_marche(gardien, gardien.id_pnj, points, 0.0)
+	_vivants.append(gardien)
+	gardien.mort.connect(func() -> void:
+		_vivants.erase(gardien)
+		_abattus += 1
+		change.emit())
+	_total += 1
+	change.emit()
+	return true
 
 
 func _sort_de_terre(id: String) -> bool:
@@ -943,12 +1013,15 @@ func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 		return e is Node3D and e.has_method("est_vivant") and e.est_vivant() and e.get("ne_perd_jamais_de_vie") != true \
 				and e.global_position.distance_to(_joueur.global_position) <= rayon).size()
 	var cause: String = _joueur.get_node("CombatJoueur").derniere_attaque
+	var genre := genre_de_la_cause(cause, autour)
+	if genre == "gardien" and _garde_un_coin(cause):
+		genre = "mini_boss"
 	return {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
-		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre_de_la_cause(cause, autour), "autour": autour,
+		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre, "autour": autour,
 		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
 
 
-## « chateau », « mur », « dragon », « gardien », « chute », « foule », « seul » ou "".
+## « chateau », « mur », « saut », « dragon », « gardien », « chute », « foule », « seul » ou "".
 static func genre_de_la_cause(cause: String, autour: int) -> String:
 	if cause == "":
 		return ""
@@ -958,11 +1031,22 @@ static func genre_de_la_cause(cause: String, autour: int) -> String:
 		return "chute"
 	if "mur de feu" in cause:
 		return "mur"
+	if cause.begins_with("le saut de"):
+		return "saut"
 	if "dragon" in cause.to_lower() or "Cethiel" in cause:
 		return "dragon"
 	if cause in GardiensRealistes.noms(["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]):
 		return "gardien"
 	return "foule" if autour >= int(Assaut.reglages()["fin"]["foule_des"]) else "seul" if autour <= 1 else ""
+
+
+# Ceux des îles et des vagues portent le même nom : le plus proche est celui qui a frappé.
+func _garde_un_coin(nom: String) -> bool:
+	var du_nom := get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e is Node3D and "personnage" in e and e.personnage != null and e.personnage.obtenir_nom() == nom)
+	du_nom.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_to(_joueur.global_position) < b.global_position.distance_to(_joueur.global_position))
+	return not du_nom.is_empty() and du_nom[0] is Epreuves.GardienDEpreuve
 
 
 func _moquerie(bilan: Dictionary) -> String:
@@ -1052,7 +1136,7 @@ func recommencer() -> bool:
 
 # La phrase est tirée une fois par situation, pas à chaque ouverture du dialogue.
 func _faire_parler(situation: String) -> void:
-	var pour := "%s %d %s %s" % [situation, _assaut.prochaine, _assaut.atteinte, _assaut.gagnee]
+	var pour := "%s %d %s %s %d" % [situation, _assaut.prochaine, _assaut.atteinte, _assaut.gagnee, _assaut.cadeaux_dus]
 	if pour == _dit_pour:
 		return
 	_dit_pour = pour
@@ -1071,6 +1155,8 @@ func phrase_pour(situation: String) -> String:
 		"a_rendre":
 			if _assaut.atteinte:
 				return Assaut.phrase("trop_tard")
+			if _assaut.cadeaux_dus > 0:
+				return Assaut.phrase("cadeaux_gardes")
 			var finie := n if _assaut.gagnee else n - 1
 			if finie == 9:
 				return Assaut.phrase("repoussee_9")
@@ -1089,13 +1175,22 @@ func phrase_pour(situation: String) -> String:
 	return Assaut.phrase_de_vague("sans_fin.autres", n, graine, valeurs)
 
 
-## Toujours une ligne pour guider (suivi_quetes.gd).
+## Toujours une ligne pour guider (suivi_quetes.gd), et le coin ouvert.
 func suivis() -> Array[Dictionary]:
+	var liste := _suivis_de_la_vague()
+	if _epreuves != null:
+		liste.append_array(_epreuves.suivis())
+	return liste
+
+
+func _suivis_de_la_vague() -> Array[Dictionary]:
 	if en_cours():
 		if _total > 0:
 			return [{"id": "vague", "titre": "Vague %d" % numero, "suite": "",
 				"objectifs": [{"texte": "Gardiens et squelettes abattus" if Assaut.boss_de(numero).get("genre", "") == "gardiens" else "Squelettes abattus", "fait": _abattus, "total": _total}]}]
 		return [{"id": "vague", "titre": "Vague %d" % numero, "suite": _suite_au_lac(), "objectifs": []}]
+	if _assaut.reveil_a_faire():  # d'abord s'équiper, Luthien ensuite
+		return [{"id": "reveil", "titre": "Avant le combat", "suite": "Choisis ton équipement : un seul, là où tu t'es réveillé", "objectifs": []}]
 	if _quetes.quete_du_donneur("pnj_villageoise") in [INTRODUCTION, Assaut.QUETE] \
 			and not _quetes.situation(INTRODUCTION) in ["en_cours", "a_rendre"] and _quetes.situation(Assaut.QUETE) == "a_donner":
 		return [{"id": "vague", "titre": "Tenir le château", "suite": "Va voir Luthien, dans la cour du château", "objectifs": []}]
@@ -1232,6 +1327,7 @@ func _mettre_a_la_porte() -> String:
 
 func commande(arguments: PackedStringArray) -> String:
 	if not arguments.is_empty() and arguments[0].to_lower() == "stop":
+		_fermer_le_coin()
 		return super(arguments)
 	if not arguments.is_empty() and arguments[0].to_lower() == "porte":
 		return _mettre_a_la_porte()
@@ -1239,6 +1335,7 @@ func commande(arguments: PackedStringArray) -> String:
 	var derniere := Assaut.derniere() if Assaut.derniere() > 0 else 999
 	if voulue < 1 or voulue > derniere:
 		return "De 1 à %d" % derniere
+	_fermer_le_coin()
 	_assaut.essai = true
 	if en_cours():
 		arreter()

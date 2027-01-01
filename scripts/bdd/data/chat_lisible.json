@@ -34,6 +34,7 @@
 		"plateforme": {"famille": "boss", "au_sol": true, "exemple": "/plateforme feu", "systeme": "boss_final", "phrase": "boss final : aller à une plateforme (air, eau, feu, terre, foudre)"},
 
 		"vague": {"famille": "combats", "exemple": "/vague 5", "systeme": "vagues"},
+		"epreuve": {"famille": "combats", "exemple": "/epreuve 1", "systeme": "epreuves"},
 		"dragons": {"famille": "combats", "exemple": "/dragons 1", "systeme": "duel_dragons", "hors_essai": true, "au_sol": true},
 		"geant": {"famille": "combats", "exemple": "/geant elephant", "systeme": "geants_vague"},
 		"garlon": {"famille": "combats", "au_sol": true, "exemple": "/garlon", "groupe": "boss", "mots": {"garlon": "/garlon"}, "systeme": "actions_essai"},

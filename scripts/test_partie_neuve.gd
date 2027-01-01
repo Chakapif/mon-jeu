@@ -125,7 +125,6 @@ func _enrichir(vague: int) -> void:
 	_joueur.attentes = {"potion_mana": 20.0}
 	_joueur.bisous = 2
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"vie": 2}, "paliers_choisis": 2})
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.assaut.prochaine = vague + 1
 	_joueur.assaut.tues = 40 * vague
 	_joueur.assaut.temps_s = 300.0

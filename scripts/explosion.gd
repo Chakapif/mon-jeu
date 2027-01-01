@@ -67,7 +67,7 @@ static func _exposee(monde: Node3D, centre: Vector3, cible: Node3D) -> bool:
 ## [param degats] contre cette cible-là. [param contre] : ce que le lanceur fait de plus
 ## à chaque famille d'ennemis, {} pour rien (Styles.contre).
 static func force_contre(cible: Node, degats: int, contre: Dictionary) -> int:
-	if contre.is_empty() or cible.get("donnees") == null:
+	if contre.is_empty() or cible.get("donnees") == null or cible.get("sans_contre") == true:
 		return degats
 	return roundi(degats * float(contre.get(cible.donnees.get("famille", ""), 1.0)))
 

@@ -122,6 +122,9 @@
 		"Château à {vie} %. Les maçons te détestent, au fait.",
 		"Un peu de mortier, beaucoup de mépris. Château à {vie} %."
 	],
+	"cadeaux_gardes": [
+		"Tu filais si vite que je t'ai gardé tes cadeaux. Oui, tous. J'ai hésité."
+	],
 	"trop_tard": [
 		"J'ai fini dans la cave, avec un balai. Devine qui n'a pas de cadeau.",
 		"Ils m'ont couru après pendant que tu prenais l'air. Rien pour toi.",
@@ -292,6 +295,10 @@
 		],
 		"mur": [
 			"Un mur, ça se contourne. Un mur de feu aussi."
+		],
+		"saut": [
+			"Il s'arrête, il crie, il saute. Touche 3 au cri : ni avant, ni après.",
+			"Il a crié avant de sauter. Ce n'était pas bonjour, c'était : touche 3."
 		],
 		"mini_boss": [
 			"Il était gros, lent, et annoncé. Il fallait vraiment le vouloir.",

@@ -234,5 +234,7 @@
 	"flammes_legeres": false,
 	"coffre_onglets": false,
 	"remplacements": false,
-	"dragon_sur_l_ile": false
+	"dragon_sur_l_ile": false,
+	"reveil_blanc": false,
+	"epreuves": false
 }

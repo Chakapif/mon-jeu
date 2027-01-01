@@ -14,6 +14,16 @@ signal change
 
 const SYSTEME := "assauts"
 const QUETE := "quete_vagues"
+## Système : trois équipements blancs au début d'une partie (reveil.gd).
+const REVEIL := "reveil_blanc"
+const A_FAIRE := "a_faire"
+const FAIT := "fait"
+## Le gardien d'un coin attend, marche sur le château, ou est battu (epreuves.gd).
+const AU_COIN := "au_coin"
+const EN_ROUTE := "en_route"
+const VAINCU := "vaincu"
+const CHEMIN_EPREUVES := "res://scripts/epreuves.gd"
+const CADEAUX_MAX := 4  # un par coin
 const CHEMIN := "res://scripts/bdd/data/assauts.json"
 const CHEMIN_TEXTES := "res://scripts/bdd/data/luthien.json"
 const VAGUE_MAX := 100000  # au-delà, une sauvegarde est abîmée
@@ -45,6 +55,17 @@ var meilleure_foule := 0
 var cethiel_battu := 0
 ## La foule en route, pour reprendre une partie quittée (vagues_chateau.gd).
 var foule := {}
+## Le choix du réveil : A_FAIRE, FAIT, ou "" pour une partie d'avant lui (reveil.gd).
+var reveil := ""
+## Le coin ouvert, {} si aucun : {"rang", "temps_s" depuis l'ouverture, "etat", "x" et "z" du
+## gardien, "vie" de 0 à 1}. Jamais dans « foule », qui refuse tout intrus (epreuves.gd).
+var epreuve := {}
+## Ce que des gardiens battus ont laissé, et que personne n'a pris (epreuves.gd) : une ligne
+## par gardien, {"rang", "cles" : une par classe, "x" et "z" où c'est posé}.
+var offrandes := []
+## Les vagues repoussées dont Luthien garde encore le cadeau : la suivante est partie avant
+## qu'on aille la voir (recompense_quete.gd les donne).
+var cadeaux_dus := 0
 
 var _graine := 0
 
@@ -281,6 +302,17 @@ func nouvelle_partie() -> void:
 	change.emit()
 
 
+## Une partie commence : il choisira son équipement. Sans effet sans le système.
+func attendre_le_reveil() -> void:
+	if Catalogue.systeme_actif(REVEIL):
+		reveil = A_FAIRE
+
+
+## Vrai s'il doit encore choisir son équipement.
+func reveil_a_faire() -> bool:
+	return Catalogue.systeme_actif(REVEIL) and reveil == A_FAIRE
+
+
 ## La vague où l'on en est, pour les chances des cartes et du butin.
 func vague_pour_la_chance() -> int:
 	return prochaine if actif() else 1
@@ -413,7 +445,8 @@ static func en_lettres(nombre: int) -> String:
 func vers_dictionnaire() -> Dictionary:
 	return {"prochaine": prochaine, "vie": vie, "reparations": reparations, "atteinte": atteinte, "temps_s": temps_s, "tues": tues,
 		"gagnee": gagnee, "essai": essai, "meilleure_foule": meilleure_foule, "cethiel_battu": cethiel_battu,
-		"graine": _graine, "foule": foule.duplicate(true)}
+		"graine": _graine, "foule": foule.duplicate(true), "reveil": reveil, "epreuve": epreuve.duplicate(), "cadeaux_dus": cadeaux_dus,
+		"offrandes": offrandes.duplicate(true)}
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
@@ -433,6 +466,44 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 		prochaine += 1
 	essai = donnees.get("essai") is bool and donnees["essai"]
 	foule = donnees["foule"].duplicate(true) if donnees.get("foule") is Dictionary else {}
+	reveil = donnees["reveil"] if donnees.get("reveil") in [A_FAIRE, FAIT] else ""
+	epreuve = _epreuve_lisible(donnees.get("epreuve"))
+	var laissees = donnees.get("offrandes")
+	offrandes = laissees.map(_offrande_lisible).filter(func(ligne: Dictionary) -> bool: return not ligne.is_empty()) \
+		if laissees is Array else []
+	cadeaux_dus = mini(_entier(donnees, "cadeaux_dus"), CADEAUX_MAX)
+
+
+## L'épreuve écrite dans une partie, {} si quoi que ce soit cloche.
+static func _epreuve_lisible(lue: Variant) -> Dictionary:
+	if not lue is Dictionary or not lue.get("etat") in [AU_COIN, EN_ROUTE, VAINCU]:
+		return {}
+	if not _ces_nombres(lue, ["rang", "temps_s", "x", "z", "vie"]) or _coin(lue).is_empty():
+		return {}
+	if lue["temps_s"] < 0.0 or lue["vie"] < 0.0 or lue["vie"] > 1.0:
+		return {}
+	return {"rang": int(lue["rang"]), "temps_s": float(lue["temps_s"]), "etat": lue["etat"],
+		"x": float(lue["x"]), "z": float(lue["z"]), "vie": float(lue["vie"])}
+
+
+## Ce qu'un gardien a laissé, {} si quoi que ce soit cloche : une ligne de « offrandes ».
+static func _offrande_lisible(lue: Variant) -> Dictionary:
+	if not lue is Dictionary or not _ces_nombres(lue, ["rang", "x", "z"]) or _coin(lue).is_empty():
+		return {}
+	var cles = lue.get("cles")
+	if not cles is Array or cles.size() != Styles.reglages()["noms"].size() \
+			or not cles.all(func(cle: Variant) -> bool: return cle is String and not Catalogue.obtenir_objet(cle).is_empty()):
+		return {}
+	return {"rang": int(lue["rang"]), "cles": cles.duplicate(), "x": float(lue["x"]), "z": float(lue["z"])}
+
+
+static func _ces_nombres(lue: Dictionary, noms: Array) -> bool:
+	return noms.all(func(nom: String) -> bool: return (lue.get(nom) is float or lue.get(nom) is int) and is_finite(float(lue[nom])))
+
+
+# À la lecture seulement : epreuves.gd charge déjà ce fichier.
+static func _coin(lue: Dictionary) -> Dictionary:
+	return (load(CHEMIN_EPREUVES) as GDScript).coin(int(lue["rang"]))
 
 
 static func _entier(donnees: Dictionary, cle: String) -> int:

@@ -44,5 +44,7 @@
 	"herse": true,
 	"commande_restart": true,
 	"dragon_sur_l_ile": true,
-	"fenetre_equipement": true
+	"fenetre_equipement": true,
+	"reveil_blanc": true,
+	"epreuves": true
 }

@@ -1,6 +1,6 @@
 extends "res://scripts/test_pouvoirs.gd"
 ## =============================================================================
-## test_sorts.gd — Six sorts par classe, un par un avec les niveaux
+## test_sorts.gd — Six sorts par classe : cinq dès le niveau 1, le coup ultime au 10
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_sorts.gd
 ## La table des sorts, leur annonce, le rythme des niveaux, puis chaque nouveau sort
@@ -64,9 +64,9 @@ func _barre() -> Array:
 
 
 func _la_table() -> void:
-	print("\n-- Un sort de plus aux niveaux 2, 4, 6, 8 et 10 --")
-	_verifier(Styles.sorts_de("epee", "guerrier", 1) == ["coup_simple", "", "", "", "", ""]
-		and Styles.sorts_de("epee", "guerrier", 3) == ["coup_simple", "coup_brutal", "", "", "", ""]
+	print("\n-- Cinq sorts dès le niveau 1, le coup ultime au niveau 10 --")
+	_verifier(Styles.sorts_de("epee", "guerrier", 1) == ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", ""]
+		and Styles.sorts_de("epee", "", 9) == ["coup_simple", "coup_brutal", "", "", "", ""]
 		and Styles.sorts_de("hache:rare", "guerrier", 10) == ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", "geant"], "chevalier")
 	_verifier(Styles.sorts_de("arc:rare", "elfe", 10) == ["tir_puissant", "fleche_explosive", "bond", "pique", "esquive", "pluie_fleches"]
 		and Styles.sorts_de("arbalete", "elfe", 10) == ["tir_rapide", "fleche_explosive", "bond", "pique", "esquive", "pluie_fleches"], "elfe, à l'arc et à l'arbalète")
@@ -79,10 +79,13 @@ func _la_table() -> void:
 					if sorts.count(id) > 1 or Styles.niveau_du_sort(id) > niveau or Styles.niveau_du_sort(id) == 0 or Catalogue.obtenir_capacite(id).is_empty():
 						fautes.append("%s, %s, %d : %s" % [arme, tenue, niveau, id])
 	_verifier(fautes.is_empty(), "jamais deux fois le même, jamais avant son niveau, jamais un inconnu %s" % [fautes])
-	_verifier(Styles.niveau_du_sort("esquive") == 8 and Styles.niveau_du_sort("dash") == 0, "chaque sort a son niveau")
-	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe:rare")) == "Niveau 4 : Bond de géant. Niveau 6 : Piqué. Niveau 8 : Esquive."
-		and Styles.ses_sorts(Catalogue.obtenir_objet("arc")) == "Niveau 1 : Tir puissant. Niveau 2 : Flèche explosive. Niveau 10 : Pluie de flèches." and Styles.ses_sorts(Catalogue.obtenir_objet("casque")) == "",
+	_verifier(Styles.niveau_du_sort("esquive") == 1 and Styles.niveau_du_sort("pluie_fleches") == 10 and Styles.niveau_du_sort("dash") == 0, "chaque sort a son niveau")
+	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe:rare")) == "Niveau 1 : Bond de géant, Piqué, Esquive."
+		and Styles.ses_sorts(Catalogue.obtenir_objet("arc")) == "Niveau 1 : Tir puissant, Flèche explosive. Niveau 10 : Pluie de flèches." and Styles.ses_sorts(Catalogue.obtenir_objet("casque")) == "",
 		"la cape dit ses sorts : %s" % Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe")))
+	Catalogue.forcer_systeme("reveil_blanc", false)
+	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("cape_elfe")) == "Niveau 4 : Bond de géant. Niveau 6 : Piqué. Niveau 8 : Esquive.", "sans le réveil, elle dit les niveaux d'avant")
+	Catalogue.forcer_systeme("reveil_blanc", true)
 
 
 func _les_cartes_eveillees() -> void:
@@ -188,7 +191,7 @@ func _le_rythme_des_niveaux() -> void:
 	for id in ["squelette_guerrier", "squelette_hache", "squelette_bretteur", "squelette_hache_bouclier", "squelette_arbaletrier", "squelette_mage_feu", "squelette_mage_foudre",
 			"gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]:
 		donne[Catalogue.obtenir_pnj(id)["experience_donnee"]] = int(donne.get(Catalogue.obtenir_pnj(id)["experience_donnee"], 0)) + 1
-	_verifier(donne == {50: 7, 60: 4} and Catalogue.obtenir_quete("quete_premiers_os")["recompense"]["experience"] == 100, "squelettes 50, gardiens 60, première quête 100 %s" % [donne])
+	_verifier(donne == {50: 7, 60: 4}, "squelettes 50, gardiens 60 %s" % [donne])
 	var ecrit := personnage.vers_dictionnaire()
 	personnage.definir_niveau(6)
 	personnage._definir_experience(500)
@@ -233,7 +236,8 @@ func _les_annonces() -> void:
 	var hud: Node = current_scene.get_node("Hud")
 	var recus := []
 	_donnees.sorts_nouveaux.connect(func(ids: Array) -> void: recus.append(ids))
-	await _style("cape_elfe", "epee")
+	await _porter("arme", "epee")
+	_donnees.desequiper("torse")
 	await _au_niveau(3)
 	_donnees.oublier_les_sorts_vus()
 	annonce._file.clear()
@@ -242,7 +246,9 @@ func _les_annonces() -> void:
 	_verifier(recus.is_empty() or annonce._file.is_empty(), "ce qu'il sait déjà ne s'annonce pas")
 	recus.clear()
 	await _au_niveau(4)
-	_verifier(recus == [["bond"]], "du niveau 3 au 4, un seul sort : le bond %s" % [recus])
+	_verifier(recus.is_empty(), "un niveau de plus n'apporte aucun sort avant le dixième %s" % [recus])
+	await _porter("torse", "cape_elfe")
+	_verifier(recus == [["bond", "pique", "esquive"]], "la cape apporte ses trois sorts %s" % [recus])
 	var textes := [annonce._titre.text, annonce._touche.text]
 	_verifier(annonce._panneau.visible and textes == ["Nouveau sort : Bond de géant", "Touche 3"] and annonce._phrase.text.begins_with("Un saut de 10 m"), "l'écran le dit %s" % [textes])
 	var case: Node = hud.emplacements_sorts[2]
@@ -253,7 +259,10 @@ func _les_annonces() -> void:
 	await _temps(0.1)
 	_verifier(not case.get_node("Lisere").visible, "jusqu'au premier usage")
 	await _temps(5.2)
-	_verifier(not annonce._panneau.visible, "cinq secondes, puis le bandeau s'en va")
+	_verifier(annonce._panneau.visible and annonce._titre.text == "Nouveau sort : Piqué", "cinq secondes, puis le suivant : « %s »" % annonce._titre.text)
+	annonce._file.clear()
+	await _temps(5.2)
+	_verifier(not annonce._panneau.visible, "après le dernier, le bandeau s'en va")
 	recus.clear()
 	await _porter("arme", "arc")
 	_verifier(recus == [["fleche_explosive"]], "l'arc apporte la flèche explosive ; son tir de base ne s'annonce pas %s" % [recus])
@@ -273,10 +282,7 @@ func _les_annonces() -> void:
 		await process_frame
 	_verifier(not current_scene.get_node("EcranChoix").est_ouvert() and not paused, "la carte du niveau 10 attend, sans rien couvrir")
 	await _temps(0.2)
-	var premier: String = annonce._titre.text
-	await _temps(5.0)
-	_verifier(recus == [["esquive", "pluie_fleches"]] and premier == "Nouveau sort : Esquive" and annonce._titre.text == "Nouveau sort : Pluie de flèches",
-		"les deux sorts s'annoncent, l'un après l'autre %s" % [[premier, annonce._titre.text]])
+	_verifier(recus == [["pluie_fleches"]] and annonce._titre.text == "Nouveau sort : Pluie de flèches", "le coup ultime s'annonce : « %s »" % annonce._titre.text)
 
 	print("  partie relue, mort, chevalier")
 	recus.clear()
@@ -294,14 +300,15 @@ func _les_annonces() -> void:
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	_donnees.personnage.definir_niveau(2)
 	await _temps(0.1)
-	_verifier(recus == [["coup_brutal"]], "après la mort, le niveau 2 l'annonce de nouveau %s" % [recus])
+	_verifier(recus.is_empty(), "après la mort, la dague a déjà ses deux sorts, rien à annoncer %s" % [recus])
 	var jauge: Control = hud.get_node("Racine/JaugeUltime")
 	await process_frame
 	_verifier(jauge.visible and jauge._brutal.visible and not jauge._barre.visible, "au niveau 2, les points du coup brutal, pas la barre du coup ultime")
-	await _porter("torse", "cuirasse")
 	_donnees.desequiper("bouclier")
 	annonce._file.clear()
 	annonce._reste = 0.0
+	await _porter("torse", "cuirasse")
+	_verifier(recus == [["charge", "lancer_hache", "parade"]], "la cuirasse annonce ses trois sorts %s" % [recus])
 	await _au_niveau(8)
 	while not annonce._file.is_empty():
 		annonce._reste = 0.0
@@ -739,7 +746,7 @@ func _fin_d_esquive() -> void:
 	_donnees.personnage.invulnerable = false
 
 
-# Le magicien au niveau 6, seul en plaine.
+# Le magicien au niveau 8, seul en plaine.
 func _mage_au_tourbillon() -> void:
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(8)
@@ -750,7 +757,7 @@ func _mage_au_tourbillon() -> void:
 func _tourbillon() -> void:
 	print("\n-- Le tourbillon --")
 	await _mage_au_tourbillon()
-	_verifier(_barre()[3] == "tourbillon" and Styles.niveau_du_sort("tourbillon") == 6, "au niveau 6, touche 4 %s" % [_barre()])
+	_verifier(_barre()[3] == "tourbillon" and Styles.niveau_du_sort("tourbillon") == 1, "dès le niveau 1, touche 4 %s" % [_barre()])
 	var pris := []
 	for i in 12:
 		pris.append(await _poser(Vector3(3.0 + i * 6.5 / 11.0, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 12.0)))

@@ -33,7 +33,7 @@
 		"elfe": "Elfe",
 		"mage": "Magicien"
 	},
-	"_sorts": "D'où vient chaque sort : l'arme donne ceux des niveaux 1, 2 et 10 (le coup ultime), la tenue ceux des niveaux 4, 6 et 8. Trois et trois : toute arme avec toute tenue fait six sorts. cases : la touche de chacun, à partir de 0. Une arme qui a sa propre liste passe avant sa famille. sources : avec quoi une carte se réveille.",
+	"_sorts": "D'où vient chaque sort : trois pour l'arme, coup ultime compris, et trois pour la tenue : toute arme avec toute tenue fait six sorts. niveaux : celui où chacun arrive, sur une carte sans réveil. Avec le réveil (« reveil_blanc »), c'est niveaux_au_reveil, plus bas. cases : la touche de chacun, à partir de 0. Une arme qui a sa propre liste passe avant sa famille. sources : avec quoi une carte se réveille.",
 	"sorts": {
 		"arme": {
 			"niveaux": [1, 2, 10],
@@ -51,6 +51,8 @@
 			"mage": ["teleportation", "tourbillon", "bouclier_magique"]
 		}
 	},
+	"_niveaux_au_reveil": "Avec le système « reveil_blanc » : cinq sorts dès le niveau 1, le coup ultime au niveau 10. À part de « sorts », où toute autre clé est une liste de sorts.",
+	"niveaux_au_reveil": {"arme": [1, 1, 10], "tenue": [1, 1, 1]},
 	"_sans_bouclier": "Sans vrai bouclier en main gauche, un sort devient celui-ci : même touche, même niveau, et une seule recharge pour les deux.",
 	"sans_bouclier": {
 		"blocage": "parade"
@@ -227,14 +229,16 @@
 			"repit_s": 1.5
 		}
 	},
-	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus de cette tenue contre les dragons, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier, {retour} : celles entre deux levées avec ce bouclier, {ordinaire} : avec un bouclier ordinaire.",
+	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus de cette tenue contre les dragons, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier, {retour} : celles entre deux levées avec ce bouclier, {ordinaire} : avec un bouclier ordinaire, {sauf_aux_coins} : la ligne de ce nom, plus bas.",
 	"precisions": {
-		"cuirasse": "+{contre} % de dégâts contre les dragons et les gardiens, avec toute arme\nAvec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)",
+		"cuirasse": "+{contre} % de dégâts contre les dragons et les gardiens, avec toute arme{sauf_aux_coins}\nAvec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)",
 		"cape_elfe": "+{contre} % de dégâts contre les dragons, avec toute arme",
 		"robe_magicien": "+{contre} % de dégâts contre les dragons, avec toute arme",
 		"bouclier_rond": "Chevalier, niveau {niveau} : la touche {touche_5} protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s au lieu de {ordinaire} s avec un écu",
 		"ecu": "Deux fois plus solide qu'un bouclier rond\nChevalier, niveau {niveau} : la touche {touche_5} protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s"
 	},
+	"_sauf_aux_coins": "Avec le système « epreuves » seulement : les gardiens des quatre coins ne craignent aucune tenue (« sans_contre », gardien_d_epreuve.gd).",
+	"sauf_aux_coins": "\n(sauf les gardiens des quatre coins)",
 	"_suites": "Ce que {suite} devient dans l'explication d'un sort, selon la tenue portée.",
 	"suites": {
 		"guerrier": ", puis charge",

@@ -54,6 +54,8 @@ const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 const Paysage := preload("res://scripts/lieux/paysage.gd")
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const Gare := preload("res://scripts/gare.gd")
+const Offrandes := preload("res://scripts/offrandes.gd")
+const Reveil := preload("res://scripts/reveil.gd")
 
 ## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
 const FACONS := {
@@ -326,6 +328,13 @@ func _raccorder_les_styles() -> void:
 	add_child(RecompenseQuete.new())
 	add_child(CommandesStyles.new(combat))
 	add_child(AnnonceSort.new($Hud, combat))
+	if Catalogue.systeme_actif(Assaut.REVEIL) or Catalogue.systeme_actif("epreuves"):
+		add_child(Offrandes.new())
+	if Catalogue.systeme_actif(Assaut.REVEIL):
+		var reveil := Reveil.new()
+		add_child(reveil)
+		if Assaut.actif() and has_node("Vagues"):
+			reveil.change.connect($Vagues.change.emit)
 	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
 		$Hud.faire_briller(0, prete))
 	combat.recharge_avancee.connect($Hud.eclairer_la_case)

@@ -81,7 +81,6 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").chemin = CHEMIN
 	root.get_node("Sauvegarde").demarrer()
 	await _ouvrir()
-	_joueur.quetes.passer("quete_premiers_os")
 	await _en_pleine_vague(5, 1)
 	await _en_pleine_vague(14, 1)
 	await _en_pleine_vague(34, 3)
