@@ -14,6 +14,7 @@ extends CanvasLayer
 
 signal ouverture_change(ouverte: bool)
 
+const CoffreDEssai := preload("res://scripts/coffre_d_essai.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const GrilleOnglet := preload("res://scripts/grille_onglet.gd")
 const OngletsCoffre := preload("res://scripts/onglets_coffre.gd")
@@ -66,7 +67,7 @@ var _donnees: FournisseurJoueur
 var _relecture_prevue := false
 var _au_coffre := {}  # clé d'objet -> quantité au dernier regard (fichier de partie)
 
-@onready var _coffre: Inventaire = get_node("/root/Sauvegarde").coffre
+@onready var _coffre: Inventaire = CoffreDEssai.new(COLONNES) if CoffreDEssai.actif() else get_node("/root/Sauvegarde").coffre
 @onready var _sac: Inventaire = get_node("/root/Joueur").inventaire
 
 
@@ -94,6 +95,8 @@ func ouvrir() -> void:
 			OngletsCoffre.cases_par_onglet(_coffre), _coffre.places_prises(), ", ".join(noms())])
 		_sauvegarde().demander_sauvegarde()
 	message.text = ""
+	if _coffre is CoffreDEssai:
+		_coffre.remplir()
 	_au_coffre = _coffre.vers_dictionnaire()
 	panneau.visible = true
 	get_node("/root/Debug").noter("fenetre", "ouverte : coffre personnel")
@@ -189,7 +192,7 @@ func _rafraichir() -> void:
 		grille_coffre.afficher(cases_coffre, _coffre.nombre_de_cases())
 	grille_sac.afficher(_donnees.montrer_cases(_sac, "Clic droit : mettre dans le coffre"),
 		_sac.nombre_de_cases())
-	titre_coffre.text = "Coffre — %d / %d" % [_coffre.places_prises(), _coffre.nombre_de_cases()]
+	titre_coffre.text = "%s — %d / %d" % ["Coffre d'essai" if _coffre is CoffreDEssai else "Coffre", _coffre.places_prises(), _coffre.nombre_de_cases()]
 	titre_sac.text = "Sac — %d / %d" % [_sac.places_prises(), _sac.nombre_de_cases()]
 
 
@@ -397,6 +400,8 @@ func _construire() -> void:
 	titre.tooltip_text = "Ce qui est ici reste à toi jusqu'à la fin de la partie." \
 		if Catalogue.systeme_actif("coffre_perdu_a_la_mort") else "Ce qui est ici reste à toi, même après la mort." \
 		if Catalogue.systeme_actif("tout_perdu_a_la_mort") else "Ce qui est ici ne se perd jamais."
+	if _coffre is CoffreDEssai:
+		titre.tooltip_text = "Tous les objets du jeu, pour essayer. Il se remplit de nouveau quand tu le rouvres : ce que tu y ranges n'est pas gardé."
 	titre.mouse_filter = Control.MOUSE_FILTER_PASS
 	titre.add_theme_font_size_override("font_size", 20)
 	entete.add_child(titre)

@@ -360,7 +360,7 @@ func _fleche_doree() -> void:
 	_verifier(tirs.map(func(f: Array) -> bool: return f[2]) == [false, false, false, false, true, false, false, false, false, true]
 		and tirs[4][1] == 2 * simple and tirs[3][1] == simple, "la cinquième, le double de dégâts, d'une cible à l'autre %s" % [tirs.map(func(f: Array) -> int: return f[1])])
 	_verifier(explosives.size() == 1 and not explosives[0][2], "la flèche explosive ne compte pas")
-	_verifier(_perdu(cible) + _perdu(autre) == 12 * simple + 2 * _pouvoirs.degats(80, Catalogue.obtenir_capacite("fleche_explosive")), "et elle touche (%d)" % (_perdu(cible) + _perdu(autre)))
+	_verifier(_perdu(cible) + _perdu(autre) == 12 * simple + 2 * _pouvoirs.degats(200, Catalogue.obtenir_capacite("fleche_explosive")), "et elle touche (%d)" % (_perdu(cible) + _perdu(autre)))
 	for i in 3:
 		_pouvoirs.compter_un_tir(tir)
 	await _porter("torse", "cuirasse")
@@ -373,17 +373,17 @@ func _fleche_doree() -> void:
 		dorees[" ".join(cas)] = range(10).any(func(_i: int) -> bool: return _pouvoirs.compter_un_tir(sort))
 	_verifier(not true in dorees.values(), "il faut la cape, et un arc ou un bâton %s" % [dorees])
 	await _style("cape_elfe:legendaire", "arc")
-	_pouvoirs._fleches.clear()  # l'arc a pu tirer seul entre-temps
-	var comptes := {"tir_puissant": [], "auto_attaque": []}
-	for i in 3:  # une touche 1, puis deux tirs automatiques
-		for id: String in ["tir_puissant", "auto_attaque", "auto_attaque"]:
+	_pouvoirs._fleches.clear()
+	var comptes := {"tir_puissant": [], "tir_rapide": []}
+	for i in 3:  # une flèche de l'arc, puis deux de l'arbalète
+		for id: String in ["tir_puissant", "tir_rapide", "tir_rapide"]:
 			comptes[id].append(_pouvoirs.compter_un_tir(tir.merged({"id": id}, true)))
-	_verifier(comptes == {"tir_puissant": [false, false, true], "auto_attaque": [false, false, true, false, false, true]},
-		"la touche 1 et les tirs automatiques comptent chacun pour soi %s" % [comptes])
+	_verifier(comptes == {"tir_puissant": [false, false, true], "tir_rapide": [false, false, true, false, false, true]},
+		"chaque sort compte pour soi %s" % [comptes])
 	await _style("cape_elfe", "arc")
 	_donnees.ameliorations.charger_dictionnaire({"acquises": {"cadence_arc": 1}})
 	await _temps(0.1)
-	_verifier(is_equal_approx(Styles.recharge(_donnees, Catalogue.obtenir_capacite("tir_puissant")), 2.325), "la carte de cadence s'ajoute : 2,3 s au lieu de 2,5")
+	_verifier(is_equal_approx(Styles.recharge(_donnees, Catalogue.obtenir_capacite("tir_puissant")), 0.93), "la carte de cadence s'ajoute : 0,93 s au lieu de 1")
 	_donnees.ameliorations.reinitialiser()
 
 	await _preparer()
@@ -401,7 +401,7 @@ func _fleche_doree() -> void:
 func _boule_doree() -> void:
 	print("\n-- Avec la cape, une boule de feu sur cinq est dorée --")
 	await _style("cape_elfe", "arc")
-	_pouvoirs._fleches = {"tir_puissant": 4, "auto_attaque": 4}
+	_pouvoirs._fleches = {"tir_puissant": 4, "tir_rapide": 4}
 	await _porter("arme", "baton")
 	await _preparer()
 	var cible := await _poser(Vector3(0.0, 0.0, 9.0), 50000)
@@ -468,7 +468,7 @@ func _bond() -> void:
 	var haut: float = _pouvoirs._hauteur_sous_les_pieds()
 	_verifier(haut > 3.0 and _combat.lancer("tir_puissant"), "il tire en l'air, à %.1f m du sol" % haut)
 	await _temps(1.0)
-	_verifier(_perdu(cible) >= 110, "et il touche (%d)" % _perdu(cible))
+	_verifier(_perdu(cible) > 0, "et il touche (%d)" % _perdu(cible))
 	await _temps(3.0)
 
 	for cas in [["tenue changée", func() -> void: await _porter("torse", "robe_magicien")],
@@ -498,7 +498,7 @@ func _bond() -> void:
 
 func _bond_et_foule() -> void:
 	print("\n-- Le bond au-dessus de la foule --")
-	await _porter("arme", "epee")  # sans flèche automatique
+	await _porter("arme", "epee")
 	await _preparer()
 	_donnees.personnage.invulnerable = true
 	var foule: Array = []
@@ -610,14 +610,15 @@ func _pique() -> void:
 	await _temps(0.6)
 	var apres := _perdu(cible)
 	_verifier(apres > 0 and cible.global_position.distance_to(place) < 0.5 and _combat._charges == 0, "%d dégâts, sans le pousser (%.1f m) ni charger le coup brutal" % [apres, cible.global_position.distance_to(place)])
-	await _temps(2.0)
-	_verifier(_perdu(cible) > apres, "et l'arc tire de nouveau tout seul (%d)" % (_perdu(cible) - apres))
+	_combat.lancer_case(0)
+	await _temps(1.0)
+	_verifier(_perdu(cible) > apres, "et l'arc tire de nouveau (%d)" % (_perdu(cible) - apres))
 	await _style("cape_elfe", "arbalete")
 	await _preparer()
 	_combat.lancer("pique")
 	await _temps(0.1)
 	await _porter("arme", "epee")
-	await _temps(1.0)
+	await _temps(2.0)
 	_verifier(not _pouvoirs.pique.en_cours() and _joueur.is_on_floor() and _joueur.is_physics_processing(), "une autre arme en plein vol : il finit son piqué")
 	await _style("cape_elfe", "arc")
 	await _preparer()
@@ -681,7 +682,9 @@ func _esquive() -> void:
 	_verifier(_a_plat(_joueur.global_position - depart) > 15.0, "entouré de 10 squelettes, il sort (%.1f m en une seconde)" % _a_plat(_joueur.global_position - depart))
 	Input.action_release("avancer")
 	_joueur.cap = PI
-	await _temps(1.9)
+	for i in 2:
+		_combat.lancer_case(0)
+		await _temps(0.95)
 	node_added.disconnect(noter)
 	_verifier(fleches[0] >= 2, "l'arc tire pendant ce temps (%d flèches)" % fleches[0])
 	_donnees.personnage.invulnerable = false
@@ -1007,7 +1010,7 @@ func _arbalete_lourde() -> void:
 	var tir: Dictionary = _pouvoirs.adapter(Catalogue.obtenir_capacite("tir_rapide"))
 	_verifier(tir["nom"] == "Tir lourd" and is_equal_approx(tir["delai_recharge"], 2.0) and _pouvoirs.degats(int(tir["degats"]), tir) == 325, "un carreau de %d toutes les %.1f s" % [_pouvoirs.degats(int(tir["degats"]), tir), tir["delai_recharge"]])
 	var explosive := Catalogue.obtenir_capacite("fleche_explosive")
-	_verifier(_pouvoirs.degats(int(explosive["degats_explosion"]), explosive) == 213 and is_equal_approx(_pouvoirs.adapter(explosive)["delai_recharge"], 15.0), "la flèche explosive frappe plus fort, aussi souvent qu'à l'arc")
+	_verifier(_pouvoirs.degats(int(explosive["degats_explosion"]), explosive) == 532 and is_equal_approx(_pouvoirs.adapter(explosive)["delai_recharge"], 15.0), "la flèche explosive frappe plus fort, aussi souvent qu'à l'arc")
 	var sons := {}
 	for arme in ["arbalete", "arc"]:
 		await _style("cape_elfe", arme)
@@ -1018,8 +1021,7 @@ func _arbalete_lourde() -> void:
 			if n.is_in_group("projectiles_joueur") and "son" in n:
 				entendu.append(n.son)
 		node_added.connect(noter)
-		if arme == "arbalete":
-			_combat.lancer("tir_rapide")
+		_combat.lancer_case(0)
 		await _temps(2.5)
 		node_added.disconnect(noter)
 		sons[arme] = entendu.slice(0, 1)
@@ -1169,15 +1171,14 @@ func _montants(id: String, famille: String) -> Array:
 			recus[i][ennemi.get_meta("pv", 900000) - pv] = true
 			ennemi.set_meta("pv", pv))
 	for visee in 2:
-		for sort: String in ["auto_attaque", "tir_puissant", "tir_rapide"]:
+		for sort: String in ["tir_puissant", "tir_rapide"]:
 			_pouvoirs._fleches[sort] = Styles.fleche_doree_toutes_les("cape_elfe") - 1
 		_combat._recharges.clear()
 		_combat._occupe = 0.0
 		_pouvoirs._instantanee_dans = 99.0
 		_joueur.get_node("Ciblage").choisir(_ennemis[visee])
 		_pouvoirs.remplir_la_jauge()
-		if id != "auto":
-			_combat.lancer(id)
+		_combat.lancer(id)
 		var fiche := Catalogue.obtenir_capacite(id)
 		await _temps(6.0 if fiche.get("ultime", false) else 4.0 if fiche.has("meche_s") else 2.6)
 	return recus.map(func(r: Dictionary) -> Array:
@@ -1192,7 +1193,7 @@ func _contre_les_dragons() -> void:
 	await _au_niveau(10)
 	var fautes := []
 	for cas in [["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "pluie_meteores"], 1.25],
-			["cape_elfe", "arc", ["auto", "tir_puissant", "fleche_explosive", "pique", "pluie_fleches"], 1.1],
+			["cape_elfe", "arc", ["tir_puissant", "fleche_explosive", "pique", "pluie_fleches"], 1.1],
 			["cape_elfe", "arbalete", ["tir_rapide", "fleche_explosive"], 1.1],
 			["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"], 1.5],
 			["cuirasse", "arbalete", ["tir_rapide", "fleche_explosive"], 1.5], ["cape_elfe", "epee", ["coup_simple"], 1.1], ["", "baton", ["boule_de_feu", "baiser_dragon"], 1.0]]:

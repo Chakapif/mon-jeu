@@ -231,18 +231,14 @@ func _combat_sans_mana() -> void:
 
 
 func _attaque_automatique() -> void:
-	print("\n-- Rien ne frappe tout seul, sauf l'arc --")
+	print("\n-- Rien ne frappe tout seul --")
 	for cas in [["epee", 2.0], ["hache", 2.0], ["dague", 2.0], ["baton", 2.0], ["arbalete", 8.0], ["arc", 8.0]]:
 		await _preparer()
 		await _porter("arme", cas[0])
 		var cible := await _poser(Vector3(0.0, 0.0, cas[1]))
 		_joueur.get_node("Ciblage").choisir(cible)
 		await _temps(3.0)
-		_verifier((_perdu(cible) > 0) == (cas[0] == "arc"), "%s : %d dégâts sans appuyer" % [cas[0], _perdu(cible)])
-	await _preparer()
-	var seule := await _poser(Vector3(0.0, 0.0, 8.0))
-	await _temps(3.0)
-	_verifier(_perdu(seule) == 0, "l'arc ne tire pas sans cible choisie")
+		_verifier(_perdu(cible) == 0, "%s : %d dégâts sans appuyer" % [cas[0], _perdu(cible)])
 	# Cethiel endormi : le choisir ne l'attaque pas, il faut le vouloir (clic droit).
 	await _preparer()
 	var boss: Node3D = get_first_node_in_group("boss")
@@ -253,16 +249,18 @@ func _attaque_automatique() -> void:
 	_verifier(automatique._voulue(), "le clic droit, si")
 	_joueur.get_node("Ciblage").choisir(null)
 	# Bug #238 : après la mort de l'ennemi visé, les flèches ne partaient plus.
-	seule = await _poser(Vector3(0.0, 0.0, 8.0))
+	var seule := await _poser(Vector3(0.0, 0.0, 8.0))
 	var premiere := await _poser(Vector3(1.0, 0.0, 6.0), 100)
 	_joueur.get_node("Ciblage").choisir(premiere)
-	_combat.lancer("coup_puissant")
-	await _temps(0.5)
+	_combat.lancer_case(0)
+	await _temps(1.1)
 	premiere.free()
 	_ennemis.erase(premiere)
 	_joueur.get_node("Ciblage").choisir(seule)
-	await _temps(3.0)
-	_verifier(_perdu(seule) > 0, "les flèches repartent quand l'ennemi visé a disparu (#238)")
+	var avant := _perdu(seule)
+	_combat.lancer_case(0)
+	await _temps(1.0)
+	_verifier(_perdu(seule) > avant, "les flèches repartent quand l'ennemi visé a disparu (#238)")
 
 
 func _charge() -> void:

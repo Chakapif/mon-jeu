@@ -62,6 +62,9 @@ var distance_guidee := 0.0  # vol maximal en suivant la cible
 ## sont à tant de mètres de sa ligne au plus, et continue tout droit après sa
 ## cible, jusqu'au bout de sa portée ou au premier mur.
 var traverse := 0.0
+## Combien il en blesse au plus, puis il s'éteint ; sa cible garde toujours sa place, même
+## au bout de la file. 0 : tous.
+var touches_max := 0
 ## Ceux que "traverse" peut blesser (pouvoirs.gd). Sa cible en fait toujours partie.
 var atteignables := Callable()
 
@@ -136,6 +139,9 @@ func _physics_process(delta: float) -> void:
 		touche = get_world_3d().direct_space_state.intersect_ray(requete)
 	if traverse > 0.0:
 		_blesser_la_file(arrivee if touche.is_empty() else touche.position)
+		if touches_max > 0 and _perces.size() >= touches_max:
+			_finir()
+			return
 	if not touche.is_empty():
 		if touche.collider in _deja or is_instance_valid(cible) and touche.collider != cible \
 				and touche.collider is CharacterBody3D and not (perce and touche.collider.is_in_group("ennemis")):
@@ -196,9 +202,10 @@ func _frapper(touche: Node, point: Vector3) -> void:
 		queue_free()
 
 
-# Ceux que frôle ce bout de vol, jusqu'à [param fin]. Ni derrière un mur, ni dans le dos
-# du tireur.
+# Ceux que frôle ce bout de vol, jusqu'à [param fin], du premier au dernier. Ni derrière un
+# mur, ni dans le dos du tireur.
 func _blesser_la_file(fin: Vector3) -> void:
+	var file := []  # [mètres depuis ici, ennemi, point]
 	for ennemi: Node3D in atteignables.call():
 		var corps := ennemi.global_position + Explosion.HAUTEUR_CORPS
 		var point := Geometry3D.get_closest_point_to_segment(corps, global_position, fin)
@@ -206,14 +213,18 @@ func _blesser_la_file(fin: Vector3) -> void:
 			continue
 		var derriere := (corps - _depart).dot(direction) < 0.0 and Explosion.distance_au_corps(_depart, ennemi) > 0.0
 		if not derriere and Explosion.voit(get_parent(), point, corps, ennemi):
-			_transpercer(ennemi, point)
+			file.append([global_position.distance_to(corps), ennemi, point])
+	file.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for frole: Array in file:
+		_transpercer(frole[1], frole[2])
 
 
-# Une seule fois chacun. Sa cible touchée, il ne la suit plus.
+# Une seule fois chacun, « touches_max » au plus. Sa cible touchée, il ne la suit plus.
 func _transpercer(ennemi: Node3D, point: Vector3) -> void:
 	if ennemi == cible:
 		cible = null
-	if _perces.has(ennemi.get_instance_id()):
+	var gardee := 1 if is_instance_valid(cible) and cible.est_vivant() else 0
+	if _perces.has(ennemi.get_instance_id()) or touches_max > 0 and _perces.size() + gardee >= touches_max:
 		return
 	_perces[ennemi.get_instance_id()] = true
 	_toucher(ennemi, point)

@@ -48,10 +48,11 @@ const VIOLET := Color(0.75, 0.5, 1.0)
 const VERT := Color(0.45, 1.0, 0.55)
 const OR := Color(1.0, 0.82, 0.25)
 const BULLE := "bouclier_magique"
-## Opacité de la bulle ; elle clignote pendant sa dernière seconde.
 const OPACITE_BULLE := 0.28
+## La bulle, l'esquive et le bouclier levé clignotent pendant leur dernière seconde.
 const DERNIERS_INSTANTS_S := 1.0
 const CLIGNOTEMENT_S := 0.2
+const OPACITE_REFLET := 0.5
 
 var jauge := 0.0
 var _en_retard := 0.0  # part de jauge gagnée sur un boss énorme, pas encore versée
@@ -75,6 +76,8 @@ var _protection: ProtectionTotale
 var _traverses: Array = []         # corps que la charge, le piqué ou l'esquive ne heurte pas
 var _bulle := 0.0
 var _bulle_vue: MeshInstance3D
+var _reflet_de_garde := _lueur(Color(BLEU, OPACITE_REFLET))
+var _garde_eclairee := false
 var _esquive := 0.0           # secondes d'esquive restantes
 var _fiche_esquive := {}
 var _fantome: StandardMaterial3D  # le héros pendant l'esquive
@@ -283,7 +286,7 @@ func allure_de_recharge(id: String) -> float:
 
 ## Vrai quand le bond a assez duré pour que le saut ordinaire soit fini.
 func plane() -> bool:
-	return _bond > 1.0
+	return _bond > 1.0 and _joueur.chute_max > 0.0
 
 
 func en_charge() -> bool:
@@ -550,8 +553,12 @@ func _faire_vivre_la_bulle(delta: float) -> void:
 	_protection.tenir()
 	# Après la recharge, que CombatJoueur vient d'écrire : la case dit ce qui reste.
 	_combat._signaler_case(BULLE, _bulle)
-	var pale := _bulle < DERNIERS_INSTANTS_S and fmod(_bulle, CLIGNOTEMENT_S) < CLIGNOTEMENT_S / 2.0
-	_bulle_vue.mesh.material.albedo_color.a = OPACITE_BULLE * (0.25 if pale else 1.0)
+	_bulle_vue.mesh.material.albedo_color.a = OPACITE_BULLE * (0.25 if _clignote(_bulle) else 1.0)
+
+
+# Vrai une moitié du temps pendant la dernière des [param reste] secondes d'une protection.
+static func _clignote(reste: float) -> bool:
+	return reste > 0.0 and reste < DERNIERS_INSTANTS_S and fmod(reste, CLIGNOTEMENT_S) < CLIGNOTEMENT_S / 2.0
 
 
 # La carte quittée sous la bulle ou en esquivant : la protection ne suit pas le héros.
@@ -645,12 +652,23 @@ func _bondir(capacite: Dictionary) -> void:
 	pique.arreter()
 	var manque := float(capacite["hauteur"]) - _hauteur_sous_les_pieds()
 	_joueur.chute_max = float(capacite["chute_m_s"])
-	if manque > 0.0:
-		_joueur.s_elancer(sqrt(2.0 * _joueur.gravite * manque))
-	_bond = 0.0
-	_fiche_bond = capacite
-	_traverser_la_foule()  # sinon il resterait debout sur les têtes
+	_s_envoler(manque, capacite)
 	EffetsDanger.poussiere_ronde(_joueur, 0.4, 2.0, 0.8)
+
+
+## Après le piqué : un bond de [param hauteur] mètres, sans la chute lente ni la cadence du
+## bond de géant, et sans toucher à sa recharge. Il a touché le sol : ses sauts reviennent.
+func rebondir(hauteur: float) -> void:
+	_joueur.rendre_les_sauts()
+	_s_envoler(hauteur, {"facteur_cadence": 1.0})
+
+
+func _s_envoler(hauteur: float, fiche: Dictionary) -> void:
+	if hauteur > 0.0:
+		_joueur.s_elancer(sqrt(2.0 * _joueur.gravite * hauteur))
+	_bond = 0.0
+	_fiche_bond = fiche
+	_traverser_la_foule()  # sinon il resterait debout sur les têtes
 
 
 func _hauteur_sous_les_pieds() -> float:
@@ -716,8 +734,23 @@ func _faire_vivre_l_esquive(delta: float) -> void:
 	_protection.tenir()
 	_traverser_la_foule()
 	_combat._signaler_case(_fiche_esquive["id"], _esquive)
-	var pale := _esquive < DERNIERS_INSTANTS_S and fmod(_esquive, CLIGNOTEMENT_S) < CLIGNOTEMENT_S / 2.0
-	_fantome.albedo_color.a = 0.15 if pale else 0.45
+	_fantome.albedo_color.a = 0.15 if _clignote(_esquive) else 0.45
+
+
+# --- Bouclier levé ------------------------------------------------------------------
+
+# De dos, son corps cache le bouclier : c'est tout le héros qui clignote. La parade aussi.
+# Un autre éclat (le coup encaissé, la dague) garde sa place.
+func _prevenir_la_fin_de_garde() -> void:
+	var eclairee := _clignote(_combat._bouclier)
+	if eclairee == _garde_eclairee:
+		return
+	_garde_eclairee = eclairee
+	for maille: MeshInstance3D in _joueur.get_node("Knight").find_children("*", "MeshInstance3D", true, false):
+		if eclairee and maille.material_overlay == null:
+			maille.material_overlay = _reflet_de_garde
+		elif not eclairee and maille.material_overlay == _reflet_de_garde:
+			maille.material_overlay = null
 
 
 # --- Boule de feu instantanée ---------------------------------------------------
@@ -854,6 +887,7 @@ func _physics_process(delta: float) -> void:
 		_faire_vivre_la_bulle(delta)
 	if en_esquive():
 		_faire_vivre_l_esquive(delta)
+	_prevenir_la_fin_de_garde()
 	if en_bond():
 		_suivre_le_bond(delta)
 	if _instantanee_dans > 0.0:

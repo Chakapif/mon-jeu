@@ -39,7 +39,8 @@ extends Node
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
 ##   meche_s        (projectile) il se plante et n'explose qu'après (fleche_explosive.gd)
-##   touches_max    (avec meche_s) son explosion ne blesse pas plus d'ennemis
+##   touches_max    (avec meche_s ou traverse) l'explosion, ou la flèche qui traverse,
+##                  ne blesse pas plus d'ennemis
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
@@ -52,6 +53,7 @@ extends Node
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
+##   tant_que_tenue (projectile) la touche gardée enfoncée le relance (tir_tenu.gd)
 ##
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans
 ## pouvoirs.gd, posé ici quand le système « styles » est allumé. Il adapte aussi
@@ -112,6 +114,7 @@ const MiseAMort := preload("res://scripts/mise_a_mort.gd")
 const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
+const TirTenu := preload("res://scripts/tir_tenu.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
@@ -189,6 +192,7 @@ var _blocage := {}         # la capacité qui l'a levé
 var parade_payee := false  # combat final : une garde levée ne coûte qu'une fois (punitions.gd)
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
 var _touches: Node         # touches_retenues.gd (système « combats_dynamiques »)
+var _tir_tenu: Node        # tir_tenu.gd (système « styles »)
 var _esquive_parfaite: Node  # esquive_parfaite.gd, null si le système est éteint
 var _mise_a_mort: Node       # mise_a_mort.gd, de même
 var _bouclier_au_dos: BoneAttachment3D  # le sien, caché tant qu'il est devant
@@ -235,6 +239,9 @@ func _ready() -> void:
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
 		add_child(pouvoirs)
+		_tir_tenu = TirTenu.new()
+		_tir_tenu.name = "TirTenu"
+		add_child(_tir_tenu)
 	elif SortsTalents.actifs():
 		sorts_talents = SortsTalents.new()
 		sorts_talents.name = "SortsTalents"
@@ -300,6 +307,8 @@ func lancer_case(index: int) -> bool:
 	if index < 0 or index >= barre.size():
 		return false
 	var id: String = barre[index] if _mise_a_mort == null else _mise_a_mort.a_la_place_de(barre[index])
+	if _tir_tenu != null and Catalogue.obtenir_capacite(id).get("tant_que_tenue", false):
+		return _tir_tenu.presser(index, id)
 	return lancer(id) if _touches == null else _touches.presser(id)
 
 
@@ -342,7 +351,7 @@ func lancer(id: String) -> bool:
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
-	var urgent: bool = pouvoirs != null and capacite.get("effet", "") in URGENTS \
+	var urgent: bool = pouvoirs != null and capacite.get("effet", "") in URGENTS or suit_un_tir_tenu() \
 		or sorts_talents != null and sorts_talents.urgent(capacite)
 	if bouclier_leve() and not deplace:
 		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
@@ -781,10 +790,11 @@ func incantation() -> Dictionary:
 
 
 ## Vrai pendant le geste d'une attaque qui vise un ennemi : le chevalier le
-## regarde, puis player.gd le ramène dans le cap du héros.
+## regarde, puis player.gd le ramène dans le cap du héros. Entre deux flèches d'un tir tenu
+## aussi : il ne se retourne pas à chaque fois.
 func vise_un_ennemi() -> bool:
 	return regard_tenu != Vector3.ZERO \
-		or (_occupe > 0.0 or incante()) and (is_instance_valid(_cible) or _regard != Vector3.ZERO) \
+		or (_occupe > 0.0 or incante() or _tir_tenu != null and _tir_tenu.en_cours()) and (is_instance_valid(_cible) or _regard != Vector3.ZERO) \
 			and not _court_dos_a_sa_cible()
 
 
@@ -956,6 +966,12 @@ func tuer(imparable := false, attaque := "") -> void:
 ## Vrai tant que le geste de la dernière capacité n'est pas fini.
 func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
+
+
+## Vrai pendant le geste d'un tir « tant_que_tenue » : il ne retient aucun autre sort. Dès
+## que sa flèche est partie, le suivant peut partir.
+func suit_un_tir_tenu() -> bool:
+	return en_action() and not incante() and _en_cours.get("tant_que_tenue", false)
 
 
 ## Vrai si le héros peut lancer un objet : même en courant ou en incantant.
@@ -1214,6 +1230,7 @@ func _tirer(ecart := 0.0) -> void:
 	if pouvoirs != null:
 		projectile.traverse = _en_cours.get("traverse", 0.0)
 		projectile.atteignables = pouvoirs.ennemis_atteignables
+	projectile.touches_max = _en_cours.get("touches_max", 0)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
 	if a_la_camera and not _cible_designee:
@@ -1236,7 +1253,6 @@ func _tirer(ecart := 0.0) -> void:
 		projectile.meche = _en_cours["meche_s"]
 		projectile.recul = _en_cours.get("recul", 0.0)
 		projectile.met_a_terre = _en_cours.get("met_a_terre", false) and Controles.MiseATerre.actif()
-		projectile.touches_max = _en_cours.get("touches_max", 0)
 		if _frappes() != null:
 			_frappes().suivre(projectile)
 	if sorts_talents != null:

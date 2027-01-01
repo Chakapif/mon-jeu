@@ -19,7 +19,7 @@ func _lancer() -> void:
 	await _au_niveau(10)
 	await _chaque_touche()
 	await _chronometre()
-	await _le_tir_automatique()
+	await _la_touche_gardee()
 	await _mis_ou_ote_en_route()
 	await _la_parade_et_l_anneau()
 	await _le_bouclier_rond()
@@ -87,7 +87,7 @@ func _entre_deux(id: String) -> float:
 func _chronometre() -> void:
 	print("\n-- Chronométré en jeu, la touche tenue --")
 	for cas in [["epee", "cuirasse", "coup_simple", 0.7], ["epee", "cuirasse", "coup_brutal", 1.0], ["dague", "cuirasse", "coup_simple", 0.42], ["hache", "cuirasse", "coup_simple", 1.12],
-			["epee", "cuirasse", "charge", 8.0], ["arc", "cuirasse", "tir_puissant", 2.5], ["arbalete", "cape_elfe", "tir_rapide", 2.0], ["arc", "cape_elfe", "bond", 10.0], ["baton", "robe_magicien", "baiser_dragon", 6.0],
+			["epee", "cuirasse", "charge", 8.0], ["arc", "cuirasse", "tir_puissant", 1.0], ["arbalete", "cape_elfe", "tir_rapide", 2.0], ["arc", "cape_elfe", "bond", 10.0], ["baton", "robe_magicien", "baiser_dragon", 6.0],
 			["baton", "cuirasse", "boule_de_feu", 3.5]]:  # 1,5 s de préparation, puis 2 s
 		_s_equiper({"arme": cas[0], "torse": cas[1], "bouclier": ""})
 		var sans := await _entre_deux(cas[2])
@@ -97,9 +97,14 @@ func _chronometre() -> void:
 		_verifier(absf(sans - cas[3]) < 0.04 and absf(avec - cas[3] * part) < 0.04, "%s, %s : %.2f s, puis %.2f avec l'anneau orange" % [cas[0], cas[2], sans, avec])
 
 
-func _le_tir_automatique() -> void:
-	print("\n-- L'arc tire seul, plus vite aussi --")
-	var automatique: Node = _combat.get_node("CoupAutomatique")
+func _la_touche_gardee() -> void:
+	print("\n-- La touche 1 gardée enfoncée, l'arc tire plus vite aussi --")
+	var touche := InputEventKey.new()
+	touche.physical_keycode = KEY_1
+	touche.keycode = KEY_1
+	var parties := [0]
+	var compter := func(_capacite: Dictionary) -> void: parties[0] += 1
+	_combat.capacite_lancee.connect(compter)
 	var tirs := []
 	for cas in [["cuirasse", ""], ["cuirasse", ANNEAU], ["cape_elfe", ANNEAU]]:
 		_s_equiper({"arme": "arc", "torse": cas[0], "bouclier": cas[1]})
@@ -107,13 +112,14 @@ func _le_tir_automatique() -> void:
 		await _poser(Vector3(0.0, 0.0, 6.0), 9000000)
 		_joueur.get_node("Ciblage").choisir(_ennemis[0])
 		await _temps(1.0)
-		var compte := 0
-		var avant: float = automatique._attente
-		for image in 1200:
-			await physics_frame
-			compte += int(automatique._attente > avant)
-			avant = automatique._attente
-		tirs.append(compte)
+		parties[0] = 0
+		touche.pressed = true
+		Input.parse_input_event(touche.duplicate())
+		await _temps(20.0)
+		tirs.append(parties[0])
+		touche.pressed = false
+		Input.parse_input_event(touche.duplicate())
+	_combat.capacite_lancee.disconnect(compter)
 	_verifier(absf(tirs[0] - 20) <= 1 and absf(tirs[1] - 20 / 0.75) <= 1.0 and absf(tirs[2] - 20 / 0.7) <= 1.0, "flèches en 20 s : sans, avec l'anneau, avec la cape en plus %s" % [tirs])
 
 
@@ -305,7 +311,7 @@ func _boire_en_jeu() -> void:
 			await _poser(Vector3(0.0, 0.0, 2.5), 9000000)
 			var id: String = _barre()[case]
 			var essais := [_combat.lancer_case(case)]
-			await _temps(1.5)
+			await _temps(3.6)  # plantée, la flèche explosive sauterait au lieu de se refuser
 			essais.append(_combat.lancer_case(case))
 			essais.append(_boire())
 			await _temps(0.05)

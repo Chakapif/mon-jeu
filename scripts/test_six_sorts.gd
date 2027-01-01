@@ -409,7 +409,7 @@ func _la_parade_a_l_ecran() -> void:
 	_verifier(String(arbre.tree_root.get_node("clip_garde").animation) == "vie/Blocking" and _garde_montree() == false, "avec un bouclier, celle d'avant")
 
 
-# L'arc tire tout seul pendant l'ulti : la garde tient quand même.
+# Les flèches de l'ulti partent toutes seules : la garde tient quand même.
 func _la_parade_sous_les_fleches() -> void:
 	print("\n-- Parer pendant la pluie de flèches --")
 	await _se_mettre_en_garde("arc")

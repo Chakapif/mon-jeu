@@ -140,6 +140,10 @@ func _vitesse_de_saut() -> float:
 func s_elancer(vitesse_verticale: float) -> void:
 	_elan = vitesse_verticale
 
+## Ses sauts en l'air lui reviennent, comme chaque fois qu'il touche le sol.
+func rendre_les_sauts() -> void:
+	_sauts_en_air = roundi(Styles.valeur(get_node("/root/Joueur"), "nombre_sauts", 1.0)) - 1
+
 ## Direction horizontale du cap.
 func devant() -> Vector3:
 	return Vector3(sin(cap), 0.0, cos(cap))
@@ -187,7 +191,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = _elan
 		_elan = 0.0
 	elif is_on_floor():
-		_sauts_en_air = roundi(Styles.valeur(get_node("/root/Joueur"), "nombre_sauts", 1.0)) - 1
+		rendre_les_sauts()
 		if Input.is_action_just_pressed("sauter") and not etourdi:
 			_sauter()
 		else:

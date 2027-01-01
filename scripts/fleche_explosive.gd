@@ -8,6 +8,9 @@ extends "res://scripts/projectile.gd"
 ## blesse : la flèche ne fait rien de plus à celui qui la porte.
 ##
 ## Sans rien toucher, elle retombe en bout de course et se plante dans le sol.
+##
+## « touches_max » (projectile.gd) : son explosion blesse les plus proches d'abord, parmi
+## "atteignables". 0 : tous ceux du groupe.
 
 ## Elle vient de se planter.
 signal plantee
@@ -25,7 +28,6 @@ const ACCELERE := 4.0
 var meche := 0.0         # secondes avant qu'elle saute
 var recul := 0.0         # mètres, pour tous ceux que l'explosion touche
 var met_a_terre := false # ils s'envolent et tombent (mise_a_terre.gd)
-var touches_max := 0     # au plus, les plus proches d'abord, parmi "atteignables" ; 0 : tous
 
 var _reste := 0.0
 var _plantee := false
