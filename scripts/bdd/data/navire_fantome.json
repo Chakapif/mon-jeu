@@ -1,7 +1,7 @@
 {
 	"_": "Système « navire_fantome » (scripts/navire/), carte d'essai seulement. Quand il vient : la ligne « navire » de horloge_du_monde.json. Mètres et secondes. Repère du navire : x vers la côte, z vers la proue, y = 0 à la surface de l'eau. PROVISOIRE.",
-	"_couloir": "Il va de de_z à a_z, tout droit, à x. y_eau : la surface de la mer. greve : où l'on est reposé si un essai s'arrête à bord. cote_x : la ligne de la côte.",
-	"couloir": {"x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0},
+	"_couloir": "Il va de de_z à a_z, tout droit, à x : à l'ouest des arbres, et il s'arrête avant les ruines sous la neige (test_route_du_navire.gd). De de_z à a_z à cette vitesse, deux minutes : c'est le temps qu'on a à bord. y_eau : la surface de la mer. greve : où l'on est reposé si un essai s'arrête à bord. cote_x : la ligne de la côte.",
+	"couloir": {"x": -176.0, "de_z": -176.0, "a_z": -81.0, "y_eau": -0.6, "vitesse": 0.8, "greve": [-150.0, -173.0], "cote_x": -128.0},
 	"_cloche": "coups : à quelles parts du trajet elle sonne. apres_planche_s : la première planche arrachée, elle sonne aussitôt, puis au plus tard tant de secondes après. sursis_s : du troisième coup au départ au large, où rester à bord, c'est être capturé : la mort. son : un évènement de sons.json ou des sons provisoires ; à chaque coup, un tiers des lanternes s'éteint et la brume se resserre.",
 	"_grince": "son : la boucle du bois et des cordages, accrochée au navire tant qu'il passe (vide : muet). Provisoire.",
 	"grince": {"son": "navire_grince"},
@@ -11,7 +11,7 @@
 		"couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9,
 		"pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0,
 		"nuit": {"ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78]},
-		"bancs": [{"x": -204.0, "haut_m": 34.0, "force": 0.95}, {"x": -160.0, "haut_m": 7.0, "force": 0.5}, {"x": -133.0, "haut_m": 3.0, "force": 0.35}],
+		"bancs": [{"x": -204.0, "haut_m": 34.0, "force": 0.95}, {"x": -190.0, "haut_m": 7.0, "force": 0.5}, {"x": -133.0, "haut_m": 3.0, "force": 0.35}],
 		"longueur_m": 460.0, "milieu_z": -20.0
 	},
 	"_guet": "Pendant les signes, les morts qui attendent à moins de cote_m de la côte se tournent vers la mer.",

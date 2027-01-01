@@ -41,6 +41,11 @@ func en_cours() -> bool:
 	return pourquoi != ""
 
 
+## La scène que joue l'histoire en ce moment, même si elle a trop duré pour retenir le monde.
+func scene() -> String:
+	return _scene()
+
+
 func _process(delta: float) -> void:
 	if pourquoi != "":
 		_tenu_s += delta

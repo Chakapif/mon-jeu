@@ -582,12 +582,14 @@ func _tester_le_navire(cale: Node3D) -> void:
 	Horloge.imposee = 1  # sous un test, l'horloge du monde ne fait rien venir
 	var horloge: Node = Horloge.de(cale)
 	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : le feu du phare appelle le navire"), 10.0), "le feu appelle le navire")
-	for i in 400:
-		if horloge.etat("navire") != "signes":
-			break
-		horloge.avancer(0.5)
+	# L'attente d'un joueur, au temps du jeu, sans rien abréger.
+	_verifier(_ecran.objectif_ecrit().contains("Une cloche, au large. Attends-le sur la grève."), "l'objectif dit d'attendre : « %s »" % _ecran.objectif_ecrit())
+	var images_d_attente := 0
+	while navire.pont == null and images_d_attente < 30 * 60:
 		await physics_frame
-	_verifier(await _attendre(func() -> bool: return navire.pont != null, 5.0), "le navire est là")
+		images_d_attente += 1
+	_verifier(navire.pont != null and images_d_attente <= 16 * 60, "le navire est là, %.1f s après l'appel" % (images_d_attente / 60.0))
+	_verifier(await _attendre(func() -> bool: return _ecran.objectif_ecrit().contains("Monte à bord."), 2.0), "l'objectif change : « %s »" % _ecran.objectif_ecrit())
 	if navire.pont == null:
 		return
 	# Au pied du phare, là où l'étape montre la grève, rien ne la finit : seulement monter à bord.
@@ -632,9 +634,11 @@ func _tester_le_navire(cale: Node3D) -> void:
 	_verifier(_a_dit("[histoire] cale : l'objectif, au pied du mât brisé"), "l'objectif va au pied du mât")
 	_verifier(await _repere_sur(func() -> Vector3: return pont.to_global(Vector3(12.5, 0.0, 3.0))), "le repère est au pied du mât, et le suit")
 	pied_du_mat = pont.to_global(Vector3(12.5, 0.0, 3.0))
-	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 3.0, 0.0, pied_du_mat.z + 25.0))
+	# Du côté de la mer : la carte des chemins, elle, passe au travers de la tour.
+	_poser_au_sol(Vector3(-132.0, 0.0, -174.0))
 	await _images(10)
-	_verifier(await _marcher(pont, [Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0),
+	_verifier(await _par_les_chemins(navire.greve(), "du pied du phare à la grève", 30.0), "à pied, du phare à la grève, sans buter")
+	_verifier(await _marcher(pont, [Vector3(16.0, 0.0, 3.0), Vector3(12.5, 0.0, 3.0), Vector3(9.5, 0.0, 3.0), Vector3(3.0, 0.0, 3.0),
 		Vector3(2.9, 0.0, 1.8), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, -4.5), Vector3(1.0, 0.0, -7.0)],
 		"de la grève à la trappe, par le mât", 0.8, 40.0), "à pied et à la nage, de la grève jusqu'à la trappe, par le mât cassé")
 	_verifier(navire.a_bord, "à bord")
@@ -662,7 +666,20 @@ func _tester_le_navire(cale: Node3D) -> void:
 		cale.soeur.subir_degats(999999)
 	_verifier(_a_dit("[histoire] cale : la sœur d'Isaure se relève"), "au journal : elle se relève")
 	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : la scène finie (elle à terre)"), 3.0), "elle à terre, le navire peut repartir")
-	_poser_au_sol(Vector3(float(navire.reglages["couloir"]["cote_x"]) + 4.0, 0.0, _joueur.global_position.z))
+	# Il redescend pendant que le navire avance : à pied jusqu'au flanc, puis d'un saut par-dessus bord, comme
+	# les captifs (du pont, le mât brisé est trop haut pour s'y remettre à pied). Puis il marche à terre.
+	_verifier(await _marcher(pont, [Vector3(2.9, 0.0, -4.5), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, 1.0)], "de la trappe au flanc", 0.5, 40.0),
+		"à pied, de la trappe au flanc")
+	_joueur.tourner(angle_difference(_joueur.cap, PI / 2.0))
+	Input.action_press("avancer")
+	Input.action_press("sauter")
+	await _images(6)
+	Input.action_release("sauter")
+	await _images(60)
+	Input.action_release("avancer")
+	await _images(30)
+	_verifier(not navire.a_bord and _joueur.is_on_floor() and _joueur.global_position.y < 2.0, "il est à terre, debout, en %s" % _joueur.global_position.snappedf(0.1))
+	_verifier(await _par_les_chemins(navire.greve(), "du navire à la grève", 30.0), "et il s'en va à pied, rien ne le retient")
 	_joueur.get_node("CombatJoueur").intouchable = false
 	_verifier(await _attendre(func() -> bool: return _combien("[navire] reparti au large") > partis, float(navire.reglages["cloche"]["sursis_s"]) + 3.0),
 		"puis il repart, après son sursis")
