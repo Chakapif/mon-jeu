@@ -19,9 +19,9 @@ from scipy import ndimage
 PAS = 0.01            # m : une case du relief
 COUPE_Y = -0.06       # m, dans le modèle d'origine : en dessous, c'est le socle du musée
 JUPE_M = 0.45         # m : ce qui descend sous le pied, pour s'enterrer
-CUVETTE_M = 1.4       # m : rayon du fond de la cuvette, où l'on cherche les œufs (la crête est à 1,8 m)
-OEUF_DEPASSE_M = 0.035  # m : ce qui dépasse du fond d'autant est un œuf ou un petit
-FENETRE_FOND_M = 0.75   # m : plus large qu'un œuf (0,45 m)
+CUVETTE_M = 1.5       # m : rayon où l'on cherche les œufs, autour du milieu (la crête est à 1,8 m)
+OEUF_CLAIR = 188      # de 0 à 255 : plus claire que cela, une case du fond est de la coquille (la terre éclairée : 140)
+OEUF_MARGE_M = 0.14   # m : ce qu'on efface autour de l'amas
 TRIANGLES = {"nid": 15000, "nid_loin": 1400}
 IMAGE_PX = 1024
 try:
@@ -168,26 +168,22 @@ def _membrane(V, masque):
     return V
 
 
-def trouver_les_oeufs(H, dedans, x0, z0):
-    """Tout ce qui dépasse du fond de la cuvette, autour du milieu du modèle."""
+def trouver_les_oeufs(H, C, dedans):
+    """L'amas des œufs et des petits : les coquilles claires du fond de la cuvette, et tout ce qu'il y a entre elles."""
+    from scipy.spatial import ConvexHull
     nz, nx = H.shape
     zz, xx = np.mgrid[0:nz, 0:nx]
     cz, cx = zz[dedans].mean(), xx[dedans].mean()
     r = np.hypot(xx - cx, zz - cz) * PAS
-    fen = int(FENETRE_FOND_M / PAS)
-    fond = ndimage.grey_opening(H, size=(fen, fen))
-    oeufs = (H - fond > OEUF_DEPASSE_M) & (r < CUVETTE_M)
-    # Les bosses qui touchent le bord de la cuvette sont sa pente, pas des œufs : elles restent de la terre.
-    etiquettes, n = ndimage.label(oeufs)
-    for i in range(1, n + 1):
-        if r[etiquettes == i].max() > CUVETTE_M - 0.03:
-            oeufs[etiquettes == i] = False
-    oeufs = ndimage.binary_opening(oeufs, iterations=2)
-    # Un peu plus large que chaque œuf (son ombre, son creux), et les petits recoins entre eux.
-    oeufs = ndimage.binary_dilation(oeufs, iterations=8)
-    oeufs = ndimage.binary_closing(oeufs, iterations=10) & (r < CUVETTE_M)
-    oeufs = ndimage.binary_fill_holes(oeufs)
-    return oeufs, (cx, cz)
+    clair = (C.mean(2) > OEUF_CLAIR) & (r < CUVETTE_M)
+    clair = ndimage.binary_opening(clair, iterations=4)  # un œuf fait 45 cm : les reflets plus petits ne comptent pas
+    pz, px = np.nonzero(clair)
+    contour = ConvexHull(np.stack([px, pz], 1))
+    image = Image.new('L', (nx, nz), 0)
+    ImageDraw.Draw(image).polygon([(float(px[i]), float(pz[i])) for i in contour.vertices], fill=255)
+    amas = np.asarray(image) > 0
+    # Plus large que l'amas : l'ombre et le creux au pied des œufs du bord partent avec eux.
+    return ndimage.binary_dilation(amas, iterations=int(OEUF_MARGE_M / PAS)) & dedans, clair
 
 
 # --- Les maillages ---------------------------------------------------------------
@@ -282,7 +278,7 @@ def fabriquer(origine, dossier):
     S, UV, F, image, extras = lire_glb(origine)
     H, C, dedans, x0, z0 = relief(S, UV, F, image)
     avant = (H.copy(), C.copy(), dedans.copy())
-    oeufs, (cx, cz) = trouver_les_oeufs(H, dedans, x0, z0)
+    oeufs, clair = trouver_les_oeufs(H, C, dedans)
     H, C = refermer(H, C, oeufs, alea)
     # Le socle : on ne garde que ce qui est au-dessus de la coupe, d'un seul tenant, sans îlots.
     garde = dedans & (ndimage.gaussian_filter(H, 3) > COUPE_Y)
