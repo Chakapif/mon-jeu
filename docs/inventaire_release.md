@@ -118,7 +118,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Ton fantôme, celui d'avant |  | plus tard | pas dans la release — Éteint sur la carte d'essai : à la mort, le héros se relève au château et garde tout. |  |
 | La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Aucune bête choisie en galerie : le cerf est parti (65158eaf4a) et troupeau.gd n'a plus de modèle. Sa place au lac reste vide tant qu'un cerf animé n'est pas pris ; rien n'est posé (quête 13). |
 | Les mannequins de Roland | 10 — paille | dans l'histoire | par la quête 10 — Roland veut voir le bras du héros avant l'armée. |  |
-| L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe (quête 14) ; à la quête 15, il se couve devant le feu de la forteresse, et éclot. |  |
+| L'œuf de dragon, le petit, puis la monture | 15 | dans l'histoire | par la quête 15 — L'œuf du dragon attend dans son nid, au sommet des îles volantes (nid_de_l_oeuf.gd) ; à la quête 15, on l'y prend, il se couve devant le feu de la forteresse, et éclot. |  |
 | Le dragon devenu grand, à monter | 16 — dragon | dans l'histoire | par la quête 16 — Né de l'œuf de la quête 14 ; la quête 16 commence par le monter (une chose prise sur le chemin : sans dragon, ou arrivé au pied de l'escalier sans monter, elle passe). Choix provisoire. |  |
 | Les créatures d'Aldric, à regarder | 7 | dans l'histoire | par la quête 7 |  |
 

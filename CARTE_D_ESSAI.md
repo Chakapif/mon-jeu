@@ -3211,10 +3211,10 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Le dragon volant vaincu laisse un œuf. Une minute devant un feu de camp, et il éclot : le petit te suit, grandit, puis te porte. En selle, tes touches de sorts lancent son souffle, aussi fort que toi, pas plus. Il n'approche pas des îles encore fermées par la foudre, et il se pose dès qu'un boss se bat.
+L'œuf du dragon volant attend dans son nid, tout en haut des îles volantes ; on l'emporte à partir de la quête « Celle qui attendait ». Une minute devant un feu de camp, et il éclot : le petit te suit, grandit, puis te porte. En selle, tes touches de sorts lancent son souffle, aussi fort que toi, pas plus. Il n'approche pas des îles encore fermées par la foudre, et il se pose dès qu'un boss se bat.
 
-- **Où** : L'œuf : là où le dragon volant s'écrase. Les deux feux de camp : près du départ et de l'autre côté de la carte.
-- **Comment l'essayer** : Abattre le dragon volant, clic droit sur l'œuf, puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol pour mettre pied à terre. Si tu meurs, il reste comme il était au début de la quête en cours : trouvé, éclos ou grandi pendant elle, c'est à refaire. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.
+- **Où** : L'œuf : dans son nid, au sommet de l'île la plus haute (sans les îles sur la carte : là où le dragon volant s'écrase). Les deux feux de camp : près du départ et de l'autre côté de la carte.
+- **Comment l'essayer** : Monter au sommet des îles volantes, clic droit sur l'œuf dans son nid (avant la quête « Celle qui attendait », il y reste, et le jeu le dit), puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol pour mettre pied à terre. Si tu meurs, il reste comme il était au début de la quête en cours : trouvé, éclos ou grandi pendant elle, c'est à refaire. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « oeuf_dragon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir où poser les feux de camp sur cette carte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -3226,6 +3226,9 @@ Le dragon volant vaincu laisse un œuf. Une minute devant un feu de camp, et il 
 | plafond (m) | 90 | 90 | `scripts/bdd/data/oeuf_dragon.json` |
 | part des dégâts du héros | 1 | 1 | `scripts/bdd/data/oeuf_dragon.json` |
 | attente entre deux souffles (s) | 5 | 5 | `scripts/bdd/data/oeuf_dragon.json` |
+| le nid : écart depuis le milieu de l'île la plus haute (x, z, en m) | [0.0, 0.0] | [0.0, 0.0] | `scripts/bdd/data/oeuf_dragon.json` |
+| le nid : sa taille (largeur, hauteur, largeur ; à 1, 6,9 m de large et 1,7 m de haut) | [1.15, 0.85, 1.15] | [1.15, 0.85, 1.15] | `scripts/bdd/data/oeuf_dragon.json` |
+| le nid : la quête à partir de laquelle on emporte l'œuf | 15_celle_qui_attendait | 15_celle_qui_attendait | `scripts/bdd/data/oeuf_dragon.json` |
 
 ## Ombres du soleil allégées au loin
 

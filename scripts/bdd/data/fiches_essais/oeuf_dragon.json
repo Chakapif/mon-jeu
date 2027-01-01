@@ -2,11 +2,11 @@
 	"id": "oeuf_dragon",
 	"nom": "L'œuf de dragon",
 	"f1": "heros/vol",
-	"description": "Le dragon volant vaincu laisse un œuf. Une minute devant un feu de camp, et il éclot : le petit te suit, grandit, puis te porte. En selle, tes touches de sorts lancent son souffle, aussi fort que toi, pas plus. Il n'approche pas des îles encore fermées par la foudre, et il se pose dès qu'un boss se bat.",
-	"ou": "L'œuf : là où le dragon volant s'écrase. Les deux feux de camp : près du départ et de l'autre côté de la carte.",
+	"description": "L'œuf du dragon volant attend dans son nid, tout en haut des îles volantes ; on l'emporte à partir de la quête « Celle qui attendait ». Une minute devant un feu de camp, et il éclot : le petit te suit, grandit, puis te porte. En selle, tes touches de sorts lancent son souffle, aussi fort que toi, pas plus. Il n'approche pas des îles encore fermées par la foudre, et il se pose dès qu'un boss se bat.",
+	"ou": "L'œuf : dans son nid, au sommet de l'île la plus haute (sans les îles sur la carte : là où le dragon volant s'écrase). Les deux feux de camp : près du départ et de l'autre côté de la carte.",
 	"lieu": [-6, 0.5, -9],
 	"commande": "/oeuf",
-	"comment": "Abattre le dragon volant, clic droit sur l'œuf, puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol pour mettre pied à terre. Si tu meurs, il reste comme il était au début de la quête en cours : trouvé, éclos ou grandi pendant elle, c'est à refaire. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.",
+	"comment": "Monter au sommet des îles volantes, clic droit sur l'œuf dans son nid (avant la quête « Celle qui attendait », il y reste, et le jeu le dit), puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol pour mettre pied à terre. Si tu meurs, il reste comme il était au début de la quête en cours : trouvé, éclos ou grandi pendant elle, c'est à refaire. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.",
 	"trace": "\\[dragon allié\\] monté en",
 	"reglages": [
 		{"nom": "temps devant le feu (s)", "fichier": "oeuf_dragon.json", "cle": "oeuf.attente_devant_le_feu_s"},
@@ -15,7 +15,10 @@
 		{"nom": "vitesse avec Maj (m/s)", "fichier": "oeuf_dragon.json", "cle": "monte.vitesse_rapide_m_s"},
 		{"nom": "plafond (m)", "fichier": "oeuf_dragon.json", "cle": "monte.plafond_m"},
 		{"nom": "part des dégâts du héros", "fichier": "oeuf_dragon.json", "cle": "souffle.part_du_heros"},
-		{"nom": "attente entre deux souffles (s)", "fichier": "oeuf_dragon.json", "cle": "souffle.recharge_s"}
+		{"nom": "attente entre deux souffles (s)", "fichier": "oeuf_dragon.json", "cle": "souffle.recharge_s"},
+		{"nom": "le nid : écart depuis le milieu de l'île la plus haute (x, z, en m)", "fichier": "oeuf_dragon.json", "cle": "nid.decale_m"},
+		{"nom": "le nid : sa taille (largeur, hauteur, largeur ; à 1, 6,9 m de large et 1,7 m de haut)", "fichier": "oeuf_dragon.json", "cle": "nid.echelle"},
+		{"nom": "le nid : la quête à partir de laquelle on emporte l'œuf", "fichier": "oeuf_dragon.json", "cle": "nid.se_prend_des"}
 	],
 	"etat": "jouable",
 	"issue": 131,
