@@ -6,7 +6,8 @@ extends "res://scripts/histoire/acte3/scene_acte3.gd"
 ## journal le dit : au marché, à son lutrin) : elle dit ce qu'elle a mal lu, sans qu'on la
 ## clique. Tant qu'elle attend, une ligne au journal dit où elle est et où est le héros. Puis elle
 ## pose son livre par terre et marche seule vers la grande porte, le chemin du portail noir, sans se
-## retourner, jusqu'à ne plus se voir. Le livre reste là où elle
+## retourner, jusqu'à ne plus se voir. Elle passe par le milieu de la porte, sans traverser ni mur ni
+## étal ; fermée, la porte s'ouvre devant elle et se referme derrière. Le livre reste là où elle
 ## était. On ne la reverra pas (la fiche note « mort:melusine » : sa place reste vide).
 ## Sans elle sur la carte (enchantements éteints), ses phrases sont dites quand même.
 ## Réglages : « melusine », data/essai/histoire/acte3/scenes.json. Tout est au journal.
@@ -20,7 +21,10 @@ var livre: MeshInstance3D
 var temps := Temps.ATTEND
 var _depuis := 0.0
 var _depart := Vector3.ZERO
-var _but := Vector3.ZERO
+var _route: PackedVector3Array = []
+var _rang := -1            # le bout de sa route où elle en est
+var _porte: Node3D         # celle du château, sur son chemin (porte_du_chateau.gd)
+var _ouverte_pour_elle := false
 var _cherche_s := 0.0
 var _guet_s := 0.0
 
@@ -114,7 +118,8 @@ func _vivre(delta: float) -> void:
 			var duree := float(reglages.get("marche_s", 20.0))
 			var part := clampf(_depuis / maxf(duree, 0.01), 0.0, 1.0)
 			if _la():
-				melusine.global_position = _depart.lerp(_but, part)
+				_avancer(part)
+				_passer_la_porte()
 			if part >= 1.0:
 				_disparaitre()
 				_passer(Temps.PARTIE)
@@ -157,12 +162,68 @@ func _partir() -> void:
 	var direction := Vector3(float(vers[0]), _depart.y, float(vers[1])) - _depart
 	direction.y = 0.0
 	direction = direction.normalized() if direction.length() > 0.1 else Vector3.FORWARD
-	_but = au_sol(_depart + direction * float(reglages.get("marche_m", 28.0)), _depart.y)
-	if melusine.has_method("tourner_vers"):
-		melusine.tourner_vers(_but)
+	_tracer(direction, float(reglages.get("marche_m", 28.0)))
+	_rang = -1
+	_avancer(0.0)
 	if melusine.has_method("courir"):
 		melusine.courir(true, float(reglages.get("allure_m_s", 1.4)))
-	noter("Mélusine marche seule vers la grande porte, de %s à %s" % [_depart.snappedf(0.1), _but.snappedf(0.1)])
+	noter("Mélusine marche seule vers la grande porte, de %s à %s" % [_depart.snappedf(0.1), _route[-1].snappedf(0.1)])
+
+
+# Sa route : à pied jusqu'à la porte (carte des chemins), tout droit au travers, puis encore un peu.
+func _tracer(direction: Vector3, loin: float) -> void:
+	var bout := au_sol(_depart + direction * loin, _depart.y)
+	_route = [_depart, bout]
+	_porte = null
+	for porte: Node3D in get_tree().get_nodes_in_group(&"portes_du_chateau"):
+		if porte.sur_le_trajet(_depart, bout) != null:
+			_porte = porte
+	if _porte == null:
+		return
+	var dehors := _porte.global_basis.z.normalized() * -signf(_porte.to_local(_depart).z)
+	var seuil := Vector3(_porte.global_position.x, _depart.y, _porte.global_position.z)
+	var devant := seuil - dehors * 2.5
+	_route = [_depart]
+	if chemins() != null:
+		_route.append_array(chemins().chemin(_depart, devant))
+	_route.append_array([devant, seuil + dehors * 2.5])
+	_route.append(au_sol(_route[-1] + dehors * maxf(loin - _longueur(), 6.0), _depart.y))
+
+
+func _longueur() -> float:
+	var total := 0.0
+	for i in _route.size() - 1:
+		total += _route[i].distance_to(_route[i + 1])
+	return total
+
+
+# À [param part] de sa route, tournée vers où elle va.
+func _avancer(part: float) -> void:
+	var reste := part * _longueur()
+	for i in _route.size() - 1:
+		var pas := _route[i].distance_to(_route[i + 1])
+		if reste > pas and i < _route.size() - 2:
+			reste -= pas
+			continue
+		melusine.global_position = _route[i].move_toward(_route[i + 1], reste)
+		if i != _rang and pas > 0.1 and melusine.has_method("tourner_vers"):
+			_rang = i
+			melusine.tourner_vers(_route[i + 1])
+		return
+
+
+func _passer_la_porte() -> void:
+	if not is_instance_valid(_porte) or _porte.est_perce():
+		return
+	var ici := melusine.global_position
+	var loin := _a_plat(ici, _porte.global_position)
+	var passee := _porte.sur_le_trajet(ici, _route[-1]) == null
+	if not passee and not _porte.ouverte and loin <= float(reglages.get("ouvre_m", 5.0)) and _porte.basculer():
+		_ouverte_pour_elle = true
+		noter("la porte s'ouvre devant Mélusine, %s" % ici.snappedf(0.1))
+	elif passee and _ouverte_pour_elle and _porte.ouverte and loin >= float(reglages.get("referme_m", 3.5)) and _porte.basculer():
+		_ouverte_pour_elle = false
+		noter("la porte se referme derrière Mélusine, %s" % ici.snappedf(0.1))
 
 
 func _disparaitre() -> void:

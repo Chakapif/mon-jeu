@@ -28,6 +28,7 @@ func _lancer() -> void:
 	await _deux_places()
 	await _de_loin()
 	await _la_tombe()
+	await _melusine_passe_la_grande_porte()
 	await _quetes_recommencees()
 	await _au_milieu_de_la_longue_vue()
 	await _l_histoire_finie()
@@ -165,6 +166,34 @@ func _la_tombe() -> void:
 	await _il_y_a(LIVRE, "après la tombe")
 	_d().finir_etape("ciel")
 	await _il_y_a(LIVRE, "à la 15")
+
+
+func _melusine_passe_la_grande_porte() -> void:
+	print("\n-- Mélusine s'en va par la grande porte, fermée --")
+	await _aller("14", "ciel")
+	_poser(66.0, -12.0)
+	await _secondes(1.0)
+	var elle: Node3D = get_nodes_in_group("pnj_amicaux").filter(func(n: Node) -> bool: return str(n.get("id_pnj")) == "pnj_enchanteresse")[0]
+	var portes := get_nodes_in_group("portes_du_chateau").filter(func(p: Node) -> bool: return p.sur_le_trajet(elle.global_position, Vector3(44.0, 0.0, -10.6)) != null)
+	_verifier(portes.size() == 1, "une porte du château est sur son chemin (%d)" % portes.size())
+	if portes.is_empty():
+		return
+	var porte: Node3D = portes[0]
+	if porte.ouverte:
+		porte.basculer()
+	await _secondes(2.0)
+	_verifier(not porte.ouverte, "elle est fermée (%s)" % porte.global_position.snappedf(0.1))
+	var au_passage := [INF, false, false]  # au plus près, ouverte, encore en mouvement
+	_verifier(await _jusqu_a(func() -> bool:
+		var loin := Vector2(elle.global_position.x - porte.global_position.x, elle.global_position.z - porte.global_position.z).length()
+		if loin < au_passage[0]:
+			au_passage[0] = loin
+			au_passage[1] = porte.ouverte
+			au_passage[2] = porte._mouvement != null and porte._mouvement.is_running()
+		return _au_journal("Mélusine ne se voit plus"), 90.0), "elle parle, pose son livre et s'en va")
+	_verifier(au_passage[0] < 0.5 and au_passage[1] and not au_passage[2], "au seuil, la porte est grande ouverte (%s)" % [au_passage])
+	_verifier(not porte.ouverte and _au_journal("la porte se referme derrière Mélusine"), "elle s'est refermée derrière elle")
+	_verifier(await _jusqu_a(func() -> bool: return _d().cle_de_l_etape().begins_with("15_"), 20.0), "la 14 finit (« %s »)" % _d().cle_de_l_etape())
 
 
 func _quetes_recommencees() -> void:
