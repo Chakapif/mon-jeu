@@ -9,7 +9,7 @@ extends "res://scripts/test_horloge_du_monde.gd"
 ## les portes percées par leur fonction, et le temps du monde poussé à la main. Code 1 si échec.
 
 const Naissance := preload("res://scripts/naissance_ennemis.gd")
-const FAITES := 11
+const FAITES := 12
 
 var _nes: Array[Vector3] = []
 
@@ -21,7 +21,10 @@ func _lancer() -> void:
 	_vagues.ennemi_venu.connect(func(e: Node3D) -> void: _nes.append(e.global_position))
 	var chateau := get_first_node_in_group("chateau_cassable")
 	for porte: Node3D in chateau.portes.values():
+		if porte.ouverte:  # ouverte, elle ne prend aucun coup
+			porte.basculer()
 		porte.encaisser(99, porte.global_position, Vector3.BACK)
+	_verifier(ChateauFrappe.bilan(self)[0] > 0, "un passage est ouvert dans les murs")
 
 	print("\n-- Le héros revient, elle est aux étals --")
 	await _elle_arrive(true)
