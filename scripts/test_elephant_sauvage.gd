@@ -26,6 +26,7 @@ func _tout_tester() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	_verifier(Catalogue.systeme_actif(SAUVAGE), "allumé sur la carte d'essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_ouvrir_le_journal()
 	await _ouvrir("essai")
 	_tester_le_poste()

@@ -22,6 +22,7 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
 	_dragons_a_leur_heure = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _avant_leur_quete()
 	await _a_leur_quete(13, "cethiel")
 	await _a_leur_quete(14, "vorndrak")
@@ -52,6 +53,7 @@ func _neuve(quete: int, etape := "") -> void:
 	root.get_node("Joueur").reinitialiser()
 	await _rouvrir()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_histoire().preparer(quete)
 	for i in 12:
 		if etape == "" or _histoire().etape_en_cours().get("id", "") == etape:

@@ -23,6 +23,7 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ## donc avec "si": {"non:passe:01_trois_tas_d_os/loup": true}.
 ## La carte rouverte, elle recommence : rien n'est donné deux fois.
 
+const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
 const PRES_M := 25.0
 const VEILLE_S := 0.5
 const RENDU_S := 60.0    # entre deux fois où ce qui manque est rendu
@@ -55,7 +56,7 @@ func _vivre(delta: float) -> void:
 	_veille = VEILLE_S
 	_montrer_aussi()
 	_donner()
-	if deja(str(_regle.get("deja", ""))):
+	if deja(str(_regle.get("deja", ""))) or deroulement.memoire().sait(Refaire.faite(_cle)):
 		_passer("déjà")
 		return
 	_dire_une_fois()

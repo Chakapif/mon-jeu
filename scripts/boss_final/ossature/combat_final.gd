@@ -21,7 +21,8 @@ extends Node3D
 ## leur scène existe.
 ##
 ## On entre à tout niveau (« portail.niveau_min » : 1), et rien ne prévient. Quitter le
-## jeu avant la fin compte comme une mort (« quitter_tue » dans sauvegarde.gd). Un essai
+## jeu avant la fin compte comme une mort (« quitter_tue » dans sauvegarde.gd) : on se relève
+## au château, la quête d'avant le combat à refaire, rien d'autre de perdu. Un essai
 ## par commande, « Invincible » (F1) et /immortel n'y risquent rien.
 
 signal etape_changee(etape: Etape)

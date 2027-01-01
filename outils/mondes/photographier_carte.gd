@@ -22,7 +22,7 @@ func _lancer() -> void:
 	var dossier: String = recus[1]
 	DirAccess.make_dir_recursive_absolute(dossier)
 	Catalogue.choisir_reglages("essai+mondes/" + monde)
-	for nom in ["vagues", "terminal", "tout_perdu_a_la_mort"]:
+	for nom in ["vagues", "terminal", "tout_perdu_a_la_mort", "quete_refaite_a_la_mort"]:
 		Catalogue.forcer_systeme(nom, false)
 	var scene := "res://scenes/mondes/%s.tscn" % monde
 	change_scene_to_file(scene)

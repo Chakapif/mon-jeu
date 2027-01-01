@@ -176,6 +176,7 @@ func _lancer() -> void:
 	_verifier(Catalogue.systeme_actif("actions_essai") and _portes().is_empty(), "carte d'essai sans --terminal : fermée")
 	Catalogue.forcer_systeme("vagues", false)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	var terminal := get_first_node_in_group("terminal")
 	terminal.dossier = DOSSIER
 	current_scene.get_node("Essais/PanneauF1").invincible(true)

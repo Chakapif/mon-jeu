@@ -47,6 +47,7 @@ func _lancer() -> void:
 	root.add_child(scene)
 	current_scene = scene
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme("geants_vague", false)  # au hasard : voir test_geants_vague.gd
 	Catalogue.forcer_systeme("vagues_solides", false)  # les vagues ordinaires, encore celles des autres cartes
 	await _images(30)

@@ -286,6 +286,10 @@ func _bruler_un_etal() -> void:
 func _sur_ligne(ligne: String) -> void:
 	if ligne.begins_with("[histoire] choix mercenaires : payes"):
 		_payer()
+	elif ligne.begins_with("[pillage] ") and ligne.ends_with(" rebâti"):
+		# Une mort fait refaire la quête, et l'étal brûle de nouveau : ce bois lui revient alors.
+		var pillage: Dictionary = Catalogue.reglages_horloge()["pillage"]
+		memoire().prendre(str(pillage["objet"]), int(pillage["rebatir"]))
 
 
 func _payer() -> void:
@@ -299,6 +303,7 @@ func _payer() -> void:
 		_pas_payes("pas assez d'or (%d pièces, il en faut %d)" % [bourse, prix])
 		return
 	memoire().noter("paye:mercenaires", prix)
+	memoire().prendre("pieces", prix)
 	noter("mercenaires payés : %d pièces sur %d" % [prix, bourse])
 
 
@@ -314,6 +319,7 @@ func _payer_le_siege() -> void:
 		_pas_payes("le recruteur refuse (%d dans la bourse, %d demandés, ou une vague est là)" % [bourse, int(compagnie.reglages["prix"])])
 		return
 	memoire().noter("paye:mercenaires", int(compagnie.reglages["prix"]))
+	memoire().prendre("pieces", int(compagnie.reglages["prix"]))
 	noter("mercenaires du siège recrutés par Thibault : %d pièces sur %d" % [int(compagnie.reglages["prix"]), bourse])
 
 

@@ -48,6 +48,7 @@ func _lancer() -> void:
 		_cartes()
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.obtenir_pnj("gardien_orages")["niveaux_donnes"] = 0  # tous les combats au même niveau
 	root.get_node("Joueur").reinitialiser()
 	_monde = Node3D.new()
@@ -699,6 +700,7 @@ func _mort() -> void:
 		_verifier(retour._perdue and not abri.mort_gratuite(), "%s : la mort fait perdre la partie" % ou)
 		retour._perdue = false  # la carte se rechargerait ; ici, seul le retour nous intéresse
 		Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+		Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 		await _jusqu_a(func() -> bool: return _combat.est_vivant() and not retour.en_cours(), 20.0)
 		await _attendre(0.5)
 		_verifier(_heros.global_position.distance_to(depart.position) < 1.5,

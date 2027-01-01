@@ -422,6 +422,7 @@ func _tester_les_autres_armes() -> void:
 func _tester_la_mort() -> void:
 	print("\n-- La mort en vol --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _planer()
 	_joueur.get_node("StatsVitales").invincible = false
 	_joueur.get_node("StatsVitales").blesser(100000)

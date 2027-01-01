@@ -19,6 +19,7 @@ const AU_MOINS := 26
 func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _le_portail_noir()
 	await _la_nuit()
 	await _le_silence()
@@ -54,6 +55,7 @@ func _neuve(quete: int, etape: String) -> void:
 	root.get_node("Joueur").reinitialiser()
 	await _rouvrir()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_d().preparer(quete)
 	for i in 30:
 		if _etape() == etape:

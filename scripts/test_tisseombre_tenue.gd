@@ -34,6 +34,7 @@ func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte ne se recharge pas au milieu
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_donnees.relire_donnees()
 	await _banc.ouvrir("essai")
 	_facons = _banc.scene.get_node("FaconsDeJouer")

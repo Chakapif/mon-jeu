@@ -46,6 +46,7 @@ func _lancer() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _images(120)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").personnage.immortel = true
 	_heros = get_first_node_in_group("joueur")
 	for groupe in ["postes_ennemis", "vagues"]:

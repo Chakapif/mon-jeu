@@ -188,6 +188,7 @@ func _petit_monde() -> void:
 	Catalogue.forcer_systeme("boss_final", true)
 	# Sans carte à recharger ; la mort où l'on perd tout est jouée à la fin.
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	_personnage = root.get_node("Joueur").personnage
 	_monde = Node3D.new()
@@ -935,7 +936,7 @@ func _carte_d_essai() -> void:
 			fichier_coupe.store_string(pendant)
 			fichier_coupe.close()
 		var nom := "coupure" if coupure else "jeu quitté"
-		_verifier(_partie_ecrite().get("quitter_tue") == true and Accueil.etat_sauvegarde(SAUVEGARDE).contains("mort") != coupure,
+		_verifier(_partie_ecrite().get("quitter_tue") == true and Accueil.etat_sauvegarde(SAUVEGARDE).contains("Quitté en plein combat") != coupure,
 			"%s : la marque reste, l'accueil dit « %s »" % [nom, Accueil.etat_sauvegarde(SAUVEGARDE)])
 		var manche: int = auto._carnet().get_value("manches", "essai", 1)
 		await _ouvrir_la_carte(false)

@@ -47,6 +47,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("boss_final", true)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_donnees = root.get_node("Joueur")
 	_donnees.reinitialiser()
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])

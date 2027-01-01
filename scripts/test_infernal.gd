@@ -56,6 +56,7 @@ func _lancer() -> void:
 	await _images(5)
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_scene = current_scene
 	_joueur = _scene.get_node("Player")
 	_perso = root.get_node("Joueur").personnage
@@ -130,6 +131,7 @@ func _corps() -> void:
 				"carte %s : l'infernal d'avant, inchangé" % ("de jeu" if carte == "" else carte))
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 
 
 # Elles suivent ses os, montent avec ses poings, se font rares de loin et meurent avec lui.

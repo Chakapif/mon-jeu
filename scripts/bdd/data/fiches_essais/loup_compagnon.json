@@ -4,7 +4,7 @@
 	"description": "Trois squelettes s'acharnent sur un loup. Eux battus, une potion de vie le relève, et il te suit. Il mord l'ennemi que tu as choisi, pour un dixième de tes dégâts, et le ralentit par moments. Il ne se mêle pas des boss : il s'assied et attend.",
 	"ou": "En forêt, à une cinquantaine de mètres du départ, près du chemin du château.",
 	"lieu": [25, 0.5, 40],
-	"comment": "Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il est perdu. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.",
+	"comment": "Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il reste avec toi, sauf pendant la quête où tu l'as sauvé : elle est à refaire. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.",
 	"trace": "\\[loup\\] sauvé avec",
 	"reglages": [
 		{"nom": "endroit du sauvetage", "fichier": "loup.json", "cle": "sauvetage.lieu"},

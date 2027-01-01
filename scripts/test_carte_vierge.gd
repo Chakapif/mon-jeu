@@ -92,6 +92,7 @@ func _ouvrir_la_carte() -> void:
 	_ev.fichier_memoire = FICHIER
 	root.add_child(_carte)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	current_scene = _carte
 	for i in 60:
 		await physics_frame

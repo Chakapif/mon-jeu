@@ -36,6 +36,7 @@ func _pas(nombre: int) -> void:
 func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	var monde := Node3D.new()
 	root.add_child(monde)

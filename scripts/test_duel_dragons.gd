@@ -128,6 +128,7 @@ func _ouvrir() -> void:
 		_scene.free()
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme("degats_de_chute", false)
 	for systeme in _avec:
 		Catalogue.forcer_systeme(systeme, true)

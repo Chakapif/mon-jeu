@@ -20,6 +20,7 @@ var _lieu: Node3D
 func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	print("\n-- 1. La vague est là, le héros arrive --")
 	await _au_roi()
 	await _faire_venir()
@@ -84,6 +85,7 @@ func _au_roi() -> void:
 	root.get_node("Joueur").reinitialiser()
 	await _rouvrir()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_trouver_le_lieu()
 	_d().preparer(9)
 	for i in 15:

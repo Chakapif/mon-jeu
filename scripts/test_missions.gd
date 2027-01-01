@@ -26,6 +26,7 @@ func _tout_tester() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme(CHATEAU, true)
 	_tester_ce_que_l_ennemi_lui_demande()
 	await _ouvrir("essai")

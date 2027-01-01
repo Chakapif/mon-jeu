@@ -61,6 +61,7 @@ func _lancer() -> void:
 	_sons.joue.connect(func(evenement: String) -> void: _partis.append([Time.get_ticks_msec(), evenement, paused]))
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	_monde = Node3D.new()
 	root.add_child(_monde)

@@ -74,7 +74,7 @@ func _charger(chemin: String, reglages: String, actif = null) -> void:
 	Catalogue.choisir_reglages(reglages)
 	if actif != null:
 		Catalogue.forcer_systeme("beaux_sorts", actif)
-		for nom in ["vagues", "tout_perdu_a_la_mort", "meteores_boss"]:
+		for nom in ["vagues", "tout_perdu_a_la_mort", "quete_refaite_a_la_mort", "meteores_boss"]:
 			Catalogue.forcer_systeme(nom, false)
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_scene = load(chemin).instantiate()

@@ -5,6 +5,8 @@ extends Node
 ## Points de vie et mana repartent au maximum. Rien n'est perdu, sauf ce que la
 ## carte demande de perdre (data/systemes.json) :
 ##   "tout_perdu_a_la_mort"        partie neuve et carte rechargée (sauvegarde.gd) ;
+##   "quete_refaite_a_la_mort"     il se relève au château, la quête en cours à refaire, et la
+##                                 carte rechargée (data/mort.json, histoire/refaire_la_quete.gd) ;
 ##   "niveaux_perdus_a_la_mort",
 ##   "equipement_perdu_a_la_mort"  cela seulement, la carte reste.
 ##
@@ -15,8 +17,8 @@ extends Node
 ## 0 PV. Sans le système, le retour a lieu dans l'image ; si tout est perdu,
 ## c'est l'écran de fin (ecran_fin.gd) et son bouton à la place.
 ##
-## Tout perdu : la partie neuve s'écrit dès la mort, quoi qu'il arrive ensuite au
-## jeu. La carte se recharge derrière le noir. L'écran noir est posé à la
+## Tout perdu, ou la quête à refaire : la partie d'après s'écrit dès la mort, quoi qu'il arrive
+## ensuite au jeu. La carte se recharge derrière le noir. L'écran noir est posé à la
 ## racine, il survit au rechargement ; le RetourAuSpawn de la carte neuve le
 ## retrouve et finit la scène (_reprendre_l_ecran).
 ##
@@ -27,7 +29,8 @@ extends Node
 ## Enfant du nœud Player, placé APRÈS "Regeneration" : il utilise le même
 ## personnage qu'elle. Le point de retour est le nœud "SpawnPoint" voisin de
 ## Player dans la scène ; s'il n'y en a pas, la position de départ du joueur. Un lit où
-## l'on a dormi passe avant (lit_de_maison.gd, système « lit_de_repos »).
+## l'on a dormi passe avant (lit_de_maison.gd, système « lit_de_repos »), et avec la quête à
+## refaire, c'est toujours le château.
 
 ## L'écran est noir et le joueur vient de réapparaître : une fois par mort.
 signal au_noir
@@ -36,6 +39,7 @@ const EcranFin := preload("res://scripts/ecran_fin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const Lit := preload("res://scripts/lit_de_maison.gd")
+const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
 const GROUPE := &"retour_au_spawn"
 ## L'écran noir de la mort, tant qu'il existe (voir aussi prechauffage.gd).
 const GROUPE_ECRAN := &"ecran_mort"
@@ -43,6 +47,10 @@ const BIBLIOTHEQUE := "mort_joueur"
 const CHUTE := "Death_A"
 const REPOS := "kaykit/Idle_A"
 const TEXTE := "Tu es mort"
+const CHEMIN_REGLES := "res://scripts/bdd/data/mort.json"
+## Sous le titre de l'écran noir, en pixels : ce qui attend le héros, puis ce que fait le jeu.
+const SOUS_LE_TITRE := 120.0
+const TOUT_EN_BAS := 220.0
 ## Secondes de noir avant de remettre la carte à zéro. Ce travail peut figer
 ## l'image : il faut qu'une image noire soit déjà affichée. Godot rattrape au
 ## plus 8 pas de 1/60 s d'un coup, donc 0,15 s en laisse toujours passer une.
@@ -60,10 +68,12 @@ var _temps := 0.0      # depuis le début de la phase
 var _pose := 0.0       # temps passé à terre
 var _revenu := false   # au noir : le joueur est déjà au point de départ
 var _retenu := false   # il reste au sol : un écran attend le joueur
-var _perdue := false   # partie neuve déjà écrite : la carte va se recharger
+var _perdue := false   # partie neuve, ou remise au début de la quête, déjà écrite : la carte va se recharger
+var _a_refaire := false  # une quête était en cours : elle recommence
 var _recharge := false  # la carte part : l'écran noir est pour la suivante
 var _voile: ColorRect
 var _texte: Label
+static var _regles := {}
 
 
 func _ready() -> void:
@@ -77,6 +87,13 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _voile != null and not _recharge:
 		_voile.get_parent().queue_free()
+
+
+## data/mort.json : où il se relève et ce que dit l'écran, avec « quete_refaite_a_la_mort ».
+static func regles() -> Dictionary:
+	if _regles.is_empty():
+		_regles = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLES))
+	return _regles
 
 
 ## Lance [param action] quand l'écran sera noir, si le joueur est en train de
@@ -120,9 +137,13 @@ func perdre_comme_a_la_mort() -> bool:
 
 
 func _perdre_la_partie() -> void:
-	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort)
+	var sauvegarde := get_node("/root/Sauvegarde")
+	_perdue = sauvegarde.perdre_la_partie(_point_de_depart(), _lieu_de_la_mort)
 	if _perdue:
 		_noter_la_perte("mort, partie perdue")
+		return
+	_a_refaire = not Refaire.en_cours(get_node("/root/Joueur").quetes.vers_dictionnaire()).is_empty()
+	_perdue = sauvegarde.revenir_au_chateau(_point_de_depart())
 
 
 ## La partie se ferme en pleine scène : le retour se fait sur-le-champ.
@@ -178,6 +199,9 @@ func _revenir_sans_scene() -> void:
 		add_child(EcranFin.new())
 		get_tree().paused = true
 		return
+	if get_node("/root/Sauvegarde").revenir_au_chateau(_point_de_depart()):
+		get_node("/root/Sauvegarde").recommencer()
+		return
 	_reapparaitre()
 	_noter("retour après la mort : sans écran noir, " + get_node("/root/Debug").possessions())
 
@@ -191,6 +215,9 @@ func _reapparaitre() -> void:
 
 
 func _point_de_depart() -> Vector3:
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if sauvegarde.quete_refaite() and regles()["chateau"].has(sauvegarde.carte):
+		return sauvegarde.ou_se_relever(_depart)
 	var pres_du_lit := Lit.pour_repartir(_corps)
 	if pres_du_lit != Vector3.INF:
 		_noter("retour au lit")
@@ -356,7 +383,35 @@ func _creer_voile() -> void:
 	_texte.visible = Catalogue.reglage("mort_noir_s") > 0.0  # sinon, pas le temps de le lire
 	_voile.add_child(_texte)
 	Signes.habiller_la_mort(_voile, _texte)
+	if _perdue and get_node("/root/Sauvegarde").quete_refaite():
+		_dire_la_suite()
 	get_tree().root.add_child(calque)
+
+
+# Ce qui l'attend, sous « Tu es mort. », et que l'image va s'arrêter : écrit pendant le fondu, donc
+# dessiné bien avant que la carte se recharge. La dernière ligne suit le chargement (prechauffage.gd).
+func _dire_la_suite() -> void:
+	var textes := regles()
+	var sauvegarde := get_node("/root/Sauvegarde")
+	_texte.text = textes["titre"]
+	if textes["chateau"].has(sauvegarde.visite.get("de", sauvegarde.carte)):
+		_ligne_dessous("Suite", "%s %s" % [textes["releve"], textes["quete"]] if _a_refaire else str(textes["releve"]), 24, SOUS_LE_TITRE)
+	_ligne_dessous("Monde", textes["monde"], 18, TOUT_EN_BAS)
+
+
+func _ligne_dessous(nom: String, texte: String, taille: int, plus_bas: float) -> void:
+	var ligne := Label.new()
+	ligne.name = nom
+	ligne.text = texte
+	ligne.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ligne.offset_top = plus_bas
+	ligne.offset_bottom = plus_bas
+	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ligne.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ligne.add_theme_font_size_override("font_size", taille)
+	ligne.add_theme_color_override("font_color", Color(0.78, 0.76, 0.72))
+	ligne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_texte.add_child(ligne)  # son fondu est celui du titre
 
 
 # Aucune commande pendant la scène ; la pause et le son restent. Les

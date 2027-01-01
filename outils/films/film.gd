@@ -85,6 +85,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages(fiche["reglages"])
 	if quelle_carte() == "essai":
 		Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # mourir rechargerait la carte
+		Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	if quel_systeme() != "":
 		Catalogue.forcer_systeme(quel_systeme(), true)
 	donnees.reinitialiser()

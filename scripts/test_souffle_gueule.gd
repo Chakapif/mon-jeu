@@ -30,6 +30,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("duel_dragons", false)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	var carte: Node3D = load(Cartes.CARTES["essai"]["scene"]).instantiate()
 	# Sans l'évènement de la manche 10, qui garde Cethiel endormie en coulisses.
 	for nom in ["EvenementManche", "BulleEnnemis", "Ennemis"]:

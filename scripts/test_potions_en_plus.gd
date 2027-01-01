@@ -45,6 +45,7 @@ func _lancer() -> void:
 	_tester_carte_heritiere()
 	await _ouvrir("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_tester_stock()
 	_tester_grandes()
 	var journal := _ouvrir_le_journal()

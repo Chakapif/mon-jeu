@@ -57,6 +57,7 @@ func _lancer() -> void:
 			await _ailleurs(carte)
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte ne se recharge pas au milieu
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_donnees.relire_donnees()  # comme main.gd en changeant de carte : rien de Jeanzantest ne reste
 	await _banc.ouvrir("essai")
 	_combat = _banc.combat

@@ -79,7 +79,7 @@ func _ouvrir(carte: String, beaux = null) -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 	if beaux != null:
 		Catalogue.forcer_systeme("beaux_sorts", beaux)
-		for nom in ["vagues", "tout_perdu_a_la_mort", "meteores_boss", "meteorites"]:
+		for nom in ["vagues", "tout_perdu_a_la_mort", "quete_refaite_a_la_mort", "meteores_boss", "meteorites"]:
 			Catalogue.forcer_systeme(nom, false)
 	if _scene != null:
 		_scene.free()

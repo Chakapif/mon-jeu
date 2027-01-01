@@ -12,7 +12,7 @@
 		"niveau_min": 1,
 		"message_s": 4.0,
 		"texte_chute": "Tombé : tu devrais être mort. Te revoilà sur la dalle.",
-		"texte_quitte": "Tu as quitté le combat : tu es mort",
+		"texte_quitte": "Tu as quitté le combat : il est à refaire",
 		"du_tremplin": [8.0, 12.0],
 		"du_bord": 2.5,
 		"degage": 2.2,

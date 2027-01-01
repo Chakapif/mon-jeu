@@ -51,6 +51,7 @@ func _lancer() -> void:
 	_tester_les_fiches()
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	if Catalogue.a_un_systeme("navire_fantome"):
 		Catalogue.forcer_systeme("navire_fantome", true)  # la quête 5 sur le vrai navire, quand il existe
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
