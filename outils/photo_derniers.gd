@@ -20,6 +20,8 @@ func _lancer() -> void:
 	for cas: Array in [["derriere_la_tour", geant.global_position - _corps.global_position], ["dos_tourne", _corps.global_position - geant.global_position]]:
 		var vers: Vector3 = cas[1]
 		_corps.tourner(angle_difference(_corps.cap, atan2(vers.x, vers.z)))
+		if cas[0] == "dos_tourne":
+			_placer(Vector3(81.0, 0.3, -8.0))  # la caméra regarde vers le nord : il est derrière elle
 		await _secondes(1.5)
 		RenderingServer.render_loop_enabled = true
 		for k in 4:
