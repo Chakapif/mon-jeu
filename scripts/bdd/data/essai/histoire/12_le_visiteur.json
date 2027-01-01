@@ -329,7 +329,7 @@
 			"script": "res://scripts/histoire/acte3/nuit_au_toit.gd",
 			"trace": "\\[histoire\\] passage : la nuit au toit",
 			"exemple": "[histoire] passage : la nuit au toit, 5 morts abattus",
-			"journal": "La nuit vient. Ils ont suivi tes traces.",
+			"journal": "La nuit vient. Ils ont suivi tes traces. Défends ta maison : bats-les tous.",
 			"lieu": [
 				42,
 				0,
@@ -345,7 +345,7 @@
 				"squelette_bretteur",
 				"squelette_arbaletrier"
 			],
-			"viennent_dans_s": 20,
+			"viennent_dans_s": 15,
 			"rayon_m": 22,
 			"maison_m": 60,
 			"trop_loin_m": 90,

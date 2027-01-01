@@ -8,6 +8,7 @@ extends "res://scripts/test_construction.gd"
 
 const Cartes := preload("res://scripts/cartes.gd")
 const MurCassable := preload("res://scripts/mur_cassable.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 
 var _lignes: Array[String] = []
 var _attaque: Node3D
@@ -250,9 +251,18 @@ func _tester_ailleurs() -> void:
 	Catalogue.revenir_aux_differences()
 	for carte: String in Cartes.CARTES:
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-		_verifier(Catalogue.systeme_actif("maison_attaquee") == (carte == "essai"), "%s : %s" % [carte, "allumé" if carte == "essai" else "éteint"])
+		_verifier_le_systeme("maison_attaquee", carte)
 	Catalogue.revenir_aux_differences()
 	await process_frame
+
+
+# Une carte déclarée « comme essai » (monde.json) en prend les réglages, sauf si les siens l'éteignent.
+# La carte de jeu et Jeanzantest, jamais.
+func _verifier_le_systeme(systeme: String, carte: String) -> void:
+	var bloc: Dictionary = Monde.reglages(carte).get("carte", {})
+	var allume: bool = carte == "essai" or not bloc.is_empty() and bloc.get("comme", "essai") == "essai" \
+		and Monde.lire(carte, "systemes.json", {}).get(systeme, true)
+	_verifier(Catalogue.systeme_actif(systeme) == allume, "%s : %s" % [carte, "allumé" if allume else "éteint"])
 
 
 # --- La place des meubles : test_lit_et_coffre.gd, test_meubles_maison.gd ----------------
