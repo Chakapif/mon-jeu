@@ -386,6 +386,7 @@
 			"trace": "\\[garm\\] gagné|^\\[ennemi\\] mort : garm#",
 			"exemple": "[garm] gagné en 212 s (pierres 4)",
 			"journal": "Passe l'arche. Étrangle Garm avec sa chaîne.",
+			"journal_la_bas": "Étrangle Garm avec sa chaîne.",
 			"phrases": [
 				{
 					"qui": "",
@@ -416,6 +417,7 @@
 			"trace": "^\\[monde\\] arrivé dans « gnipa »",
 			"exemple": "[monde] arrivé dans « gnipa » en 412 ms",
 			"journal": "Passe l'arche froide, devant la porte des ruines.",
+			"journal_ailleurs": "Repasse le portail, puis passe l'arche froide.",
 			"lieu": [
 				-152,
 				0,
@@ -567,6 +569,7 @@
 			],
 			"ou": "aux ruines sous la neige",
 			"ici": true,
+			"journal_ailleurs": "Repasse le portail, puis va devant la porte des ruines.",
 			"phrases_fin": [
 				{
 					"qui": "",
