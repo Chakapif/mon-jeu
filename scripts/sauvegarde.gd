@@ -893,6 +893,8 @@ func conclure() -> void:
 		if retour != null and retour.en_cours():
 			retour.terminer_maintenant()
 			quitter_tue = false  # déjà mort : il ne paie pas deux fois
+	if is_inside_tree():
+		get_tree().call_group("essai_mj", "rendre_avant_de_partir")
 	_sauvegarder_partie()
 
 
