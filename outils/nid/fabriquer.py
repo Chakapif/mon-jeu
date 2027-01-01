@@ -21,7 +21,10 @@ COUPE_Y = -0.06       # m, dans le modèle d'origine : en dessous, c'est le socl
 JUPE_M = 0.45         # m : ce qui descend sous le pied, pour s'enterrer
 CUVETTE_M = 1.5       # m : rayon où l'on cherche les œufs, autour du milieu (la crête est à 1,8 m)
 OEUF_CLAIR = 188      # de 0 à 255 : plus claire que cela, une case du fond est de la coquille (la terre éclairée : 140)
-OEUF_MARGE_M = 0.14   # m : ce qu'on efface autour de l'amas
+OEUF_MARGE_M = 0.30   # m : ce qu'on efface autour de l'amas
+CREUX_M = 0.20        # m : ce qu'on creuse au milieu du fond refermé, pour que l'œuf du jeu y tienne comme dans un nid
+CREUX_BORD_M = 0.7    # m : la largeur de la pente qui descend du bord de l'amas vers ce creux
+GRAIN = 0.6           # la force du grain de terre rendu au fond refermé (1 : celui de la terre d'à côté)
 TRIANGLES = {"nid": 15000, "nid_loin": 1400}
 IMAGE_PX = 1024
 try:
@@ -114,9 +117,11 @@ def refermer(H, C, masque, alea):
     bord = ndimage.binary_dilation(masque, iterations=12) & ~masque
     # Pente douce : une membrane tendue sur le bord (relaxation, du plus grossier au plus fin).
     lisse = _membrane(H, masque)
+    descend = np.clip(ndimage.distance_transform_edt(masque) * PAS / CREUX_BORD_M, 0, 1)
+    lisse = lisse - ndimage.gaussian_filter(CREUX_M * np.sin(descend * np.pi / 2) ** 2, 8)
     # Le grain de la terre : ce qui reste du fond voisin quand on lui ôte sa forme générale.
     autour = ndimage.binary_dilation(masque, iterations=40) & ~ndimage.binary_dilation(masque, iterations=3)
-    grain_h = H - ndimage.gaussian_filter(np.where(autour, H, lisse), 6)
+    grain_h = ndimage.gaussian_filter(H - ndimage.gaussian_filter(np.where(autour, H, lisse), 6), 1.5)
     base_c = np.stack([_membrane(C[:, :, k], masque) for k in range(3)], axis=2)
     grain_c = C - np.stack([ndimage.gaussian_filter(C[:, :, k], 5) for k in range(3)], axis=2)
     zs, xs = np.nonzero(autour)
@@ -148,7 +153,7 @@ def refermer(H, C, masque, alea):
             poids[z:z + cote, x:x + cote] += fen
     poids = np.maximum(poids, 1e-3)
     # Le mélange de morceaux adoucit le grain : on lui rend sa force.
-    force = 1.35
+    force = 1.35 * GRAIN
     fondu = ndimage.gaussian_filter(masque.astype(float), 3)
     H = np.where(masque, lisse + force * pose / poids, H)
     H = H * (1 - fondu) + (lisse + force * pose / poids) * fondu
