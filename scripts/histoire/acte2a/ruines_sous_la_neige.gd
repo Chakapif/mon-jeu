@@ -12,6 +12,7 @@ extends Node3D
 const NOM := "RuinesSousLaNeige"
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const HAUT := 60.0
+const SANS_NEIGE := 1 << 15  # calque de dessin : la neige ne s'y pose pas (les ombres de la porte)
 
 var fiche: Dictionary = {}
 var porte: Node3D           # la dalle
@@ -110,6 +111,7 @@ func _poser_la_neige() -> void:
 	texture.height = 256
 	tache.texture_albedo = texture
 	tache.normal_fade = float(n.get("pente", 0.35))
+	tache.cull_mask &= ~SANS_NEIGE
 	tache.position = Vector3(0.0, 2.0, 0.0)
 	add_child(tache)
 	# Ce qui tombe : de petits flocons, lents, qui ne quittent pas les ruines.

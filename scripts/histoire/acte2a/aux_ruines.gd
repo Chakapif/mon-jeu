@@ -9,9 +9,10 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##               se retournent quand le héros approche, comme tous les ennemis.
 ##   "garm"    : une arche s'ouvre devant les ruines (« arche » : place, couleur) et mène
 ##               au monde « monde » (mondes.json). La fiche finit l'étape par « trace ».
-##   "nuit"    : à « approche_m » des ruines, la nuit tombe, la porte s'entrouvre, des
-##               centaines d'ombres passent (« ombres »), une seule s'arrête devant le
-##               héros (« soeur »), puis la porte se referme et le jour revient.
+##   "nuit"    : à « approche_m » des ruines, la nuit tombe, la porte s'entrouvre, les
+##               ombres passent (« ombres »), une seule s'arrête devant le héros
+##               (« soeur »), puis la porte se referme et le jour revient. Quinze secondes
+##               au plus, de la nuit qui tombe à l'étape finie (« fin_s »).
 ## « suite » : ce qui est dit, une phrase après l'autre ; « quand » : [« porte », « soeur »,
 ## « fin »] dit à quel moment de la nuit la phrase vient (sinon, dès le début).
 
@@ -20,6 +21,8 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const Passage := preload("res://scripts/boss_final/ossature/passage.gd")
 const CielSombre := preload("res://scripts/ciel_sombre.gd")
 const OMBRE := preload("res://scripts/histoire/acte2a/ombre.gdshader")
+const OMBRE_FOND := preload("res://scripts/histoire/acte2a/ombre_fond.gdshader")
+const PAS_DU_SOL := 2.0     # m : entre deux mesures du sol, devant la porte
 const Apparition := preload("res://scripts/apparition.gd")
 
 var ruines: Ruines
@@ -29,11 +32,15 @@ var _ciel: CielSombre
 # La nuit
 var _nuit := -1.0           # secondes depuis la tombée de la nuit ; < 0 : pas encore
 var _moments := {}          # ce qui a déjà eu lieu cette nuit
-var _ombres: MultiMeshInstance3D
-var _chemins: Array = []    # [départ (s), vitesse, écart (rad), balancement]
+var _ombres: Node3D         # un MultiMeshInstance3D par silhouette
+var _chemins: Array = []    # {"foule", "rang", "depart", "vitesse", "cap", "cote", "taille", "phase"}
+var _hauteurs: PackedFloat32Array = []  # le sol devant la porte, mesuré une fois
+var _sol := Rect2i()
 var _soeur: Node3D
-var _bras: Node3D
-var _soeur_depuis := -1.0
+var _gestes: AnimationPlayer
+var _place := Vector3.ZERO  # où elle s'arrête (repère des ruines)
+var _matieres_soeur: Array[ShaderMaterial] = []
+var _lampe: OmniLight3D
 var _tirage := RandomNumberGenerator.new()
 
 
@@ -157,7 +164,7 @@ func _vivre_la_nuit(delta: float) -> void:
 		_moments["porte"] = true
 		ruines.ouvrir_la_porte(float(n.get("ouvre_s", 7.0)))
 		_dire_le_moment("porte")
-	_faire_passer(delta)
+	_faire_passer()
 	if not _moments.has("soeur") and _nuit >= float(n.get("soeur_s", 40.0)):
 		_moments["soeur"] = true
 		_faire_venir_la_soeur()
@@ -203,133 +210,251 @@ func _dire_le_moment(moment: String) -> void:
 		lancer_la_suite(phrases)
 
 
+## La matière d'une ombre : d'abord sa place devant ce qui est derrière elle, puis sa
+## couleur. Sans le premier passage, on verrait son dos et ses bras au travers d'elle.
+func _matiere(image: Texture2D = null) -> ShaderMaterial:
+	var fond := ShaderMaterial.new()
+	fond.shader = OMBRE_FOND
+	fond.render_priority = -1
+	var dessus := ShaderMaterial.new()
+	dessus.shader = OMBRE
+	fond.next_pass = dessus
+	if image != null:
+		fond.set_shader_parameter("image", image)
+		dessus.set_shader_parameter("image", image)
+	return fond
+
+
 func _preparer_les_ombres() -> void:
 	var o: Dictionary = etape.get("ombres", {})
-	var nombre := int(o.get("nombre", 240))
-	var forme := CapsuleMesh.new()
-	forme.radius = float(o.get("rayon_m", 0.26))
-	forme.height = float(o.get("taille_m", 1.75))
-	var matiere := ShaderMaterial.new()
-	matiere.shader = OMBRE
-	forme.material = matiere
-	var foule := MultiMesh.new()
-	foule.transform_format = MultiMesh.TRANSFORM_3D
-	foule.use_colors = true
-	foule.mesh = forme
-	foule.instance_count = nombre
-	_ombres = MultiMeshInstance3D.new()
-	_ombres.multimesh = foule
-	_ombres.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var nombre := int(o.get("nombre", 60))
+	_mesurer_le_sol(float(o.get("loin_m", 26.0)))
+	_ombres = Node3D.new()
+	_ombres.name = "Ombres"
+	_ombres.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # placées à chaque image
 	ruines.add_child(_ombres)
+	var modele := (load(str(o["modele"])) as PackedScene).instantiate()
+	var formes: Array[Mesh] = []
+	for corps: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		formes.append(corps.mesh)
+	modele.free()
+	var matiere := _matiere()
+	var foules: Array[MultiMesh] = []
+	for k in formes.size():
+		var foule := MultiMesh.new()
+		foule.transform_format = MultiMesh.TRANSFORM_3D
+		foule.use_colors = true
+		foule.mesh = formes[k]
+		foule.instance_count = ceili(float(nombre - k) / formes.size())
+		var vue := MultiMeshInstance3D.new()
+		vue.multimesh = foule
+		vue.material_override = matiere
+		vue.layers = Ruines.SANS_NEIGE  # la neige du sol les peignait tout en blanc
+		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ombres.add_child(vue)
+		foules.append(foule)
 	_chemins.clear()
-	var de := float(o.get("premiere_s", 9.0))
-	var a := float(o.get("derniere_s", 66.0))
-	var ouverture := deg_to_rad(float(o.get("eventail_deg", 70.0)))
+	var de := float(o.get("premiere_s", 1.0))
+	var a := float(o.get("derniere_s", 11.5))
+	var ouverture := deg_to_rad(float(o.get("eventail_deg", 90.0))) / 2.0
+	var large := float(o.get("largeur_m", 2.6)) / 2.0
 	for i in nombre:
-		_chemins.append([lerpf(de, a, float(i) / maxf(nombre - 1, 1)) + _tirage.randf_range(-0.4, 0.4),
-			_tirage.randf_range(float(o.get("vitesse_min", 1.1)), float(o.get("vitesse_max", 1.6))),
-			_tirage.randf_range(-ouverture, ouverture) * 0.5, _tirage.randf_range(0.0, TAU)])
-		foule.set_instance_color(i, Color(1, 1, 1, 0))
-		foule.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.ZERO))
-	noter("%d ombres vont passer" % nombre)
+		var cote := _tirage.randf_range(-1.0, 1.0)
+		_chemins.append({"foule": foules[i % foules.size()], "rang": i / foules.size(),
+			"depart": lerpf(de, a, float(i) / maxf(nombre - 1, 1)) + _tirage.randf_range(-0.2, 0.2),
+			"vitesse": _tirage.randf_range(float(o.get("vitesse_min", 1.5)), float(o.get("vitesse_max", 2.3))),
+			"cap": clampf(cote + _tirage.randf_range(-0.5, 0.5), -1.0, 1.0) * ouverture, "cote": cote * large,
+			"taille": _tirage.randf_range(0.93, 1.06), "phase": _tirage.randf_range(0.0, TAU)})
+	_faire_passer()
+	noter("%d ombres vont passer, %d silhouettes" % [nombre, formes.size()])
+
+
+## Le sol devant la porte, mesuré une fois : un rayon par ombre et par image coûtait cher.
+func _mesurer_le_sol(loin: float) -> void:
+	var n := ceili(loin / PAS_DU_SOL) + 1
+	_sol = Rect2i(-n, 0, 2 * n + 1, n + 1)
+	_hauteurs.resize(_sol.size.x * _sol.size.y)
+	for z in _sol.size.y:
+		for x in _sol.size.x:
+			_hauteurs[z * _sol.size.x + x] = ruines.au_sol(Vector2(_sol.position.x + x, z) * PAS_DU_SOL)
+
+
+func _sol_mesure(ici: Vector2) -> float:
+	var p := (ici / PAS_DU_SOL - Vector2(_sol.position)).clamp(Vector2.ZERO, Vector2(_sol.size - Vector2i(2, 2)))
+	var x := int(p.x)
+	var z := int(p.y)
+	var l := _sol.size.x
+	return lerpf(lerpf(_hauteurs[z * l + x], _hauteurs[z * l + x + 1], p.x - x),
+		lerpf(_hauteurs[(z + 1) * l + x], _hauteurs[(z + 1) * l + x + 1], p.x - x), p.y - z)
 
 
 # Elles sortent de la porte, s'écartent en éventail et s'en vont vers le sud, sans un
-# regard. Le héros sur leur chemin : elles passent au travers.
-func _faire_passer(_delta: float) -> void:
+# regard. Le héros sur leur chemin : elles passent au travers. Autour de la sœur, et entre
+# elle et le héros, elles laissent la place.
+func _faire_passer() -> void:
 	if _ombres == null:
 		return
 	var o: Dictionary = etape.get("ombres", {})
-	var foule := _ombres.multimesh
 	var seuil := ruines.to_local(ruines.seuil())
-	var loin := float(o.get("loin_m", 48.0))
-	var haut := float(o.get("taille_m", 1.75)) / 2.0
-	for i in _chemins.size():
-		var c: Array = _chemins[i]
-		var t := _nuit - float(c[0])
-		if t < 0.0 or t * float(c[1]) > loin + 4.0:
-			foule.set_instance_color(i, Color(1, 1, 1, 0))
+	var loin := float(o.get("loin_m", 26.0))
+	var ecart := float(o.get("ecart_de_la_soeur_m", 2.0))
+	var restent := clampf((float(etape.get("nuit", {}).get("fin_s", 14.5)) - _nuit) / float(o.get("partent_en_s", 1.5)), 0.0, 1.0)
+	var elle := Vector2.ZERO
+	var jusque := Vector2.ZERO
+	var la := _soeur != null and is_instance_valid(_soeur) and heros() != null
+	if la:
+		elle = Vector2(_soeur.position.x, _soeur.position.z)
+		var h := ruines.to_local(heros().global_position)
+		jusque = Vector2(h.x, h.z)
+		jusque += (jusque - elle).normalized() * 7.0  # et derrière lui : la caméra
+	for c: Dictionary in _chemins:
+		var foule: MultiMesh = c["foule"]
+		var t := _nuit - float(c["depart"])
+		var fait := t * float(c["vitesse"])
+		if t < 0.0 or fait > loin:
+			foule.set_instance_color(c["rang"], Color(1, 1, 1, 0))
+			foule.set_instance_transform(c["rang"], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), seuil))
 			continue
-		var fait := t * float(c[1])
-		var cap := float(c[2]) * clampf(fait / 6.0, 0.0, 1.0)
-		var ici := seuil + Vector3(sin(cap), 0.0, cos(cap)) * fait
-		ici.x += sin(_nuit * 0.9 + float(c[3])) * 0.12
-		ici.y = ruines.au_sol(Vector2(ici.x, ici.z)) + haut
-		var presence := clampf(t / 1.5, 0.0, 1.0) * clampf((loin + 4.0 - fait) / 4.0, 0.0, 1.0)
-		foule.set_instance_color(i, Color(1, 1, 1, presence))
-		foule.set_instance_transform(i, Transform3D(Basis(Vector3.UP, cap), ici))
+		var cap := float(c["cap"]) * clampf(fait / 6.0, 0.0, 1.0)
+		var ici := Vector2(seuil.x + float(c["cote"]), seuil.z) + Vector2(sin(cap), cos(cap)) * fait
+		ici.x += sin(_nuit * 0.9 + float(c["phase"])) * 0.12
+		if la:
+			var pres := Geometry2D.get_closest_point_to_segment(ici, elle, jusque)
+			var d := ici.distance_to(pres)
+			if d < ecart:
+				var cote := (ici - pres) / d if d > 0.01 else Vector2.RIGHT
+				ici = pres + cote * lerpf(ecart * 0.7, ecart, d / ecart)
+		var haut := _sol_mesure(ici) + absf(sin(t * 3.4 + float(c["phase"]))) * 0.035  # son pas
+		var presence := clampf(t / 0.8, 0.0, 1.0) * clampf((loin - fait) / 4.0, 0.0, 1.0) * restent
+		foule.set_instance_color(c["rang"], Color(1, 1, 1, presence))
+		foule.set_instance_transform(c["rang"], Transform3D(
+			Basis(Vector3.UP, cap + sin(t * 1.7 + float(c["phase"])) * 0.07).scaled(Vector3.ONE * float(c["taille"])), Vector3(ici.x, haut, ici.y)))
 
+
+# --- La sœur d'Isaure --------------------------------------------------------------------
 
 func _faire_venir_la_soeur() -> void:
+	if heros() == null:
+		return
 	var s: Dictionary = etape.get("soeur", {})
-	_soeur = Node3D.new()
-	var corps := MeshInstance3D.new()
-	var forme := CapsuleMesh.new()
-	forme.radius = float(s.get("rayon_m", 0.24))
-	forme.height = float(s.get("taille_m", 1.68))
-	var matiere := ShaderMaterial.new()
-	matiere.shader = OMBRE
-	matiere.set_shader_parameter("bord", Color(str(s.get("bord", "dfe6ff"))))
-	forme.material = matiere
-	corps.mesh = forme
-	corps.position.y = forme.height / 2.0
-	_soeur.add_child(corps)
-	_bras = Node3D.new()
-	_bras.position = Vector3(float(s.get("epaule_m", [0.22, 1.35])[0]), float(s.get("epaule_m", [0.22, 1.35])[1]), 0.0)
-	var bras := MeshInstance3D.new()
-	var long := CapsuleMesh.new()
-	long.radius = 0.06
-	long.height = float(s.get("bras_m", 0.68))
-	long.material = matiere
-	bras.mesh = long
-	bras.position.y = -long.height / 2.0
-	_bras.add_child(bras)
-	_soeur.add_child(_bras)
+	_soeur = (load(str(s["modele"])) as PackedScene).instantiate() as Node3D
+	_soeur.name = "SoeurDIsaure"
+	_soeur.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_matieres_soeur.clear()
+	for corps: MeshInstance3D in _soeur.find_children("*", "MeshInstance3D", true, false):
+		corps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		corps.layers = Ruines.SANS_NEIGE
+		for k in corps.mesh.get_surface_count():
+			var avant := corps.mesh.surface_get_material(k) as BaseMaterial3D
+			var matiere := _matiere(avant.albedo_texture if avant != null else null)
+			var dessus := matiere.next_pass as ShaderMaterial
+			dessus.set_shader_parameter("teinte", Color(str(s.get("teinte", "e9eeff"))))
+			dessus.set_shader_parameter("corps", float(s.get("corps", 0.95)))
+			dessus.set_shader_parameter("eclat", float(s.get("eclat", 0.5)))
+			for m: ShaderMaterial in [matiere, dessus]:
+				m.set_shader_parameter("efface", Vector2(0.2, 0.6))  # elle, on la voit de tout près
+			corps.set_surface_override_material(k, matiere)
+			_matieres_soeur.append_array([matiere, dessus])
+	_lampe = OmniLight3D.new()
+	_lampe.light_color = Color(str(s.get("lueur", "cfdcff")))
+	_lampe.omni_range = float(s.get("lueur_portee_m", 4.5))
+	_lampe.position = Vector3(0.0, 1.5, 0.7)
+	_soeur.add_child(_lampe)
 	ruines.add_child(_soeur)
 	_soeur.global_position = ruines.seuil()
-	_soeur_depuis = 0.0
-	noter("une ombre sort de la file et vient vers le héros")
+	_soeur.scale = Vector3.ONE * float(s.get("taille_m", 1.72)) / maxf(_haut_de(_soeur), 0.1)
+	_gestes = _soeur.find_children("*", "AnimationPlayer", true, false)[0]
+	_gestes.get_animation("marche").loop_mode = Animation.LOOP_LINEAR
+	_gestes.play("marche")
+	_montrer_la_soeur(0.0)
+	noter("une ombre sort de la file et vient vers le héros : la sœur d'Isaure")
 
 
-# Elle vient droit sur le héros, s'arrête à « arret_m », lève le bras vers sa main
-# gauche et la montre, puis reprend son chemin et se défait.
+func _haut_de(corps: Node3D) -> float:
+	var haut := 0.0
+	for m: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
+		haut = maxf(haut, m.get_aabb().end.y)
+	return haut
+
+
+func _montrer_la_soeur(part: float) -> void:
+	for m in _matieres_soeur:
+		m.set_shader_parameter("presence", part)
+	_lampe.light_energy = float(etape.get("soeur", {}).get("lueur_energie", 1.1)) * part
+
+
+## Devant le héros, du côté de la porte, un peu de côté (il ne la cache pas), loin des pierres.
+func _place_degagee() -> Vector3:
+	var s: Dictionary = etape.get("soeur", {})
+	var h := ruines.to_local(heros().global_position)
+	var ici := Vector2(h.x, h.z)
+	var seuil := ruines.to_local(ruines.seuil())
+	var vers := (Vector2(seuil.x, seuil.z + 2.0) - ici).normalized()
+	for angle: float in [36.0, -36.0, 50.0, -50.0, 15.0, -15.0, 75.0, -75.0, 100.0, -100.0]:
+		var p := ici + vers.rotated(deg_to_rad(angle)) * float(s.get("arret_m", 3.0))
+		if p.y >= seuil.z + 1.5 and _loin_des_pierres(p):
+			return Vector3(p.x, 0.0, p.y)
+	return Vector3(seuil.x, 0.0, seuil.z + 5.0)  # il est derrière la porte : elle l'attend devant
+
+
+func _loin_des_pierres(p: Vector2) -> bool:
+	for pierre: Dictionary in _reglages_des_ruines().get("pierres", []):
+		var couchee := pierre.has("couche_deg") and float(pierre.get("hauteur_m", 0.0)) > 2.0
+		if p.distance_to(Vector2(float(pierre.get("x", 0.0)), float(pierre.get("z", 0.0)))) < (3.5 if couchee else 2.0):
+			return false
+	return true
+
+
+# Elle vient vers le héros, s'arrête face à lui, montre sa main gauche, puis reprend son
+# chemin et se défait. Loin de lui à « arrete_s », elle s'arrête où elle est.
 func _faire_marcher_la_soeur(delta: float) -> void:
 	if _soeur == null or not is_instance_valid(_soeur) or heros() == null:
 		return
-	_soeur_depuis += delta
 	var s: Dictionary = etape.get("soeur", {})
-	var h := heros()
-	var cible := h.global_position
-	var vers := Vector3(cible.x - _soeur.global_position.x, 0.0, cible.z - _soeur.global_position.z)
-	var montre := float(s.get("montre_s", 9.0))
+	var h := heros().global_position
 	if not _moments.has("arretee"):
-		if vers.length() > float(s.get("arret_m", 1.7)) and _soeur_depuis < float(s.get("vient_au_plus_s", 30.0)):
-			var pas := vers.normalized() * float(s.get("vitesse", 1.5)) * delta
-			_soeur.global_position += pas
+		_montrer_la_soeur(clampf((_nuit - float(etape.get("nuit", {}).get("soeur_s", 2.2))) / 0.8, 0.0, 1.0))
+		_place = _place_degagee()  # il marche : elle le suit
+		var reste := Vector2(_place.x - _soeur.position.x, _place.z - _soeur.position.z)
+		var temps := float(s.get("arrete_s", 8.0)) - _nuit
+		if reste.length() > 0.15 and temps > 0.0:
+			var vitesse := clampf(reste.length() / temps, float(s.get("vitesse_min", 1.2)), float(s.get("vitesse_max", 2.8)))
+			var pas := reste.limit_length(vitesse * delta)
+			_soeur.position += Vector3(pas.x, 0.0, pas.y)
 			_soeur.global_position.y = _au_sol(_soeur.global_position)
-			_soeur.look_at(Vector3(cible.x, _soeur.global_position.y, cible.z), Vector3.UP)
+			_gestes.speed_scale = vitesse / 1.5
+			_tourner_la_soeur(ruines.to_global(_place) if reste.length() > 1.0 else h, delta)
 			return
-		_moments["arretee"] = _soeur_depuis
+		_moments["arretee"] = _nuit
+		_gestes.speed_scale = 1.0
+		_gestes.play("montre", 0.3)
 		get_node("/root/Joueur").histoire.noter("vu:soeur_isaure_ombre")
-		noter("l'ombre s'arrête devant le héros, à %.1f m, et montre sa main gauche" % vers.length())
+		noter("l'ombre s'arrête devant le héros, à %.1f m, %.1f s après la tombée de la nuit, et montre sa main gauche" % [
+			Vector2(h.x - _soeur.global_position.x, h.z - _soeur.global_position.z).length(), _nuit])
 		_dire_le_moment("soeur")
-	var depuis_arret := _soeur_depuis - float(_moments["arretee"])
-	# Le bras se lève vers la main gauche du héros.
-	var main := h.global_position + h.global_transform.basis.x * -0.35 + Vector3.UP * 0.95
-	var levee := clampf(depuis_arret / 2.0, 0.0, 1.0) * (1.0 - clampf((depuis_arret - montre) / 1.5, 0.0, 1.0))
-	if levee > 0.0 and _bras.global_position.distance_to(main) > 0.05:
-		var vise := Basis.looking_at(main - _bras.global_position, Vector3.UP) * Basis(Vector3.RIGHT, PI / 2.0)
-		_bras.global_basis = _soeur.global_basis.slerp(vise.orthonormalized(), levee)
-	if depuis_arret > montre + 1.5:
-		# Elle s'en va avec les autres, et se défait.
-		var loin := (depuis_arret - montre - 1.5) / 6.0
-		_soeur.global_position += ruines.global_basis.z * float(s.get("repart_m_s", 1.3)) * delta
-		_soeur.global_position.y = _au_sol(_soeur.global_position)
-		_soeur.scale = Vector3.ONE * maxf(1.0 - loin, 0.01)
-		if loin >= 1.0:
-			_soeur.queue_free()
-			_soeur = null
-			noter("l'ombre qui s'était arrêtée est partie")
+	var depuis_arret := _nuit - float(_moments["arretee"]) - float(s.get("montre_s", 4.3))
+	if depuis_arret <= 0.0:
+		_tourner_la_soeur(h, delta)
+		return
+	# Elle s'en va avec les autres, et se défait.
+	if not _moments.has("repart"):
+		_moments["repart"] = true
+		_gestes.play("marche", 0.5)
+	var loin := depuis_arret / float(s.get("part_en_s", 1.8))
+	_tourner_la_soeur(_soeur.global_position + ruines.global_basis.z * 5.0, delta)
+	_soeur.global_position += ruines.global_basis.z * float(s.get("repart_m_s", 1.3)) * delta
+	_soeur.global_position.y = _au_sol(_soeur.global_position)
+	_montrer_la_soeur(maxf(1.0 - loin, 0.0))
+	if loin >= 1.0:
+		_soeur.queue_free()
+		_soeur = null
+		noter("l'ombre qui s'était arrêtée est partie")
+
+
+func _tourner_la_soeur(vers: Vector3, delta: float) -> void:
+	var d := ruines.to_local(vers) - _soeur.position
+	if Vector2(d.x, d.z).length() > 0.05:
+		_soeur.rotation.y = lerp_angle(_soeur.rotation.y, atan2(d.x, d.z), 1.0 - exp(-5.0 * delta))
 
 
 func _au_sol(point: Vector3) -> float:
