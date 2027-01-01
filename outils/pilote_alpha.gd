@@ -5680,7 +5680,7 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 		return ""
 	var t0 := _temps
 	var images := 0
-	while not _fini_sur_mort and der.cle_de_l_etape() == cle and _temps - t0 < MODULE_MAX_S:
+	while not _fini_sur_mort and der.cle_de_l_etape() == cle and _temps - t0 < (2700.0 if cle.begins_with("17_") else MODULE_MAX_S):  # à la 17 refaite, tout le combat final
 		if module.has_method("peut_attendre") and module.peut_attendre() and _dragons_sur_la_carte():
 			# Il n'y a qu'à attendre (le navire) et les dragons viennent : à l'abri, puis il reprend.
 			await module.fin(self, etape)

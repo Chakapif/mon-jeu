@@ -389,7 +389,7 @@ func veut_mourir(cle: String) -> bool:
 		return false  # une mort reste toujours pour le siège
 	if cle.begins_with("17_") and not p._sur_la_dalle():
 		return false  # en remontant au portail noir, pas encore
-	return cle in _a_mourir and not p._a_terre and p._heros_la() and (cle == GESTE or p._temps - p._coup_recu_a < 5.0 or p._ennemi_eveille(9.0) != null)
+	return cle in _a_mourir and not p._a_terre and p._heros_la() and (cle == GESTE or p._temps - p._coup_recu_a < 5.0 or p._ennemi_eveille(9.0) != null or cle == "08_le_chien_de_la_porte/garm" and p._dans_un_monde())
 
 
 func se_laisser_tuer(cle: String) -> void:
