@@ -215,6 +215,9 @@ func _comparer(avant: Dictionary, quoi: String) -> void:
 			_:
 				if str(apres[cle]) != str(avant[cle]):
 					ecarts.append("%s : %s au lieu de %s" % [cle, str(apres[cle]).left(200), str(avant[cle]).left(200)])
+	if apres["niveau"] != avant["niveau"] or str(apres["experience"]) != str(avant["experience"]):  # qui l'a donné : le journal le sait
+		for ligne: String in _lignes:
+			print("        ", ligne.left(200))
 	_verifier(ecarts.is_empty(), "%s : niveau, équipement, sac, or, talents, coffre, maison et quêtes finies sont gardés %s" % [quoi, ecarts])
 
 
