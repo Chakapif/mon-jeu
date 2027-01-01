@@ -5,12 +5,15 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_recompenses_utiles.gd
 ## Sans scène : les fiches de l'histoire, butin.json, pieces_des_quetes.gd.
 ## - jamais deux fois la même pièce : aucune source fixe (quête, boss, coffre) ne donne le même
-##   objet dans la même couleur qu'une autre ;
+##   objet dans la même couleur qu'une autre. Seule exception : deux quêtes éloignées d'au moins
+##   ECART niveaux (l'arme de la quête 17, au niveau 60, renouvelle celle de la 12, au niveau 36) ;
 ## - elle sert à l'arme tenue : pas de bouclier pour qui tient une arme à deux mains, la pièce de
 ##   mana pour qui tient un bâton, la même sorte de pièce que celle qu'il porte déjà ;
 ## - elle vaut au moins ce qu'il porte à cet emplacement, sans jamais devenir légendaire ;
 ## - rien ne se donne deux fois, même après une mort qui a tout pris ;
-## - la ligne au journal dit ce qui a été donné, et pourquoi si la pièce a changé.
+## - la ligne au journal dit ce qui a été donné, et pourquoi si la pièce a changé ;
+## - le calcul avant et après : ce que vaut le héros habillé par les quêtes, avec les pièces
+##   d'avant et avec celles d'aujourd'hui.
 ## Code de sortie 1 si un test échoue.
 
 const Joueur := preload("res://scripts/joueur.gd")
@@ -19,7 +22,14 @@ const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const NIVEAU := 12
+## Deux quêtes qui donnent le même objet dans la même couleur : un doublon, sauf si la seconde
+## arrive au moins ECART niveaux plus tard (à 0,1 par niveau, la pièce a alors gagné sa valeur
+## de départ en entier : c'est un renouvellement).
+const ECART := 10
+## Ce que ces quêtes donnaient avant (pour le calcul avant et après).
+const AVANT := {"07_": "torse", "11_": "jambes"}
 
 var _nb := 0
 var _echecs := 0
@@ -44,6 +54,7 @@ func _lancer() -> void:
 	_selon_l_arme()
 	_au_moins_ce_qu_il_porte()
 	_apres_une_mort()
+	_le_calcul()
 	Catalogue.choisir_reglages("")
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
@@ -106,26 +117,36 @@ func _source_d_origine(source: String) -> String:
 func _jamais_deux_fois() -> void:
 	print("\n-- Jamais deux fois la même pièce --")
 	var joueur := _heros("epee")
-	var donnees := {}  # « cuirasse rare » -> les sources qui la donnent
+	var donnees := {}  # « cuirasse rare » -> [[source, niveau de la quête ou -1], ...]
 	var sources: Dictionary = GainsFixes.reglages()["sources"]
 	for source: String in sources:
 		for ecrit: Dictionary in sources[source].get("objets", []):
 			if Butin.a_un_niveau(str(ecrit["objet"])):
 				var piece := "%s %s" % [ecrit["objet"], ecrit.get("rarete", "commun")]
 				var origine := _source_d_origine(source)
-				if origine not in donnees.get_or_add(piece, []):
-					donnees[piece].append(origine)
+				if not donnees.get_or_add(piece, []).any(func(vue: Array) -> bool: return vue[0] == origine):
+					donnees[piece].append([origine, -1])
 	var pieces_des_quetes := 0
 	for fiche: Dictionary in Recit.quetes():
 		for don: Dictionary in _dons(fiche):
 			var cle := PiecesDesQuetes.fabriquer(joueur, don)
 			var objet := Butin.objet_possede(cle)
-			donnees.get_or_add("%s %s" % [objet["id"], don["rarete"]], []).append("quete:" + str(fiche["id"]))
+			donnees.get_or_add("%s %s" % [objet["id"], don["rarete"]], []).append(["quete:" + str(fiche["id"]), int(fiche.get("niveau", -1))])
 			pieces_des_quetes += 1
-	var doubles := donnees.keys().filter(func(piece: String) -> bool: return donnees[piece].size() > 1)
+	var doubles: Array = []
+	var renouvelees: Array = []
+	for piece: String in donnees:
+		var vues: Array = donnees[piece]
+		for i in vues.size():
+			for j in range(i + 1, vues.size()):
+				var dit := "%s (%s, %s)" % [piece, vues[i][0], vues[j][0]]
+				if vues[i][1] >= 0 and vues[j][1] >= 0 and absi(vues[i][1] - vues[j][1]) >= ECART:
+					renouvelees.append("%s : niveaux %d et %d" % [dit, vues[i][1], vues[j][1]])
+				else:
+					doubles.append(dit)
 	_verifier(pieces_des_quetes >= 18 and donnees.size() >= 30, "%d pièces de quête et %d pièces en tout sont lues" % [pieces_des_quetes, donnees.size()])
-	_verifier(doubles.is_empty(), "aucune pièce donnée deux fois : %s" % [doubles.map(func(piece: String) -> String:
-		return "%s (%s)" % [piece, ", ".join(donnees[piece])])])
+	_verifier(doubles.is_empty(), "aucune pièce donnée deux fois : %s" % [doubles])
+	_verifier(renouvelees.size() <= 1, "une pièce renouvelée au plus, au moins %d niveaux plus tard : %s" % [ECART, renouvelees])
 	joueur.free()
 
 
@@ -185,6 +206,94 @@ func _au_moins_ce_qu_il_porte() -> void:
 	_verifier(donnees.size() == 1 and donnees[0].contains(montee) and donnees[0].contains("au lieu de rare") and donnees[0].contains(portee),
 		"le journal dit la pièce, et pourquoi elle est plus belle qu'écrit : %s" % [donnees])
 	joueur.free()
+
+
+# Ce que vaut un héros de ce niveau, cette arme en main, qui porte le mieux de [param pieces].
+func _bilan(arme: String, niveau: int, pieces: Array) -> Dictionary:
+	var joueur := _heros(arme)
+	joueur.personnage.definir_niveau(niveau)
+	var portes: Array = []
+	for place: Dictionary in Catalogue.lister_emplacements():
+		var mieux := ""
+		for cle: String in pieces:
+			if Catalogue.obtenir_objet(cle)["emplacement"] != place["accepte"] or portes.has(cle):
+				continue
+			if place["accepte"] == "bouclier" and Catalogue.a_deux_mains(arme):
+				continue
+			if mieux == "" or Butin.force(cle) > Butin.force(mieux):
+				mieux = cle
+		if mieux != "":
+			portes.append(mieux)
+	var bilan: Dictionary = joueur.personnage.caracteristiques.bilan(joueur.personnage, portes)
+	bilan["pieces"] = portes.size()
+	bilan["arrete"] = minf(bilan["armure"] / Catalogue.facteur_de_niveau(niveau) * float(Catalogue.reglages_butin()["reduction_par_point_armure"]),
+		float(Catalogue.reglages_butin()["reduction_armure_max"]))
+	joueur.free()
+	return bilan
+
+
+# Les pièces que les quêtes jusqu'au niveau [param jusqu_a] donnent à qui tient [param arme], chacune
+# au niveau de sa quête ; [param comme_avant] : celles d'avant ce changement. Avec la cuirasse
+# du gardien des orages et les jambières du coffre de l'aube, que le héros a de toute façon.
+func _pieces_des_quetes(arme: String, jusqu_a: int, comme_avant: bool) -> Array:
+	var joueur := _heros(arme)
+	var pieces: Array = []
+	for fiche: Dictionary in Recit.quetes():
+		var niveau := int(fiche.get("niveau", 1))
+		if niveau > jusqu_a:
+			continue
+		joueur.personnage.definir_niveau(niveau)
+		for don: Dictionary in _dons(fiche):
+			var cle := PiecesDesQuetes.fabriquer(joueur, don)
+			if comme_avant:
+				var place := str(don["emplacement"])
+				for debut: String in AVANT:
+					if str(fiche["id"]).begins_with(debut):
+						place = AVANT[debut]
+				cle = Butin.au_niveau(joueur, _premier_de(place) if place != "arme" else arme, str(don["rarete"]))
+			pieces.append(cle)
+	for source: Array in [["cuirasse", 15], ["jambieres", 30]]:
+		if source[1] <= jusqu_a:
+			joueur.personnage.definir_niveau(source[1])
+			pieces.append(Butin.au_niveau(joueur, source[0], "rare"))
+	joueur.free()
+	return pieces
+
+
+# Le premier objet du catalogue pour cet emplacement : ce que donnait la règle d'avant.
+func _premier_de(emplacement: String) -> String:
+	var avec_systeme := ""
+	for objet: Dictionary in Catalogue.lister_objets():
+		if str(objet.get("emplacement", "")) != emplacement:
+			continue
+		if str(objet.get("systeme", "")) == "":
+			return str(objet["id"])
+		if avec_systeme == "" and Catalogue.systeme_actif(str(objet["systeme"])):
+			avec_systeme = str(objet["id"])
+	return avec_systeme
+
+
+func _le_calcul() -> void:
+	print("\n-- Le calcul avant et après (le héros habillé par les quêtes, chaque pièce au niveau de sa quête)")
+	if not Caracteristiques.actif():
+		_verifier(true, "pas de caractéristiques sur cette carte : rien à calculer")
+		return
+	for cas: Array in [["épée", "epee", 15], ["épée", "epee", 30], ["épée", "epee", 60], ["bâton", "baton", 30],
+			["épée à deux mains", "epee_deux_mains", 15], ["épée à deux mains", "epee_deux_mains", 45], ["épée à deux mains", "epee_deux_mains", 60]]:
+		var bilans: Array = []
+		for comme_avant: bool in [true, false]:
+			var bilan := _bilan(cas[1], cas[2], _pieces_des_quetes(cas[1], cas[2], comme_avant))
+			bilans.append(bilan)
+			print("        %s, niveau %d, %s : %d pièces portées, coups ×%.2f, sorts ×%.2f, vie %d, mana %d, armure %d (arrête %.1f %% des coups)"
+				% [cas[0], cas[2], "avant" if comme_avant else "après", bilan["pieces"], bilan["arme"], bilan["sorts"], bilan["vie"], bilan["mana"], bilan["armure"], bilan["arrete"] * 100.0])
+		_verifier(bilans[1]["arme"] >= bilans[0]["arme"] and bilans[1]["sorts"] >= bilans[0]["sorts"] and bilans[1]["vie"] >= bilans[0]["vie"]
+			and bilans[1]["arrete"] >= bilans[0]["arrete"] and bilans[1]["pieces"] >= bilans[0]["pieces"],
+			"%s, niveau %d : il ne perd rien au change, et porte %d pièce(s) de plus" % [cas[0], cas[2], bilans[1]["pieces"] - bilans[0]["pieces"]])
+	var heros := _heros("epee")
+	heros.personnage.definir_niveau(40)
+	print("        bottes au niveau 40 : bleues %d, violettes %d (ce que la quête 13 donne à qui porte déjà du violet)"
+		% [Butin.force(Butin.au_niveau(heros, "bottes", "rare")), Butin.force(Butin.au_niveau(heros, "bottes", "epique"))])
+	heros.free()
 
 
 func _apres_une_mort() -> void:
