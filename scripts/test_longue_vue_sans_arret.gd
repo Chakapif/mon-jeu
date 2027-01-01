@@ -79,7 +79,11 @@ func _regarder(vue: Node, air: Environment, jeu: Camera3D, ou: String) -> void:
 	print("\n-- %s --" % ou)
 	var avant := [air.fog_mode, air.fog_density, air.fog_depth_begin, air.fog_depth_end, air.fog_height_density, air.fog_sky_affect]
 	_verifier(_brume(air, 400.0) > 0.0, "témoin : le jeu a de la brume à 400 m (%.2f)" % _brume(air, 400.0))
-	vue.ouvrir()
+	_droit(true)
+	for i in 120:
+		await process_frame
+		if vue.est_ouverte():
+			break
 	await _images(3)
 	var vise: Environment = vue.camera.environment
 	_verifier(vue.est_ouverte() and vise != null and vise != air, "visée ouverte, avec sa propre ambiance")
@@ -87,8 +91,18 @@ func _regarder(vue: Node, air: Environment, jeu: Camera3D, ou: String) -> void:
 		_verifier(vise.fog_enabled and vise.fog_mode == air.fog_mode, "la brume reste allumée, du même genre : aucune matière à refaire")
 		_verifier(_brume(vise, PLUS_LOIN_QUE_TOUT) == 0.0 and vise.fog_sky_affect == 0.0, "et pourtant aucune brume, jusqu'à %d km" % roundi(PLUS_LOIN_QUE_TOUT / 1000.0))
 		_verifier(vise.sky == air.sky and vise.ambient_light_color == air.ambient_light_color, "le ciel et la lumière du lieu où l'on est")
-	vue.fermer()
+	_droit(false)
 	await _images(30)
 	_verifier(not vue.est_ouverte() and root.get_camera_3d() == jeu, "fermée, la caméra du jeu revient")
 	_verifier(avant == [air.fog_mode, air.fog_density, air.fog_depth_begin, air.fog_depth_end, air.fog_height_density, air.fog_sky_affect],
 		"et la brume du jeu n'a pas changé")
+
+
+# Le bouton droit tenu : la visée ne reste ouverte qu'ainsi.
+func _droit(tenu: bool) -> void:
+	var clic := InputEventMouseButton.new()
+	clic.button_index = MOUSE_BUTTON_RIGHT
+	clic.pressed = tenu
+	clic.position = root.get_visible_rect().get_center()
+	clic.global_position = clic.position
+	Input.parse_input_event(clic)
