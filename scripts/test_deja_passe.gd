@@ -11,6 +11,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
+## Ce que dit le roi jusqu'à la quête 11, hors de son étape.
+const ROI_AVANT := "Roland tient ces murs mieux que moi. Va, il t'attend."
 const SOMMET_DE_LA_TOUR := 33.65
 
 var _echecs := 0
@@ -86,9 +88,9 @@ func _le_vieux_roi() -> void:
 	var roi: Node3D = rois[0]
 	_histoire.deroulement.preparer(9)
 	var dialogue := current_scene.get_node("Dialogue")
-	# Avant l'étape : il ne finit rien, et un curieux a sa description.
+	# Avant l'étape : il ne finit rien, et un curieux a sa réponse.
 	dialogue._ouvrir(roi)
-	_verifier(_etape() == "thibault" and dialogue.texte.text == "Il regarde la porte. Il ne te voit pas.",
+	_verifier(_etape() == "thibault" and dialogue.texte.text == ROI_AVANT,
 		"lui parler avant l'étape ne change rien (%s) : « %s »" % [_etape(), dialogue.texte.text])
 	dialogue.fermer()
 	_histoire.replique("pnj_marchand_armures")
@@ -116,12 +118,12 @@ func _le_vieux_roi() -> void:
 			avant.make_current()
 		oeil.queue_free()
 	dialogue._ouvrir(roi)
-	_verifier(dialogue.nom.text == "Le vieux roi" and "couronne" in dialogue.texte.text and "Il ne répond pas" in dialogue.texte.text,
+	_verifier(dialogue.nom.text == "Aldebrand" and "Même assis" in dialogue.texte.text and "Une couronne" in dialogue.texte.text and "Le vent du donjon te portera" in dialogue.texte.text,
 		"%s : « %s »" % [dialogue.nom.text, dialogue.texte.text.replace("\n", " / ")])
 	dialogue.fermer()
 	_verifier(_etape() == "toit", "lui parler finit l'étape, sans fermer le jeu (%s)" % _etape())
 	dialogue._ouvrir(roi)
-	_verifier(_etape() == "toit" and dialogue.texte.text != "…" and dialogue.texte.text != "", "lui reparler : « %s »" % dialogue.texte.text)
+	_verifier(_etape() == "toit" and dialogue.texte.text == ROI_AVANT, "lui reparler : « %s »" % dialogue.texte.text)
 	dialogue.fermer()
 
 

@@ -375,7 +375,7 @@ func _le_trone() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : thibault : Le vieux roi"), 3.0) and _etape() == "trone",
 		"Thibault parle du vieux roi : l'étape du trône (%s)" % _etape())
 	var dit := _parler("pnj_vieux_roi")
-	_verifier(_etape() == "toit" and dit.contains("Il ne répond pas"), "parler au vieux roi : l'étape est faite (%s) : %s" % [_etape(), dit.replace("\n", " / ")])
+	_verifier(_etape() == "toit" and dit.contains("Le vent du donjon te portera"), "parler au vieux roi : l'étape est faite (%s) : %s" % [_etape(), dit.replace("\n", " / ")])
 
 
 # Le souffle du toit du donjon (en_chemin.gd) : le tremplin lance le héros, l'étape est faite.
