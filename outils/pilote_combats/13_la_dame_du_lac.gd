@@ -30,6 +30,8 @@ const REACTION := 0.35
 const MAINS_LIBRES_S := 0.7    # avant l'or plein des runes : ni tir, ni roulade, ni dash
 const VOISIN_M := 5.0          # il ne laisse pas un autre ennemi venir plus près
 const VOISIN_VU_M := 14.0
+const PIED_DE_L_ESCALIER := Vector2(57.0, -104.0)   # iles_volantes.gd, trajets[0]
+const ESCALIER_M := 14.0
 const AU_MILIEU_M := 38.0      # plus loin du milieu du lac, les gardes du château le voient
 const MARCHE_MAX_S := 240.0
 const ATTENTE_MAX_S := 360.0               # les dragons arrivent (« là dans 180 s »)
@@ -251,6 +253,12 @@ func _cerveau() -> void:
 	if not _parer_les_runes() and not _esquiver():
 		var calme: bool = _runes_dans() > 2.6 and not _dans_le_feu(_heros.global_position, 1.2) and _zones().is_empty() \
 				and (_duel.est_ouverte() or _duel.cethiel.distance_bord(_heros.global_position) > 8.0)
+		# Bas, il n'attend plus que tout soit calme : une seconde sans rien qui tombe sur lui suffit au
+		# Soin, trois dixièmes de sa vie. En 047514 il ne l'a jamais lancé, et il est mort à 12 %.
+		var stats: Node = _heros.get_node("StatsVitales")
+		if not calme and stats.pv_courants < stats.pv_max * 0.45:
+			calme = _runes_dans() > 1.6 and not _dans_le_feu(_heros.global_position, 1.0) \
+				and not _zones().any(func(z: Array) -> bool: return z[1].call(_heros.global_position))
 		if calme and _mains.se_soigner():
 			return
 		if not _preparer_la_boule():
@@ -332,6 +340,14 @@ func _zones() -> Array:
 			return is_instance_valid(e) and Bulle.distance_a_plat(p, e.global_position) < VOISIN_M, 0.6])
 	for coup: Array in _mains.coups_annonces(_heros.global_position, 12.0):
 		zones.append(coup)
+	# Un gardien des îles descendu après lui : ses zones, comme sur son île (gardiens.gd).
+	var garde: Node = _arbre.get_first_node_in_group("gardiens_iles")
+	var gardien: Variant = garde.get("gardien") if garde != null else null
+	if is_instance_valid(gardien) and gardien.is_inside_tree() and gardien.global_position.distance_to(_heros.global_position) < 20.0:
+		for zone: Dictionary in gardien.zones:
+			zones.append(["gardien %d" % gardien.zones.find(zone), func(p: Vector3) -> bool:
+				return is_instance_valid(gardien) and range(4).any(func(i: int) -> bool:
+					return gardien.touche(zone, p + Vector3(MARGE, 0.0, 0.0).rotated(Vector3.UP, i * PI / 2.0))), 0.6])
 	var salve: Node = boss._salve
 	for i in range(salve._impacts, salve.zones.size()):
 		var centre: Vector3 = salve.zones[i]
@@ -520,6 +536,10 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 			if _quitte_le_lac(point):
 				cout += 12.0
 			cout += 0.8 * maxf(Bulle.distance_a_plat(point, LAC) - AU_MILIEU_M, 0.0)
+			# Près de l'escalier des îles, il réveille le gardien de la première, qui saute et le suit :
+			# trois coups d'un tiers de sa vie (047514).
+			cout += 4.0 * maxf(ESCALIER_M - Geometry2D.get_closest_point_to_segment(Vector2(point.x, point.z),
+				PIED_DE_L_ESCALIER, PIED_DE_L_ESCALIER + Vector2(16.0, 0.0)).distance_to(Vector2(point.x, point.z)), 0.0)
 			if espace.longueur_vers(sens) < loin:
 				cout += 15.0
 			for k in range(1, 4):

@@ -29,6 +29,9 @@ const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
+const Passeur := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/passeur.gd")
+const RELAIS_S := 2.0
+const RELAIS_AU_PLUS_S := 15.0
 const UN_SAUT_ET_UN_DASH_M := 14.0
 const BOIRE_SUR_LA_PLATEFORME := 0.45
 const BOIRE_CALME_S := 1.4     # le sac s'ouvre et se ferme en une bonne demi-seconde, sans bouger
@@ -120,6 +123,11 @@ var _carte_de := []         # le sol que montre _carte
 var _depuis_la_fin := 0.0
 var _saut_prevu := []       # [case d'où sauter, case où arriver, case voulue]
 var _sans_saut := []        # [case, case voulue, portées] : aucun saut n'y mène, sur ce sol
+var _passeur: Passeur
+var _relais_tour := -1
+var _relais_debut := 0.0
+var _relais_a := 0.0
+var _relais_ici := Vector3.INF
 var _force := false         # il saute droit dans l'arche
 var _pietine_ici := Vector3.INF
 var _pietine_a := 0.0
@@ -204,6 +212,8 @@ func jouer(delta: float) -> void:
 # donc d'abord devant elle (le seuil), puis dedans.
 func _entrer_dans_l_arche(passage: Vector3) -> void:
 	var ici := _joueur.global_position
+	if _passer_d_ilot_en_ilot(ici, passage):
+		return
 	if _forcer_le_passage(ici, passage):
 		return
 	var seuil := _prochaine_arche()
@@ -221,6 +231,35 @@ func _entrer_dans_l_arche(passage: Vector3) -> void:
 			_aller(devant, 0.6)
 			return
 	_aller(passage, 0.2)
+
+
+# La façon ordinaire s'arrête parfois au coin d'un trou, et n'en repart plus : le chrono finit, un
+# élément tombe. Immobile RELAIS_S, ou RELAIS_AU_PLUS_S sans arriver : passeur.gd, jusqu'à l'arche.
+func _passer_d_ilot_en_ilot(ici: Vector3, passage: Vector3) -> bool:
+	if _relais_tour != _final._tour:
+		_relais_tour = _final._tour
+		_relais_debut = _heure
+		_relais_a = _heure
+		_relais_ici = ici
+		_passeur = null
+	if _passeur == null:
+		if ici.distance_to(_relais_ici) > 1.5:
+			_relais_ici = ici
+			_relais_a = _heure
+		if _heure - _relais_a < RELAIS_S and _heure - _relais_debut < RELAIS_AU_PLUS_S or not _joueur.is_on_floor():
+			return false
+		_passeur = Passeur.new(_mains, _terrain())
+		_atterrissage = Vector3.INF
+		_mains.noter("l'arche est à %.0f m et il n'avance plus : d'îlot en îlot" % _plat(passage - ici).length())
+	_vue_tenue = true
+	var axe := _plat(_terrain().global_position - passage).normalized()
+	var devant := passage + axe * 2.6
+	if _plat(ici - passage).length() < 3.6 and _joueur.is_on_floor():
+		_mains.tourner_vers(passage)
+		_mains.courir(_plat(passage - ici))
+		return true
+	_passeur.aller(devant if _sol(devant) else passage)
+	return true
 
 
 # Il piétine devant l'arche (un trou de travers, un bord sans place où prendre son élan) : le chrono
@@ -893,6 +932,16 @@ func _cout(point: Vector3, dangers: Array, large := 0.0) -> float:
 		cout += 40.0
 	var sans_saut := _chemin_libre(ici, point)
 	var tout_droit := sans_saut or _pilote_sol.droit(ici, point, _trou_permis())
+	# L'implosion aspire aussi en l'air : un saut y retombe court, dans le trou (047394, toute sa vie, au
+	# premier duel). Il court là où le sol mène, et ne saute que si tout ce sol-là va tomber.
+	# Un trou de quatre mètres se passe encore. Et rester sur le sol qui va tomber, c'est mourir : plutôt
+	# n'importe quel saut (048355, resté sur son îlot à un mètre et demi du centre).
+	if _final.sorcier._sorte == "rouge" and _final.sorcier._attaque == "implosion":
+		if not sans_saut:
+			cout += 2500.0 if _plat(point - ici).length() <= 5.0 else 6000.0
+		var plan: Terrain.Effondrement = _final.sorcier.magies["vide"].plan_annonce()
+		if plan != null and plan.emporte(point, 0.6):
+			cout += 5000.0
 	for danger: Array in dangers:
 		# Le coup le plus proche compte le plus : on a le temps d'éviter les autres ensuite.
 		var poids := 2500.0 / maxf(float(danger[1]), 0.5)

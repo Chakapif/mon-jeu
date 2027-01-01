@@ -37,6 +37,7 @@ var _coince_ici := Vector3.INF
 var _coince_a := 0.0
 var _coince := 0
 var _renonce_a := -100.0
+var _ciel_a := -100.0
 
 
 func _init(mains, vivres, arbre: SceneTree, heros: CharacterBody3D) -> void:
@@ -56,21 +57,26 @@ func jouer() -> bool:
 		abattus += 1
 		_cible = null
 	var contre := adversaires()
-	if _vivres.image(not contre.is_empty()):
+	if not _ciel().is_empty():
+		_ciel_a = _temps
+	# Sous le dragon on ne mange pas : le jeu refuse, et il attendait assis vingt secondes (046136).
+	if _vivres.image(not contre.is_empty() or sous_le_dragon()):
 		return true
 	_vivres.boire_si_il_faut()
 	if contre.is_empty() or _temps - _renonce_a < RENONCE_S:
-		_place = null
-		return false
+		return _sortir_de_sous_le_dragon()
 	var ici := _heros.global_position
 	var pres: float = contre.map(func(e: Node3D) -> float: return _loin(e)).min()
-	var zones := _zones()
+	var zones := _zones() + _ciel()
 	var dessous := zones.filter(func(z: Array) -> bool: return z[1].call(ici))
 	var cible := _choisir(contre)
 	if not dessous.is_empty() or pres < PRES_M or _place != null and pres < LOIN_M * 0.75:
 		if _place == null or _temps - _place_a > 0.5 or ici.distance_to(_place) < 1.0 or zones.any(func(z: Array) -> bool: return z[1].call(_place)):
 			_place = _mains.sortie(zones, contre, cible.global_position if cible != null else ici, 9.0)
 			_place_a = _temps
+			var feu := _ciel()
+			if _place == null and feu.any(func(z: Array) -> bool: return z[1].call(ici)):
+				_place = ici + _sens_le_moins_mauvais(feu) * 9.0
 		if _place != null:
 			_mains.tourner_vers(_place)
 			_mains.aller_vers(_place)
@@ -99,6 +105,72 @@ func jouer() -> bool:
 	_mains.tourner_vers(cible.global_position)
 	_tirer(cible, pres > LOIN_M and zones.is_empty())
 	return true
+
+
+# Vorndrak passe aussi en évènement du monde, n'importe quand : son piqué et son feu s'annoncent au
+# sol, et rester en place y coûte un quart de la vie toutes les dix secondes (045927, la nuit de la 12).
+func _sortir_de_sous_le_dragon() -> bool:
+	var ciel := _ciel()
+	var ici := _heros.global_position
+	if ciel.is_empty() or not ciel.any(func(z: Array) -> bool: return z[1].call(ici)):
+		_place = null
+		return false
+	if _place == null or _temps - _place_a > 0.5 or ciel.any(func(z: Array) -> bool: return z[1].call(_place)):
+		_place = _mains.sortie(ciel, [], ici, 12.0)
+		_place_a = _temps
+	if _place == null:
+		# Aucune place sans feu ni pente autour de lui : il restait planté sous le piqué (046978, quatre
+		# coups de suite). Il court alors dans le sens le moins mauvais ; le feu prend moins que le piqué.
+		_place = ici + _sens_le_moins_mauvais(ciel) * 9.0
+		_place_a = _temps
+	_mains.tourner_vers(_place)
+	_mains.aller_vers(_place)
+	return true
+
+
+func _sens_le_moins_mauvais(ciel: Array) -> Vector3:
+	var ici := _heros.global_position
+	var espace := _heros.get_world_3d().direct_space_state
+	var choix := Vector3.FORWARD
+	var meilleur := INF
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var cout := 0.0
+		for pas: float in [2.0, 4.0, 6.0, 8.5]:
+			for z: Array in ciel:
+				if z[1].call(ici + sens * pas):
+					cout += pas if z[0] == "Vorndrak piqué" else 3.0
+		for haut: float in [0.6, 1.4]:
+			var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * haut, ici + sens * 7.0 + Vector3.UP * haut)
+			rayon.exclude = [_heros.get_rid()]
+			var choc := espace.intersect_ray(rayon)
+			if not choc.is_empty():
+				cout += 4.0 * (7.0 - ici.distance_to(choc["position"]))
+		if cout < meilleur:
+			meilleur = cout
+			choix = sens
+	return choix
+
+
+## Vorndrak le chasse : une attaque annoncée il y a moins de douze secondes (un piqué toutes les dix).
+func sous_le_dragon() -> bool:
+	return _temps - _ciel_a < 12.0
+
+
+func _ciel() -> Array:
+	var duel: Node = _arbre.get_first_node_in_group("duel_dragons")
+	var attaques: Variant = duel.get("attaques") if duel != null else null
+	if not is_instance_valid(attaques):
+		return []
+	var zones := []
+	if attaques.genre == "pique" and attaques.phase in [attaques.Phase.ANNONCE, attaques.Phase.PIQUE]:
+		var centre: Vector3 = attaques.zone_centre
+		var rayon := float(attaques.reglages["pique"]["rayon_m"]) + 1.2
+		zones.append(["Vorndrak piqué", func(p: Vector3) -> bool: return Vector2(p.x - centre.x, p.z - centre.z).length() < rayon,
+			0.5 if attaques.phase == attaques.Phase.PIQUE else 2.0])
+	for feu in attaques.arcs + attaques.flaques:
+		zones.append(["Vorndrak feu", func(p: Vector3) -> bool: return feu.menace(p, attaques._horloge, 0.9), 1.0])
+	return zones
 
 
 ## Pour un module qui marche avec d'autres mains (16_les_cinq_prisonniers/mains.gd) : une seule

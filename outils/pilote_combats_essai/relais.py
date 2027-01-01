@@ -5,7 +5,8 @@ JOUEURS=1 : la version des joueurs, sans nos outils (joueurs=1) ; chaque départ
 systèmes éteints : … », et s'arrête si ce n'est pas elle.
 DEBUG_EX=2 : l'exemplaire 2 joue avec --debug, tout le journal du jeu allumé, comme dans le paquet.
 CURIEUX=1 : avant chaque quête, le héros visite (pilote_curieux.gd) ; un relais qui rouvre le jeu refait
-d'abord les visites d'avant. Un seul exemplaire : le jeu ne se ferme jamais, sauf mort ou arrêt.
+d'abord les visites d'avant. Un seul exemplaire : le jeu ne se ferme jamais ; mort, il se relève et continue ;
+bloqué, c'est rouge et fini. MOURIR=<étapes> : là, il se laisse tuer une fois, pour de vrai.
 VITE=1 : godot reçoit --fixed-fps 60, même pas de temps sans attendre l'horloge ; pour chercher les pannes,
 la preuve se joue à vitesse normale. Chaque départ l'écrit.
 
@@ -19,7 +20,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], sys.argv[2], int(sys.argv[3])  # la dernière : un nombre, ou « 10b »
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU|^CURIEUX|^FOUILLE|^ATTENTE VUE")
+VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU|^CURIEUX|^FOUILLE|^ATTENTE VUE|^ÉTAPE VUE|^BUTE|^ERROR: (?!.*(leaked at exit|still in use at exit|ObjectDB))|relevé (en|sur)")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
 MUET_S = float(os.environ.get("MUET_S", 330))
 os.makedirs("essais", exist_ok=True)
@@ -50,6 +51,7 @@ STRICT = os.environ.get("STRICT", "") == "1"
 VITE = os.environ.get("VITE", "") == "1"
 JOUEURS = os.environ.get("JOUEURS", "") == "1"
 CURIEUX = os.environ.get("CURIEUX", "") == "1"
+MOURIR = os.environ.get("MOURIR", "")  # « 06_l_eglise_noire/messe,09_… » : là, il se laisse tuer une fois
 tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
 if NEUVE:
     tete["f"] = tete["debut"] = "neuve"
@@ -73,7 +75,7 @@ def lancer(n):
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
     f = open(f"{d}/sortie.txt", "wb")
     p = subprocess.Popen(["godot", *(["--fixed-fps", "60"] if VITE else []), "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
-                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), *(["curieux=1"] if CURIEUX else []), *(["--debug"] if os.environ.get("DEBUG_EX", "") == str(n) else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
+                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), *(["curieux=1"] if CURIEUX else []), *([f"mourir={MOURIR}"] if MOURIR else []), *(["--debug"] if os.environ.get("DEBUG_EX", "") == str(n) else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
                           f"table=res://{d}/table.md"], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
     en_cours[n] = {"p": p, "d": d, "t": time.time(), "lu": 0, "rang": tete["rang"], "fin": 0}
     dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])}){' | --debug, tout le journal du jeu' if os.environ.get("DEBUG_EX", "") == str(n) else ''}{' | HORLOGE RAPIDE (--fixed-fps 60) : pour chercher, pas une preuve' if VITE else ''}")
@@ -152,7 +154,7 @@ while not fini:
                 tete.update(f=garde, calme=(rang(quete), rang_c), ratees=0)
                 dire(f"PARTIE AU CALME | {n} | {c['d']} | étape n° {rang_c} | les reprises partent de {garde} (empreinte {empreinte(garde)})")
                 garder()
-        mort = re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)
+        mort = None if CURIEUX else re.search(r"^MORT \|.*|MORT n° 1 \|.*", t, re.M)  # le curieux se relève dans le jeu, qui ne se ferme pas
         arret = re.search(r"TRAVERSÉE ARRÊTÉE.*", t)
         if "gagne" in c and c["rang"] < BUT and time.time() - c["gagne"] < (12 if c["p"].poll() is not None else 90):
             continue  # il écrit sa partie, relit son journal et s'arrête
@@ -168,12 +170,12 @@ while not fini:
             manque = " ; ".join(pas_faites.values())
             erreurs = {}
             for f in glob.glob("essais/*/*/sortie.txt"):
-                for l in re.findall(r"(?:SCRIPT ERROR: .*|ERREUR DU JEU : .*)", open(f, errors="replace").read()):
+                for l in re.findall(r"(?:SCRIPT ERROR: .*|ERREUR DU JEU : .*|^ERROR: (?!.*(?:leaked at exit|still in use at exit|ObjectDB)).*)", open(f, errors="replace").read(), re.M):
                     erreurs[l[:200]] = erreurs.get(l[:200], 0) + 1
             for l, k in erreurs.items():
-                dire(f"ERREUR DE SCRIPT | {k} fois | {l}")
+                dire(f"ERREUR DE SCRIPT OU DU MOTEUR | {k} fois | {l}")
             if erreurs:
-                manque = (manque + " ; " if manque else "") + f"{len(erreurs)} erreur(s) de script, ci-dessus"
+                manque = (manque + " ; " if manque else "") + f"{len(erreurs)} erreur(s) de script ou du moteur, ci-dessus"
             fini = f"FINI{', MAIS PAS RÉUSSI : ' + manque if manque else ', TOUTES LES ÉTAPES FAITES'} | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
             break
         # Muet : ni le journal ni la sortie n'ont une ligne de plus (047172, un quart d'heure). Un pilote qui
@@ -212,10 +214,8 @@ while not fini:
                 dire(f"RETOUR AU DÉBUT | quatre départs ratés depuis {tete['f']} : on reprend {tete['debut']}")
                 tete.update(f=tete["debut"], calme=((99, ""), 99), ratees=0)
             arrets = (arrets + [etape] if quoi != "MORT" else [])[-4:]
-            if CURIEUX and quoi != "MORT":
+            if CURIEUX:
                 fini = f"ROUGE | {quoi} à {etape} ; le jeu n'est pas rouvert, il effacerait un blocage"
-            elif CURIEUX:
-                dire(f"JEU ROUVERT APRÈS UNE MORT | {n} | une ligne écrite une seule fois par ouverture peut revenir ; les visites sont refaites")
             fermer(n)
             garder()
             if not fini and len(arrets) == 4 and len(set(arrets)) == 1:

@@ -36,6 +36,10 @@ const REACTION := 0.35
 const ETAPE_MAX_S := 420.0
 const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "coup_rapide"]
 
+const INTROUVABLE_S := 9.0
+const LAISSE_S := 25.0
+var _suivis := {}
+
 var noter := Callable()
 var bilan := {}
 
@@ -362,7 +366,30 @@ func _fideles() -> Array:
 			continue
 		if e.get("etat") != null and int(e.get("etat")) in [1, 2, 3]:  # ennemi.gd : poursuite, attaque, touché
 			liste.append(e)
-	return liste
+	return _sans_les_introuvables(liste)
+
+
+# Le prêtre à terre, un dernier ennemi qu'il n'arrive pas à blesser (derrière un mur, la cible prise par un
+# Veillé plus proche) : au bout de INTROUVABLE_S il va lire quand même, et ne revient à lui que plus tard.
+# En 049229 il a tourné une minute dans l'église, sous les ombres, sans potion, et il en est mort.
+func _sans_les_introuvables(liste: Array) -> Array:
+	if liste.size() != 1:  # à plusieurs, celui qu'il ne vise pas n'est pas introuvable
+		_suivis.clear()
+		return liste
+	return liste.filter(func(e: Node3D) -> bool:
+		var n := e.get_instance_id()
+		var vie: int = _vie(e)
+		var su: Array = _suivis.get(n, [vie, _temps, -1.0])  # [vie, depuis quand elle ne baisse plus, laissé jusqu'à]
+		if vie < int(su[0]) or _temps - float(su[3] if su.size() > 3 else _temps) > 3.0:
+			su = [vie, _temps, -1.0]
+		if float(su[2]) < _temps and _temps - float(su[1]) > INTROUVABLE_S:
+			su = [vie, _temps + LAISSE_S, _temps + LAISSE_S]
+			_noter("%s : pas une blessure en %d s, il le laisse %d s" % [e.name, roundi(INTROUVABLE_S), roundi(LAISSE_S)])
+		if su.size() < 4:
+			su.append(_temps)
+		su[3] = _temps
+		_suivis[n] = su
+		return float(su[2]) <= _temps)
 
 
 func _debout(e: Variant) -> bool:

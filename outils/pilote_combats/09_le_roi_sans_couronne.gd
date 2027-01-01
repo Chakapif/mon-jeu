@@ -59,6 +59,7 @@ var _coince_a := 0.0
 var _coince := 0
 var _fuit := false
 var _seul_depuis := 0.0
+var _dehors := false
 var _dit := ""
 var _faits := {}
 
@@ -338,8 +339,10 @@ func _esquiver(roi: Node) -> bool:
 	if roi in vus and roi.se_pare() and _porteur.porte() == null and _dessous([roi], _heros.global_position):
 		var peut: bool = combat.bouclier_leve() or _mains.pret("blocage")
 		if peut:
-			var face: bool = _mains.tourner_vers(_lieu.roi.global_position)
-			if roi.tombe_dans() <= PARE_A_S and not combat.bouclier_leve() and face and _mains.lancer("blocage"):
+			# Le bouclier pare de tous les côtés : attendre d'être tourné faisait manquer la parade, et le
+			# coup d'après, étourdi, prenait la moitié de la vie (045800).
+			_mains.tourner_vers(_lieu.roi.global_position)
+			if roi.tombe_dans() <= PARE_A_S and not combat.bouclier_leve() and _mains.lancer("blocage"):
 				_compter("parade")
 			return true
 	if not _dessous(vus, _heros.global_position):
@@ -405,11 +408,15 @@ func _jouer_l_armee() -> void:
 		_vivres.image(true)
 		_marcher(_lieu.global_position + sens * (float(_etape.get("fuite_m", 95.0)) + 15.0))
 		return
-	if _dans_le_couloir():
+	# Une fois dehors, le devant de la porte n'est plus « le couloir » : il en repartait, y revenait,
+	# sept cents secondes de suite (046065).
+	if _dans_le_couloir() and (not _dehors or _dans_la_salle(0.0)):
+		_dehors = false
 		if _vivres.image(false) or _vivres.manger_si_il_faut(false, BIEN):
 			return
 		_sortir()
 		return
+	_dehors = true
 	if _defense.jouer():
 		_seul_depuis = _temps
 		return
@@ -426,7 +433,21 @@ func _jouer_l_armee() -> void:
 	if _a_plat(reste.global_position - _heros.global_position).length() < 24.0 and _mains.en_vue(reste):
 		_viser_et_tirer(reste)
 	else:
-		_marcher(reste.global_position)
+		_marcher(_autour_de_la_butte(reste.global_position))
+
+
+# La butte est entre eux : il en fait le tour par le pied, du côté le plus court.
+func _autour_de_la_butte(la: Vector3) -> Vector3:
+	var ici := _a_plat(_heros.global_position - _lieu.global_position)
+	var but := _a_plat(la - _lieu.global_position)
+	var a := Vector2(ici.x, ici.z)
+	var b := Vector2(but.x, but.z)
+	var butte: Dictionary = _lieu.fiche["butte"]
+	var pied := float(butte["rayon_m"]) + float(butte["evase_m"]) + 1.0
+	if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, a, b).length() >= pied:
+		return la
+	var pas := a.rotated(clampf(a.angle_to(b), -0.5, 0.5)).normalized() * (pied + 2.0)
+	return _lieu.global_position + Vector3(pas.x, 0.0, pas.y)
 
 
 func _un_mort_debout() -> Node3D:

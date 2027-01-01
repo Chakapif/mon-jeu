@@ -37,6 +37,14 @@ var _pv_min := -1
 static func combat_de(arbre: SceneTree) -> Node:
 	var combat := arbre.get_first_node_in_group("boss_final")
 	return combat if combat != null and combat.is_inside_tree() else null
+## Pour le pilote commun : ce module y est déjà, ou y va seul ; le « lieu » de la fiche est sur la
+## carte d'essai, et y marcher depuis la dalle, c'est le vide (047264). Ni marche ni pause avant.
+func sait(cle: String) -> bool:
+	return cle.get_slice("/", 0) == "16_les_cinq_prisonniers" and cle.get_slice("/", 1) in ["portail", "nuit_air", "nuit_eau", "nuit_feu", "nuit_terre", "nuit_foudre"]
+
+
+func presse(_etape: Dictionary) -> bool:
+	return true
 
 
 func debut(pilote, etape: Dictionary) -> bool:
@@ -140,6 +148,9 @@ func _noter_les_chiffres() -> void:
 	if etape == _etape_vue:
 		return
 	_etape_vue = etape
+	# D'une plateforme à la dalle, d'un duel à l'arche : aucune touche ne passe. Sorti de l'eau avec
+	# « descendre » enfoncée, tout ce qui s'incante était coupé jusqu'à la mort (047133).
+	_mains.lacher_tout()
 	_mains.noter("étape du combat : %s" % _etat())
 
 

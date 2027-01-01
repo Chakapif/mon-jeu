@@ -16,6 +16,10 @@ const Mains := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/main
 const Mains10 := preload("res://outils/pilote_combats/mains_10_13.gd")
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Defense := preload("res://outils/pilote_combats/defense.gd")
+const Chemin := preload("res://outils/pilote_combats/chemin.gd")
+const Livre := preload("res://outils/pilote_combats/12_le_visiteur/livre.gd")
+const Garlon := preload("res://outils/pilote_combats/12_le_visiteur/garlon.gd")
+const ALOeil := preload("res://outils/pilote_combats/12_le_visiteur/a_l_oeil.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const TIRS := ["pluie_fleches_elfe", "fleche_explosive", "tir_en_eventail", "coup_puissant", "lancer_poignards"]
@@ -24,8 +28,24 @@ const DE_LOIN_M := 8.0        # les coups de Benkei portent à quatre mètres, s
 const BORD_M := 1.9           # les rambardes du pont
 const BOUT_M := 13.5
 const SANS_PORTE_S := 25.0
+const PORTE_Z := 54.0         # la porte au fil au sud, celle de la mer au nord (test_monde_labyrinthe.gd)
+const PARVIS_Z := -60.0
 
 var echec := ""
+var _garlon = null
+var _livre = null
+var _tombe_vide_s := 0.0
+var _ici_vaincu := ""        # le monde où il vient de gagner
+var _egare := ""             # le monde où une autre porte l'a mené
+var _dedans := false
+var _combattu := false       # depuis qu'il est entré
+var _vains := 0
+const VAINS_MAX := 3
+var _garlon_tombe := false
+var _duel_a := 0.0
+var a_l_oeil := false     # sans lire le plan du labyrinthe (a_l_oeil.gd)
+var _oeil = null
+var _oeil_dit := false
 
 var _mains: Mains
 var _joueur: CharacterBody3D
@@ -61,6 +81,14 @@ func vie_au_plus_bas() -> int:
 	return roundi(_bas * 100.0)
 
 
+## Pour qui marche dans la cour avec d'autres mains (parler.gd, tenir.gd) : le même pas, à côté des
+## portes ouvertes au lieu de dedans.
+func a_cote_des_portes(joueur: CharacterBody3D, pas: Vector3) -> Vector3:
+	if not is_instance_valid(_portes) or _portes.is_queued_for_deletion():
+		_portes = joueur.get_tree().root.find_child("PortailsDeMorvan", true, false)
+	return _contourner(joueur.global_position, pas)
+
+
 func lacher() -> void:
 	if _defense != null:
 		_defense.lacher(_mains)
@@ -85,13 +113,36 @@ func jouer(delta: float) -> bool:
 		_defense = Defense.new(mains, vivres, _joueur.get_tree(), _joueur)
 		_vivres = Vivres.new(_mains, _joueur.get_tree(), _joueur)
 		_vivres.noter = _mains.noter
-	if not _en_duel(passage) and _defense.jouer_a_la_place_de(_mains, delta):
+	if echec != "":
+		return false
+	if passage.ailleurs() and is_instance_valid(passage.monde) and passage.monde.has_method("dans_la_lumiere"):
+		if _dans_la_tombe(passage.monde, delta):
+			return true
+	elif not _en_duel(passage) and _defense.jouer_a_la_place_de(_mains, delta):
 		return true
 	if not passage.ailleurs():
+		if _dedans:
+			_dedans = false
+			_egare = ""
+			if _a_vaincre and not _combattu:
+				_vains += 1
+				if _vains >= VAINS_MAX:
+					echec = "%d allers et retours vers « %s » sans combat" % [_vains, _monde_voulu]
+					return false
+			_combattu = false
 		return _vers_la_porte(delta)
+	_dedans = true
 	var monde: Node3D = passage.monde
-	if _a_vaincre and not _gagne():
+	# Entré par une autre porte que la sienne : il ressort si elle le laisse, sinon il gagne d'abord. Ce
+	# duel-là ne vaut pas pour le sien (048224 : Garlon battu, et Benkei plus jamais combattu, 118 fois).
+	var ailleurs_que_voulu: bool = _monde_voulu != "" and passage.nom != _monde_voulu
+	var retenu: bool = monde.get("combat") != null and monde.has_method("retour_permis") and not monde.retour_permis()
+	if ailleurs_que_voulu and passage.nom != _egare:
+		_egare = passage.nom
+		_mains.noter("q12 : pris par la porte de « %s », il allait à « %s » : %s" % [passage.nom, _monde_voulu, "il doit gagner pour sortir" if retenu else "il ressort"])
+	if retenu if ailleurs_que_voulu else (_a_vaincre and not _gagne()):
 		_duel = monde.get("combat") as Node3D
+		_combattu = true
 		if _duel == null:
 			echec = "personne à battre dans « %s »" % passage.nom
 			return false
@@ -100,7 +151,9 @@ func jouer(delta: float) -> bool:
 				_mains.arreter()  # une demi-seconde, le sac ouvert : une potion
 				return true
 			_vivres.boire_si_il_faut()
-		if _duel.get("armes") != null:
+		if monde.get("sapins") != null:
+			_contre_garlon(monde, delta)
+		elif _duel.get("armes") != null:
 			_contre_benkei(monde, delta)
 		else:
 			_contre_talos(monde, delta)
@@ -116,7 +169,9 @@ func jouer(delta: float) -> bool:
 
 # Benkei réveillé, Talos en marche : leurs gardes ne bougent plus, il n'y a plus qu'eux.
 func _en_duel(passage: Node) -> bool:
-	if not _a_vaincre or not passage.ailleurs() or not is_instance_valid(passage.monde) or _gagne():
+	if not passage.ailleurs() or not is_instance_valid(passage.monde):
+		return false
+	if passage.nom == _monde_voulu and (not _a_vaincre or _gagne()) or passage.nom != _monde_voulu and passage.monde.retour_permis():
 		return false
 	var duel := passage.monde.get("combat") as Node3D
 	if duel == null:
@@ -125,6 +180,8 @@ func _en_duel(passage: Node) -> bool:
 
 
 func _gagne() -> bool:
+	if _ici_vaincu != "" and _ici_vaincu == _monde_voulu:
+		return true
 	var histoire: Object = _mains.pilote._histoire
 	return is_instance_valid(histoire) and histoire.deroulement.memoire().sait("fait:vaincu_" + _monde_voulu)
 
@@ -207,14 +264,10 @@ func _contourner(ici: Vector3, pas: Vector3) -> Vector3:
 		if not is_instance_valid(noeud) or not (noeud as Node3D).is_inside_tree() \
 				or str(porte["fiche"].get("monde", "")) == _monde_voulu:
 			continue
-		var a := (noeud as Node3D).to_local(ici)
-		var b := (noeud as Node3D).to_local(pas)
-		if signf(a.z) == signf(b.z) or absf(a.z) > 8.0:
-			continue
-		var x := lerpf(a.x, b.x, absf(a.z) / maxf(absf(a.z) + absf(b.z), 0.01))
-		if absf(x) < 2.8:
-			var bord := 1.0 if (a.x if absf(a.x) > 0.3 else b.x) >= 0.0 else -1.0
-			return (noeud as Node3D).to_global(Vector3(4.0 * bord, 0.0, maxf(absf(a.z), 1.5) * (1.0 if a.z >= 0.0 else -1.0)))
+		@warning_ignore("integer_division")
+		var devie := Chemin.a_cote(noeud, ici, pas, (_coince / 2) % 2 == 1)
+		if devie != Vector3.INF:
+			return devie
 	return pas
 
 
@@ -365,14 +418,68 @@ func _sortie(ici: Vector2) -> Vector2:
 	return choisie if choisie != Vector2.INF else ici
 
 
+# --- La tombe du Livre ----------------------------------------------------------------------------
+
+# Vrai tant qu'il reste un mort debout ; ensuite il repart par le portail, comme des autres mondes.
+func _dans_la_tombe(monde: Node3D, delta: float) -> bool:
+	if Livre.reste(monde).is_empty():
+		_tombe_vide_s += delta  # ils naissent un instant après l'arrivée ; déjà tous abattus, il ressort
+		if _livre == null and _tombe_vide_s < 3.0:
+			return true
+		_garlon_tombe = true  # gagné : même suite que Garlon, il ressort
+		_ici_vaincu = _monde_voulu
+		return false
+	_tombe_vide_s = 0.0
+	_dire("les morts du Livre : le rayon entre eux et lui")
+	if _livre == null:
+		_livre = Livre.new(self)
+	if _vivres.image(true):
+		_mains.arreter()
+		return true
+	_vivres.boire_si_il_faut()
+	_livre.jouer(monde, delta)
+	return true
+
+
+# --- Garlon --------------------------------------------------------------------------------------
+
+func _contre_garlon(monde: Node3D, delta: float) -> void:
+	_dire("le duel de la clairière")
+	if _garlon == null:
+		_garlon = Garlon.new(self)
+		_duel_a = _temps
+	if _duel.etat == _duel.Etat.MORT:
+		_garlon_tombe = true
+		_ici_vaincu = "clairiere"
+		_mains.arreter()
+		_mains.noter("q12 : Garlon vaincu en %.0f s, vie au plus bas %d %%, coups vus %s, %s" % [_temps - _duel_a, vie_au_plus_bas(), _garlon.esquives, _duel.compte])
+		return
+	# Dans ce duel, à un point de vie, le jeu recommence tout : ce n'est pas une victoire sans mort.
+	if _mains.pilote._personnage().obtenir_pv() <= 1:
+		echec = "à bout contre Garlon (%d %% de sa vie), en %.0f s" % [roundi(100.0 * _duel._part_de_vie()), _temps - _duel_a]
+	_garlon.jouer(monde, _duel, delta)
+
+
 # --- Talos ---------------------------------------------------------------------------------------
 
 func _contre_talos(monde: Node3D, delta: float) -> void:
 	var ici := _plan(monde, _joueur.global_position)
 	if _duel.etat == _duel.Etat.ATTEND:
 		_dire("il traverse le labyrinthe jusqu'au parvis")
-		_marcher(_duel.global_position, 2.0, delta)
+		if ici.y > PARVIS_Z:
+			_traverser_le_labyrinthe(monde, ici, delta)
+		else:
+			# Le parvis est nu : tout droit vers lui (sa cible : le nœud du combat, lui, est resté au milieu
+			# du monde, et ramenait le héros dans les murs, 045776).
+			var lui: Vector3 = _duel.cible.global_position
+			var vers := (lui - _joueur.global_position) * Vector3(1, 0, 1)
+			_mains.tourner_vers(lui)
+			_mains.courir(vers)
+			_debloquer(vers, delta)
 		return
+	if _oeil != null and not _oeil_dit:
+		_oeil_dit = true
+		_mains.noter("q12 : sorti du labyrinthe à l'œil, %.0f s après être entré : %s" % [_temps, _oeil.bilan()])
 	_dire("le duel du parvis")
 	if _duel.etat == _duel.Etat.MORT:
 		_mains.arreter()
@@ -397,6 +504,42 @@ func _contre_talos(monde: Node3D, delta: float) -> void:
 	else:
 		_mains.arreter()
 	_tirer(_duel.cible)
+
+
+# De case en case, par les passages ouverts en ce moment (murs.gd, trajet : les murs bougent toutes
+# les vingt-quatre secondes, il refait sa route à chaque pas). D'abord au milieu de sa case : il ne
+# coupe pas le coin d'un pilier. La porte au sud, la sortie au nord, vers la mer.
+func _traverser_le_labyrinthe(monde: Node3D, ici: Vector2, delta: float) -> void:
+	var murs: Node = monde.get("murs")
+	if murs == null:
+		_marcher(_duel.global_position, 2.0, delta)
+		return
+	var case: int = murs.case_de(ici.x, ici.y)
+	var but := Vector2(0.0, PORTE_Z) if ici.y > 0.0 else Vector2(0.0, PARVIS_Z - 6.0)
+	if case >= 0:
+		var sortie: int = murs.case_de(0.0, -PORTE_Z)
+		var route: Array = []
+		if a_l_oeil:
+			if _oeil == null:
+				_oeil = ALOeil.new(murs, monde, _joueur)
+				_mains.noter("q12 : il ne connaît pas le plan : à l'œil")
+			var suivante: int = sortie if case == sortie else _oeil.prochaine(ici, sortie, delta)
+			route = [case] if case == sortie else ([case, suivante] if suivante >= 0 else [])
+		else:
+			route = murs.trajet(case, sortie)
+		if route.is_empty():
+			_mains.arreter()  # enfermé : les murs rebougeront
+			return
+		but = Vector2(0.0, PARVIS_Z - 6.0) if route.size() == 1 else murs.milieu(route[1])
+		var coeur: Vector2 = murs.milieu(case)
+		var axe := (but - coeur).normalized()
+		if absf(axe.cross(ici - coeur)) > 1.2:
+			but = coeur + axe * clampf(axe.dot(ici - coeur), 0.0, 3.0)
+	var la := monde.to_global(Vector3(but.x, monde.to_local(_joueur.global_position).y, but.y))
+	var vers := (la - _joueur.global_position) * Vector3(1, 0, 1)
+	_mains.tourner_vers(la)
+	_mains.courir(vers)
+	_debloquer(vers, delta)
 
 
 func _repondre_a_talos(monde: Node3D, ici: Vector2) -> bool:

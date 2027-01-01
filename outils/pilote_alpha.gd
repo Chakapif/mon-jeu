@@ -943,6 +943,8 @@ func _jouer_l_histoire() -> void:
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			if _curieux != null and not _module_presse(etape, cle):
 				await _curieux.flaner(der, etape, cle)
+				if _a_terre and not _fini or der.cle_de_l_etape() != cle:
+					continue
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
 			if cle in BOSS_A_FOUILLER and der.cle_de_l_etape() != cle and not _a_terre and not _fini and not _fini_sur_mort and _heros_la():
 				await _fouiller_le_boss(cle)
@@ -4850,7 +4852,10 @@ func _attendre(secondes: float) -> void:
 func _voir_si_mort() -> bool:
 	if _fini_sur_mort:
 		return true
-	if _mort_en_cours or (_joueur != null and is_instance_valid(_joueur) and _joueur.is_inside_tree()):
+	var encore_la: bool = _joueur != null and is_instance_valid(_joueur) and _joueur.is_inside_tree()
+	if encore_la and _traversee != "" and not _mort_en_cours and not _a_terre and _derniere_mort != "" and _personnage().obtenir_pv() <= 0:
+		encore_la = false  # mort, la carte ne se rouvrira peut-être pas : il se relève au château
+	if _mort_en_cours or encore_la:
 		return false
 	if _derniere_mort == "":
 		return false
@@ -5348,6 +5353,10 @@ func _se_relever() -> void:
 		if (not is_instance_valid(ancienne) or current_scene != ancienne) and current_scene != null \
 				and current_scene.is_node_ready() and current_scene.has_node("Player") and get_first_node_in_group("ecran_mort") == null:
 			break
+		if current_scene == ancienne and is_instance_valid(_joueur) and _joueur.is_inside_tree() and _temps - depuis > 2.0 \
+				and _personnage().obtenir_pv() > 0 and get_first_node_in_group("ecran_mort") == null:
+			_noter("relevé sur la même carte, sans la rouvrir")
+			break
 	await _attendre_la_carte()
 	var retour := _scene.get_node_or_null("Player/RetourAuSpawn")
 	for i in 240:
@@ -5357,6 +5366,7 @@ func _se_relever() -> void:
 	_histoire = root.get_node_or_null("Histoire")
 	_releve_a = _temps
 	_a_terre = false
+	_reprendre = false
 	_derniere_mort = ""
 	_module = null
 	_module_de = ""
@@ -5593,6 +5603,10 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 			t0 = _temps
 			if not bool(await module.debut(self, etape)):
 				break
+		if _curieux != null and _curieux.veut_mourir(cle):
+			await module.fin(self, etape)
+			await _curieux.se_laisser_tuer(cle)
+			break
 		if module.has_method("image") and not bool(module.image(self, etape)):
 			break
 		images += 1

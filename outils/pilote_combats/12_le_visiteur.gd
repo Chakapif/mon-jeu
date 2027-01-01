@@ -12,9 +12,11 @@ extends RefCounted
 ##     ATTENTE_MAX_S au plus. Il ne s'éloigne jamais (à 26 m, ce serait « dos »).
 ## Les étapes « arene », « sabres » et « labyrinthe » (une porte de la cour, un autre monde, un
 ## duel, le retour) sont jouées par 12_le_visiteur/portes.gd.
-## « breche », « maison » et « nuit » : il va à la place et y reste en se battant (tenir.gd). La brèche
-## et le toit se laissent (un joueur peut ne rien bâtir) ; la nuit finit quand tous sont abattus.
-## L'étape « cour » est un « aller » : le pilote de l'alpha la sait.
+## « forge », « breche » et « maison » se prennent en chemin : il continue sa route, comme la fiche le
+## permet. Il passe la porte de l'étape suivante (portes.gd), ou parle à Mélusine au marché
+## (12_le_visiteur/parler.gd). S'il n'y arrive pas, il attend sur place que l'étape se laisse (tenir.gd).
+## « nuit » : il va à la place et y reste en se battant ; elle finit quand tous sont abattus.
+## « cour » : il y marche, en se battant s'il le faut (tenir.gd aussi).
 ## Interface du pilote de l'alpha : debut(pilote, etape), image(pilote, etape), fin(pilote, etape).
 ## Au journal (« noter ») : chaque temps de la scène (visiteur.gd, « temps »), le choix noté.
 
@@ -25,9 +27,12 @@ const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
 
 const Vivres := preload("res://outils/pilote_combats/vivres_10_13.gd")
 const Tenir := preload("res://outils/pilote_combats/tenir.gd")
-const PLACES := ["breche", "maison", "nuit"]
+const Parler := preload("res://outils/pilote_combats/12_le_visiteur/parler.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
+const PLACES := ["cour", "breche", "maison", "nuit"]
+const EN_CHEMIN := ["forge", "breche"]
 const PLACE_MAX_S := 1000.0
-const PORTES := ["arene", "sabres", "labyrinthe"]
+const PORTES := ["arene", "sabres", "labyrinthe", "clairiere"]
 const PORTE_MAX_S := 880.0
 const QUETE := "12_le_visiteur"
 const COUR := Vector3(66.5, 0.0, -8.0)   # acte3/scenes.json « visiteur », « cour »
@@ -38,6 +43,7 @@ const TEMPS := ["paraît", "parle", "attend", "geste", "portails", "parti"]
 
 var noter := Callable()
 var bilan := {}
+var a_l_oeil := false          # le labyrinthe sans son plan : pour un essai, « oeil »
 
 var _arbre: SceneTree
 var _heros: CharacterBody3D
@@ -52,10 +58,14 @@ var _paru_a := -1.0
 var _vu := -1
 var _portes = null
 var _tenir = null
+var _parler = null
+var _emporte := false
+var _retour = null             # emporté par une porte ouverte de la cour : portes.gd le ramène
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 
 
 func sait(cle: String) -> bool:
-	return cle == QUETE + "/visiteur" or cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in PORTES + PLACES
+	return cle == QUETE + "/visiteur" or cle.begins_with(QUETE + "/") and cle.get_slice("/", 1) in PORTES + PLACES + EN_CHEMIN
 
 
 ## Interface du pilote de l'alpha (outils/LISEZMOI.md). debut : à pied jusqu'à la cour s'il
@@ -76,16 +86,33 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_depart = _temps
 	_portes = null
 	_tenir = null
+	_parler = null
+	var suite: Dictionary = _etape["en_chemin"] if _etape.get("en_chemin") is Dictionary else {}
+	# Elles ne se laissent plus (le soir du 31 décembre) : les faire est au pilote commun.
+	if _cle.get_slice("/", 1) in ["forge", "breche", "maison"] and not suite.has("porte") and not suite.has("parle") \
+			and not suite.has("laisse_apres_s"):
+		return false
+	if _cle.get_slice("/", 1) in EN_CHEMIN and suite.has("porte"):
+		_noter("étape %s : laissée en chemin, il va à la porte suivante" % _cle)
+		_portes = Portes.new(MainsDesPortes.new(pilote), {"monde": suite["porte"]})
+		return true
 	if _cle.get_slice("/", 1) in PLACES:
 		var la: Array = _etape["lieu"]
 		var vivres := Vivres.new(_mains, pilote, _heros)
 		vivres.noter = noter
 		_tenir = Tenir.new(_mains, vivres, pilote, _heros, Vector3(float(la[0]), float(la[1]), float(la[2])))
 		_tenir.noms = "NuitAuToit"
+		_retour = Portes.new(MainsDesPortes.new(pilote), {})
+		_tenir.detour = _retour.a_cote_des_portes
+		if suite.has("parle"):
+			_parler = Parler.new(_mains, _tenir.defense, pilote, _heros, Recit.pnj_de(str(suite["parle"])))
+			_parler.detour = _retour.a_cote_des_portes
+			return true
 		_noter("étape %s : il va à sa place, à %.0f m, et la tient" % [_cle, _a_plat(Vector3(float(la[0]), 0.0, float(la[2])))])
 		return true
-	if _cle.get_slice("/", 1) in PORTES:
+	if _cle.get_slice("/", 1) in PORTES or str(_etape.get("script", "")).ends_with("derriere_la_porte.gd"):
 		_portes = Portes.new(MainsDesPortes.new(pilote), _etape)
+		_portes.a_l_oeil = a_l_oeil
 		return true
 	if _a_plat(COUR) > DANS_LA_COUR_M:
 		var horloge := [_temps]
@@ -102,6 +129,22 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 
 
 func image(pilote: SceneTree, _etape: Dictionary) -> bool:
+	if (_parler != null or _tenir != null) and _joueur_la(pilote) and _revenir(pilote):
+		_temps += 1.0 / 60.0
+		return true
+	if _parler != null:
+		_temps += 1.0 / 60.0
+		if not _joueur_la(pilote):
+			return false
+		if _etape_passee(_cle):
+			if _parler.ferme():
+				return false
+			_parler.fermer()  # la conversation se ferme avant la suite
+		elif not _parler.jouer():
+			_noter("%s : il attend que l'étape se laisse" % _parler.echec)
+			_parler = null
+		_mains.appliquer(1.0 / 60.0)
+		return true
 	if _tenir != null:
 		_temps += 1.0 / 60.0
 		if _etape_passee(_cle) or _temps - _depart > PLACE_MAX_S or not _joueur_la(pilote):
@@ -115,6 +158,15 @@ func image(pilote: SceneTree, _etape: Dictionary) -> bool:
 			return false
 		if not _portes.jouer(1.0 / 60.0):
 			_echec = _portes.echec
+			if _cle.get_slice("/", 1) == "breche":  # elle se laisse aussi en restant là
+				_noter("%s : il attend sur place" % _echec)
+				_portes._mains.lacher_tout()
+				_portes = null
+				var la: Array = _etape["lieu"]
+				var vivres := Vivres.new(_mains, pilote, _heros)
+				vivres.noter = noter
+				_tenir = Tenir.new(_mains, vivres, pilote, _heros, Vector3(float(la[0]), float(la[1]), float(la[2])))
+				return true
 			return false
 		_portes._mains.livrer()
 		return true
@@ -133,6 +185,24 @@ func image(pilote: SceneTree, _etape: Dictionary) -> bool:
 			_temps - _depart, (", Morvan à %.0f m" % _a_plat(morvan.global_position)) if is_instance_valid(morvan) else ""])
 	_mains.appliquer(1.0 / 60.0)
 	_temps += 1.0 / 60.0
+	return true
+
+
+# Une porte de la cour l'a pris au passage : il ressort par le portail du retour, puis reprend.
+func _revenir(pilote: SceneTree) -> bool:
+	var passage: Node = PassageMonde.de(pilote._joueur)
+	if _retour == null or passage == null or not passage.ailleurs() or _temps - _depart > PLACE_MAX_S:
+		if _emporte:
+			_emporte = false
+			_retour.lacher()
+			_retour._mains.lacher_tout()
+		return false
+	if not _emporte:
+		_emporte = true
+		_mains.lacher_tout()
+		_noter("pris par la porte de « %s » : il en revient" % passage.nom)
+	_retour.jouer(1.0 / 60.0)
+	_retour._mains.livrer()
 	return true
 
 

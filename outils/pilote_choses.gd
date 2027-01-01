@@ -351,6 +351,12 @@ func _maison(etape: Dictionary) -> void:
 			_noter("H n'ouvre pas la construction")
 			await p._attendre(1.0)
 			continue
+		if p._curieux != null and essai == 0:
+			await p._curieux.maison_d_une_case(chantier)
+			if chantier.actif():
+				await p._appuyer(KEY_H)
+			await p._attendre(1.0)
+			continue
 		var sol: Variant = await _poser(chantier, KEY_1, "sol", Vector3.INF)
 		if sol != null:
 			await _poser(chantier, KEY_5, "lit", sol)

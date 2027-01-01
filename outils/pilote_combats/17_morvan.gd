@@ -22,6 +22,14 @@ var _clic_a := -10.0
 var _heure := 0.0
 var _vu_morvan := false
 var _frappes := 0
+## Pour le pilote commun : ce module y est déjà, ou y va seul ; le « lieu » de la fiche est sur la
+## carte d'essai, et y marcher depuis la dalle, c'est le vide (047264). Ni marche ni pause avant.
+func sait(cle: String) -> bool:
+	return cle.get_slice("/", 0) == "17_morvan" and cle.get_slice("/", 1) in ["pere", "devant"]
+
+
+func presse(_etape: Dictionary) -> bool:
+	return true
 
 
 func debut(pilote, etape: Dictionary) -> bool:

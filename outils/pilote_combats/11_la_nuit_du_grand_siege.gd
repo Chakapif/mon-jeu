@@ -30,6 +30,7 @@ const ROUTE_MAX_S := 420.0
 const CARTE_MAX_S := 90.0
 const NUIT_MAX_S := 1500.0
 const ROLAND_MAX_S := 240.0
+const PIERRE_M := 2.2          # graver.gd en demande 2,5
 const PORTEE_TIR := 22.0       # dans la forteresse, on ne voit pas plus loin
 const TROP_PRES := 3.4         # le coup d'un squelette peut porter (grand_siege/pilote.gd, DANGER)
 const ATTENDRE := Vector3(4.0, 9.05, 0.8)   # grand_siege/pilote.gd, « attendre » : sur le mur
@@ -62,11 +63,16 @@ var _coince_t := 0.0
 var _sauts := 0
 var _ecart: Variant = null
 var _ecart_a := -100.0
+var _accule_ici := Vector3.INF
+var _accule_a := 0.0
 var _cherche_a := -100.0
 var _cle := ""
 var _echec := ""
 var _depart := 0.0
 var _pierre: Node3D = null
+var _depart_pierre := Vector3.INF
+var _pierre_pres_a := 0.0
+var _remonte := false
 var _derniere_ligne := -100.0
 var _vivres
 var _bloquees := {}          # idée -> jusqu'à quand il ne la tente plus (bloqué en chemin)
@@ -108,6 +114,8 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 			_echec = await _trouver_la_nuit()
 		"roland":
 			_pierre = null
+			_depart_pierre = Vector3.INF
+			_remonte = false
 	return true
 
 
@@ -221,6 +229,14 @@ func _cerveau() -> void:
 			and _vivres.manger_si_il_faut(false, 0.95 if _nuit.attente() else (0.85 if rien_ne_vient else 0.5)):
 		return
 	_vivres.boire_si_il_faut()
+	# La herse qui tombe seule (« repli ») : le mur tremble, il court à la cour haute avant tout le reste.
+	# Sur une version où elle se lâche à la main, il n'y a pas de « repli » et rien ne change.
+	var suite: Variant = _nuit.get("suite")
+	var repli: Variant = suite.get("repli") if suite != null else null
+	if repli != null and repli.get("annonce") == true and _heros.global_position.z <= COUR_HAUTE_Z + 1.0:
+		_penser("repli dans la cour haute")
+		_marcher(COUR_HAUTE)
+		return
 	var effort: Variant = _nuit.get("effort")
 	var travaille: bool = effort != null and effort.has_method("occupe") and effort.occupe()
 	var menaces := _menaces(TROP_PRES)
@@ -235,6 +251,22 @@ func _cerveau() -> void:
 	# Un coup annoncé au sol sous lui, ou quelqu'un trop près : il s'écarte en tirant.
 	var zones: Array = _mains.coups_annonces(_heros.global_position, 15.0)
 	if zones.any(func(z: Array) -> bool: return z[1].call(_heros.global_position)) or not menaces.is_empty():
+		# Dos au mur, le coup arrive : le bouclier. Il est mort dans un angle de la cour haute, huit
+		# secondes sans avancer, sous quatre coups dorés jamais parés (047224).
+		if zones.any(func(z: Array) -> bool: return float(z[2]) < 0.3 and z[1].call(_heros.global_position)):
+			_mains.lancer("blocage")
+		if _heros.global_position.distance_to(_accule_ici) > 0.6:
+			_accule_ici = _heros.global_position
+			_accule_a = _temps
+		if _temps - _accule_a > 0.8 and _temps - _ecart_a > 0.3:
+			# Aucun pas possible de ce côté : il sort de l'angle, vers le milieu de la cour, d'un dash.
+			_accule_a = _temps
+			_ecart_a = _temps + 0.7
+			_ecart = COUR_HAUTE if _heros.global_position.z > COUR_HAUTE_Z else ATTENDRE
+			_mains.tourner_vers(_ecart)
+			_mains.sauter()
+		if _temps < _ecart_a and _ecart != null and _mains.tourner_vers(_ecart):
+			_mains.lancer("dash")
 		if _ecart == null or _temps - _ecart_a > 0.5:
 			_ecart = _mains.sortie(zones, menaces, _heros.global_position, 10.0 if devant_lui else 5.0)
 			_ecart_a = _temps
@@ -297,7 +329,8 @@ func _choisir() -> Array:
 	var suite: Variant = _nuit.get("suite")
 	var mine: bool = int(_nuit.get("acte")) >= int(_nuit.Acte.MINE)
 	if mine:
-		if suite != null and suite.get("mur_tombe") and suite.get("herse") != null and suite.herse.peut_tomber():
+		if suite != null and suite.get("mur_tombe") and suite.get("herse") != null \
+				and suite.herse.has_method("_treuil") and suite.herse.peut_tomber():
 			var treuil := _zone_de(suite.herse)
 			if treuil != null:
 				return ["la herse", treuil, treuil.global_position]
@@ -496,8 +529,28 @@ func _une_image_de_pierre() -> void:
 		_pierre = script.get("_pierre") if script != null else null
 		if _pierre != null:
 			_noter("la pierre est en %s, à %.1f m" % [_pierre.global_position.snappedf(0.1), _heros.global_position.distance_to(_pierre.global_position)])
-	if _pierre != null and _heros.global_position.distance_to(_pierre.global_position) > 1.6:
-		_marcher(_pierre.global_position)
+	if _pierre == null:
+		return
+	# Elle se pose à la hauteur du héros, quatre mètres devant : sur l'escalier de la cour haute, elle
+	# reste en l'air. Dessous, il est trop loin d'elle (2,5 m, hauteur comprise) ; il s'arrête donc dès
+	# qu'il est à portée, et s'il l'a dépassée il remonte d'où il vient (047000, quatre minutes dessous).
+	var loin: float = _heros.global_position.distance_to(_pierre.global_position)
+	if loin <= PIERRE_M:
+		_pierre_pres_a = _temps
+		return
+	if _depart_pierre == Vector3.INF:
+		_depart_pierre = _heros.global_position
+		_pierre_pres_a = _temps
+	if _temps - _pierre_pres_a > 6.0:
+		_remonte = true
+		_pierre_pres_a = _temps
+	if _remonte:
+		if _heros.global_position.distance_to(_depart_pierre) > 1.2 and _temps - _pierre_pres_a < 6.0:
+			_marcher(_depart_pierre)
+			return
+		_remonte = false
+		_pierre_pres_a = _temps
+	_marcher(_pierre.global_position)
 
 
 # --- Outils ------------------------------------------------------------------------------

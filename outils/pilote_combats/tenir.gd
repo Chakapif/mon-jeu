@@ -14,6 +14,7 @@ const CHERCHE_APRES_S := 12.0
 
 var defense
 var noms := ""
+var detour := Callable()       # (joueur, pas) -> pas : à côté des portes ouvertes de la cour
 
 var _mains
 var _vivres
@@ -38,20 +39,25 @@ func _init(mains, vivres, arbre: SceneTree, heros: CharacterBody3D, place: Vecto
 func jouer() -> void:
 	_temps += 1.0 / 60.0
 	if defense.jouer():
-		_calme_a = _temps
+		if not defense.adversaires().is_empty():  # s'écarter du dragon qui passe n'est pas un combat
+			_calme_a = _temps
 		return
 	var reste := _qui_reste()
 	if reste != null and _temps - _calme_a > CHERCHE_APRES_S:
 		var pas: Vector3 = _mains.prochain_pas(reste.global_position)
+		if detour.is_valid():
+			pas = detour.call(_heros, pas)
 		_mains.tourner_vers(pas)
 		_mains.aller_vers(pas)
 		return
 	if Vector2(_place.x - _heros.global_position.x, _place.z - _heros.global_position.z).length() > _rayon:
 		var pas: Vector3 = _mains.prochain_pas(_place)
+		if detour.is_valid():
+			pas = detour.call(_heros, pas)
 		_mains.tourner_vers(pas)
 		_mains.aller_vers(pas)
 		return
-	_vivres.manger_si_il_faut(false, 0.85)
+	_vivres.manger_si_il_faut(defense.sous_le_dragon(), 0.85)
 
 
 func _qui_reste() -> Node3D:

@@ -27,9 +27,12 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 const QUETE := "14_vorndrak"
-const ETAPES := ["longue_vue", "vorndrak"]
+const ETAPES := ["longue_vue", "vorndrak", "livre"]
+const Portes := preload("res://outils/pilote_combats/12_le_visiteur/portes.gd")
 const RIVE := Vector3(60.0, 0.0, -104.0)   # « lieu » des deux étapes
 const PRE := Vector3(48.0, 0.0, -98.0)     # la place dégagée, à l'écart de l'escalier des îles
+const A_TERRE := Vector3(20.0, 3.0, -62.0)  # la prairie, au sud des îles : rien au-dessus (047096, 047389)
+const REGARDE_MAX_S := 8.0
 const REACTION := 0.35
 const MARGE := 0.9
 const PARADE_S := 0.2          # l'or plein dure 0,35 s (runes_boss.json, « fenetre_s »)
@@ -49,6 +52,9 @@ var _vivres
 var _montee
 var _treize                    # le module de la 13, tant que Cethiel est en vie
 var _mains_iles
+var _portes = null
+var _droit := false          # le clic droit tenu, pour la visée
+var _vue_a := -10.0
 var _cle := ""
 var _temps := 0.0
 var _depart := 0.0
@@ -88,6 +94,12 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	if _heros == null:
 		return false
 	_combat = _heros.get_node("CombatJoueur")
+	_portes = null
+	if _cle.ends_with("/livre"):  # une porte de la cour, une salle, le retour (portes.gd, livre.gd)
+		_portes = Portes.new(MainsDesIles.new(pilote), _etape)
+		_echec = ""
+		_depart = _temps
+		return true
 	_mains = Mains.new(pilote, _heros)
 	_mains.noter = noter
 	_vivres = Vivres.new(_mains, pilote, _heros)
@@ -96,7 +108,11 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 	_treize = null
 	_echec = ""
 	var horloge := [_temps]
-	if _dragon_la() != null:
+	if _cle.ends_with("/longue_vue"):
+		_mains_iles = MainsDesIles.new(pilote)  # la visée lit le bouton tenu par Input : ces mains-là passent par lui
+		_droit = false
+		_vue_a = -10.0
+	elif _dragon_la() != null:
 		pass  # on ne mange pas sous ses piqués : il court dès la première image
 	elif _cle.ends_with("/vorndrak"):
 		await _vivres.avant_le_combat(horloge)
@@ -116,6 +132,15 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 	if _echec != "" or _etape_passee() or not _vivant() or _temps - _depart > ETAPE_MAX_S:
 		return false
 	_temps += 1.0 / 60.0
+	if _portes != null:
+		if not _portes.jouer(1.0 / 60.0):
+			_echec = _portes.echec
+			return false
+		_portes._mains.livrer()
+		return true
+	if _cle.ends_with("/longue_vue") and _temps - _depart < REGARDE_MAX_S:
+		_regarder()
+		return true
 	if _cle.ends_with("/vorndrak"):
 		_une_image()
 	elif _dragon_la() != null:
@@ -128,16 +153,90 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 
 
 func fin(_pilote: SceneTree, _etape: Dictionary) -> void:
-	if _mains != null:
-		_mains.lacher_tout()
+	if _portes != null:
+		if _vivant():
+			_portes._mains.lacher_tout()
+			_portes.lacher()
+		bilan = {"etape": _cle, "finie": _etape_passee(), "mort": not _vivant(), "echec": _echec, "duree_s": roundi(_temps - _depart),
+			"vie_au_plus_bas": _portes.vie_au_plus_bas()}
+		_noter("étape %s %s en %d s, vie au plus bas %d %%" % [_cle, "finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], bilan["vie_au_plus_bas"]])
+		_portes = null
+		return
+	if _cle.ends_with("/longue_vue") and _mains_iles != null and _vivant():
+		await _ranger_la_longue_vue()
 	if _mains_iles != null:
 		_mains_iles.lacher_tout()
+	if _cle.ends_with("/vorndrak"):
+		await _se_poser_au_sol()
+	if _mains != null:
+		_mains.lacher_tout()
 	bilan = {"etape": _cle, "finie": _etape_passee(), "mort": not _vivant(), "echec": _echec, "duree_s": roundi(_temps - _depart),
 		"vols": _vols, "en_l_air_s": roundi(_en_l_air_s), "coups_recus": _coups, "vie_au_plus_bas": roundi(_bas * 100.0),
 		"vie_vorndrak": roundi(_dragon_bas * 100.0), "esquives": _esquives.duplicate(), "bues": _vivres.bues, "gestes": _mains.gestes.duplicate()}
 	_noter("étape %s %s en %d s : %d vols, %d s en l'air, Vorndrak à %d %% au plus bas, héros à %d %% au plus bas, %d coups reçus%s" % [_cle,
 		"finie" if bilan["finie"] else "PAS finie", bilan["duree_s"], _vols, bilan["en_l_air_s"], bilan["vie_vorndrak"],
 		bilan["vie_au_plus_bas"], _coups, " ; " + _echec if _echec != "" else ""])
+
+
+# La longue-vue (V), puis le clic droit tenu : la visée s'ouvre, le jeu est en pause, et l'étape passe.
+# D'où qu'il soit : attendre au bord du lac sous Vorndrak et un gardien descendu l'a tué (048670). Avant
+# le 31 décembre au soir, l'étape passait seule ; au bout de REGARDE_MAX_S, il fait comme avant.
+func _regarder() -> void:
+	_mains_iles.tic(1.0 / 60.0)
+	var en_main: bool = _arbre.root.get_node("Joueur").longue_vue_en_main
+	var milieu: Vector2 = _mains_iles._centre()
+	if not en_main:
+		if _droit:
+			_droit = false
+			_mains_iles._bouton(MOUSE_BUTTON_RIGHT, false, milieu)
+		if _temps - _vue_a > 0.7:
+			_vue_a = _temps
+			_mains_iles.appuyer("longue_vue")
+	elif not _droit:
+		if _temps - _vue_a > 0.15:
+			_droit = true
+			_vue_a = _temps
+			_mains_iles._bouton(MOUSE_BUTTON_RIGHT, true, milieu)
+	elif _temps - _vue_a > 1.5:  # pas ouverte : il relâche et recommence
+		_droit = false
+		_vue_a = _temps
+		_mains_iles._bouton(MOUSE_BUTTON_RIGHT, false, milieu)
+	_mains_iles.livrer()
+
+
+func _ranger_la_longue_vue() -> void:
+	_mains_iles._bouton(MOUSE_BUTTON_RIGHT, false, _mains_iles._centre())
+	_droit = false
+	_mains_iles.livrer()
+	var joueur: Node = _arbre.root.get_node("Joueur")
+	for i in 90:  # la pause se lève, la vue revient
+		await _arbre.physics_frame
+		if not _vivant():
+			return
+		_mains_iles.tic(1.0 / 60.0)
+		if i > 15 and not _arbre.paused:
+			if not joueur.longue_vue_en_main:
+				break
+			if i % 30 == 20:
+				_mains_iles.appuyer("longue_vue")
+		_mains_iles.livrer()
+
+
+# Vorndrak meurt et l'étape passe, le héros encore à soixante mètres de haut. Sans direction, il se
+# posait sur le flanc d'une île, d'où un pas le tuait (047673, 048163). Il plane jusqu'à terre.
+func _se_poser_au_sol() -> void:
+	var vol: Node = _heros.get_node("VolPlane") if _vivant() else null
+	if vol == null or not vol.actif():
+		return
+	var images := 0
+	while _vivant() and vol.actif() and images < 60 * 45:
+		_mains.tourner_vers(A_TERRE)
+		_mains.aller_vers(A_TERRE)
+		_mains.appliquer(1.0 / 60.0)
+		images += 1
+		await _arbre.physics_frame
+	_mains.lacher_tout()
+	_noter("Vorndrak mort, il plane %.0f s et se pose en %s" % [images / 60.0, _heros.global_position.snappedf(1.0) if _vivant() else "?"])
 
 
 # --- Une image -----------------------------------------------------------------------------
@@ -238,6 +337,14 @@ func _pas_sur(duel: Node) -> Vector3:
 # Elle le tuerait pendant qu'il marche : elle d'abord, comme à la quête 13.
 func _contre_cethiel(duel: Node) -> void:
 	_quitter_la_montee()
+	# Le combat au bord de l'eau ne se joue pas dans l'escalier des îles : il y restait sans pouvoir
+	# s'écarter, un piqué toutes les dix secondes (047253). Il en redescend d'abord.
+	if _heros.global_position.y > 3.0:
+		if _treize != null:
+			_treize = null
+			_noter("dans l'escalier des îles en %s : il redescend au bord de l'eau" % _heros.global_position.snappedf(1.0))
+		_marcher(RIVE)
+		return
 	if _treize == null:
 		_treize = Treize.new()
 		_treize.reprendre(_arbre, _heros, _mains, _vivres, duel, noter)

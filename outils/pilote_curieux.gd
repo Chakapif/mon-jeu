@@ -269,12 +269,16 @@ func flaner(der, etape: Dictionary, cle: String) -> void:
 		return
 	c._der = der
 	c._cle = cle
+	if cle == "12_le_visiteur/nuit":
+		await _attendre_chez_lui()
+		return
 	if cle in MORVAN:
 		await _mauvaise_porte(str(etape.get("monde", "")))
 		return
 	if p._sans_pause() or PRESSEES.any(func(debut: String) -> bool: return cle.begins_with(debut)) \
 			or not str(etape.get("type", "")) in ["parler", "aller", "script", "choisir", "attendre"]:
 		return
+	_flane_depuis = p._temps
 	await p._attendre(6.0)
 	var but: Node3D = p._repere_du_but()
 	if c._arret() or but == null or not p._joueur.is_on_floor():
@@ -292,6 +296,7 @@ func flaner(der, etape: Dictionary, cle: String) -> void:
 	await p._aller_vers(balise, 1.5, 8.0)
 	if is_instance_valid(balise):
 		balise.queue_free()
+	_flane_s[cle] = p._temps - _flane_depuis
 
 
 ## Il se trompe de porte dans la cour, regarde ce que dit l'écran, puis rentre.
@@ -329,23 +334,149 @@ func _mauvaise_porte(la_bonne: String) -> void:
 	_dire("mauvaise porte | %s | %s en %d s | l'écran : %s" % [c._cle, "ENCORE dedans" if p._dans_un_monde() else "rentré", roundi(p._temps - depuis), _objectif()])
 
 
+# --- Mourir pour de vrai ------------------------------------------------------------------------
+# mourir=<étape>,<étape>… : là, une fois chacune, au premier coup reçu, il ne fait plus rien jusqu'à sa mort.
+
+var _a_mourir: PackedStringArray = []
+var _mourir_lu := false
+
+
+func veut_mourir(cle: String) -> bool:
+	if not _mourir_lu:
+		_mourir_lu = true
+		for mot in OS.get_cmdline_user_args():
+			if mot.begins_with("mourir="):
+				_a_mourir = mot.substr(7).split(",", false)
+	return cle in _a_mourir and p._temps - p._coup_recu_a < 1.0 and not p._a_terre
+
+
+func se_laisser_tuer(cle: String) -> void:
+	_a_mourir.remove_at(_a_mourir.find(cle))
+	p._lacher_tout()
+	var depuis: float = p._temps
+	_dire("MORT VOULUE | %s | il ne fait plus rien, vie %d" % [cle, p._personnage().obtenir_pv()])
+	while not p._a_terre and not p._fini and p._temps - depuis < 300.0:
+		await p.physics_frame
+		if Engine.get_physics_frames() % 15 == 0:
+			p._voir_si_mort()
+		if p._a_terre or not p._heros_la():
+			continue
+		if p._temps - p._coup_recu_a > 15.0 and Engine.get_physics_frames() % 120 == 0:
+			var lui: Node3D = p._ennemi_proche(60.0)  # plus personne ne le frappe : il y va
+			if lui != null and is_instance_valid(lui):
+				await c._pas(lui.global_position, 1.5, 4.0)
+				p._touche(KEY_W, false)
+	_dire("MORT VOULUE | %s | %s en %d s" % [cle, "mort" if p._a_terre else "TOUJOURS EN VIE", roundi(p._temps - depuis)])
+
+
+# --- Chez lui, sans frapper (quête 12) ----------------------------------------------------------
+
+const CHEZ_LUI_S := 200.0
+
+
+func _attendre_chez_lui() -> void:
+	var chantier: Node3D = p.current_scene.find_child("Construction", true, false)
+	if chantier == null or chantier.maison.plan.pieces.is_empty():
+		_dire("chez lui | pas de maison")
+		return
+	var plan = chantier.maison.plan
+	var sols: Array = plan.pieces.keys().filter(func(ou: Vector3i) -> bool: return plan.pieces[ou]["piece"] == "sol")
+	var milieu: Vector3 = chantier.Plan.centre(sols[0])
+	milieu.y = float(plan.pieces[sols[0]]["y"])
+	var balise := Node3D.new()
+	p._scene.add_child(balise)
+	balise.global_position = milieu
+	for essai in 4:
+		await p._aller_vers(balise, 0.9, 12.0, true)
+		if c._loin(milieu) < 1.2 or c._arret():
+			break
+		await p._ouvrir_une_porte_proche()
+	if is_instance_valid(balise):
+		balise.queue_free()
+	await _porte_proche(false)
+	_dire("chez lui | %d cases, %d pièces, à %.1f m du milieu | il attend sans frapper" % [sols.size(), plan.pieces.size(), c._loin(milieu)])
+	var depuis: float = p._temps
+	var vie: int = p._personnage().obtenir_pv()
+	var dit_a := 0.0
+	while p._temps - depuis < CHEZ_LUI_S and not c._arret():
+		await p._attendre(1.0)
+		if p._temps - depuis - dit_a >= 30.0:
+			dit_a = p._temps - depuis
+			var pres: Node3D = p._ennemi_proche(60.0)
+			_dire("chez lui | %d s | le plus proche : %s | vie %d → %d | l'écran : %s" % [roundi(dit_a),
+				"%s à %.1f m" % [pres.name, p._distance(pres)] if pres != null else "personne à 60 m", vie, p._personnage().obtenir_pv() if p._heros_la() else 0, _objectif()])
+	_dire("chez lui | fini d'attendre, %d s%s" % [roundi(p._temps - depuis), ", mort" if p._a_terre else ""])
+	await _porte_proche(true)
+
+
+## F devant la porte de sa maison, pour qu'elle soit ouverte ou fermée.
+func _porte_proche(ouverte: bool) -> void:
+	for n: Node in p.get_nodes_in_group("clic_droit") if p._heros_la() else []:
+		if n is Node3D and n.is_inside_tree() and n.get("ouverte") is bool and n.has_method("a_portee") and n.a_portee() and n.get("ouverte") != ouverte:
+			await p._viser(n)
+			await p._appuyer(KEY_F)
+			await p._attendre(0.8)
+			return
+
+
+## Quête 12 : une maison d'une seule case, fermée : plancher, trois murs, une porte, un toit, puis le lit.
+## Rend vrai si tout est posé ; sinon le pilote bâtit la sienne, plancher et lit.
+func maison_d_une_case(chantier: Node3D) -> bool:
+	var sol: Variant = await c._poser(chantier, KEY_1, "sol", Vector3.INF)
+	if sol == null:
+		return false
+	var demi: float = chantier.Plan.CASE / 2.0 - 0.3
+	var bords := [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]
+	var vers: Vector3 = p._joueur.global_position - sol
+	bords.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.dot(vers) < b.dot(vers))  # la porte de son côté, en dernier
+	var manque: PackedStringArray = []
+	for i in 4:
+		if await c._poser(chantier, KEY_2 if i < 3 else KEY_3, "mur" if i < 3 else "porte", sol + bords[i] * demi) == null:
+			manque.append("mur %d" % (i + 1) if i < 3 else "porte")
+	if await c._poser(chantier, KEY_4, "toit", sol) == null:
+		manque.append("toit")
+	if await c._poser(chantier, KEY_5, "lit", sol) == null:
+		manque.append("lit")
+	_dire("maison d'une case | en %s | %s" % [p._arrondi(sol), "complète" if manque.is_empty() else "MANQUE " + ", ".join(manque)])
+	return not "lit" in manque
+
+
 # --- Ce que l'écran ne dit pas ----------------------------------------------------------------
 
 const ATTENTE_S := 30.0
+const BUTE_S := 6.0
+## Un objectif dit quoi faire : au moins un de ces verbes.
+const VERBES := "va|vas|monte|parle|reparle|bats|tue|abats|prends|reprends|passe|repasse|trouve|cherche|suis|reste|écoute|regarde|attends|tiens|rentre|reviens|retourne|pose|poses|plante|allume|frappe|casse|coupe|referme|répare|rebâtis|bâtis|forge|retrempe|porte|grave|fais|choisis|paie|refuse|refuse-les|lis|ouvre|arrache|dégage|étrangle|libère|marche|pousse|approche|entre|roule|mets|ramasse|finis|rejoins|demande|aide|défends|descends|dépèce|souffle|touche|ferme|sauve|donne|garde|traverse|fouille|équipe|apprends|place|dors|cours|fuis|saute"
+
 var _regarde_a := 0.0
 var _neuf_a := 0.0
 var _ou := Vector3.INF
 var _vus := {}
 var _pour := ""
+var _flane_depuis := 0.0
+var _flane_s := {}
+var _verbes := RegEx.create_from_string("(?i)(^|[^a-zà-ÿ])(%s)($|[^a-zà-ÿ])" % VERBES)
+# l'étape en cours : quand elle a commencé, où il était, ce que l'écran a dit, la première action utile
+var _etape := ""
+var _etape_a := 0.0
+var _etape_ou := Vector3.INF
+var _etape_dit := ""
+var _etape_agit := -1.0
+var _bute_ou := Vector3.INF
+var _bute_a := 0.0
 
 
-## Chaque seconde : sans rien de neuf à l'écran (ni phrase, ni ennemi éveillé, ni coup, ni quatre mètres
-## faits), plus de trente secondes, c'est une attente. Le pilote peut en être la cause : sa dernière note suit.
+## Dix fois par seconde au plus. Trois relevés : l'étape (ce qu'elle dit, quand il agit), les attentes de plus
+## de trente secondes sans rien de neuf à l'écran, et les endroits où il pousse sans avancer.
 func surveiller() -> void:
-	if p._temps - _regarde_a < 1.0:
+	if p._temps - _regarde_a < 0.5:
 		return
 	_regarde_a = p._temps
 	var ici: Vector3 = p._joueur.global_position
+	_suivre_l_etape(ici)
+	_voir_s_il_bute(ici)
+	if Engine.get_physics_frames() % 2 == 0 and p._temps - _neuf_a < 1.0:
+		return
 	var la := {}
 	for texte in _textes():
 		la[texte] = true
@@ -356,6 +487,60 @@ func surveiller() -> void:
 		_neuf_a = p._temps
 		_ou = ici
 		_pour = p._cle_en_cours
+
+
+func _suivre_l_etape(ici: Vector3) -> void:
+	var cle := ""
+	if is_instance_valid(p._histoire) and p._histoire.get("deroulement") != null:
+		cle = p._histoire.deroulement.cle_de_l_etape()
+	if cle != _etape:
+		_dire_l_etape()
+		_etape = cle
+		_etape_a = p._temps
+		_etape_ou = ici
+		_etape_dit = ""
+		_etape_agit = -1.0
+	if cle == "":
+		return
+	if _etape_dit == "" and p._temps - _etape_a >= 1.5:
+		_etape_dit = _juger(p._histoire.deroulement.etape_en_cours())
+	if _etape_agit < 0.0 and (ici.distance_to(_etape_ou) > 3.0 or p._dialogue.est_ouvert() or p._ennemi_eveille(20.0) != null):
+		_etape_agit = p._temps - _etape_a
+
+
+## Ce que l'écran demande : quoi faire, et où (un repère sur la carte, ou un lieu nommé).
+func _juger(etape: Dictionary) -> String:
+	var dit := _objectif()
+	var fautes: PackedStringArray = []
+	var but: Node3D = p._repere_du_but()
+	if dit.begins_with("AUCUN"):
+		fautes.append("AUCUN OBJECTIF À L'ÉCRAN")
+	elif _verbes.search(dit) == null:
+		fautes.append("NE DIT PAS QUOI FAIRE")
+	if but == null and p._dit_ou({}, etape, false) != "":
+		fautes.append("NE DIT PAS OÙ")
+	return "%s | %s | %s" % [dit, "repère à %d m" % roundi(p._distance(but)) if but != null else "pas de repère", "FAUTE : " + ", ".join(fautes) if not fautes.is_empty() else "clair"]
+
+
+func _dire_l_etape() -> void:
+	if _etape == "":
+		return
+	var dit := "ÉTAPE VUE | %s | %s | 1re action à %s%s | durée %d s" % [_etape, _etape_dit if _etape_dit != "" else "passée en moins de 2 s",
+		"%d s" % roundi(_etape_agit) if _etape_agit >= 0.0 else "JAMAIS", " (flâné %d s)" % roundi(_flane_s[_etape]) if _flane_s.has(_etape) else "", roundi(p._temps - _etape_a)]
+	print(dit)
+	p._noter(dit)
+
+
+## W tenu, et pas un demi-mètre en six secondes : un mur, une arête, un coin.
+func _voir_s_il_bute(ici: Vector3) -> void:
+	if _bute_ou == Vector3.INF or ici.distance_to(_bute_ou) > 0.5 or not bool(p._voulues.get(KEY_W, false)):
+		if _bute_ou != Vector3.INF and p._temps - _bute_a > BUTE_S:
+			var dit := "BUTE | %s | en %s | %d s%s | devant : %s" % [_etape, str(_bute_ou.snappedf(0.01)), roundi(p._temps - _bute_a),
+				" | dans un autre monde" if p._dans_un_monde() else "", p._obstacle_vers(ici - p._joueur.global_basis.z * 2.0)]
+			print(dit)
+			p._noter(dit)
+		_bute_ou = ici
+		_bute_a = p._temps
 
 
 func _dire_l_attente(ici: Vector3) -> void:
@@ -383,4 +568,4 @@ func _textes() -> PackedStringArray:
 func _objectif() -> String:
 	var ecran: Node = p.root.get_node_or_null("Histoire/EcranHistoire")
 	var ligne: Variant = ecran.get("_objectif_ligne") if ecran != null else null
-	return "« %s »" % str(ligne.text).left(90) if is_instance_valid(ligne) and ligne.is_visible_in_tree() else "AUCUN objectif écrit"
+	return "« %s »" % str(ligne.text).left(110) if is_instance_valid(ligne) and ligne.is_visible_in_tree() and ligne.text != "" else "AUCUN objectif écrit"

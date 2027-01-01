@@ -179,6 +179,13 @@ func attaquer(cible: Node3D, libre := 10.0) -> void:
 		_mains.designer(cible)  # le clic droit bref : désigné, et l'arme y va
 	if _combat.en_action() or _combat.incante():
 		return
+	# L'examen : les deux gros tirs d'abord. Gardés pour la fin du plan, ils partaient à la dernière
+	# seconde et n'arrivaient pas à temps : 94 % (048166).
+	if _p.examen.ouvert() and not sorts_seuls:
+		for id: String in ["fleche_explosive", "tir_en_eventail"]:
+			if _mains.a_sort(id) and _combat.recharge_restante(id) <= 0.0:
+				_mains.lancer(id)
+				return
 	var arme: String = _heros.get_node("/root/Joueur").personnage.equipement.obtenir("arme")
 	var recharges := {}
 	var fiches := {}
@@ -228,7 +235,9 @@ func _frapper_en_courant(cible: Node3D) -> void:
 		_clic_a = _temps
 		_mains.designer(cible)
 	var arme: String = _heros.get_node("/root/Joueur").personnage.equipement.obtenir("arme")
-	for id: String in ([] if sorts_seuls else ["coup_puissant"]) + ["fleche_explosive", "tir_en_eventail", "lancer_poignards"]:
+	# Une racine a un seul point de vie : la Flèche explosive et l'Éventail restent pour l'examen, huit
+	# secondes où il manquait un tir à chaque fois, jusqu'à la fin du chrono (047758, 047760).
+	for id: String in ([] if sorts_seuls else ["coup_puissant"]) + ["lancer_poignards"]:
 		if cible.distance_bord(_heros.global_position) < Catalogue.capacite_selon_arme(id, arme)["portee"] - 0.1 \
 				and _combat.recharge_restante(id) <= 0.0 and _mains.lancer(id):
 			_vises[cible.get_instance_id()] = _temps

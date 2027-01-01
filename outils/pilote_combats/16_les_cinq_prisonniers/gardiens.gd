@@ -28,6 +28,9 @@ var _place_a := -10.0
 var _vue := -1.0              # quand la zone du monstre est parue
 var _ile := -1
 var _debut := 0.0
+var _bloque_ici := Vector3.INF
+var _bloque_a := 0.0
+var _fermes := []             # [d'où, vers où, quand] : les côtés où il est resté bloqué
 
 
 func _init(mains: Mains) -> void:
@@ -66,6 +69,18 @@ func jouer(delta: float) -> bool:
 		_place = _choisir(centre, rayon, gardien)
 		_place_a = _temps
 	var vers := (_place - ici) * Vector3(1, 0, 1)
+	if vers.length() <= 0.6 or ici.distance_to(_bloque_ici) > 0.5:
+		_bloque_ici = ici
+		_bloque_a = _temps
+	elif _temps - _bloque_a > 0.4:
+		# Il pousse contre quelque chose : ce côté-là ne compte plus, il en prend un autre et saute
+		# (047094 : sept secondes contre un rocher de l'île 5, sous le piqué et le gardien).
+		_bloque_a = _temps
+		_fermes.append([ici, vers.normalized(), _temps])
+		_place = _choisir(centre, rayon, gardien)
+		_place_a = _temps
+		vers = (_place - ici) * Vector3(1, 0, 1)
+		_mains.sauter()
 	if vers.length() > 0.6:
 		_mains.courir(vers)
 		if presse:
@@ -113,6 +128,7 @@ func _choisir(centre: Vector3, rayon: float, gardien: Node3D) -> Vector3:
 	var ici := _joueur.global_position
 	var choisie := ici
 	var moindre := INF
+	_fermes = _fermes.filter(func(f: Array) -> bool: return _temps - float(f[2]) < 4.0 and ici.distance_to(f[0]) < 2.0)
 	for part: float in [0.0, 0.3, 0.55, 0.8, 1.0]:
 		for i in (1 if part == 0.0 else 16):
 			var point := centre + Vector3(rayon * part, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 16.0)
@@ -127,10 +143,28 @@ func _choisir(centre: Vector3, rayon: float, gardien: Node3D) -> Vector3:
 				# Pas à travers le monstre.
 				if Geometry3D.get_closest_point_to_segment(gardien.global_position, ici, point).distance_to(gardien.global_position) < 2.5:
 					cout += 15.0
+			if cout < moindre and _bouche(ici, point):  # le rayon seulement pour une place qui l'emporterait
+				cout += 40.0
 			if cout < moindre:
 				moindre = cout
 				choisie = point
 	return choisie
+
+
+# Un rocher, un mur, une rambarde entre lui et ce point, ou le côté où il vient de rester bloqué.
+func _bouche(ici: Vector3, point: Vector3) -> bool:
+	var vers := (point - ici) * Vector3(1, 0, 1)
+	if vers.length() < 0.6:
+		return false
+	if _fermes.any(func(f: Array) -> bool: return (f[1] as Vector3).angle_to(vers) < 0.5):
+		return true
+	for haut: float in [0.5, 1.2]:
+		var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * haut, ici + vers + Vector3.UP * haut)
+		rayon.exclude = [_joueur.get_rid()]
+		var choc := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+		if not choc.is_empty() and not choc["collider"] is CharacterBody3D:
+			return true
+	return false
 
 
 func _tirer(cible: Node3D) -> void:
