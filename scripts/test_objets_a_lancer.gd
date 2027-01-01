@@ -114,6 +114,13 @@ func _poser(ecart: Vector3, actif := false, id := "squelette_guerrier", scene :=
 	if not actif:
 		e.vitesse = 0.001
 		e.portee_attaque = 0.0
+		# Passif, il ne bondit pas non plus (conduite_vive.gd, comme dans test_controles.gd). Son bond,
+		# prêt après un délai tiré au hasard, étourdissait le héros 1,5 s dès que l'essai durait assez
+		# en temps de jeu (machine lente) : la visée en cours était annulée et plus rien ne partait.
+		var conduite: Node = e.get("_vif")
+		if conduite != null:
+			conduite._attente_bond = INF
+			conduite._attente_esquive = INF
 	_poses.append(e)
 	return e
 
