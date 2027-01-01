@@ -7,7 +7,7 @@ DEBUG_EX=2 : l'exemplaire 2 joue avec --debug, tout le journal du jeu allumé, c
 CURIEUX=1 : avant chaque quête, le héros visite (pilote_curieux.gd) ; un relais qui rouvre le jeu refait
 d'abord les visites d'avant. Un seul exemplaire : le jeu ne se ferme jamais ; mort, il se relève et continue ;
 bloqué, c'est rouge et fini. MOURIR=<étapes> : là, il se laisse tuer une fois, pour de vrai.
-PLUS="sans_talent=parade echange=soif_de_sang:parade" : des mots de plus pour le pilote (les talents).
+PLUS="sans_talent=parade echange=soif_de_sang/parade" : des mots de plus pour le pilote (les talents).
 VITE=1 : godot reçoit --fixed-fps 60, même pas de temps sans attendre l'horloge ; pour chercher les pannes,
 la preuve se joue à vitesse normale. Chaque départ l'écrit.
 

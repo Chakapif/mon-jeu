@@ -408,7 +408,7 @@ func _lancer() -> void:
 		elif mot.begins_with("sans_talent="):
 			_sans_talents = mot.substr(12).split(",", false)
 		elif mot.begins_with("echange="):
-			_echange = mot.substr(8).split(":", false)
+			_echange = mot.substr(8).split("/", false)
 		elif mot.begins_with("commit="):
 			_commit = mot.substr(7)
 		elif mot.begins_with("passer="):
@@ -5040,7 +5040,7 @@ var _cases_absentes := {}  # les talents dont la case n'est pas à l'écran : il
 ## arme, ses deux défenses, son soin, puis ce qui fait le plus mal ; trois points à l'arc ouvrent la pluie.
 const TALENTS_D_ABORD := {"arbalete": ["tir_puissant", "esquive", "parade", "soin", "fleche_explosive", "grand_soin", "roulade",
 	"tir_en_eventail", "carquois_vivant", "souffle_explosif", "pluie_fleches", "soif_de_sang", "clouante", "duel", "souplesse", "econome", "elan"]}
-## sans_talent=parade : il ne le prend pas. echange=soif_de_sang:parade : après sa première mort, au calme, il rend l'un
+## sans_talent=parade : il ne le prend pas. echange=soif_de_sang/parade : après sa première mort, au calme, il rend l'un
 ## d'un clic, et prend l'autre, qui n'est plus refusé.
 var _sans_talents: PackedStringArray = []
 var _echange: PackedStringArray = []
