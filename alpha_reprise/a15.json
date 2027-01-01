@@ -1,0 +1,1031 @@
+{
+	"compte": {
+		"histoire": {
+			"mur": [
+				{
+					"manche": 1.0,
+					"nom": "Roland",
+					"quete": 11.0,
+					"quoi": "roland"
+				}
+			]
+		},
+		"maison": [
+			{
+				"bas": 1.17,
+				"piece": "sol",
+				"place": [
+					18.0,
+					33.0,
+					0.0
+				],
+				"tour": 0.0,
+				"y": 2.8
+			},
+			{
+				"bas": 2.84,
+				"piece": "sol",
+				"place": [
+					18.0,
+					31.0,
+					0.0
+				],
+				"tour": 0.0,
+				"y": 4.38
+			},
+			{
+				"piece": "lit",
+				"place": [
+					18.0,
+					31.0,
+					4.0
+				],
+				"tour": 0.0
+			}
+		],
+		"metiers": {
+			"equarrisseur": 3.0,
+			"forgeron": 1.0
+		},
+		"onglet_talents": "tous",
+		"onglets_coffre": {
+			"noms": [
+				"Onglet 1",
+				"Onglet 2",
+				"Onglet 3",
+				"Onglet 4"
+			]
+		},
+		"talents": {
+			"arbres": [
+				[
+					"soin",
+					"grand_soin",
+					"roulade",
+					"soif_de_sang",
+					"clouante",
+					"duel",
+					"carquois_vivant",
+					"souplesse",
+					"econome",
+					"elan",
+					"fleche_explosive",
+					"souffle_explosif",
+					"tir_en_eventail",
+					"pluie_fleches",
+					"lancer_poignards",
+					"bout_portant",
+					"tempete",
+					"poignard_fidele"
+				],
+				[],
+				[]
+			],
+			"utilise": 0,
+			"version": 2
+		}
+	},
+	"partie": {
+		"chateau": {
+			"murs": {
+				"Mur_Sud_1": [
+					0,
+					0,
+					0,
+					0,
+					2,
+					0,
+					0
+				],
+				"Mur_Sud_2": [
+					0,
+					0,
+					0,
+					0,
+					1,
+					0,
+					0
+				]
+			},
+			"portes": {
+				"GrandePorte": {
+					"coups": 0,
+					"ouverte": false
+				},
+				"PorteDroite": {
+					"coups": 3,
+					"ouverte": false
+				},
+				"PorteGauche": {
+					"coups": 3,
+					"ouverte": false
+				}
+			}
+		},
+		"joueur": {
+			"ameliorations": {
+				"acquises": {},
+				"offerts": 0,
+				"paliers_choisis": 0,
+				"tirage": []
+			},
+			"barre_objets": [
+				"",
+				"",
+				"",
+				"",
+				"",
+				""
+			],
+			"cadeaux": [
+				"arbalete",
+				"arc",
+				"hache_bucheron",
+				"pioche",
+				"longue_vue_commune",
+				"cuirasse",
+				"cape_elfe",
+				"robe_magicien"
+			],
+			"compagnon": {
+				"couche": false,
+				"faim_dans_s": 0.0,
+				"lieu": [
+					-14.5224533081055,
+					-0.217006757855415,
+					175.093948364258
+				],
+				"nourri_s": 0.0,
+				"sorte": "loup",
+				"vie": 1.0
+			},
+			"dragon": {
+				"etape": "petit",
+				"reste_s": 91.8999999999607
+			},
+			"gains_fixes": {
+				"sources": [
+					"coffre:CoffreDepart#0",
+					"coffre:CoffreDepart#1",
+					"coffre:CoffreDepart",
+					"coffre:CoffrePlaine#0",
+					"coffre:CoffrePlaine#1",
+					"coffre:CoffrePlaine",
+					"coffre:CoffreChateau#0",
+					"coffre:CoffreChateau#1",
+					"coffre:CoffreChateau",
+					"ennemi:elephant_guerre#0",
+					"ennemi:elephant_guerre#1",
+					"ennemi:elephant_guerre",
+					"ennemi:necromancien#0",
+					"ennemi:necromancien#1",
+					"ennemi:necromancien",
+					"ennemi:infernal#0",
+					"ennemi:infernal",
+					"coffre:aube"
+				],
+				"victoires": 306
+			},
+			"histoire": {
+				"compteurs": {},
+				"faits": {
+					"choix:enfant": "emmene",
+					"choix:etal": "rebati",
+					"choix:gardien": "de_dos",
+					"choix:mercenaires": "payes",
+					"choix:refus_morvan": true,
+					"choix:soeur": "abattue",
+					"choix:thibault": "vient",
+					"choix:visiteur": "reste",
+					"dit:12_le_visiteur/pierres": true,
+					"fait:01_trois_tas_d_os": true,
+					"fait:02_la_porte": true,
+					"fait:03_le_village_vide": true,
+					"fait:04_le_phare": true,
+					"fait:05_trois_coups_de_cloche": true,
+					"fait:06_l_eglise_noire": true,
+					"fait:07_le_cercle_des_orages": true,
+					"fait:08_le_chien_de_la_porte": true,
+					"fait:09_le_roi_sans_couronne": true,
+					"fait:10_les_dix_vagues": true,
+					"fait:10b_les_sept_feux": true,
+					"fait:11_la_nuit_du_grand_siege": true,
+					"fait:12_le_visiteur": true,
+					"fait:13_la_dame_du_lac": true,
+					"fait:14_vorndrak": true,
+					"fait:15_celle_qui_attendait": true,
+					"fait:armee_reveillee": true,
+					"fait:chateau_tombe": true,
+					"fait:couronne_prise": true,
+					"fait:embuscade_village": true,
+					"fait:etal_rebati": true,
+					"fait:lac_noir": true,
+					"fait:maison_batie": true,
+					"fait:mur_laisse": true,
+					"fait:nom_grave": true,
+					"fait:nom_roland": true,
+					"fait:osric_debout": true,
+					"fait:phare_allume": true,
+					"fait:phare_ouvert": true,
+					"fait:portails_morvan": true,
+					"fait:portions": true,
+					"fait:reveil": true,
+					"fait:vagues_tenues": 10.0,
+					"fait:vaincu_clairiere": true,
+					"fait:vaincu_labyrinthe": true,
+					"fait:vaincu_pont_des_sabres": true,
+					"fait:vaincu_tombe_du_livre": true,
+					"mort:cethiel": true,
+					"mort:gardien_phare": true,
+					"mort:garm": true,
+					"mort:gaspard": true,
+					"mort:melusine": true,
+					"mort:pretre": true,
+					"mort:roland": true,
+					"mort:soeur_isaure": true,
+					"mort:vorndrak": true,
+					"passe:02_la_porte/point": "déjà",
+					"paye:mercenaires": 482.0,
+					"paye:portions": 3.0,
+					"perdu:melusine": true,
+					"porte:anneau": true,
+					"recu:01_trois_tas_d_os/souffle": true,
+					"recu:02_la_porte/point": true,
+					"recu:12_le_visiteur/breche": true,
+					"recu:12_le_visiteur/forge": true,
+					"recu:12_le_visiteur/maison": true,
+					"sauve:captifs": 3.0,
+					"sauve:enfant": true,
+					"sauve:thibault": true,
+					"tombes:08_le_chien_de_la_porte/lances": "Poste011,Poste009,Poste010",
+					"tombes:09_le_roi_sans_couronne/epees": "Poste001,Poste000",
+					"tombes:09_le_roi_sans_couronne/fosse": "Poste025,Poste026,Poste024",
+					"tombes:11_la_nuit_du_grand_siege/abbaye": "Nord090,Nord089,Nord087,Nord088",
+					"tombes:12_le_visiteur/pierres": "Nord022,Nord024,Nord023",
+					"vu:01_trois_tas_d_os/loup": true,
+					"vu:01_trois_tas_d_os/souffle": true,
+					"vu:02_la_porte/coffre": true,
+					"vu:02_la_porte/os_des_morts": true,
+					"vu:04_le_phare/canon": true,
+					"vu:07_le_cercle_des_orages/elephant": true,
+					"vu:08_le_chien_de_la_porte/enchanter": true,
+					"vu:08_le_chien_de_la_porte/geant": true,
+					"vu:08_le_chien_de_la_porte/gnipa": true,
+					"vu:08_le_chien_de_la_porte/lances": true,
+					"vu:09_le_roi_sans_couronne/epees": true,
+					"vu:09_le_roi_sans_couronne/fosse": true,
+					"vu:09_le_roi_sans_couronne/rocher": true,
+					"vu:09_le_roi_sans_couronne/toit": true,
+					"vu:09_le_roi_sans_couronne/trone": true,
+					"vu:11_la_nuit_du_grand_siege/abbaye": true,
+					"vu:12_le_visiteur/breche": true,
+					"vu:12_le_visiteur/forge": true,
+					"vu:12_le_visiteur/maison": true,
+					"vu:12_le_visiteur/pierres": true,
+					"vu:13_la_dame_du_lac/montreur": true,
+					"vu:14_vorndrak/longue_vue": true,
+					"vu:15_celle_qui_attendait/oeuf": true,
+					"vu:15_celle_qui_attendait/sorcier": true,
+					"vu:15_celle_qui_attendait/tour": true,
+					"vu:cinq": true,
+					"vu:depart_de_morvan": true,
+					"vu:etal_brule": true,
+					"vu:feux_eteints": true,
+					"vu:fils_gaspard": true,
+					"vu:lieu_colosse": true,
+					"vu:lieu_nornes": true,
+					"vu:maelle_morte": true,
+					"vu:mercenaires": true,
+					"vu:pierre": true,
+					"vu:registre": true,
+					"vu:soeur_isaure_ombre": true
+				}
+			},
+			"inventaire": {
+				"arbalete": 1,
+				"arbalete:peu_commun:36:agilite": 1,
+				"arbalete:rare:60:agilite": 1,
+				"arc": 1,
+				"baton:commun:60": 1,
+				"bombe_feu": 3,
+				"bottes:peu_commun:31:agilite": 1,
+				"bouclier_rond:peu_commun:21:agilite": 1,
+				"buche": 9,
+				"cape_elfe": 1,
+				"casque:epique:60:agilite": 1,
+				"cuirasse": 1,
+				"cuirasse:commun:10": 1,
+				"epee:commun:2": 1,
+				"epee_deux_mains": 1,
+				"grande_potion_vie": 3,
+				"hache:commun:9": 1,
+				"hache_bucheron": 1,
+				"jambieres:commun:32": 1,
+				"jambieres:rare:60:force": 1,
+				"longue_vue_commune": 1,
+				"os_long": 6,
+				"pierre": 10,
+				"pioche": 2,
+				"potion_mana": 2,
+				"potion_vie": 23,
+				"robe_magicien": 1
+			},
+			"longue_vue_a_sa_place": "longue_vue_commune",
+			"marchand": {
+				"cycle": 0,
+				"edition": 4,
+				"pilles": [
+					"pnj_marchand_armures",
+					"pnj_marchande_armes",
+					"pnj_marchand"
+				],
+				"rachats": [],
+				"reputation_des_outils": 8,
+				"stock": {
+					"anneau_esprit:commun:60": 0,
+					"anneau_vie:commun:60": 0,
+					"arbalete:commun:60": 0,
+					"arc:commun:60": 0,
+					"baton:commun:60": 0,
+					"bottes:commun:60": 0,
+					"bouclier_rond:commun:60": 1,
+					"brassards:commun:60": 1,
+					"cape:commun:60": 1,
+					"cape_elfe:commun:60": 0,
+					"casque:commun:60": 0,
+					"ceinturon:commun:60": 0,
+					"collier:commun:60": 0,
+					"cuirasse:commun:60": 0,
+					"dague:commun:60": 1,
+					"ecu:commun:60": 0,
+					"epaulieres:commun:60": 0,
+					"epee:commun:60": 0,
+					"epee_deux_mains:commun:60": 0,
+					"fromage": 0,
+					"gantelets:commun:60": 0,
+					"gemme:commun:60": 0,
+					"grande_potion_mana": 0,
+					"grande_potion_vie": 0,
+					"grimoire:commun:60": 0,
+					"hache:commun:60": 0,
+					"hache_bucheron": 1,
+					"hache_bucheron:or": 0,
+					"jambieres:commun:60": 0,
+					"lance:commun:60": 0,
+					"longue_vue_commune": 1,
+					"marteau:commun:60": 0,
+					"pain": 0,
+					"pendentif:commun:60": 0,
+					"pioche": 1,
+					"pioche:or": 0,
+					"poisson_fume": 0,
+					"potion_force": 0,
+					"potion_mana": 0,
+					"potion_regeneration": 0,
+					"potion_resistance": 0,
+					"potion_vie": 0,
+					"potion_vitesse": 0,
+					"ragout": 0,
+					"robe_magicien:commun:60": 0,
+					"sac_40": 1,
+					"sac_48": 1,
+					"sac_56": 1,
+					"sac_64": 1,
+					"viande_sechee": 0
+				},
+				"tenue_proposee": true
+			},
+			"personnage": {
+				"arme_rangee": "",
+				"classe": "mj",
+				"equipement": {
+					"anneau_1": "anneau_vie:rare:60:agilite",
+					"arme": "arbalete:epique:60:agilite",
+					"bijou_1": "grimoire:peu_commun:60:agilite",
+					"bouclier": "bouclier_rond:epique:60:agilite",
+					"cape": "cape:rare:60:agilite",
+					"casque": "casque:peu_commun:60:agilite:force",
+					"cou": "collier:peu_commun:54:agilite",
+					"epaules": "epaulieres:rare:60:agilite",
+					"jambes": "jambieres:rare:60:agilite",
+					"mains": "gantelets:rare:60:agilite",
+					"pieds": "bottes:rare:60:agilite",
+					"torse": "cuirasse:rare:55:agilite"
+				},
+				"experience": 0,
+				"gains_de_classe": true,
+				"mana": 7245,
+				"mana_de_classe": 1000,
+				"mana_max": 6900,
+				"niveau": 60,
+				"nom": "Héros",
+				"points_de_vie": 9713,
+				"points_de_vie_max": 6900,
+				"sorts": {
+					"barre": [
+						"coup_puissant",
+						"blocage",
+						"dash",
+						"soin",
+						"fleche_explosive",
+						"tir_en_eventail"
+					],
+					"bonne_barre": [
+						"coup_puissant",
+						"blocage",
+						"dash",
+						"soin",
+						"fleche_explosive",
+						"tir_en_eventail"
+					],
+					"connus": [
+						"coup_puissant",
+						"dash",
+						"boule_de_feu",
+						"blocage",
+						"soin",
+						"roulade",
+						"fleche_explosive",
+						"tir_en_eventail",
+						"pluie_fleches_elfe",
+						"lancer_poignards"
+					],
+					"hors_barre": [
+						"boule_de_feu",
+						"roulade"
+					]
+				}
+			},
+			"pieces": 5556,
+			"quetes": {
+				"histoire_01_trois_tas_d_os": {
+					"attend_reponse": false,
+					"etape_actuelle": 5,
+					"fois_rendue": 0,
+					"id": "histoire_01_trois_tas_d_os",
+					"nombre_etapes": 5,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_02_la_porte": {
+					"attend_reponse": false,
+					"etape_actuelle": 8,
+					"fois_rendue": 0,
+					"id": "histoire_02_la_porte",
+					"nombre_etapes": 8,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_03_le_village_vide": {
+					"attend_reponse": false,
+					"etape_actuelle": 8,
+					"fois_rendue": 0,
+					"id": "histoire_03_le_village_vide",
+					"nombre_etapes": 8,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_04_le_phare": {
+					"attend_reponse": false,
+					"etape_actuelle": 6,
+					"fois_rendue": 0,
+					"id": "histoire_04_le_phare",
+					"nombre_etapes": 6,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_05_trois_coups_de_cloche": {
+					"attend_reponse": false,
+					"etape_actuelle": 5,
+					"fois_rendue": 0,
+					"id": "histoire_05_trois_coups_de_cloche",
+					"nombre_etapes": 5,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_06_l_eglise_noire": {
+					"attend_reponse": false,
+					"etape_actuelle": 3,
+					"fois_rendue": 0,
+					"id": "histoire_06_l_eglise_noire",
+					"nombre_etapes": 3,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_07_le_cercle_des_orages": {
+					"attend_reponse": false,
+					"etape_actuelle": 5,
+					"fois_rendue": 0,
+					"id": "histoire_07_le_cercle_des_orages",
+					"nombre_etapes": 5,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_08_le_chien_de_la_porte": {
+					"attend_reponse": false,
+					"etape_actuelle": 9,
+					"fois_rendue": 0,
+					"id": "histoire_08_le_chien_de_la_porte",
+					"nombre_etapes": 9,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_09_le_roi_sans_couronne": {
+					"attend_reponse": false,
+					"etape_actuelle": 10,
+					"fois_rendue": 0,
+					"id": "histoire_09_le_roi_sans_couronne",
+					"nombre_etapes": 10,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_10_les_dix_vagues": {
+					"attend_reponse": false,
+					"etape_actuelle": 12,
+					"fois_rendue": 0,
+					"id": "histoire_10_les_dix_vagues",
+					"nombre_etapes": 12,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_10b_les_sept_feux": {
+					"attend_reponse": false,
+					"etape_actuelle": 4,
+					"fois_rendue": 0,
+					"id": "histoire_10b_les_sept_feux",
+					"nombre_etapes": 4,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_11_la_nuit_du_grand_siege": {
+					"attend_reponse": false,
+					"etape_actuelle": 8,
+					"fois_rendue": 0,
+					"id": "histoire_11_la_nuit_du_grand_siege",
+					"nombre_etapes": 8,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_12_le_visiteur": {
+					"attend_reponse": false,
+					"etape_actuelle": 11,
+					"fois_rendue": 0,
+					"id": "histoire_12_le_visiteur",
+					"nombre_etapes": 11,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_13_la_dame_du_lac": {
+					"attend_reponse": false,
+					"etape_actuelle": 4,
+					"fois_rendue": 0,
+					"id": "histoire_13_la_dame_du_lac",
+					"nombre_etapes": 4,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_14_vorndrak": {
+					"attend_reponse": false,
+					"etape_actuelle": 4,
+					"fois_rendue": 0,
+					"id": "histoire_14_vorndrak",
+					"nombre_etapes": 4,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_15_celle_qui_attendait": {
+					"attend_reponse": false,
+					"etape_actuelle": 4,
+					"fois_rendue": 0,
+					"id": "histoire_15_celle_qui_attendait",
+					"nombre_etapes": 4,
+					"recompense_donnee": true,
+					"statut": 2
+				},
+				"histoire_16_les_cinq_prisonniers": {
+					"attend_reponse": false,
+					"etape_actuelle": 0,
+					"fois_rendue": 0,
+					"id": "histoire_16_les_cinq_prisonniers",
+					"nombre_etapes": 7,
+					"recompense_donnee": false,
+					"statut": 1
+				}
+			},
+			"style": {
+				"barre": false,
+				"bisous": 0,
+				"depart_donne": false,
+				"recompenses_dues": 0,
+				"tenue_trouvee": false
+			},
+			"talents": {
+				"barres": {},
+				"places": {
+					"foudre": 5
+				},
+				"rangs": {
+					"bout_portant": 1,
+					"carquois_vivant": 1,
+					"clouante": 1,
+					"duel": 1,
+					"econome": 1,
+					"elan": 1,
+					"fleche_explosive": 1,
+					"grand_soin": 1,
+					"lancer_poignards": 1,
+					"pluie_fleches": 1,
+					"poignard_fidele": 1,
+					"roulade": 1,
+					"soif_de_sang": 1,
+					"soin": 1,
+					"souffle_explosif": 1,
+					"souplesse": 1,
+					"tempete": 1,
+					"tir_en_eventail": 1
+				},
+				"version": 2
+			},
+			"vague": 0
+		},
+		"lieux": {
+			"champ_de_l_oree": {
+				"etape": "dort",
+				"memoire": {}
+			},
+			"champ_des_epees": {
+				"etape": "dort",
+				"memoire": {}
+			},
+			"champ_des_lances": {
+				"etape": "dort",
+				"memoire": {}
+			},
+			"champ_des_morts": {
+				"etape": "dort",
+				"memoire": {}
+			},
+			"eglise_noire": {
+				"etape": "veille",
+				"memoire": {}
+			},
+			"etals_pilles": {
+				"etape": "",
+				"memoire": {
+					"EtalArmes": {
+						"brule_s": 4020.5,
+						"coups": 0
+					},
+					"EtalArmures": {
+						"brule_s": 3990.5,
+						"coups": 0
+					},
+					"EtalPotions": {
+						"brule_s": 4050.5,
+						"coups": 0
+					}
+				}
+			},
+			"feux": {
+				"etape": "complete",
+				"memoire": {
+					"feux": [
+						1.0,
+						1.0,
+						1.0,
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					]
+				}
+			},
+			"fosse_aux_os": {
+				"etape": "dort",
+				"memoire": {}
+			},
+			"gardiens_iles": {
+				"etape": "tirage",
+				"memoire": {
+					"0": "gardien_brute",
+					"1": "gardien_ossuaire",
+					"2": "gardien_cerf",
+					"3": "gardien_tisseuse",
+					"4": "gardien_fleau",
+					"5": "gardien_passeur"
+				}
+			},
+			"horloge_du_monde": {
+				"etape": "",
+				"memoire": {
+					"evenements": {
+						"dragons": {
+							"depuis_s": 3745.5,
+							"etat": "attente",
+							"garde": {
+								"acquis": {
+									"iles": true,
+									"victoire": true
+								},
+								"etat": {
+									"cycle_fini": true,
+									"etape": 3.0,
+									"iles_gagnees": [
+										0.0,
+										1.0,
+										2.0,
+										3.0,
+										4.0,
+										5.0
+									],
+									"lieu_boss": [
+										85.0231323242188,
+										-0.0285739898681641,
+										-79.5036773681641
+									],
+									"morts": [
+										"boss",
+										"dragon_volant"
+									],
+									"phase": "combat",
+									"vie_boss": 0.005,
+									"vie_dragon": [
+										9295.0,
+										0.0
+									],
+									"vie_dragon_renfort": 1.0
+								},
+								"manche": 10.0
+							},
+							"quand_s": 7598.5,
+							"rang": 1.0,
+							"sans_force": 1
+						},
+						"etoiles": {
+							"depuis_s": 2979.0,
+							"etat": "attente",
+							"garde": {},
+							"quand_s": 3693.28326416016,
+							"rang": 4.0
+						},
+						"navire": {
+							"depuis_s": 3941.5,
+							"etat": "la",
+							"garde": {
+								"emportes": 3.0,
+								"montees": 1.0,
+								"sauves": 3.0
+							},
+							"quand_s": 3941.5,
+							"rang": 3
+						},
+						"vagues": {
+							"depuis_s": 3895.5,
+							"etat": "la",
+							"garde": {
+								"commencee": false,
+								"cote": 3,
+								"coups": 5,
+								"fiches": [
+									{
+										"arrivee": {},
+										"id": "squelette_guerrier",
+										"lieu": [
+											146.2,
+											0.62,
+											48.94
+										],
+										"rapide": false,
+										"vie": 1.0
+									},
+									{
+										"arrivee": {},
+										"id": "squelette_bretteur",
+										"lieu": [
+											148.13,
+											0.59,
+											46.64
+										],
+										"rapide": true,
+										"vie": 1.0
+									},
+									{
+										"arrivee": {},
+										"id": "squelette_chevalier",
+										"rapide": false,
+										"vie": 1.0
+									},
+									{
+										"arrivee": {
+											"arrivee": "meteorite",
+											"ennemi": "infernal",
+											"part": 1.0,
+											"places": 4.0,
+											"sinon": [
+												"squelette_bretteur",
+												"squelette_hache_bouclier",
+												"squelette_arbaletrier"
+											],
+											"systeme": "meteorites"
+										},
+										"id": "infernal",
+										"rapide": false,
+										"vie": 1.0
+									}
+								],
+								"frappe_s": 8.0,
+								"intention": "porte",
+								"numero": 5,
+								"repart": false
+							},
+							"quand_s": 3895.5,
+							"rang": 6
+						}
+					},
+					"repit_s": 3835.5,
+					"temps_s": 3998.5
+				}
+			},
+			"mur_de_boucliers": {
+				"etape": "dort",
+				"memoire": {}
+			},
+			"orages": {
+				"etape": "calme",
+				"memoire": {}
+			},
+			"provisions": {
+				"etape": "posees",
+				"memoire": {
+					"prises": [
+						"pain_du_reveil",
+						"viande_de_l_oree",
+						"fromage_de_la_cour",
+						"poisson_du_village"
+					]
+				}
+			},
+			"sorcier": {
+				"etape": "absent",
+				"memoire": {}
+			},
+			"tombe_du_geant": {
+				"etape": "veille",
+				"memoire": {}
+			},
+			"tumulus": {
+				"etape": "ouvert",
+				"memoire": {
+					"voleurs": 2.0
+				}
+			},
+			"village_abandonne": {
+				"etape": "lueur",
+				"memoire": {}
+			}
+		},
+		"morceaux": {
+			"pieces_des_quetes": [
+				"01_trois_tas_d_os#0",
+				"02_la_porte#0",
+				"03_le_village_vide#0",
+				"04_le_phare#0",
+				"05_trois_coups_de_cloche#0",
+				"06_l_eglise_noire#0",
+				"07_le_cercle_des_orages#0",
+				"08_le_chien_de_la_porte#0",
+				"09_le_roi_sans_couronne#0",
+				"10_les_dix_vagues#0",
+				"10_les_dix_vagues#1",
+				"10_les_dix_vagues#2",
+				"10_les_dix_vagues#3",
+				"10b_les_sept_feux#0",
+				"11_la_nuit_du_grand_siege#0",
+				"12_le_visiteur#0",
+				"13_la_dame_du_lac#0",
+				"14_vorndrak#0",
+				"15_celle_qui_attendait#0"
+			]
+		},
+		"places_sac": [
+			{
+				"cle": "cuirasse",
+				"quantite": 1
+			},
+			{
+				"cle": "arc",
+				"quantite": 1
+			},
+			{
+				"cle": "hache_bucheron",
+				"quantite": 1
+			},
+			{
+				"cle": "pioche",
+				"quantite": 1
+			},
+			{
+				"cle": "jambieres:rare:60:force",
+				"quantite": 1
+			},
+			{
+				"cle": "cape_elfe",
+				"quantite": 1
+			},
+			{
+				"cle": "baton:commun:60",
+				"quantite": 1
+			},
+			{
+				"cle": "epee:commun:2",
+				"quantite": 1
+			},
+			{
+				"cle": "potion_vie",
+				"quantite": 20
+			},
+			{
+				"cle": "potion_mana",
+				"quantite": 2
+			},
+			{
+				"cle": "buche",
+				"quantite": 9
+			},
+			{
+				"cle": "arbalete:rare:60:agilite",
+				"quantite": 1
+			},
+			{
+				"cle": "hache:commun:9",
+				"quantite": 1
+			},
+			{
+				"cle": "arbalete",
+				"quantite": 1
+			},
+			{
+				"cle": "bombe_feu",
+				"quantite": 3
+			},
+			{
+				"cle": "jambieres:commun:32",
+				"quantite": 1
+			},
+			{
+				"cle": "os_long",
+				"quantite": 6
+			},
+			{
+				"cle": "robe_magicien",
+				"quantite": 1
+			},
+			{
+				"cle": "bottes:peu_commun:31:agilite",
+				"quantite": 1
+			},
+			{
+				"cle": "grande_potion_vie",
+				"quantite": 3
+			},
+			{
+				"cle": "cuirasse:commun:10",
+				"quantite": 1
+			},
+			{
+				"cle": "casque:epique:60:agilite",
+				"quantite": 1
+			},
+			{
+				"cle": "arbalete:peu_commun:36:agilite",
+				"quantite": 1
+			},
+			{
+				"cle": "potion_vie",
+				"quantite": 3
+			},
+			{
+				"cle": "pierre",
+				"quantite": 10
+			},
+			{
+				"cle": "pioche",
+				"quantite": 1
+			},
+			{
+				"cle": "epee_deux_mains",
+				"quantite": 1
+			},
+			{
+				"cle": "bouclier_rond:peu_commun:21:agilite",
+				"quantite": 1
+			}
+		],
+		"position": {
+			"x": -13.7194576263428,
+			"y": -0.149336621165276,
+			"z": 177.15461730957
+		}
+	},
+	"version": 6
+}
