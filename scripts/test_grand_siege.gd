@@ -24,6 +24,8 @@ const Monde := preload("res://scripts/monde/monde.gd")
 ## Ce qu'un ennemi tient de secondes face à ce pilote : celui qui sait jouer, celui qui hésite.
 const HABILE := 3.2
 const HESITANT := 9.0
+## Combien des nôtres voient l'aube change beaucoup d'une nuit à l'autre (de 0 à 6) : trois nuits, la moitié au moins.
+const NUITS := [7, 11, 23]
 
 var _echecs := 0
 var _banc: Node3D
@@ -45,7 +47,7 @@ func _tout() -> void:
 	Catalogue.choisir_reglages("essai+mondes/grand_siege")
 	Nuit.sans_perte = true  # une porte enfoncée ne recharge pas la carte au milieu d'un essai
 	if seul != PackedStringArray(["carte"]):
-		await _ouvrir(7)
+		await _ouvrir(NUITS[0])
 	if seul.is_empty() or "court" in seul:
 		_tester_le_lieu()
 		await _tester_les_chemins()
@@ -453,13 +455,29 @@ func _tester_le_pilote() -> void:
 	_verifier(_fin == [true], "il tient jusqu'à l'aube (%d:%02d)" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
 	_verifier(_nuit.traces.visibles > 500, "la nuit a laissé ses traces : %d flèches, armes et corps" % _nuit.traces.visibles)
 	await _images(60 * 25)
-	var au_bord: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0).size()
-	_verifier(au_bord >= 1, "à l'aube, %d des nôtres sont debout au bord du second mur" % au_bord)
+	var au_bord := _au_bord()
 	# Le seigneur des morts n'attend pas qu'une place se libère (suite.gd) : lui seul peut faire le sixième.
 	_verifier(_nuit.plus_grand_nombre <= (6 if "seigneur" in _nuit.quand_le_plus else 5), "jamais plus de cinq ennemis debout, leur chef à part (%d, %s)" % [_nuit.plus_grand_nombre, _nuit.quand_le_plus])
 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
 	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "un cor, loin", "la charge brise l'armée", "l'aube"]:
 		_verifier(_trace(morceau) > 0, "journal : « %s »" % morceau)
+	var debout := [au_bord]
+	var tous: int = _nuit.defenseurs.size()
+	for graine: int in NUITS.slice(1):
+		await _ouvrir(graine)
+		_poser(Vector3(0, 0.05, 24))
+		await _derouler(HABILE)
+		_verifier(_fin == [true], "nuit %d : il tient aussi" % graine)
+		await _images(60 * 25)
+		debout.append(_au_bord())
+		tous += _nuit.defenseurs.size()
+	var somme: int = debout.reduce(func(a: int, b: int) -> int: return a + b)
+	_verifier(somme * 2 >= tous, "à l'aube, en %d nuits, %d des nôtres sur %d sont debout au bord du second mur %s" % [NUITS.size(), somme, tous, debout])
+	await _ouvrir(NUITS[0])
+
+
+func _au_bord() -> int:
+	return _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0).size()
 
 
 func _tester_le_maladroit() -> void:
@@ -492,20 +510,22 @@ func _tester_la_chute_du_heros() -> void:
 	await _images(3)
 
 
-# Aux échelles, au bélier, dans la cour, ou la porte enfoncée : une seule partie perdue, la carte
-# rouverte sur une neuve. Sur la vraie carte, sans rien écrire : Sauvegarde.actif est faux.
+# Aux échelles, au bélier, dans la cour, ou la porte enfoncée : une seule mort, la quête à refaire,
+# aucune partie perdue, la carte rouverte. Sur la vraie carte, sans rien écrire : Sauvegarde.actif est faux.
 func _tester_la_vraie_mort() -> void:
 	print("-- La vraie mort --")
 	await _fermer_le_banc()  # son héros mourrait en même temps, et la perte compterait double
 	var sauvegarde: Node = root.get_node("Sauvegarde")
 	var pertes := [0]
-	sauvegarde.partie_perdue.connect(func() -> void: pertes[0] += 1)
+	var parties_perdues := [0]
+	sauvegarde.partie_perdue.connect(func() -> void: parties_perdues[0] += 1)
+	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: pertes[0] += int("retour au château" in l))
 	Catalogue.choisir_reglages("")
 	Nuit.sans_perte = false
 	var nuit := await _ouvrir_la_carte()
 	sauvegarde.actif = false
 	var lui: Personnage = root.get_node("Joueur").personnage
-	_verifier(sauvegarde.tout_perdu() and nuit.vraie_mort() and "tu meurs" in nuit.etat_porte.phrase(),
+	_verifier(not sauvegarde.tout_perdu() and sauvegarde.quete_refaite() and nuit.vraie_mort() and "tu meurs" in nuit.etat_porte.phrase(),
 		"la mort y coûte ce qu'elle coûte sur la carte d'essai ; l'écran dit : « %s »" % nuit.etat_porte.phrase().replace("\n", " "))
 
 	print("   /immortel protège")
@@ -542,15 +562,16 @@ func _tester_la_vraie_mort() -> void:
 		else:
 			lui.modifier_pv(-lui.obtenir_pv())
 		await _images(5)
-		_verifier(pertes[0] == attendues and not lui.est_vivant() and nuit.acte == nuit.Acte.PERDU, "il meurt, sa partie est perdue")
+		_verifier(pertes[0] == attendues and not lui.est_vivant() and nuit.acte == nuit.Acte.PERDU, "il meurt, et sa quête est à refaire, une seule fois")
 		for i in 60 * 40:
 			await physics_frame
 			if not is_instance_valid(nuit):
 				break
 		await _images(120)
-		_verifier(not is_instance_valid(nuit) and pertes[0] == attendues and current_scene.nuit.attente(), "la carte se rouvre sur une partie neuve, perdue une seule fois")
+		_verifier(not is_instance_valid(nuit) and pertes[0] == attendues and current_scene.nuit.attente(), "la carte se rouvre, il s'est relevé une seule fois")
 		nuit = current_scene.nuit
 		sauvegarde.actif = false
+	_verifier(parties_perdues[0] == 0, "en quatre morts, aucune partie perdue")
 
 
 func _mettre_a(nuit: Node3D, acte: int) -> void:
