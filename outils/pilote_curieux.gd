@@ -405,7 +405,13 @@ func se_laisser_tuer(cle: String) -> void:
 			p._voir_si_mort()
 		if p._a_terre or not p._heros_la():
 			continue
-		if p._temps - p._coup_recu_a > 10.0 and Engine.get_physics_frames() % 60 == 0:
+		if p._histoire.deroulement.cle_de_l_etape() != cle:
+			break  # l'étape s'est finie sans lui : plus rien ne le tuera ici
+		# L'attaque automatique part toute seule tant qu'il a une cible : un clic droit dans le vide, en haut de l'écran.
+		# À la 17, c'est ce qui le tue : plus frappé, le Sorcier se soigne, et l'explosion du dernier assaut ne se pare pas.
+		if Engine.get_physics_frames() % 60 == 0 and p._joueur.get_node("Ciblage").cible_actuelle() != null:
+			await p._clic(Vector2(p.root.get_visible_rect().size.x / 2.0, 4.0), MOUSE_BUTTON_RIGHT)
+		if p._temps - p._coup_recu_a > 10.0 and not cle.begins_with("17_") and Engine.get_physics_frames() % 60 == 0:
 			var lui: Node3D = p._ennemi_proche(150.0)  # plus personne ne le frappe : il y va, par les chemins
 			if lui == null or not is_instance_valid(lui):
 				seul += 1.0
@@ -415,7 +421,7 @@ func se_laisser_tuer(cle: String) -> void:
 	p._passif = false
 	p._lacher_tout()
 	_morts_voulues += int(p._a_terre)
-	_dire("MORT VOULUE | %s | %s en %d s" % [cle, "mort" if p._a_terre else "TOUJOURS EN VIE, plus personne pour le tuer" if seul >= (400.0 if cle == GESTE else 45.0) else "TOUJOURS EN VIE", roundi(p._temps - depuis)])
+	_dire("MORT VOULUE | %s | %s en %d s" % [cle, "mort" if p._a_terre else "TOUJOURS EN VIE, l'étape s'est finie" if p._heros_la() and p._histoire.deroulement.cle_de_l_etape() != cle else "TOUJOURS EN VIE, plus personne pour le tuer" if seul >= (400.0 if cle == GESTE else 45.0) else "TOUJOURS EN VIE", roundi(p._temps - depuis)])
 
 
 ## Relevé au château : aucune vague ne doit l'y attendre, ni personne sur son dos.
