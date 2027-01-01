@@ -199,6 +199,11 @@ func _frapper_maelle(pilote) -> void:
 	if pilote._joueur.global_position.distance_to(cible.global_position) > 6.0:
 		_marcher(pilote, cible.global_position, 3.0, pilote._joueur.get_physics_process_delta_time())
 		return
+	var ici: Vector3 = pilote._joueur.global_position
+	if ici.y - cible.global_position.y > 1.2:
+		# Lui sur les marches, elle au pied : le bord de l'escalier la cache à Tab (056083, 300 s). Il descend vers elle.
+		_mains.courir((cible.global_position - ici) * Vector3(1, 0, 1))
+		return
 	_mains.arreter()
 	if not bool(cible.get("touchable")):
 		return

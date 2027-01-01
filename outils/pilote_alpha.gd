@@ -4130,6 +4130,9 @@ func _ecrire(qui: String, texte: String) -> void:
 
 
 func _tricher(quoi: String) -> void:
+	if _traversee != "" and _a_terre:
+		_noter("à terre : « %s » laissé là, rien n'est fait" % quoi)  # 056093, m10 : mort en parlant, comptée comme une aide
+		return
 	_triches[quoi] = _triches.get(quoi, 0) + 1
 	if _traversee != "":
 		# Une aide qu'il faudrait : la traversée s'arrête là, et le dit.

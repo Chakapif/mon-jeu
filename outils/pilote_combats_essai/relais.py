@@ -182,6 +182,8 @@ while not fini:
                 dire(f"ERREUR DU PILOTE, pas du jeu | {k} fois | {l}")
             for l, k in erreurs.items():
                 dire(f"ERREUR DE SCRIPT OU DU MOTEUR | {k} fois | {l}")
+            if any("TRAVERSÉE REFUSÉE" in l for l in relu):
+                manque = (manque + " ; " if manque else "") + "traversée refusée, une aide au journal"
             if erreurs:
                 manque = (manque + " ; " if manque else "") + f"{len(erreurs)} erreur(s) de script ou du moteur, ci-dessus"
             fini = f"FINI{', MAIS PAS RÉUSSI : ' + manque if manque else ', TOUTES LES ÉTAPES FAITES'} | la quête {derniere} est passée | {c['d']} | {''.join(relu).strip()[:200]}"
