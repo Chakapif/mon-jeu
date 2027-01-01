@@ -367,7 +367,7 @@ func _au_lac() -> void:
 
 
 # --- Mourir pour de vrai ------------------------------------------------------------------------
-# mourir=<étape>,<étape>… : là, une fois chacune, au premier coup reçu, il ne fait plus rien jusqu'à sa mort.
+# mourir=<étape>,<étape>… : là, une fois chacune, dès qu'un ennemi est sur lui, il ne fait plus rien jusqu'à sa mort.
 
 var _a_mourir: PackedStringArray = []
 var _mourir_lu := false
@@ -379,7 +379,7 @@ func veut_mourir(cle: String) -> bool:
 		for mot in OS.get_cmdline_user_args():
 			if mot.begins_with("mourir="):
 				_a_mourir = mot.substr(7).split(",", false)
-	return cle in _a_mourir and p._temps - p._coup_recu_a < 5.0 and not p._a_terre
+	return cle in _a_mourir and not p._a_terre and p._heros_la() and (p._temps - p._coup_recu_a < 5.0 or p._ennemi_eveille(9.0) != null)
 
 
 func se_laisser_tuer(cle: String) -> void:
@@ -578,8 +578,8 @@ func _juger(etape: Dictionary) -> String:
 func _dire_l_etape() -> void:
 	if _etape == "":
 		return
-	var dit := "ÉTAPE VUE | %s | %s | 1re action à %s%s | durée %d s" % [_etape, _etape_dit if _etape_dit != "" else "passée en moins de 2 s",
-		"%d s" % roundi(_etape_agit) if _etape_agit >= 0.0 else "JAMAIS", " (flâné %d s)" % roundi(_flane_s[_etape]) if _flane_s.has(_etape) else "", roundi(p._temps - _etape_a)]
+	var dit := "ÉTAPE VUE | %s | %s | 1re action à %s%s | durée %d s | bourse %d" % [_etape, _etape_dit if _etape_dit != "" else "passée en moins de 2 s",
+		"%d s" % roundi(_etape_agit) if _etape_agit >= 0.0 else "JAMAIS", " (flâné %d s)" % roundi(_flane_s[_etape]) if _flane_s.has(_etape) else "", roundi(p._temps - _etape_a), p._joueur_commun.inventaire.pieces]
 	print(dit)
 	p._noter(dit)
 
