@@ -61,6 +61,7 @@ const PORTEE := 3000.0         # plus que la diagonale de la carte
 const TANGAGE_MAX := 89.0
 const PAS_MAX := 1.0 / 30.0    # une image lente (l'ouverture) ne fait pas sauter la vue
 const JAMAIS_VU := 1000000.0   # mètres : plus loin que tout
+const BRUME_PARTIE := 1.0e7    # mètres : la brume commence après tout ce qui se dessine
 const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
 const AIDE_ENVOI := "Clic gauche : envoyer une remarque   ·   "  # avec le terminal
 
@@ -437,10 +438,27 @@ func _tout_montrer(carte: Node) -> void:
 		FonduArbres.poser_bornes(matiere, Vector2(0.0, 0.001))
 	camera.environment = null
 	var monde := carte.get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if monde != null and (monde.environment.fog_enabled or monde.environment.volumetric_fog_enabled):
-		camera.environment = monde.environment.duplicate()
-		camera.environment.fog_enabled = false
+	# Dans un monde à part (passage_monde.gd), la caméra du jeu porte l'ambiance de ce monde : son ciel, sa brume.
+	var air: Environment = _jeu.environment
+	if air == null and monde != null:
+		air = monde.environment
+	if air != null and (_jeu.environment != null or air.fog_enabled or air.volumetric_fog_enabled):
+		camera.environment = air.duplicate()
+		vider_la_brume(camera.environment)
 		camera.environment.volumetric_fog_enabled = false
+
+
+# La même image que sans brume. L'éteindre (fog_enabled) ferait refabriquer les matières de tout ce qu'on
+# voit : Godot en garde une version avec, une sans. De 1,5 à 2,9 s d'arrêt sur un vrai PC, à chaque endroit neuf.
+# La brume « de distance » s'éloigne au lieu de s'éclaircir : sa force, elle, ferait recalculer les reflets du ciel.
+static func vider_la_brume(air: Environment) -> void:
+	if air.fog_mode == Environment.FOG_MODE_DEPTH:
+		air.fog_depth_end = BRUME_PARTIE * 2.0
+		air.fog_depth_begin = BRUME_PARTIE
+	else:
+		air.fog_density = 0.0
+	air.fog_height_density = 0.0
+	air.fog_sky_affect = 0.0
 
 
 # Grossi vingt fois, un corps lointain se voit de près : son détail reste, et la version simple
