@@ -675,7 +675,8 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 		"presenter":
 			await _presenter(action[1], d_un_coup)
 		"retirer":
-			_cacher(action[1])
+			if not _laisser_le_corps(action[1]):
+				_cacher(action[1])
 		"assombrir":
 			_ciel.assombrir(0.0 if d_un_coup else action[1] * allure)
 		"eclaircir":
@@ -709,6 +710,18 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 				await _sorcier_part()
 		_:
 			push_warning("evenement_manche.gd : action inconnue %s" % [action[0]])
+
+
+# Le dragon volant mort ne se retire pas : il finit sa chute, et son corps reste jusqu'à la fouille
+# (dragon_combat.gd). Caché à cet instant, il s'arrêtait en l'air, invisible, sans son butin.
+func _laisser_le_corps(nom: String) -> bool:
+	var acteur := _acteur(nom)
+	var combat := acteur.get_node_or_null("Combat") if acteur != null else null
+	if combat == null or not "sans_retour" in combat or combat.situation == combat.Situation.VIVANT:
+		return false
+	combat.sans_retour = true
+	_noter("%s n'est pas retiré : son corps attend la fouille" % nom)
+	return true
 
 
 func _presenter(nom: String, d_un_coup: bool) -> void:
