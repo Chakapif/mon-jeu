@@ -33,7 +33,7 @@ func _lancer() -> void:
 	carte.scene_file_path = "res://scenes/une_carte.tscn"
 	root.add_child(carte)
 	var image := PlaceholderTexture2D.new()
-	var temoin := weakref(image)
+	var temoin: WeakRef = weakref(image)
 	var rouge := StandardMaterial3D.new()
 	rouge.albedo_color = Color.RED
 	rouge.albedo_texture = image
@@ -45,7 +45,7 @@ func _lancer() -> void:
 	a_nous.shader = Shader.new()
 	a_nous.shader.code = "shader_type spatial;"
 	verre.next_pass = a_nous
-	var shader := weakref(a_nous.shader)
+	var shader: WeakRef = weakref(a_nous.shader)
 	_maille(carte, rouge)
 	_maille(carte, bleu)
 	_maille(carte, verre, false)
