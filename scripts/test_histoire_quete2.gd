@@ -197,6 +197,11 @@ func _quete2() -> void:
 		await _secondes(1.0)
 		t += 1.0
 	_verifier(_etape() == "02_la_porte/vague", "les portes fermées : la vague (%s, %.0f s)" % [_etape(), t])
+	# Les os ramassés à la quête 1 rendraient l'étape des os déjà faite (os_des_morts.gd, et
+	# test_etapes_obligatoires_en_jeu.gd) : sans eux, elle demande vraiment de fouiller un mort.
+	var sac: Inventaire = root.get_node("Joueur").inventaire
+	for os: String in ["os_long", "os_calcine", "os_foudroye", "crane_intact", "moelle_noire"]:
+		sac.retirer(os, sac.compter(os))
 	# La vague : il tient, on couche ceux qui frappent.
 	var vagues := get_first_node_in_group("vagues")
 	t = 0.0

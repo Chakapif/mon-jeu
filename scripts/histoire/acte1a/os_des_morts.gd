@@ -6,17 +6,14 @@ extends "res://scripts/histoire/en_chemin.gd"
 ## quand le héros les ramasse en le fouillant. Les morts de la vague s'en vont au bout de cinq
 ## minutes, ou avec la carte : s'il n'en reste aucun qui ait ses os à moins de « corps_m » de la
 ## porte, un autre y est. Aucun combat : il est déjà mort, et l'histoire ne le compte pas.
-## Des os déjà dans le sac (ramassés pendant la nuit, ou une partie d'avant, du temps où l'on
-## dépeçait les morts) : l'étape est faite aussi, une fois ses phrases dites.
+## Des os déjà dans le sac (ramassés avant, ou une partie du temps où l'on dépeçait les morts) :
+## c'est déjà fait, elle passe une fois ses phrases dites (« déjà » d'en_chemin.gd).
 
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const SANS_CORPS_S := 3.0
-## La ligne qui finit l'étape quand le héros a déjà des os (« trace » de la fiche).
-const DEJA_DES_OS := "passage : des os déjà dans le sac"
 
 var _sans := 0.0
-var _dit := false  # la ligne ci-dessus, une seule fois
 var _equarrisseur: Node  # cherché une fois par carte
 
 
@@ -25,9 +22,8 @@ func _suivre() -> void:
 		_equarrisseur = get_tree().current_scene.find_child("Equarrisseur", true, false)
 		if _equarrisseur == null:
 			return  # la carte se pose
-	if not _dit and _a_des_os(_equarrisseur):
-		_dit = true
-		noter(DEJA_DES_OS)
+	if _a_des_os(_equarrisseur):
+		_passer("déjà", "des os dans le sac")
 		return
 	var corps := _corps(_equarrisseur)
 	if corps.is_empty():

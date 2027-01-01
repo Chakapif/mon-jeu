@@ -11,7 +11,8 @@ extends "res://scripts/metier_sur_place.gd"
 ## à l'arme.
 ##
 ## Un mort ne se dépèce jamais. Ses os sont dans son butin (« os_des_morts ») : une seule
-## sorte, celle de sa mort, en nombre fixe, ramassée en le fouillant (_laisser_les_os()).
+## sorte, celle de sa mort, en nombre fixe, ramassée en le fouillant. Ils y sont dès qu'il
+## tombe (son signal « mort », _sur_mort()) ; le coup du héros, connu juste après, dit lesquels.
 ##
 ## Le losange (signe_butin.gd) ne veut dire que « butin » : une bête à dépecer porte un autre
 ## signe, discret (signe_depecage.gd), et l'invite dit quoi faire tout près.
@@ -27,6 +28,7 @@ extends "res://scripts/metier_sur_place.gd"
 const GesteTravail := preload("res://scripts/geste_travail.gd")
 const PanneauChoix := preload("res://scripts/panneau_choix_os.gd")
 const PanneauCoupe := preload("res://scripts/panneau_coupe.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
 const SigneDepecage := preload("res://scripts/signe_depecage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
@@ -36,6 +38,10 @@ const FACON := &"facon_de_mort"
 const DEPECE := &"depece"
 const OUVERT := &"depece_a_choisir"  # le travail est fait, il reste à choisir
 const OS_LAISSES := &"os_laisses"    # ce mort a déjà laissé ses os dans son butin
+const SURSIS := &"os_en_sursis"      # mort en sursis (ennemi.gd) : ses os viendront s'il est achevé
+const SUIVI := &"os_suivi_par"       # sa mort est écoutée par cet équarrisseur
+## Dans un butin, la clé qui marque les os laissés ici.
+const PART := "os_d_un_mort"
 const GROUPE_FENETRE := &"fenetres_ouvertes"  # Échap ferme le choix, sans ouvrir le menu
 const OS_LONG := "os_long"
 const TasDOs := preload("res://scripts/tas_d_os.gd")
@@ -66,6 +72,9 @@ func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void
 	add_child(_tas)
 	if dialogue != null:
 		dialogue.clic_dans_le_vide.connect(_sur_clic)
+	get_tree().node_added.connect(_suivre_la_mort)
+	for noeud: Node in get_tree().root.find_children("*", "CharacterBody3D", true, false):
+		_suivre_la_mort(noeud)
 
 
 # --- Comment il est mort ------------------------------------------------------------
@@ -76,7 +85,7 @@ func _sur_coup(cible: Node3D, sort: String, _voulu: int, _pris: int, evite: Stri
 	if cible.est_vivant():
 		return
 	cible.set_meta(FACON, facon_du_coup(sort, cible.has_meta(ControlesEnnemi.MORT_ETOURDI)))
-	_laisser_les_os(cible)
+	_selon_sa_mort(cible)
 
 
 ## "feu", "foudre", "etourdi" ou "normal" (« facons » de metiers.json).
@@ -129,6 +138,26 @@ func fiche_d_animal(fiche: Dictionary) -> bool:
 
 # --- Les os des morts ---------------------------------------------------------------
 
+# Comme ecoute_du_jeu.gd : tout ennemi qui paraît, sa mort est écoutée une fois.
+func _suivre_la_mort(noeud: Node) -> void:
+	if noeud.has_signal(&"mort") and "retenir_mort" in noeud and noeud.get_meta(SUIVI, 0) != get_instance_id():
+		noeud.set_meta(SUIVI, get_instance_id())
+		noeud.connect(&"mort", _sur_mort.bind(noeud))
+
+
+# Il vient de tomber, son butin est fait (ennemi.gd, _mourir()). Le coup du héros n'est pas
+# encore connu : des os ordinaires, que _sur_coup() change aussitôt s'il est mort autrement.
+func _sur_mort(corps: Node) -> void:
+	if not is_instance_valid(corps):
+		return
+	for marque: StringName in [FACON, OS_LAISSES, SURSIS]:
+		corps.remove_meta(marque)
+	if corps.get("_en_sursis") == true:
+		corps.set_meta(SURSIS, true)  # relevé ou achevé : _process() le suit
+		return
+	_laisser_les_os(corps)
+
+
 ## Ce qu'un mort laisse dans son butin : {"id", "quantite"}. Une seule sorte, sans hasard : la
 ## moelle d'un corps rare, sinon l'os de sa mort. Le nombre : « os_des_morts ».
 func part_d_un_mort(corps: Node3D) -> Dictionary:
@@ -153,14 +182,39 @@ func _laisser_les_os(corps) -> void:
 	if not _doit_ses_os(corps):
 		return
 	corps.set_meta(OS_LAISSES, true)
-	var part := part_d_un_mort(corps)
-	var os := {"id": part["id"], "rarete": str(Catalogue.obtenir_objet(part["id"])["rarete"]),
-		"quantite": part["quantite"], "cle": part["id"]}
+	var os := {PART: true}
+	_ecrire_la_part(os, part_d_un_mort(corps))
 	if corps.butin.is_empty():
 		corps.butin = os
-		corps._marquer_butin(0.9)
+		corps._marquer_butin(2.0 if corps.rayon_corps > 1.5 else 0.9)
 	else:
 		corps.autres_butins.append(os)
+	_noter_les_os.call_deferred(corps)  # une fois le coup qui l'a tué connu
+
+
+func _ecrire_la_part(os: Dictionary, part: Dictionary) -> void:
+	os.merge({"id": part["id"], "cle": part["id"], "quantite": part["quantite"],
+		"rarete": str(Catalogue.obtenir_objet(part["id"])["rarete"])}, true)
+
+
+# Le coup du héros vient d'être connu (_sur_coup()) : les os laissés sont ceux de cette mort.
+func _selon_sa_mort(corps: Node3D) -> void:
+	if not corps.has_meta(OS_LAISSES) or not corps.get("autres_butins") is Array:
+		return
+	var part := part_d_un_mort(corps)
+	for reste: Dictionary in [corps.butin] + corps.autres_butins:
+		if not reste.get(PART, false) or reste["id"] == part["id"]:
+			continue
+		_ecrire_la_part(reste, part)
+		if is_same(reste, corps.butin):  # seul butin : le losange prend sa couleur
+			SigneButin.retirer(corps)
+			corps._marquer_butin(2.0 if corps.rayon_corps > 1.5 else 0.9)
+
+
+func _noter_les_os(corps) -> void:
+	if not is_instance_valid(corps) or not corps.get("donnees") is Dictionary:
+		return
+	var part := part_d_un_mort(corps)
 	var debug := get_node("/root/Debug")
 	debug.noter("metier", "os laissés : %s, %s, %d %s dans son butin" % [debug.id_et_lieu(corps),
 		_fiche_de(corps)["dit"], part["quantite"], part["id"]])
@@ -255,9 +309,9 @@ func _process(delta: float) -> void:
 		_attente = RECENSEMENT
 		var ennemis := get_tree().get_nodes_in_group("ennemis")
 		for ennemi: Node in ennemis:
-			if ennemi.has_meta(OS_LAISSES) and ennemi.has_method("est_vivant") and ennemi.est_vivant():
-				ennemi.remove_meta(OS_LAISSES)  # relevé : sa prochaine mort laissera ses os
-			_laisser_les_os(ennemi)  # tombé sans un coup du héros (chute, allié)
+			if ennemi.has_meta(SURSIS) and ennemi.get("_en_sursis") != true:
+				ennemi.remove_meta(SURSIS)
+				_laisser_les_os(ennemi)  # achevé : ses os ; relevé : rien, il est vivant
 		_corps_proches = ennemis.filter(func(e: Node) -> bool:
 			return a_depecer(e) and e.distance_bord(_joueur.global_position) <= float(reglages["vue_m"]))
 		_tas.montrer(ennemis.filter(_est_tombe), _joueur.global_position)

@@ -139,7 +139,7 @@
 			"combat": "aucun à gagner : un corps déjà mort, à fouiller",
 			"type": "script",
 			"script": "res://scripts/histoire/acte1a/os_des_morts.gd",
-			"trace": "\\[butin\\] ramassé : (os_long|os_calcine|os_foudroye|crane_intact|moelle_noire)|\\[histoire\\] passage : des os déjà dans le sac",
+			"trace": "\\[butin\\] ramassé : (os_long|os_calcine|os_foudroye|crane_intact|moelle_noire)",
 			"exemple": "[butin] ramassé : os_long (Os long) ×4, sur squelette_hache#4 en (50, -12)",
 			"journal": "Fouille un mort devant la porte : ses os sont dans son butin.",
 			"lieu": [

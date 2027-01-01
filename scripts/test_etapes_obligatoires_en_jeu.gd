@@ -130,7 +130,7 @@ func _les_os() -> void:
 	var deja := _lignes.size()
 	await _aller_a("2", "os_des_morts")
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "mur", 8.0), "revenu à l'étape avec des os dans le sac : elle est faite (%s)" % _etape())
-	_verifier(_lignes.slice(deja).any(func(l: String) -> bool: return "passage : des os déjà dans le sac" in l), "le journal le dit")
+	_verifier(_lignes.slice(deja).any(func(l: String) -> bool: return "étape os_des_morts : déjà (des os dans le sac)" in l), "le journal le dit")
 
 
 func _betes() -> Array:

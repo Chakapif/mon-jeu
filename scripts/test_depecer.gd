@@ -127,12 +127,13 @@ func _essayer(id: String, facon: String) -> void:
 		butin.premier_sous(point), sous.name if sous != null else "rien", _donnees.personnage.obtenir_pv(),
 		ennemi.distance_bord(_joueur.global_position),
 		ennemi.get_node("SigneDepecage/Invite").text if ennemi.has_node("SigneDepecage/Invite") else "-"]
+	var signe := ennemi.has_node("SigneDepecage")  # le couteau au travail l'ôte
 	_recues.clear()
 	_clic_droit(point)
 	var marche: bool = _equarrisseur.au_travail() or _equarrisseur._choix != null
 	var attendu := _peau_attendue(id)
 	var ok: bool = not ennemi.est_vivant() and invite == marche and invite == attendu and sous != ennemi \
-		and not ennemi.has_node("SigneButin") and ennemi.has_node("SigneDepecage") == attendu
+		and not ennemi.has_node("SigneButin") and signe == attendu
 	_verifier(ok, "%s, %s : invite %s, clic %s%s" % [id, facon, "oui" if invite else "non", "dépèce" if marche else "rien",
 			"" if ok else " (%s ; journal : %s)" % [etat, " | ".join(_recues)]])
 	_equarrisseur.interrompre("essai")
