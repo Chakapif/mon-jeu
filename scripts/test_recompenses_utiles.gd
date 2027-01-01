@@ -284,9 +284,10 @@ func _le_calcul() -> void:
 		for comme_avant: bool in [true, false]:
 			var bilan := _bilan(cas[1], cas[2], _pieces_des_quetes(cas[1], cas[2], comme_avant))
 			bilans.append(bilan)
-			print("        %s, niveau %d, %s : %d pièces portées, coups ×%.2f, sorts ×%.2f, vie %d, mana %d, armure %d (arrête %.1f %% des coups)"
+			print("        %s, niveau %d, %s : %d pièces portées, coups ×%.4f, sorts ×%.4f, vie %d, mana %d, armure %d (arrête %.1f %% des coups)"
 				% [cas[0], cas[2], "avant" if comme_avant else "après", bilan["pieces"], bilan["arme"], bilan["sorts"], bilan["vie"], bilan["mana"], bilan["armure"], bilan["arrete"] * 100.0])
-		_verifier(bilans[1]["arme"] >= bilans[0]["arme"] and bilans[1]["sorts"] >= bilans[0]["sorts"] and bilans[1]["vie"] >= bilans[0]["vie"]
+		# Les coups ne bougent pas avec le nombre de pièces (Caracteristiques.compensation) : égaux à un arrondi près.
+		_verifier(bilans[1]["arme"] >= bilans[0]["arme"] - 0.001 and bilans[1]["sorts"] >= bilans[0]["sorts"] - 0.001 and bilans[1]["vie"] >= bilans[0]["vie"]
 			and bilans[1]["arrete"] >= bilans[0]["arrete"] and bilans[1]["pieces"] >= bilans[0]["pieces"],
 			"%s, niveau %d : il ne perd rien au change, et porte %d pièce(s) de plus" % [cas[0], cas[2], bilans[1]["pieces"] - bilans[0]["pieces"]])
 	var heros := _heros("epee")
