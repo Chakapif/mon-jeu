@@ -223,6 +223,26 @@ func _sans_barre_en_haut() -> void:
 	barre.free()
 	Catalogue.forcer_systeme(LigneEffets.SYSTEME, true)
 	await _images(2)
+	# Le système éteint pendant qu'un effet est montré : la ligne du boss s'efface aussitôt.
+	barre = BarreBoss.new()
+	_scene.add_child(barre)
+	barre.definir("Cethiel", 100)
+	barre.visible = true
+	await _images(2)
+	LigneEffets.montrer(barre, "Étourdi", "etourdi", 20.0)
+	await _images(4)
+	var ligne: Control = barre.ligne_effets()
+	_verifier(ligne != null and ligne.en_cours().size() == 1 and ligne.visible, "un effet de 20 s sous la barre du boss")
+	_notes.clear()
+	Catalogue.forcer_systeme(LigneEffets.SYSTEME, false)
+	await _images(4)
+	_verifier(ligne != null and ligne.en_cours().is_empty() and not ligne.visible and not ligne.is_processing()
+		and is_zero_approx(ligne.custom_minimum_size.y) and _notes.size() == 1 and "le système s'éteint" in _notes[0],
+		"le système éteint en route : la ligne du boss s'efface aussitôt, dit au journal %s" % [_notes])
+	barre.visible = false
+	barre.free()
+	Catalogue.forcer_systeme(LigneEffets.SYSTEME, true)
+	await _images(2)
 
 
 func _texte(barre: CanvasLayer, rang: int) -> String:

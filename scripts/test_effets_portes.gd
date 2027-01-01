@@ -9,6 +9,9 @@ extends SceneTree
 ## l'ennemi mort, il s'en va. Le héros étourdi : une petite ligne sous ses barres de vie,
 ## jamais au milieu de l'écran. Au journal : une ligne par effet montré ou fini, aucune
 ## par image. Rien ne tourne sans effet. Le système « effets_visibles » éteint : rien.
+## Le dessin lui-même : sur un ennemi immobile, la vue immobile, le voile descend et les
+## secondes changent (les barres plates redessinent pendant que l'effet s'écoule). Le système
+## éteint pendant qu'un effet est montré : tout s'efface aussitôt.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const LigneEffets := preload("res://scripts/ligne_effets.gd")
@@ -17,6 +20,12 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 var _echecs := 0
 var _notes: Array[String] = []
+var _temps := 0.0  # les secondes de jeu passées, quelle que soit l'allure de la machine
+
+
+func _process(delta: float) -> bool:
+	_temps += delta
+	return false
 
 
 func _initialize() -> void:
@@ -52,7 +61,9 @@ func _lancer() -> void:
 	await _images(40)
 	_verifier(get_first_node_in_group(EffetsPortes.GROUPE) == null, "aucun effet encore : rien n'a été créé")
 	await _sur_un_ennemi(barres, douze)
+	await _le_voile_descend(barres, douze)
 	await _sur_le_heros(heros)
+	await _eteint_en_route(barres, douze[7], heros)
 	await _systeme_eteint(douze[0])
 	scene.free()
 	await _images(2)
@@ -70,13 +81,16 @@ func _lancer() -> void:
 func _sur_un_ennemi(barres: CanvasLayer, douze: Array) -> void:
 	var brule: Node = douze[3]
 	LigneEffets.montrer(brule, "Brûle", "brule", 3.0)
+	var pose := _temps
 	var portes := get_first_node_in_group(EffetsPortes.GROUPE)
 	_verifier(portes != null and portes.is_in_group(barres.GROUPE_EFFETS), "au premier effet, le nœud des effets se crée et se présente aux barres plates")
 	_verifier(_notes.size() == 1 and "Brûle, 3.0 s" in _notes[0] and "#" in _notes[0], "au journal : qui, quoi, combien de temps %s" % [_notes])
 	await _images(40)
 	var lus: Array = barres.barre_de(brule).effets
-	_verifier(lus.size() == 1 and lus[0]["icone"] is Texture2D and absf(float(lus[0]["reste"]) - (3.0 - 40.0 / 60.0)) < 0.15
-		and float(lus[0]["duree"]) == 3.0, "il se lit sur sa barre plate : une icône, %.1f s sur 3" % (float(lus[0]["reste"]) if lus.size() == 1 else -1.0))
+	var attendu := 3.0 - (_temps - pose)  # selon le temps de jeu passé, pas le nombre d'images
+	_verifier(lus.size() == 1 and lus[0]["icone"] is Texture2D and absf(float(lus[0]["reste"]) - attendu) < 0.15
+		and float(lus[0]["duree"]) == 3.0, "il se lit sur sa barre plate : une icône, %.2f s sur 3 (attendu %.2f s)" % [
+			float(lus[0]["reste"]) if lus.size() == 1 else -1.0, attendu])
 	_verifier(douze.all(func(e: Node) -> bool: return e == brule or barres.barre_de(e) == null or barres.barre_de(e).effets.is_empty()),
 		"et sur aucune autre barre")
 	# Un contrôle du héros : l'ennemi étourdi reçoit son effet sans rien demander.
@@ -105,6 +119,50 @@ func _sur_un_ennemi(barres: CanvasLayer, douze: Array) -> void:
 	_verifier(portes.en_cours(mort).is_empty() and _notes.any(func(n: String) -> bool: return "il est tombé" in n), "un ennemi tombé perd ses effets")
 	_verifier(not portes.is_processing() and not portes.is_in_group(barres.GROUPE_EFFETS),
 		"plus aucun effet : rien ne tourne, et les barres plates ne demandent plus rien")
+
+
+# Le dessin : un ennemi immobile, la vue immobile, personne de visé. Pendant que l'effet
+# s'écoule, les barres plates redessinent, et ce qu'elles dessinent avance.
+func _le_voile_descend(barres: CanvasLayer, douze: Array) -> void:
+	var fige: Node = douze[8]
+	LigneEffets.montrer(fige, "Ralenti", "ralenti", 8.0)
+	await _images(60)  # sa barre a grandi, les voisines ont fini de glisser
+	var sans_dessin := 0
+	var sans_avance := 0
+	var debut := _temps
+	for fenetre in 10:
+		var dessins: int = barres.dessins_faits
+		var lus: Array = barres.barre_de(fige).effets
+		var avant := float(lus[0]["reste"]) if lus.size() == 1 else -1.0
+		var depart := _temps
+		while _temps - depart < 0.3:
+			await process_frame
+		lus = barres.barre_de(fige).effets
+		var apres := float(lus[0]["reste"]) if lus.size() == 1 else -1.0
+		sans_dessin += int(barres.dessins_faits == dessins)
+		sans_avance += int(not (apres < avant - 0.15))
+	_verifier(sans_dessin == 0, "l'effet s'écoule sur un ennemi immobile : les barres redessinent (%d fenêtre(s) de 0,3 s sur 10 sans un dessin, %.1f s passées)"
+		% [sans_dessin, _temps - debut])
+	_verifier(sans_avance == 0, "et ce qu'elles dessinent avance : le temps lu baisse à chaque fenêtre (%d sur 10 sans baisse)" % sans_avance)
+	LigneEffets.retirer(fige, "Ralenti")
+	await _images(4)
+
+
+# Le système éteint (F1) pendant qu'un effet est montré : tout s'efface aussitôt, dit au journal.
+func _eteint_en_route(barres: CanvasLayer, ennemi: Node, heros: Node3D) -> void:
+	var portes := get_first_node_in_group(EffetsPortes.GROUPE)
+	LigneEffets.montrer(ennemi, "Brûle", "brule", 20.0)
+	LigneEffets.montrer(heros, "Maudit", "maudit", 20.0)
+	await _images(20)
+	_verifier(barres.barre_de(ennemi).effets.size() == 1 and portes.en_cours(heros).size() == 1, "un effet sur un ennemi, un sur le héros")
+	_notes.clear()
+	Catalogue.forcer_systeme(LigneEffets.SYSTEME, false)
+	await _images(20)
+	_verifier(portes.en_cours(ennemi).is_empty() and portes.en_cours(heros).is_empty() and barres.barre_de(ennemi).effets.is_empty()
+		and not portes.is_processing(), "le système éteint en route : la case de l'ennemi et la ligne du héros s'effacent aussitôt")
+	_verifier(_notes.size() == 2 and _notes.all(func(n: String) -> bool: return "le système s'éteint" in n), "dit au journal, une ligne par effet %s" % [_notes])
+	Catalogue.forcer_systeme(LigneEffets.SYSTEME, true)
+	await _images(4)
 
 
 func _sur_le_heros(heros: Node3D) -> void:

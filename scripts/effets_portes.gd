@@ -10,6 +10,7 @@ extends Node
 ##   les secondes s'y lisent. C'est barres_plates.gd qui la dessine (effets_sur).
 ## - Héros : une petite LigneEffets sous ses barres de vie (bloc « heros » des données).
 ## Au journal : chaque effet montré, relancé, fini. Rien ne tourne tant qu'aucun effet n'est là.
+## Le système éteint en route (F1) : tout s'efface aussitôt.
 
 const GROUPE := &"effets_portes"
 const GROUPE_BARRES := &"effets_sur_ennemis"  # barres_plates.gd, GROUPE_EFFETS
@@ -89,10 +90,17 @@ func oter(qui: Node, nom: String, pourquoi: String) -> void:
 		_oublier(numero)
 
 
-## Pour barres_plates.gd : [{"icone", "reste", "duree"}] de cet ennemi.
+## Pour barres_plates.gd : [{"icone", "reste", "duree"}] de cet ennemi. Des fiches neuves à
+## chaque appel : les barres ne redessinent que si ce qu'elles lisent diffère de ce qu'elles
+## ont gardé, et c'est ainsi que le voile descend sur un ennemi immobile.
 func effets_sur(ennemi: Node) -> Array:
 	var effets: Variant = _sur.get(ennemi.get_instance_id())
-	return (effets as Dictionary).values() if effets != null else SANS_EFFET
+	if effets == null:
+		return SANS_EFFET
+	var fiches: Array = []
+	for effet: Dictionary in (effets as Dictionary).values():
+		fiches.append({"icone": effet["icone"], "reste": effet["reste"], "duree": effet["duree"]})
+	return fiches
 
 
 ## Les effets de [param qui], dans l'ordre : [{"nom", "reste"}]. Pour les essais.
@@ -108,6 +116,14 @@ func en_cours(qui: Node) -> Array:
 
 # Ne tourne que tant qu'un ennemi porte un effet. Un ennemi mort ou parti les perd.
 func _process(delta: float) -> void:
+	if not LigneEffets.actif():
+		for numero: int in _sur.keys():
+			if not is_instance_valid(_qui[numero]):
+				_oublier(numero)
+				continue
+			for nom: String in _sur[numero].keys():
+				oter(_qui[numero], nom, LigneEffets.ETEINT)
+		return
 	_horloge += delta
 	for numero: int in _sur.keys():
 		var qui: Variant = _qui[numero]
