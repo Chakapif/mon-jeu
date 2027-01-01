@@ -862,6 +862,17 @@ func _jouer_l_histoire() -> void:
 		var debut := _temps
 		ligne["commencee"] = _heure(_temps)
 		_cle_en_cours = der.cle_de_l_etape()
+		if _curieux == null and "curieux=1" in OS.get_cmdline_user_args():
+			_curieux = load("res://outils/pilote_curieux.gd").new(self)
+			print("CURIEUX | il visite avant chaque quête (pilote_curieux.json), garde son armure jusqu'à la 8, fouille les boss")
+		if _curieux != null and _traversee != "" and not _sans_pause():
+			await _curieux.avant(der, id_q)
+			if _a_terre and not _fini:
+				await _se_relever()
+				continue
+			debut = _temps
+			_debut_quete = _temps
+			_cle_en_cours = der.cle_de_l_etape()
 		if _traversee != "" and _essai_combat == "" and not _sans_pause():
 			await _faire_les_courses()  # avant la suite : à manger et à boire, s'il a des pièces
 			await _passer_au_coffre()   # le coffre personnel : reprendre après une mort, mettre en réserve
@@ -930,6 +941,9 @@ func _jouer_l_histoire() -> void:
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
+			if _curieux != null and str(etape["type"]) in ["battre", "script"] and not _a_terre and not _fini and not _fini_sur_mort \
+					and _heros_la() and not _sans_pause() and not _dans_un_monde():
+				await _ramasser_autour(25.0)  # le corps du boss, à la touche F, comme un joueur
 			if await _reprendre_l_etape(cle):
 				continue
 			if _fini_sur_mort:
@@ -2260,6 +2274,20 @@ func _sur_une_autre_carte() -> bool:
 
 
 ## Les étapes en chemin faites pour de vrai (outils/pilote_choses.gd).
+var _curieux = null   # outils/pilote_curieux.gd (curieux=1)
+
+
+## Un joueur normal garde son armure de départ jusqu'à la quête 8 : vrai si [param cle] est une pièce
+## d'armure pour une place déjà prise.
+func _garde_son_armure(cle: String) -> bool:
+	if _curieux == null or _est_une_arme(cle) or int(_id_de_quete_en_cours().left(2)) >= 8:
+		return false
+	for place: Variant in Equipement.emplacements_pour(str(Catalogue.obtenir_objet(cle).get("emplacement", ""))):
+		if str(_personnage().equipement.obtenir(str(place))) != "":
+			return true
+	return false
+
+
 var _choses_en_chemin = null
 
 
@@ -3365,6 +3393,8 @@ func _s_equiper_du_sac() -> void:
 		for c: Node in grille.get_children():
 			var cle := str(c.get("cle")) if c.get("cle") != null else ""
 			if cle == "" or cle in pris or not (c is Control) or not str((c as Control).tooltip_text).contains("équiper"):
+				continue
+			if _garde_son_armure(cle):
 				continue
 			if cle.begins_with("longue_vue"):
 				continue  # tenue en main, elle prend le clic droit et range l'arme : pas pour se battre
@@ -7321,7 +7351,7 @@ func _porter_le_meilleur() -> void:
 	for c: Node in hud.grille_objets.get_children():
 		var cle := str(c.get("cle")) if c.get("cle") != null else ""
 		if cle != "" and c is Control and str((c as Control).tooltip_text).contains("équiper") and _arme_permise(cle) \
-				and not cle.begins_with("longue_vue") and _vaut_mieux(cle):
+				and not cle.begins_with("longue_vue") and not _garde_son_armure(cle) and _vaut_mieux(cle):
 			a_prendre.append(cle)
 	if a_prendre.is_empty():
 		return
