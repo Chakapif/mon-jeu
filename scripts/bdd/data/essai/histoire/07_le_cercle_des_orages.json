@@ -160,7 +160,7 @@
 			"fini_par": "temps : phrases minutées par le jeu, le héros dans le cercle ; sorti, elles reprennent à son retour",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/voix_dans_l_orage.gd",
-			"journal": "Le nuage ne s'en va pas. Quelque chose parle dedans.",
+			"journal": "Reste sous le nuage. Écoute la voix.",
 			"lieu_vivant": "orages",
 			"rayon_m": 26,
 			"fin_apres_s": 6,

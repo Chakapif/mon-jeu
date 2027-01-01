@@ -281,6 +281,10 @@ func _tester_le_canon() -> void:
 	_verifier(_etape() == "canon", "quête 4 : au canon d'abord (%s)" % _etape())
 	var repere: Variant = _ecran.ou_aller()
 	_verifier(repere is Vector3 and Vector2(repere.x - canon.global_position.x, repere.z - canon.global_position.z).length() < 6.0, "le repère est sur la tour")
+	var buts := get_nodes_in_group("but_histoire").map(func(n: Node3D) -> Vector3: return n.global_position)
+	_verifier(buts.size() == 2 and buts.any(func(p: Vector3) -> bool: return Vector2(p.x - phare.global_position.x, p.z - phare.global_position.z).length() < 2.0),
+		"et un second montre le phare, dès cette étape %s" % [buts])
+	_verifier(str(_histoire.deroulement.etape_en_cours()["journal"]) == "Le phare s'est éteint. Va voir : le canon de la tour t'y portera.", "l'objectif dit où aller")
 	await _f_au_clavier()
 	_verifier(canon.occupe, "F : dans le canon")
 	var vers := phare.global_position - canon.global_position
@@ -292,6 +296,8 @@ func _tester_le_canon() -> void:
 	canon.tirer()
 	await _images(5)
 	_verifier(_etape() == "cote" and not _histoire.deroulement.memoire().sait("passe:04_le_phare/canon"), "tiré : la côte (%s)" % _etape())
+	await _images(40)
+	_verifier(get_nodes_in_group("but_histoire").size() == 1, "il ne reste que le repère du phare")
 	Input.action_press("avancer")
 	var images := 0
 	while vol.actif() and images < 3600 and _etape() == "cote":
