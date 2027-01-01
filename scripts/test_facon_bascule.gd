@@ -12,7 +12,6 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
-const SigneDepecage := preload("res://scripts/signe_depecage.gd")
 const CARNET := "user://test_facon_bascule.cfg"
 
 var _echecs := 0
@@ -164,15 +163,11 @@ func _tester_le_pointeur_libre() -> void:
 	_carte.add_child(corps)
 	corps.set_physics_process(false)
 	await _images(2)
-	SigneDepecage.poser(corps, "Clic droit : dépecer (tué à l'arme)")
-	var invite := corps.get_node("SigneDepecage/Invite") as Label3D
+	SigneButin.poser(corps, "commun", "Clic droit : dépecer (tué à l'arme)")
+	var invite := corps.get_node("SigneButin/Invite") as Label3D
 	invite.visible = true
-	SigneButin.poser(corps, "commun", "Clic droit : fouiller")
-	var fouille := corps.get_node("SigneButin/Invite") as Label3D
-	fouille.visible = true
 	await _images(3)
 	_verifier(not invite.visible, "en vue du fusil, « Clic droit : dépecer » se tait")
-	_verifier(not fouille.visible, "et « Clic droit : fouiller » aussi")
 	corps.queue_free()
 	await _images(2)
 
