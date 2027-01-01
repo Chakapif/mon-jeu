@@ -117,6 +117,20 @@ func sortir(qui: Node3D) -> void:
 	_finir_la_chasse()
 
 
+## Le pose debout à ce point du monde, tourné vers [param cap] (les essais, un retour).
+func poser_en(point: Vector2, cap: float) -> void:
+	_ici = point
+	_cap = cap
+	_cap_vers = cap
+	var cote := Vector2.from_angle(cap).orthogonal() * float(reglages["corps"]["ecart_m"]) / 2.0
+	_pieds = [_ici - cote, _ici + cote]
+	_levee = [0.0, 0.0]
+	_pas = -1
+	_but = _ici
+	_avant_route = 0.0
+	_poser_le_corps()
+
+
 func _remettre_a_neuf() -> void:
 	super()
 	releves = 0
