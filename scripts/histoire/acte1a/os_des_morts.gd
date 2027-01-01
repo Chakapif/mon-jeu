@@ -51,6 +51,7 @@ func _en_poser_un() -> void:
 	mort.position = ou + Vector3.UP * 0.1
 	get_tree().current_scene.add_child(mort)
 	mort.reapparition = 0.0
+	mort.sans_recompense = true
 	mort.personnage.definir_pv(0)
 	if mort.est_vivant():
 		mort._mourir()
