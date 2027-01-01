@@ -174,6 +174,11 @@ func _partir() -> void:
 func _tracer(direction: Vector3, loin: float) -> void:
 	var bout := au_sol(_depart + direction * loin, _depart.y)
 	_route = [_depart, bout]
+	_tracer_par_la_porte(bout, loin)
+	_poser_au_sol()
+
+
+func _tracer_par_la_porte(bout: Vector3, loin: float) -> void:
 	_porte = null
 	for porte: Node3D in get_tree().get_nodes_in_group(&"portes_du_chateau"):
 		if porte.sur_le_trajet(_depart, bout) != null:
@@ -188,6 +193,21 @@ func _tracer(direction: Vector3, loin: float) -> void:
 		_route.append_array(chemins().chemin(_depart, devant))
 	_route.append_array([devant, seuil + dehors * 2.5])
 	_route.append(au_sol(_route[-1] + dehors * maxf(loin - _longueur(), 6.0), _depart.y))
+
+
+# La carte des chemins passe à un mètre au-dessus du sol : un point par mètre, chacun posé dessus. Le
+# premier mètre garde sa hauteur : le sol s'y cherche à travers elle.
+func _poser_au_sol() -> void:
+	var posee: PackedVector3Array = [_depart]
+	for i in _route.size() - 1:
+		var pas := maxi(ceili(_a_plat(_route[i], _route[i + 1])), 1)
+		for k in range(1, pas + 1):
+			var ici := _route[i].lerp(_route[i + 1], float(k) / pas)
+			ici.y = _depart.y
+			var sol: Variant = sol_sous(ici, posee[-1].y) if _a_plat(ici, _depart) > 1.0 else null
+			ici.y = sol.y if sol != null and absf(sol.y - posee[-1].y) <= 0.7 else posee[-1].y
+			posee.append(ici)
+	_route = posee
 
 
 func _longueur() -> float:
@@ -218,10 +238,11 @@ func _passer_la_porte() -> void:
 	var ici := melusine.global_position
 	var loin := _a_plat(ici, _porte.global_position)
 	var passee := _porte.sur_le_trajet(ici, _route[-1]) == null
-	if not passee and not _porte.ouverte and loin <= float(reglages.get("ouvre_m", 5.0)) and _porte.basculer():
+	if not passee and not _porte.ouverte and loin <= float(reglages.get("ouvre_m", 5.0)) and _porte.raison_du_refus() == "" and _porte.basculer():
 		_ouverte_pour_elle = true
 		noter("la porte s'ouvre devant Mélusine, %s" % ici.snappedf(0.1))
-	elif passee and _ouverte_pour_elle and _porte.ouverte and loin >= float(reglages.get("referme_m", 3.5)) and _porte.basculer():
+	elif passee and _ouverte_pour_elle and _porte.ouverte and loin >= float(reglages.get("referme_m", 3.5)) \
+			and _porte.raison_du_refus() == "" and _porte.basculer():  # quelqu'un dans le passage : elle attend, sans rien dire
 		_ouverte_pour_elle = false
 		noter("la porte se referme derrière Mélusine, %s" % ici.snappedf(0.1))
 

@@ -184,13 +184,24 @@ func _melusine_passe_la_grande_porte() -> void:
 	await _secondes(2.0)
 	_verifier(not porte.ouverte, "elle est fermée (%s)" % porte.global_position.snappedf(0.1))
 	var au_passage := [INF, false, false]  # au plus près, ouverte, encore en mouvement
+	var d_elle: Array[RID] = [_heros().get_rid()]
+	for corps: Node in [elle] + elle.find_children("*", "CollisionObject3D", true, false):
+		if corps is CollisionObject3D:
+			d_elle.append(corps.get_rid())
+	var ecart := [0.0, Vector3.ZERO]  # au plus loin du sol, et où
 	_verifier(await _jusqu_a(func() -> bool:
 		var loin := Vector2(elle.global_position.x - porte.global_position.x, elle.global_position.z - porte.global_position.z).length()
+		var rayon := PhysicsRayQueryParameters3D.create(elle.global_position + Vector3.UP * 2.0, elle.global_position + Vector3.DOWN * 5.0, 1, d_elle)
+		var sol := elle.get_world_3d().direct_space_state.intersect_ray(rayon)
+		if elle.visible and not sol.is_empty() and absf(elle.global_position.y - sol["position"].y) > ecart[0]:
+			ecart[0] = absf(elle.global_position.y - sol["position"].y)
+			ecart[1] = elle.global_position
 		if loin < au_passage[0]:
 			au_passage[0] = loin
 			au_passage[1] = porte.ouverte
 			au_passage[2] = porte._mouvement != null and porte._mouvement.is_running()
 		return _au_journal("Mélusine ne se voit plus"), 90.0), "elle parle, pose son livre et s'en va")
+	_verifier(ecart[0] < 0.25, "ses pieds sont au sol tout du long : %.2f m au pire, en %s" % [ecart[0], ecart[1].snappedf(0.1)])
 	_verifier(au_passage[0] < 0.5 and au_passage[1] and not au_passage[2], "au seuil, la porte est grande ouverte (%s)" % [au_passage])
 	_verifier(not porte.ouverte and _au_journal("la porte se referme derrière Mélusine"), "elle s'est refermée derrière elle")
 	_verifier(await _jusqu_a(func() -> bool: return _d().cle_de_l_etape().begins_with("15_"), 20.0), "la 14 finit (« %s »)" % _d().cle_de_l_etape())
