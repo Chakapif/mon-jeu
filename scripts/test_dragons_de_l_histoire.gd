@@ -192,10 +192,21 @@ func _partie_signes() -> void:
 	var vole: float = volant.corps().global_position.distance_to(avant)
 	_verifier(_vorndrak_vole() and vole > 1.0, "la scène finie, Vorndrak est toujours là, et il vole : %.1f m en trois secondes" % vole)
 	_verifier(attaques.can_process() and not attaques.suspendu, "ses attaques ne sont ni arrêtées ni suspendues")
+	# Son mur se trace sur la carte des chemins, calculée à part en temps réel : l'essai a avancé le monde
+	# bien plus vite qu'une partie, il la laisse finir (test_duel_dragons.gd fait de même).
+	var chemins: Node = load("res://scripts/navigation_ennemis.gd").pour(attaques)
+	var prete_avant: bool = chemins.est_prete()
+	var limite := Time.get_ticks_msec() + 180000
+	while not chemins.est_prete() and Time.get_ticks_msec() < limite:
+		await physics_frame
+	_verifier(chemins.est_prete(), "la carte des chemins est prête (elle l'était déjà à la fin de la scène : %s)" % prete_avant)
+	du_duel.clear()
+	annoncees.clear()
 	var a_attaque: bool = await _jusqu_a(func() -> bool: return not annoncees.is_empty(), 60.0)
 	var duel: Node = get_first_node_in_group(&"duel_dragons")
-	_verifier(a_attaque, "il attaque : %s ; combat à deux %s, but « %s », phase %d ; journal du duel : %s" % [annoncees,
-		duel._a_deux, attaques.etape_courante(), attaques.phase, du_duel])
+	_verifier(duel.mene(), "les deux dragons se battent ensemble")
+	_verifier(a_attaque, "il attaque : %s" % [annoncees] if a_attaque else "il attaque : rien d'annoncé en une minute ; but « %s », phase %d ; le duel a écrit : %s" % [
+		attaques.etape_courante(), attaques.phase, du_duel.slice(-8)])
 	var encore := Horloge.de(current_scene)
 	_verifier(float(encore.reglages["evenements"]["dragons"]["signes_s"]) >= 60.0, "venus d'eux-mêmes, ils préviennent toujours longtemps")
 
