@@ -94,11 +94,11 @@ static func refus(joueur: Node, emplacement: String, id: String, sacrifice: Stri
 	if cle == "" or not Butin.a_un_niveau(cle):
 		return "Choisis une pièce que tu portes."
 	if not choix(cle, 1).any(func(un: Dictionary) -> bool: return un["id"] == id):
-		return "Choisis un enchantement."
+		return "Choisis une rune."
 	if str(Catalogue.obtenir_objet(cle)["enchantement"]) == id:
-		return "Cette pièce a déjà cet enchantement."
+		return "Cette pièce porte déjà cette rune."
 	if sacrifice == "":
-		return "Choisis un objet à sacrifier."
+		return "Rien à sacrifier : il faut un équipement dans ton sac."
 	if sacrifice not in a_sacrifier(joueur):
 		return "Cet objet ne peut pas être sacrifié."
 	if joueur.inventaire.pieces < prix(cle):
