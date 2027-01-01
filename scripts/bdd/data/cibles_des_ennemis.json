@@ -1,0 +1,31 @@
+{
+	"_": "Qui un ennemi peut viser à la place du héros (cibles_des_ennemis.gd, allie_vise.gd). Tant qu'aucun allié n'attire personne, rien ici ne sert. CHOIX PROVISOIRES.",
+	"_attire": "Un allié attire les ennemis à moins de « rayon_m » mètres, pendant « duree_s » secondes ; un ennemi qui s'en éloigne de plus de « lache_m » revient au héros. Chaque allié peut donner ses propres nombres.",
+	"attire": {"rayon_m": 8.0, "duree_s": 6.0, "lache_m": 20.0},
+	"_allie": "Un allié qui ne dit rien de plus : « solidite » est ce qu'il encaisse, en vies du héros sans armure ; « rayon_m » et « hauteur_m » sont la place de son corps, pour une flèche.",
+	"allie": {"solidite": 1.0, "rayon_m": 0.5, "hauteur_m": 1.8},
+	"_boss": "Chaque boss dit s'il peut être attiré. « non » partout tant que l'utilisateur n'a pas répondu. Un boss absent de cette liste : non.",
+	"boss": {
+		"seigneur_draugr": false,
+		"gardien_etoile": false,
+		"gardien_ogre": false,
+		"gardien_yeti": false,
+		"gardien_elementaire": false,
+		"gardien_geant": false,
+		"gardien_orages": false,
+		"garm": false,
+		"roi_du_tumulus": false,
+		"veille_de_l_eglise": false,
+		"dragon_boss": false
+	},
+	"_pas_prets": "Ceux qui cherchent le héros eux-mêmes, avec leur propre conduite : même avec « true » ci-dessus, ils ne suivent pas encore un allié.",
+	"pas_prets": ["gardien_orages", "garm", "roi_du_tumulus", "veille_de_l_eglise", "dragon_boss"],
+	"_jamais": "Ceux qu'un allié n'attire jamais, et pourquoi.",
+	"jamais": {
+		"gobelin_voleur": "il en veut au sac du héros",
+		"fantome_heros": "c'est un duel avec le héros",
+		"ton_ombre": "c'est un duel avec le héros",
+		"dragonnet": "il vole une place précise autour du héros",
+		"mannequin": "il ne se bat pas"
+	}
+}

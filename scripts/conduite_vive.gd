@@ -32,6 +32,7 @@ const Reglages := preload("res://scripts/combats_dynamiques.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const Calques := preload("res://scripts/calques.gd")
 const MurEntre := preload("res://scripts/mur_entre.gd")
+const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
 const CLIP_BOND := "1H_Melee_Attack_Jump_Chop"
 const CLIPS_COTE := {-1: "Running_Strafe_Left", 1: "Running_Strafe_Right"}
 const HAUTEUR_TOUCHEE := 2.0
@@ -215,7 +216,7 @@ func _accessible(place: Vector3) -> bool:
 	var corps := PhysicsShapeQueryParameters3D.new()
 	corps.shape = _ennemi.collision.shape
 	corps.collision_mask = Calques.OBSTACLES
-	corps.exclude = [_ennemi._joueur.get_rid()]  # il est sur le calque du décor
+	corps.exclude = Cibles.corps_a_ignorer(_ennemi)  # il est sur le calque du décor
 	for i in etapes:
 		var la := _sol(ici + vers / etapes + pas, 2.0 * HAUTEUR_DU_PAS)
 		if not la.is_finite():
@@ -231,7 +232,7 @@ func _accessible(place: Vector3) -> bool:
 # Le décor sous [param point], jusqu'à [param dessous] mètres. Vector3.INF s'il n'y en a pas.
 func _sol(point: Vector3, dessous: float) -> Vector3:
 	var rayon := PhysicsRayQueryParameters3D.create(point, point + Vector3.DOWN * dessous,
-		Calques.OBSTACLES, [_ennemi._joueur.get_rid()])
+		Calques.OBSTACLES, Cibles.corps_a_ignorer(_ennemi))
 	return _ennemi.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", Vector3.INF)
 
 
@@ -280,7 +281,7 @@ func _retomber() -> void:
 	_repos = fiche["repos_s"]
 	_ennemi._recharge = maxf(_ennemi._recharge, float(fiche["repos_s"]))
 	var suites := PackedStringArray()
-	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
+	for joueur: Node3D in Cibles.touchables(_ennemi):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position) \
 				or _ennemi.global_position.distance_to(_arrivee) > 1.5 or MurEntre.arrete(_ennemi, joueur):  # un mur l'a arrêté, ou les sépare
@@ -338,6 +339,8 @@ func _cote_pris(travers: Vector3) -> bool:
 # jamais finir dans son dos.
 func _trop_derriere(du_heros: Vector3) -> bool:
 	var joueur: Node3D = _ennemi._joueur
+	if not joueur.has_method("devant"):
+		return false  # un allié qui ne regarde nulle part : on l'entoure
 	var ciblage := joueur.get_node_or_null("Ciblage")
 	var vise: bool = ciblage != null and ciblage.cible_actuelle() == _ennemi
 	var limite := deg_to_rad(float(_regles["tour"]["angle_vise_degres" if vise else "angle_degres"]))
