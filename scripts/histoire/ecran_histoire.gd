@@ -71,6 +71,7 @@ var _attente_but := 0.0
 var _en_attente := ""  # la phrase importante qui attend la fin du combat, notée une fois
 var _reglages := {}
 var _but_monde := ""  # le monde où le repère montre ce que ce monde désigne (journal)
+var _par_le_script := false  # le but vient du script de l'étape, pas du « lieu » de la fiche
 var _qui_du_but := ""  # le personnage où mène le but, "" pour un lieu
 var _signes := {}  # id_pnj -> signe montré (« a_donner », « a_rendre »)
 var _place_du_retour: Variant = null  # le portail à repasser, tant que le repère y est
@@ -133,10 +134,19 @@ func _quete_commencee(fiche: Dictionary) -> void:
 
 func _etape_changee() -> void:
 	var deroulement = _histoire.get("deroulement")
-	if deroulement == null or deroulement.numero_etape() <= 0:
+	if deroulement == null or deroulement.numero_etape() <= _premiere_etape(deroulement.quete_en_cours()):
 		return  # la première étape : le titre de la quête la montre
 	_annoncer("Nouvel objectif", _consigne(), ANNONCE_S, true)
 	_rafraichir_objectif()
+
+
+# Le rang de sa première étape qui se joue (« retiree » garde son rang, recit.gd).
+func _premiere_etape(fiche: Dictionary) -> int:
+	var etapes: Array = fiche.get("etapes", [])
+	var rang := 0
+	while rang < etapes.size() - 1 and etapes[rang].get("retiree", false):
+		rang += 1
+	return rang
 
 
 func _dossier() -> String:
@@ -374,6 +384,8 @@ func _zone_de_l_objectif() -> Control:
 
 func _rafraichir_objectif() -> void:
 	_placer_l_objectif()
+	if _en_train_de_rentrer():
+		return  # encore debout à la place de l'autre monde : ni distance ni repère ne seraient vrais
 	_poser_le_but()
 	_actualiser_les_signes()
 	if not is_instance_valid(_objectif):
@@ -446,6 +458,8 @@ func _process(delta: float) -> void:
 		return
 	_attente_but = INTERVALLE_BUT_S
 	_placer_l_objectif()
+	if _en_train_de_rentrer():
+		return
 	# Une carte neuve, ou un autre monde où le portail du retour vient de s'ouvrir ou de se fermer.
 	if is_instance_valid(_objectif) and (_texte_objectif == "" or _objectif_ligne.text != _consigne()):
 		_rafraichir_objectif()
@@ -544,6 +558,12 @@ func _monde_change(_heros: Node3D, _nom: String) -> void:
 	_rafraichir_objectif()
 
 
+# L'autre monde est parti, le héros n'est pas encore reposé sur la carte (écran noir).
+func _en_train_de_rentrer() -> bool:
+	var passage := _passage()
+	return passage != null and passage._en_route and not passage.ailleurs()
+
+
 # Ce que l'étape désigne là où il est (but_de_l_histoire()) : le monde visité, ou le script de l'étape.
 func _but_d_ici(cle: String) -> Variant:
 	var passage := _passage()
@@ -587,9 +607,11 @@ func ou_aller() -> Variant:
 			return _portail_du_retour()
 		return _but_d_ici(deroulement.cle_de_l_etape()) if la == ICI else null
 	_but_monde = ""
+	_par_le_script = false
 	var precis: Variant = _but_du_script(deroulement.cle_de_l_etape())
 	if precis is Vector3:  # la porte de l'étape, là où elle s'est ouverte
 		_qui_du_but = ""
+		_par_le_script = true
 		return precis
 	for champ: String in ["repere", "lieu"]:
 		var lieu: Variant = etape.get(champ)
@@ -653,8 +675,10 @@ func _poser_le_but() -> void:
 	if _qui_du_but != "":
 		signe = "!" if signe_de_quete(_qui_du_but) == "a_donner" else "?"
 	_but.set_meta("signe", signe)
-	if cle != _but_cle:
-		_but_cle = cle
+	# Une ligne aussi quand il passe du lieu de la fiche à la porte qui vient de s'ouvrir.
+	var montre := cle + (" (sa porte)" if _par_le_script else "")
+	if montre != _but_cle:
+		_but_cle = montre
 		_noter("repère montré : %s, %s, x %.0f z %.0f (minimap et grande carte)" % [cle,
 			"« %s » sur %s" % [signe, _qui_du_but] if signe != "" else ("un lieu" if _place_du_retour == null else "le portail du retour"), ou.x, ou.z])
 
