@@ -26,6 +26,7 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 const MORCEAU := "pieces_des_quetes"
 const META := "pieces_des_quetes"
+const META_MONTEES := "pieces_des_quetes_montees"
 const ARME := "arme"
 const COULEUR_PLEIN := Color(1.0, 0.5, 0.4)
 ## La couleur qu'une pièce de quête ne dépasse pas, même pour égaler ce qu'il porte. Provisoire.
@@ -219,6 +220,29 @@ static func lire(joueur: Object, valeur: Variant) -> void:
 			if cle is String and cle.contains("#") and not lues.has(cle):
 				lues.append(cle)
 	joueur.set_meta(META, lues)
+
+
+## Les pièces dont la couleur a monté : {clé sans enchantement: la couleur prévue par la quête}.
+## null tant qu'aucune n'a monté : la partie reste celle d'avant.
+static func ecrire_les_montees(joueur: Object) -> Variant:
+	var montees := _montees(joueur)
+	return null if montees.is_empty() else montees.duplicate()
+
+
+## Ce qui a été écrit ; abîmé ou absent : aucune.
+static func lire_les_montees(joueur: Object, valeur: Variant) -> void:
+	var lues := {}
+	if valeur is Dictionary:
+		for cle: Variant in valeur:
+			if cle is String and valeur[cle] is String and not Catalogue.obtenir_rarete(valeur[cle]).is_empty():
+				lues[cle] = valeur[cle]
+	joueur.set_meta(META_MONTEES, lues)
+
+
+static func _montees(joueur: Object) -> Dictionary:
+	if not joueur.has_meta(META_MONTEES):
+		joueur.set_meta(META_MONTEES, {})
+	return joueur.get_meta(META_MONTEES)
 
 
 static func _donnees(joueur: Object) -> Array:

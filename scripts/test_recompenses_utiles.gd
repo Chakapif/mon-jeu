@@ -6,7 +6,12 @@ extends SceneTree
 ## Sans scène : les fiches de l'histoire, butin.json, pieces_des_quetes.gd.
 ## - jamais deux fois la même pièce : aucune source fixe (quête, boss, coffre) ne donne le même
 ##   objet dans la même couleur qu'une autre. Seule exception : deux quêtes éloignées d'au moins
-##   ECART niveaux (l'arme de la quête 17, au niveau 60, renouvelle celle de la 12, au niveau 36) ;
+##   ECART niveaux (l'arme de la quête 17, au niveau 60, renouvelle celle de la 12, au niveau 36).
+##   Jugé pour l'épée, l'épée à deux mains, le bâton et l'écu au bras ;
+## - une partie d'avant, qui reçoit toutes ses pièces d'un coup, n'a aucune pièce en double, même
+##   quand ses couleurs montent ; le héros qui a déjà la pièce (achetée, portée) en reçoit une autre,
+##   utile, à un autre emplacement ;
+## - une pièce montée par ce qu'il porte se revend au prix de la couleur prévue par la quête ;
 ## - elle sert à l'arme tenue : pas de bouclier pour qui tient une arme à deux mains, la pièce de
 ##   mana pour qui tient un bâton, la même sorte de pièce que celle qu'il porte déjà ;
 ## - elle vaut au moins ce qu'il porte à cet emplacement, sans jamais devenir légendaire ;
@@ -22,6 +27,7 @@ const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Marchand := preload("res://scripts/marchand.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const NIVEAU := 12
 ## Deux quêtes qui donnent le même objet dans la même couleur : un doublon, sauf si la seconde
@@ -50,7 +56,11 @@ func _lancer() -> void:
 	print("=== Les récompenses utiles ===")
 	Catalogue.choisir_reglages("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
-	_jamais_deux_fois()
+	for profil: String in ["épée", "épée à deux mains", "bâton", "écu au bras"]:
+		_jamais_deux_fois(profil)
+	_une_partie_d_avant()
+	_il_l_a_deja()
+	_la_revente()
 	_selon_l_arme()
 	_au_moins_ce_qu_il_porte()
 	_apres_une_mort()
@@ -114,9 +124,9 @@ func _source_d_origine(source: String) -> String:
 	return "ennemi:" + str(fiche["comme"]) if fiche is Dictionary and fiche.has("comme") else source
 
 
-func _jamais_deux_fois() -> void:
-	print("\n-- Jamais deux fois la même pièce --")
-	var joueur := _heros("epee")
+func _jamais_deux_fois(profil: String) -> void:
+	print("\n-- Jamais deux fois la même pièce : %s --" % profil)
+	var joueur := _profil(profil, NIVEAU)
 	var donnees := {}  # « cuirasse rare » -> [[source, niveau de la quête ou -1], ...]
 	var sources: Dictionary = GainsFixes.reglages()["sources"]
 	for source: String in sources:
@@ -131,7 +141,7 @@ func _jamais_deux_fois() -> void:
 		for don: Dictionary in _dons(fiche):
 			var cle := PiecesDesQuetes.fabriquer(joueur, don)
 			var objet := Butin.objet_possede(cle)
-			donnees.get_or_add("%s %s" % [objet["id"], don["rarete"]], []).append(["quete:" + str(fiche["id"]), int(fiche.get("niveau", -1))])
+			donnees.get_or_add("%s %s" % [objet["id"], objet["rarete"]], []).append(["quete:" + str(fiche["id"]), int(fiche.get("niveau", -1))])
 			pieces_des_quetes += 1
 	var doubles: Array = []
 	var renouvelees: Array = []
@@ -148,6 +158,135 @@ func _jamais_deux_fois() -> void:
 	_verifier(doubles.is_empty(), "aucune pièce donnée deux fois : %s" % [doubles])
 	_verifier(renouvelees.size() <= 1, "une pièce renouvelée au plus, au moins %d niveaux plus tard : %s" % [ECART, renouvelees])
 	joueur.free()
+
+
+# Un héros de ce [param niveau], selon sa façon de jouer. « du violet acheté » : il porte quatre
+# pièces violettes de son niveau, de celles que les marchands vendent.
+func _profil(nom: String, niveau: int) -> Joueur:
+	var joueur := _heros({"épée à deux mains": "epee_deux_mains", "bâton": "baton"}.get(nom, "epee"))
+	joueur.personnage.definir_niveau(niveau)
+	var portes := {"écu au bras": {"ecu": "peu_commun"},
+		"du violet acheté": {"bottes": "epique", "epaulieres": "epique", "brassards": "epique", "ceinturon": "epique"}}
+	for id: String in portes.get(nom, {}):
+		var place: String = Equipement.emplacements_pour(str(Catalogue.obtenir_objet(id)["emplacement"]))[0]
+		joueur.personnage.equipement.equiper_objet(place, Butin.au_niveau(joueur, id, portes[nom][id]))
+	return joueur
+
+
+# « bottes:rare:12 » : le même objet, de la même couleur, au même niveau, c'est la même pièce.
+func _piece_nue(cle: String) -> String:
+	var objet := Butin.objet_possede(cle)
+	return "%s:%s:%d" % [objet["id"], objet["rarete"], int(objet.get("niveau", 1))]
+
+
+# Les pièces que ce héros a en double : deux fois dans le sac, ou dans le sac et portée.
+func _doubles(joueur: Joueur) -> Array:
+	var vues := {}
+	var doubles: Array = []
+	for place: String in joueur.personnage.equipement.vers_dictionnaire():
+		var portee: String = joueur.personnage.equipement.a_lui(place)
+		if portee != "":
+			vues[_piece_nue(portee)] = true
+	var sac: Dictionary = joueur.inventaire.vers_dictionnaire()
+	for cle: String in sac:
+		if Butin.a_un_niveau(cle):
+			if vues.has(_piece_nue(cle)) or int(sac[cle]) > 1:
+				doubles.append("%s × %d" % [cle, int(sac[cle])])
+			vues[_piece_nue(cle)] = true
+	return doubles
+
+
+func _finir_sans_rien_donner(d: Deroulement, joueur: Joueur, fiche: Dictionary) -> void:
+	var etat: EtatQuete = joueur.quetes.enregistrer_quete(d.id_etat(fiche), fiche["etapes"].size())
+	etat.commencer()
+	while not etat.est_terminee():
+		etat.avancer_etape()
+
+
+func _une_partie_d_avant() -> void:
+	print("\n-- Une partie d'avant reçoit tout d'un coup : aucune pièce en double --")
+	for profil: String in ["épée", "épée à deux mains", "bâton", "écu au bras", "du violet acheté"]:
+		var joueur := _profil(profil, 60)
+		var d := Deroulement.new(joueur)
+		for fiche: Dictionary in Recit.quetes():
+			_finir_sans_rien_donner(d, joueur, fiche)
+		PiecesDesQuetes.rattraper(joueur, d)
+		var recues := _equipement_du_sac(joueur)
+		_verifier(recues.size() >= 18 and _doubles(joueur).is_empty(), "%s, niveau 60, toutes les quêtes finies avant : %d pièces d'un coup, aucune en double %s"
+			% [profil, recues.size(), _doubles(joueur)])
+		joueur.free()
+	# Joué dans l'ordre, chaque pièce au niveau de sa quête : pas de double non plus.
+	for profil: String in ["épée", "du violet acheté"]:
+		var joueur := _profil(profil, 30)
+		var d := Deroulement.new(joueur)
+		for fiche: Dictionary in Recit.quetes():
+			joueur.personnage.definir_niveau(int(fiche.get("niveau", 1)))
+			_finir(d, joueur, fiche)
+		_verifier(_equipement_du_sac(joueur).size() >= 18 and _doubles(joueur).is_empty(), "%s, les quêtes jouées dans l'ordre : %d pièces, aucune en double %s"
+			% [profil, _equipement_du_sac(joueur).size(), _doubles(joueur)])
+		joueur.free()
+
+
+func _il_l_a_deja() -> void:
+	print("\n-- Il a déjà la pièce : une autre, utile, à un autre emplacement --")
+	for ou: String in ["dans le sac (achetée)", "aux pieds"]:
+		var joueur := _heros("epee")
+		joueur.personnage.definir_niveau(40)
+		var prevue := _piece(joueur, "13_")
+		if ou == "aux pieds":
+			joueur.personnage.equipement.equiper_objet(Equipement.emplacements_pour("pieds")[0], prevue)
+		else:
+			joueur.inventaire.ramasser(prevue)
+		var d := Deroulement.new(joueur)
+		var notes: Array[String] = []
+		d.note.connect(notes.append)
+		_finir(d, joueur, _fiche("13_"))
+		var autres := _equipement_du_sac(joueur).filter(func(cle: String) -> bool: return cle != prevue)
+		var autre: String = autres[0] if autres.size() == 1 else ""
+		_verifier(autre != "" and _doubles(joueur).is_empty() and Butin.objet_possede(autre)["rarete"] == "rare"
+			and Catalogue.obtenir_objet(autre)["emplacement"] != "pieds" and joueur.refus_d_equiper(autre) == "",
+			"%s, %s : la quête 13 donne une autre pièce bleue qu'il peut porter, pas les mêmes bottes %s" % [prevue, ou, autres])
+		var donnees := notes.filter(func(n: String) -> bool: return n.begins_with("pièce donnée : "))
+		_verifier(donnees.size() == 1 and donnees[0].contains(autre) and donnees[0].contains("à la place de pieds : il avait déjà"),
+			"le journal dit pourquoi : %s" % [donnees])
+		joueur.free()
+
+
+# La pièce montée par ce qu'il porte se revend au prix de la couleur prévue : acheter du violet
+# pour recevoir du violet ne rapporte rien. Avec le Joueur du jeu : c'est lui que le marchand lit.
+func _la_revente() -> void:
+	print("\n-- Une pièce montée se revend au prix de la couleur prévue --")
+	var joueur: Node = root.get_node("Joueur")
+	var place: String = Equipement.emplacements_pour("pieds")[0]
+	var sac_d_avant: Dictionary = joueur.inventaire.vers_dictionnaire().duplicate(true)
+	var portee_avant: String = joueur.personnage.equipement.a_lui(place)
+	joueur.personnage.definir_niveau(40)
+	joueur.personnage.equipement.equiper_objet(place, "bottes:epique:30:force")
+	var fiche := _fiche("13_")
+	PiecesDesQuetes.donner(joueur, fiche, 0, _dons(fiche)[0])
+	var recues: Array = joueur.inventaire.vers_dictionnaire().keys().filter(func(cle: String) -> bool: return not sac_d_avant.has(cle) and Butin.a_un_niveau(cle))
+	var montee: String = recues[0] if recues.size() == 1 else ""
+	var objet := Butin.objet_possede(montee)
+	var prevue := Butin.cle("bottes", "rare", 40, objet.get("tendance", ""))
+	_verifier(objet["id"] == "bottes" and objet["rarete"] == "epique", "des bottes violettes aux pieds : la quête 13 en donne des violettes (%s)" % montee)
+	_verifier(montee != "" and Marchand.prix_rachat(montee) == Marchand.prix_rachat(prevue) and Marchand.prix_rachat(montee) < Marchand.prix_rachat("bottes:epique:39:force"),
+		"elle se revend au prix des bottes bleues prévues : %d, et non %d" % [Marchand.prix_rachat(montee), floori(Butin.prix(montee) * float(Catalogue.reglages_marchand()["multiplicateur_rachat"]))])
+	_verifier(Marchand.prix_rachat("bottes:epique:39:force") == floori(Butin.prix("bottes:epique:39:force") * float(Catalogue.reglages_marchand()["multiplicateur_rachat"])),
+		"une autre paire violette garde son prix de revente")
+	# La partie quittée et relancée : la pièce garde son prix.
+	var ecrit: Variant = JSON.parse_string(JSON.stringify(PiecesDesQuetes.ecrire_les_montees(joueur)))
+	PiecesDesQuetes.lire_les_montees(joueur, null)
+	var oubliee := Marchand.prix_rachat(montee)
+	PiecesDesQuetes.lire_les_montees(joueur, ecrit)
+	_verifier(oubliee > Marchand.prix_rachat(montee) and Marchand.prix_rachat(montee) == Marchand.prix_rachat(prevue), "la partie relue : elle garde son prix de revente")
+	# Le Joueur du jeu redevient comme avant.
+	PiecesDesQuetes.lire_les_montees(joueur, null)
+	PiecesDesQuetes.lire(joueur, null)
+	joueur.inventaire.charger_dictionnaire(sac_d_avant)
+	joueur.personnage.equipement.retirer_objet(place)
+	if portee_avant != "":
+		joueur.personnage.equipement.equiper_objet(place, portee_avant)
+	joueur.personnage.definir_niveau(1)
 
 
 func _selon_l_arme() -> void:
