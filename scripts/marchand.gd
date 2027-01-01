@@ -188,7 +188,23 @@ func rebatir(id_pnj: String, quetes: GestionnaireQuetes = null, arme := "") -> v
 	var plein := GainsFixes.stock_du_marchand(self, quetes, arme)
 	for cle: String in plein:
 		if vendeur_de(cle) == id_pnj:
-			stock[cle] = maxi(int(stock.get(cle, 0)), int(plein[cle]))
+			var la := _deja_en_stock(cle)
+			stock[la] = maxi(int(stock.get(la, 0)), int(plein[cle]))
+
+
+# La clé sous laquelle l'article [param cle] est déjà en stock : la sienne, ou celle du même objet
+# dans la même couleur à un autre niveau (le stock est au niveau du héros depuis sa dernière
+# visite, le stock plein est écrit au niveau 1). Sans cela, la pièce restée pendant le feu
+# serait là deux fois une fois l'étal rebâti.
+func _deja_en_stock(cle: String) -> String:
+	if stock.has(cle) or not Butin.a_un_niveau(cle):
+		return cle
+	var voulu := Butin.objet_possede(cle)
+	for autre: String in stock:
+		var objet := Butin.objet_possede(autre)
+		if objet["id"] == voulu["id"] and objet["rarete"] == voulu["rarete"]:
+			return autre
+	return cle
 
 
 ## Le stock sera refait à la prochaine visite : une quête de l'histoire vient de finir (histoire.gd), une
