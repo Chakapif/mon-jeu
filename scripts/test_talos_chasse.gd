@@ -288,12 +288,21 @@ func _marche(secondes: float) -> void:
 		if case != avant_case and case >= 0 and avant_case >= 0 and not _murs.libre_entre(avant, ici):
 			a_travers += 1
 			print("    à %.1f s : passé de la case %d à la case %d sans passage, en %s" % [temps, avant_case, case, ici])
-		# Jamais dans un mur ni dans un pilier : un demi-mètre de marge au moins.
-		if case >= 0 and _murs.serrer(ici, 0.5).distance_to(ici) > 0.05:
+		# Jamais dans un mur ni dans un pilier : un demi-mètre de marge au moins. La porte de la
+		# mer n'est pas un passage des murs : sous elle, il est dans l'axe.
+		var sous_la_porte: bool = case == _talos._porte_de_la_mer() and ici.y < _murs.milieu(case).y and absf(ici.x) < 1.0
+		if case >= 0 and not sous_la_porte and _murs.serrer(ici, 0.5).distance_to(ici) > 0.05:
 			dans_un_mur += 1
+			if dans_un_mur <= 5:
+				print("    à %.1f s : son milieu en %s, case %d (milieu %s), trop près d'un mur ; %s %s" % [temps, ici, case, _murs.milieu(case), Chasse.Etat.keys()[_talos.etat], _talos.attaque])
+		# Le héros ne tombe pas : le combat ne doit pas recommencer pendant la marche.
+		if int(temps * 60.0) % 30 == 0:
+			_personnage().restaurer_tout()
 		for pied: Vector2 in _talos._pieds:
 			if _murs.case_de(pied.x, pied.y) >= 0 and case >= 0 and not _talos._libre(ici, pied):
 				pied_au_dela += 1
+				if pied_au_dela <= 5:
+					print("    à %.1f s : un pied en %s, lui en %s, un mur entre eux ; %s %s" % [temps, pied, ici, Chasse.Etat.keys()[_talos.etat], _talos.attaque])
 		sans_route = 0.0 if _talos.a_une_route else sans_route + 1.0 / 60.0
 		pire_sans_route = maxf(pire_sans_route, sans_route)
 		if ici.distance_to(_plan_heros()) < 9.0:
@@ -319,7 +328,7 @@ func _marche(secondes: float) -> void:
 	print("  %.0f s : %d pas, %.0f m, %d mouvements de murs, %d étapes dont %d où il a rejoint le héros ; au plus %.1f s sur place, %.1f s sans route" % [
 		temps, pas_faits, chemin, mouvements[0], etapes - 1, rejoints, _talos.plus_long_arret_s, pire_sans_route])
 	print("  ce qu'il a fait : %s" % str(_talos.compte))
-	_verifier(temps >= secondes - 0.1, "il marche %.0f s sans tomber ni s'arrêter pour de bon" % secondes)
+	_verifier(temps >= secondes - 0.1 and not _journal("le combat recommence"), "il marche %.0f s d'une traite, sans que le combat recommence" % secondes)
 	_verifier(a_travers == 0, "il ne passe jamais d'une case à l'autre à travers un mur (%d fois)" % a_travers)
 	_verifier(dans_un_mur == 0, "son milieu n'est jamais dans un mur ni dans un pilier (%d images)" % dans_un_mur)
 	_verifier(pied_au_dela == 0, "aucun de ses pieds ne se pose de l'autre côté d'un mur debout (%d images)" % pied_au_dela)

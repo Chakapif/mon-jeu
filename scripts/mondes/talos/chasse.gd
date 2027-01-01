@@ -250,14 +250,16 @@ func _marcher(delta: float) -> void:
 		_avant_regard = float(chasse["rocher"]["regard_s"])
 		_voit = _voit_le_heros()
 	_cap = rotate_toward(_cap, _cap_vers, deg_to_rad(float(chasse["tourne_deg_s"])) * delta)
-	if _pas < 0:
-		_un_pas_de_plus()
 	_avant_coup -= delta
-	if _avant_coup > 0.0 or _pas >= 0:
+	if _pas >= 0:
 		return
-	_choisir(heros, heros.distance_to(_ici))
+	# Entre deux pas : frapper s'il le peut, sinon un pas de plus.
+	if _avant_coup <= 0.0:
+		_choisir(heros, heros.distance_to(_ici))
 	if attaque != "":
 		_levee = [0.0, 0.0]  # il s'arrête net pour frapper
+	else:
+		_un_pas_de_plus()
 
 
 # Vers où marcher maintenant, pour rejoindre le héros par les passages ouverts.
