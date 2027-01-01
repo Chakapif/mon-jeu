@@ -7,6 +7,8 @@
 	"releve": "Tu te relèves au château.",
 	"quete": "La quête recommence.",
 	"monde": "Le monde se remet en place, l'image peut s'arrêter un moment.",
+	"_secours_s": "Relevé sans recharger la carte : sans un signe pendant ce temps, elle se recharge quand même (retour_au_spawn.gd). Une panne, à ne jamais voir : une ligne « [mort] » le dit au journal.",
+	"secours_s": 3.5,
 	"_reprise": "Dit au réveil, au milieu et dans l'objectif, pendant reprise_s secondes ; puis l'objectif de la première étape.",
 	"reprise": "Tu reviens de loin. Tout est à refaire.",
 	"reprise_s": 4.0

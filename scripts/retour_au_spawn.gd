@@ -74,6 +74,9 @@ var _perdue := false   # partie neuve, ou remise au début de la quête, déjà 
 var _a_refaire := false  # une quête était en cours : elle recommence
 var _sur_place := false   # relevé au château sans recharger la carte (relever_sur_place.gd)
 var _en_travaux := false  # la carte se remet en place derrière le noir
+var _travaux_a := 0       # depuis quand, en millisecondes
+var _sombre_s := 0.0      # ce que le noir a duré
+var _mort_a := 0          # le coup mortel
 var _recharge := false  # la carte part : l'écran noir est pour la suivante
 var _voile: ColorRect
 var _texte: Label
@@ -237,6 +240,7 @@ func _point_de_depart() -> Vector3:
 
 func _tomber() -> void:
 	_phase = Phase.AU_SOL
+	_mort_a = Time.get_ticks_msec()
 	_temps = 0.0
 	_pose = 0.0
 	_revenu = false
@@ -291,21 +295,29 @@ func _physics_process(delta: float) -> void:
 				_phase = Phase.NOIR
 				_temps = 0.0
 				_voile.set_meta("noir_depuis", Time.get_ticks_msec())
+				_voile.set_meta("mort_a", _mort_a)
 				_noter("écran noir")
 		Phase.NOIR:
 			if not _revenu:
 				if _temps >= NOIR_AVANT_RETOUR:
 					_revenir()
-			elif not _en_travaux and _temps >= Catalogue.reglage("mort_noir_s") \
+			elif _en_travaux:
+				_veiller_aux_travaux()
+			elif _temps >= Catalogue.reglage("mort_noir_s") \
 					and get_tree().get_first_node_in_group("prechauffage") == null:
 				_noter("retour après la mort : %d ms de noir, %s" % [
 					Time.get_ticks_msec() - int(_voile.get_meta("noir_depuis")), get_node("/root/Debug").possessions()])
 				_phase = Phase.ECLAIRCIT
+				_sombre_s = (Time.get_ticks_msec() - int(_voile.get_meta("noir_depuis"))) / 1000.0
 				_temps = 0.0
 		Phase.ECLAIRCIT:
 			var part := _temps / maxf(Catalogue.reglage("mort_ouverture_s"), 0.01)
 			_assombrir(1.0 - part)
 			if part >= 1.0:
+				# Ce que la mort a coûté d'attente, chez ce joueur : toujours au journal de partie.
+				get_node("/root/Debug").noter("mort", "du coup mortel à l'image revenue : %.1f s, dont %.1f s de noir, %s" % [
+					(Time.get_ticks_msec() - int(_voile.get_meta("mort_a", _mort_a))) / 1000.0, _sombre_s,
+					"carte rechargée" if _voile.has_meta("rechargee") else "sans recharger la carte"])
 				_finir()
 
 
@@ -321,8 +333,7 @@ func _revenir(en_fermant := false) -> void:
 		if not en_fermant and _sur_place:
 			_relever_sur_place()
 		elif not en_fermant:
-			_recharge = true
-			get_node("/root/Sauvegarde").recommencer()
+			_recharger_derriere_le_noir()
 		return
 	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if lecteur != null:
@@ -338,9 +349,13 @@ func _revenir(en_fermant := false) -> void:
 # La carte reste. L'image suivante attend qu'elle soit remise en place.
 func _relever_sur_place() -> void:
 	_en_travaux = true
+	_travaux_a = Time.get_ticks_msec()
 	au_noir.emit()
-	await get_node("/root/Sauvegarde").relever_sur_place()
-	if not is_inside_tree():
+	var bien: bool = await get_node("/root/Sauvegarde").relever_sur_place()
+	if not is_inside_tree() or _recharge:
+		return
+	if not bien:
+		_secourir("une étape n'est pas finie")
 		return
 	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if lecteur != null:
@@ -352,6 +367,34 @@ func _relever_sur_place() -> void:
 	_personnage.restaurer_tout()
 	_perdue = false
 	_en_travaux = false
+
+
+# Une erreur a coupé la remise en place, ou elle ne répond plus : le noir ne doit jamais rester.
+func _veiller_aux_travaux() -> void:
+	if _recharge:
+		return
+	if SurPlace.arretee():
+		_secourir("une erreur l'a arrêtée")
+	elif SurPlace.silence_ms() > float(regles()["secours_s"]) * 1000.0:
+		_secourir("plus un signe depuis %.1f s" % (SurPlace.silence_ms() / 1000.0))
+
+
+# La partie d'après la mort est déjà écrite : la carte se recharge, comme au grand siège.
+func _secourir(raison: String) -> void:
+	SurPlace.annulee = true
+	_recharge = true
+	get_node("/root/Debug").noter("mort", "remise en place ratée (%s), %d ms après son début : la carte se recharge" % [raison, Time.get_ticks_msec() - _travaux_a])
+	_ligne_dessous("Monde", regles()["monde"], 18, TOUT_EN_BAS)
+	for i in 3:  # la ligne doit être à l'écran avant que l'image se fige
+		await get_tree().process_frame
+	if is_inside_tree():
+		_recharger_derriere_le_noir()
+
+
+func _recharger_derriere_le_noir() -> void:
+	_recharge = true
+	_voile.set_meta("rechargee", true)
+	get_node("/root/Sauvegarde").recommencer()
 
 
 # La carte vient d'être rechargée derrière le noir : la scène continue ici, et

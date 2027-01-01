@@ -406,8 +406,10 @@ func revenir_au_chateau(depart: Vector3) -> bool:
 	apres["position"] = ou_se_relever(depart)
 	apres["actif"] = actif
 	quitter_tue = false  # il est déjà mort : il ne paie pas deux fois
+	var tout := _tout_a_ecrire(apres["position"], joueur, {"joueur": apres["joueur"], "lieux": apres["lieux"], "chateau": apres["chateau"]})
+	apres["photo"] = JSON.parse_string(JSON.stringify(tout))  # comme relue du fichier, et rien ne la change ensuite
 	if actif:
-		if not sauvegarder(apres["position"], joueur, {"joueur": apres["joueur"], "lieux": apres["lieux"], "chateau": apres["chateau"]}):
+		if not _ecrire(tout):
 			push_warning("sauvegarde.gd : la partie d'après la mort n'est pas écrite")
 		actif = false
 		_minuterie.stop()
@@ -453,15 +455,30 @@ func _relever() -> void:
 	_recharger(false, true)
 
 
-## Comme recommencer(), sans recharger la carte (histoire/relever_sur_place.gd).
-func relever_sur_place() -> void:
+## Comme recommencer(), sans recharger la carte (histoire/relever_sur_place.gd). Faux : la carte n'est pas
+## remise en place, et recommencer() la recharge, d'après la partie déjà écrite.
+func relever_sur_place() -> bool:
 	var apres := _a_relever
+	if not await SurPlace.relever(get_tree(), apres) or _a_relever.is_empty():
+		return false
 	_a_relever = {}
-	await SurPlace.relever(get_tree(), apres)
 	actif = apres["actif"]
 	if actif:
 		_minuterie.start()
 		demander_sauvegarde()
+	return true
+
+
+## La partie telle qu'elle a été écrite au coup mortel, la quête à refaire : ce qu'un don, un ennemi ou un
+## coffre a pu changer pendant la chute ne compte pas. Une seule photo, celle du fichier, relue par le même
+## code qu'à l'ouverture de la carte : ce qu'on ajoutera un jour à la sauvegarde y sera aussi.
+func rendre_le_coup_mortel(apres: Dictionary) -> bool:
+	var joueur: Joueur = get_node("/root/Joueur")
+	var immortel: bool = joueur.personnage.immortel
+	var relue: bool = _relire(apres["photo"], joueur, _resultat_vide())["reussite"]
+	joueur.personnage.immortel = immortel
+	joueur.talents.remettre_l_arbre()  # comme demarrer()
+	return relue
 
 
 func _prendre_la_partie(joueur: Joueur, apres: Dictionary) -> void:
@@ -930,6 +947,10 @@ func _sauvegarder_apres_retour() -> void:
 ## Écrit la partie et le compte. [param autre] : ce qui prend la place dans la partie (« joueur »,
 ## « lieux », « chateau »), pour écrire celle d'après la mort sans toucher au jeu en marche.
 func sauvegarder(position: Vector3, joueur: Joueur, autre := {}) -> bool:
+	return _ecrire(_tout_a_ecrire(position, joueur, autre))
+
+
+func _tout_a_ecrire(position: Vector3, joueur: Joueur, autre := {}) -> Dictionary:
 	var partie := {
 		"position": {"x": position.x, "y": position.y, "z": position.z},
 		"joueur": joueur.vers_dictionnaire(),
@@ -951,7 +972,7 @@ func sauvegarder(position: Vector3, joueur: Joueur, autre := {}) -> bool:
 		partie[MORCEAUX] = morceaux
 	partie.merge(autre, true)
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
-	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
+	return {"version": version, "compte": _compte_a_ecrire(), "partie": partie}
 
 
 func _compte_a_ecrire() -> Dictionary:
@@ -1049,15 +1070,7 @@ func _ecrire(donnees: Dictionary) -> bool:
 ##   - "coupure"  : le jeu s'y est arrêté net ; rien n'est perdu, on repart du point de départ
 ## Un fichier refusé est mis de côté. Ne plante JAMAIS, quel que soit son état.
 func charger(joueur: Joueur) -> Dictionary:
-	var resultat := {
-		"existe": false,
-		"reussite": false,
-		"raison": "",
-		"position": Vector3.ZERO,
-		"mort": false,
-		"quitter_tue": false,
-		"coupure": false,
-	}
+	var resultat := _resultat_vide()
 
 	_original_a_copier = false
 	cles_refaites.clear()
@@ -1078,7 +1091,23 @@ func charger(joueur: Joueur) -> Dictionary:
 	var contenu = analyseur.data if analyseur.parse(texte) == OK else null
 	if typeof(contenu) != TYPE_DICTIONARY:
 		return _refuser(resultat, "json_invalide")
+	return _relire(contenu, joueur, resultat)
 
+
+static func _resultat_vide() -> Dictionary:
+	return {
+		"existe": false,
+		"reussite": false,
+		"raison": "",
+		"position": Vector3.ZERO,
+		"mort": false,
+		"quitter_tue": false,
+		"coupure": false,
+	}
+
+
+# [param contenu] : la partie et le compte, tels que le fichier les donne.
+func _relire(contenu: Dictionary, joueur: Joueur, resultat: Dictionary) -> Dictionary:
 	# Ce que cette carte n'a plus s'en va d'abord.
 	var retires: Array = Catalogue.reglages_butin().get("retires", [])
 	if not retires.is_empty():
