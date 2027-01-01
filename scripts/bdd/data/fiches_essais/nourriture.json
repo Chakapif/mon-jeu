@@ -11,7 +11,8 @@
 	"reglages": [
 		{"nom": "durée du repas (s)", "fichier": "nourriture.json", "cle": "duree_s"},
 		{"nom": "part de la vie et de la mana rendue chaque seconde", "fichier": "nourriture.json", "cle": "part_par_s"},
-		{"nom": "un ennemi à moins que ça empêche de manger (m)", "fichier": "nourriture.json", "cle": "ennemi_m"}
+		{"nom": "un ennemi à moins que ça empêche de manger (m)", "fichier": "nourriture.json", "cle": "ennemi_m"},
+		{"nom": "sans manger, hors combat : temps pour remplir une barre de vie vide (s)", "fichier": "reglages.json", "cle": "vie_barre_pleine_s"}
 	],
 	"etat": "jouable",
 	"issue": 7,
