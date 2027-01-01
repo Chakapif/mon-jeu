@@ -179,6 +179,10 @@ func _partie_signes() -> void:
 	# Les outils de l'essai ont figé Cethiel à l'ouverture de la carte, et le combat à deux ne dirige rien
 	# sans elle : elle est rendue au jeu pour la fin de cette partie, le temps de voir Vorndrak attaquer.
 	_cethiel().process_mode = Node.PROCESS_MODE_INHERIT
+	var du_duel: Array[String] = []
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "[duel]" in ligne:
+			du_duel.append(ligne))
 	await _secondes(0.5)
 	_verifier(str(_histoire().etape_en_cours()["journal"]) == fiche, "il redevient : « %s »" % _histoire().etape_en_cours()["journal"])
 	_verifier(_cethiel_debout() and _cethiel().can_process(), "Cethiel est là")
@@ -188,7 +192,10 @@ func _partie_signes() -> void:
 	var vole: float = volant.corps().global_position.distance_to(avant)
 	_verifier(_vorndrak_vole() and vole > 1.0, "la scène finie, Vorndrak est toujours là, et il vole : %.1f m en trois secondes" % vole)
 	_verifier(attaques.can_process() and not attaques.suspendu, "ses attaques ne sont ni arrêtées ni suspendues")
-	_verifier(await _jusqu_a(func() -> bool: return not annoncees.is_empty(), 60.0), "il attaque : %s" % [annoncees])
+	var a_attaque: bool = await _jusqu_a(func() -> bool: return not annoncees.is_empty(), 60.0)
+	var duel: Node = get_first_node_in_group(&"duel_dragons")
+	_verifier(a_attaque, "il attaque : %s ; combat à deux %s, but « %s », phase %d ; journal du duel : %s" % [annoncees,
+		duel._a_deux, attaques.etape_courante(), attaques.phase, du_duel])
 	var encore := Horloge.de(current_scene)
 	_verifier(float(encore.reglages["evenements"]["dragons"]["signes_s"]) >= 60.0, "venus d'eux-mêmes, ils préviennent toujours longtemps")
 
