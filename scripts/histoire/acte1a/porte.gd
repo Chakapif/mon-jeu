@@ -365,6 +365,7 @@ func _faire_venir_roland() -> void:
 
 # Retiré de la carte qui reste (relever_sur_place.gd) : il est à sa place tout de suite.
 func _exit_tree() -> void:
+	_rendre_la_fiche()  # elle reste en mémoire : sinon la quête refaite s'annonce avec l'ancienne porte
 	if _marche != null:
 		_marche.kill()
 	var r := roland() if _place_de_roland != Transform3D() else null

@@ -40,6 +40,7 @@ var _lecteur: AnimationPlayer
 var _repos := ""
 var _marche := ""
 var _veille := 0.0
+var _reperees: Array[Dictionary] = []  # les étapes dont le repère est le nôtre : leur fiche n'en a pas
 var _depuis := 0.0
 var _attente_dite := false
 var _pret := false
@@ -146,7 +147,7 @@ func _guider(lui: Node3D) -> void:
 		return  # le choix vient d'être fait
 	var etape: Dictionary = d.etape_en_cours()
 	if not etape.has("_de_la_fiche"):  # la fiche reste en mémoire d'une carte à l'autre : son objectif avec elle
-		etape["_de_la_fiche"] = {"journal": etape["journal"], "ou": etape.get("ou", "")}
+		etape["_de_la_fiche"] = {"journal": etape["journal"], "ou": etape.get("ou", ""), "ici": etape.get("ici", false)}
 	var dit: Dictionary = etape["_de_la_fiche"]
 	if etat == Etat.SUIT:
 		dit = reglages["consignes"]["suit"]
@@ -167,6 +168,17 @@ func _guider(lui: Node3D) -> void:
 		d.change.emit()
 
 
+# Parti avec la carte, ou refait après une mort : sinon l'étape s'annoncerait, la fois d'après, avec la
+# consigne de l'enfant qui suivait. Les fiches restent en mémoire d'une carte à l'autre.
+func _exit_tree() -> void:
+	for etape: Dictionary in _reperees:
+		etape.erase("repere")
+	for etape: Dictionary in Recit.quete(str(reglages["quete"])).get("etapes", []):
+		if etape.has("_de_la_fiche"):
+			etape.merge(etape["_de_la_fiche"], true)
+			etape.erase("_de_la_fiche")
+
+
 # Le repère de l'étape sur la chose la plus proche du héros (la fiche n'en connaît qu'une place).
 func _montrer(lui: Node3D, choses: Array[Node3D], quoi: String) -> void:
 	var la: Node3D = null
@@ -185,6 +197,8 @@ func _reperer(lui: Node3D, ou: Vector3, quoi: String) -> void:
 	var ici := [snappedf(ou.x, 0.1), snappedf(ou.y, 0.1), snappedf(ou.z, 0.1)]
 	if etape.get("repere") == ici:
 		return
+	if not etape.has("repere"):
+		_reperees.append(etape)
 	etape["repere"] = ici
 	d.change.emit()  # l'écran relit le repère
 	acte.noter("village vide : le repère sur %s, en (%.0f, %.0f), à %d m du héros" % [quoi, ici[0], ici[2], roundi(acte.a_plat(lui.global_position, ou))])
