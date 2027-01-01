@@ -321,7 +321,8 @@ func _chute() -> void:
 	_corps.global_position = Vector3(0.0, seuil + 3.0, 0.0)
 	_corps.velocity = Vector3.DOWN * 20.0
 	await _images(60)
-	_verifier(_corps.global_position.distance_to(_depart()) < 2.0 and _corps.is_on_floor(), "chute hors de la carte : ramené au départ")
+	var chateau: Vector3 = root.get_node("Sauvegarde").ou_se_relever(_depart())
+	_verifier(_corps.global_position.distance_to(chateau) < 2.0 and _corps.is_on_floor(), "chute hors de la carte : ramené au château, comme après une mort (%s)" % _corps.global_position.snappedf(0.1))
 	_verifier(_morts == 0 and _perso.obtenir_pv() >= pv and _biens() == biens, "chute : rien de perdu, vie comprise")
 
 

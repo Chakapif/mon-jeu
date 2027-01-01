@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_quitter_le_siege.gd
 ## Chaque carte a son fichier. On joue le siège, on le quitte par le menu, avant ou pendant
 ## l'assaut, immortel, coupé net, en pleine chute ou la porte enfoncée. Celle de la carte d'essai
-## doit rester la même, octet pour octet ; celle du siège n'est perdue que par une mort ou une fuite.
+## doit rester la même, octet pour octet ; celle du siège non plus n'est jamais perdue : la nuit est à refaire.
 ## N'écrit que dans des fichiers à lui, effacés à la fin. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -147,9 +147,9 @@ func _lancer() -> void:
 		_verifier(FileAccess.get_md5(FICHIER) == empreinte, "l'autre partie est restée la même, octet pour octet")
 		await _ouvrir("grand_siege")
 		await _pas(60)
-		_verifier((_joueur.inventaire.pieces == 1000) == not cas[1] and _joueur.personnage.est_vivant() and not _auto.quitter_tue,
-			"rouvert : %s (%d pièces)" % ["partie perdue" if cas[1] else "partie gardée", _joueur.inventaire.pieces])
-		_verifier(("tu es mort" in current_scene.nuit.etat_porte.phrase()) == (comment == "en plein assaut"), "l'écran dit : « %s »" % current_scene.nuit.etat_porte.phrase().replace("\n", " "))
+		_verifier(_joueur.inventaire.pieces == 1000 and _joueur.personnage.est_vivant() and not _auto.quitter_tue,
+			"rouvert : %s, rien de perdu (%d pièces)" % ["après une mort ou une fuite" if cas[1] else "après un départ", _joueur.inventaire.pieces])
+		_verifier(("tout est à refaire" in current_scene.nuit.etat_porte.phrase()) == (comment == "en plein assaut"), "l'écran dit : « %s »" % current_scene.nuit.etat_porte.phrase().replace("\n", " "))
 		await _quitter()
 
 	await _par_les_boutons()

@@ -475,6 +475,7 @@ func _tester_nommer() -> void:
 	print("\n-- Le nom survit à la mort --")
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	var compte_lu: Dictionary = _lire()["compte"]
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)  # la règle de Jeanzantest : ici, le pire pour le coffre
 	_verifier(_auto.perdre_la_partie(Vector3.ZERO) and not str(_lire()["partie"]).contains("epee:rare"), "mort : partie neuve")
 	var relu := _lire()
 	_verifier(OngletsCoffre.noms(relu["compte"]) == OngletsCoffre.noms(compte_lu) and relu["compte"]["coffre"] == compte_lu["coffre"],

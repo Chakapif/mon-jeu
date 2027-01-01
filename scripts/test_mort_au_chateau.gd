@@ -157,15 +157,17 @@ func _carte_prete() -> void:
 	_a_l_abri()
 
 
-# La carte des chemins se calcule en tâche de fond, en lisant la carte : la quitter avant la fin laisse des
-# erreurs du moteur (eau_des_chemins.gd), sur la base aussi.
+# Les cartes des chemins (une par gabarit d'ennemi) se calculent en tâche de fond, en lisant la carte : la
+# quitter avant la fin laisse des erreurs du moteur (eau_des_chemins.gd), sur la base aussi.
 func _chemins_prets() -> void:
-	var navigation := Navigation.pour(current_scene)
 	for i in 60 * 60:
-		if navigation.est_prete():
+		var toutes := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool:
+			return n.get_script() != null and n.get_script().resource_path == "res://scripts/navigation_ennemis.gd")
+		if Navigation.pour(current_scene).est_prete() and toutes.all(func(n: Node) -> bool: return n._futur == null):
 			return
-		await physics_frame
-		OS.delay_msec(2)  # le temps vrai compte
+		for k in 15:
+			await physics_frame
+		OS.delay_msec(20)  # le temps vrai compte
 
 
 # Rien ne le blesse, sauf la mort que l'essai lui donne.

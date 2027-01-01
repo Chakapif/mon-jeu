@@ -101,6 +101,9 @@ func _joueur_sans_l_histoire(donnees: Variant) -> Variant:
 	var copie: Dictionary = donnees.duplicate()
 	if copie.has("quetes"):
 		copie["quetes"] = _sans_l_histoire("quetes", copie["quetes"])
+	var histoire: Dictionary = copie.get("histoire", {})
+	if histoire.get("faits", {}).is_empty() and histoire.get("compteurs", {}).is_empty():
+		copie.erase("histoire")  # la quête 1 a retenu son état de départ (refaire_la_quete.gd), sans un seul fait
 	return copie
 
 
