@@ -10,6 +10,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const SigneDepecage := preload("res://scripts/signe_depecage.gd")
 const Meteorite := preload("res://scripts/meteorite.gd")
 const ANCIENNE_BARRE := "res://scripts/barre_vie_ennemi.gdshader"
 const ANCIEN_NIVEAU := "res://scenes/effets/montee_niveau.tscn"
@@ -75,6 +76,7 @@ func _sur_la_carte_d_essai() -> void:
 			_verifier(ResourceLoader.exists(Signes.DOSSIER % ligne["planche"]), "« %s », %s : sa planche existe" % [genre, style])
 	await _les_appels()
 	await _le_butin()
+	_le_depecage()
 	_les_quetes()
 	await _les_chiffres()
 	_le_pointeur()
@@ -100,6 +102,29 @@ func _les_appels() -> void:
 			and signe.material_override.get_shader_parameter("fin") < 0.01, "à mi-vie : entier")
 		await create_timer(SigneAlerte.DUREE - 0.5).timeout
 		_verifier(corps.get_child_count() == 0, "il part au bout de %.1f s, comme avant" % SigneAlerte.DUREE)
+	corps.free()
+
+
+# Une bête à dépecer : un autre signe que le losange, plus petit, que le décor cache.
+func _le_depecage() -> void:
+	var corps := Node3D.new()
+	current_scene.add_child(corps)
+	SigneButin.poser(corps, "commun", "Clic droit : fouiller")
+	var losange: ShaderMaterial = corps.get_node("SigneButin").get_node(Signes.NOM).material_override
+	SigneDepecage.poser(corps, "Clic droit : dépecer (tué à l'arme)")
+	var lettre: Label3D = corps.get_node("SigneDepecage")
+	var matiere: ShaderMaterial = lettre.get_node(Signes.NOM).material_override
+	_verifier(matiere.get_shader_parameter("planche") != losange.get_shader_parameter("planche"),
+		"dépeçage : ce n'est pas le dessin du butin")
+	_verifier(float(matiere.get_shader_parameter("taille")) < float(losange.get_shader_parameter("taille")) * 0.6,
+		"il est nettement plus petit (%.3f contre %.3f)" % [matiere.get_shader_parameter("taille"), losange.get_shader_parameter("taille")])
+	_verifier(matiere.shader == Signes.SIGNE and not lettre.no_depth_test, "le décor le cache : rien à travers les murs")
+	_verifier(not lettre.get_node("Invite").visible, "de loin, il ne dit rien")
+	SigneDepecage.montrer_portee(corps, true)
+	_verifier(lettre.get_node("Invite").visible and "dépecer" in lettre.get_node("Invite").text, "à portée, l'invite dit quoi faire")
+	_verifier(float(matiere.get_shader_parameter("taille")) < float(losange.get_shader_parameter("taille")), "même de près, plus petit que le losange")
+	SigneDepecage.retirer(corps)
+	_verifier(not corps.has_node("SigneDepecage") and corps.has_node("SigneButin"), "retiré, le losange reste")
 	corps.free()
 
 

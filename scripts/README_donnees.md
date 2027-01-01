@@ -1496,13 +1496,20 @@ en place, s'arrêter si on bouge ou si on est touché, sans rien perdre. Le trav
 (`geste_travail.gd`, `travail` : `coups` et `duree_s`), un panneau le dessine. **Aucun moment à saisir** :
 l'intérêt vient des choix.
 
-**Équarrisseur** — un corps se dépèce une fois, après la fouille, puis le joueur garde **une seule part**
-(`panneau_choix_os.gd`). Une seule part possible : elle vient sans question.
+**Équarrisseur** — seule **une bête** se dépèce (`animaux`) : une fois, après la fouille, puis le joueur garde
+**une seule part** (`panneau_choix_os.gd`). Une seule part possible : elle vient sans question. Elle porte un
+signe à part (`signe_depecage.gd`, « depecage » de `signes_realistes.json`) : le losange ne veut dire que « butin ».
+
+**Un mort ne se dépèce jamais** : ses os sont dans son butin dès qu'il tombe (`os_des_morts`), une seule sorte,
+sans hasard — la moelle d'un corps `unique`, sinon la matière de sa mort (`facons`) — et se ramassent en le
+fouillant. `equarrisseur.gd` écoute le signal `mort` de chaque ennemi, puis le coup du héros (`coup_donne`).
 
 | Clé | Sens |
 |---|---|
 | `facons` | façon de tuer → `matiere`, `dit` (écrit au-dessus du corps), `coups` (sorts sans `element` qui comptent aussi). L'élément du sort passe avant l'étourdissement |
-| `rangs` | `points` pour l'atteindre, `quantite` d'os rares par corps |
+| `rangs` | `points` pour l'atteindre, `quantite` d'os rares par bête dépecée |
+| `animaux` | qui se dépèce : `familles` et `id` de `pnjs.json`, `groupes` du corps. Choix provisoire |
+| `os_des_morts` | matière → combien un corps qui n'est pas une bête en laisse dans son butin. Choix provisoire |
 | `os_longs_en_plus` | les os longs, toujours possibles : `quantite` du rang, plus ce nombre |
 | `unique` | la part en plus à choisir pour ces familles, rangs et groupes |
 | `points_par_corps` | points de métier |
@@ -1514,10 +1521,10 @@ niveau du héros. La forge réussit toujours. La clé de la pièce garde sa tend
 `enclume.decor` est le nom d'une enclume du décor ; si la carte n'en a pas, le jeu pose la sienne à `place`.
 
 Les points sont dans `Sauvegarde.compte["metiers"]` : la mort ne les efface pas. Les matières sont
-des objets de type `materiau`, que « Tout vendre » laisse dans le sac. Un corps à dépecer reste `corps_reste_s`.
+des objets de type `materiau`, que « Tout vendre » laisse dans le sac. Un corps fouillé reste `corps_reste_s`.
 
-Le clic : `butin_joueur.gd` (`premier_sous`) répond `DEPOUILLE` quand rien d'autre n'est visé. Les corps du
-combat final (groupe `hors_carte`) ne se dépècent pas.
+Le clic : `butin_joueur.gd` (`premier_sous`) répond `DEPOUILLE` quand rien d'autre n'est visé, pour une bête
+seulement. Les corps du combat final (groupe `hors_carte`) ne se dépècent pas et ne laissent pas d'os.
 
 ## Qualités des outils (`outils.gd`, `qualites_outils.json`)
 
