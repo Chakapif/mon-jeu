@@ -1,11 +1,22 @@
 {
-	"_lisez_moi": "La ligne d'effets (ligne_effets.gd) : ce qui agit sur quelqu'un, une icône, son nom et les secondes qui restent. « boss » : sous la barre fine d'un boss, en haut de l'écran (système « barres_en_haut ») ; « icone_px » : le côté de l'icône ; « texte_px » : le nom et les secondes ; « ecart_px » : entre deux effets ; « marge_px » : entre la barre et la ligne ; « pastille » : le fond sombre sous l'icône, pour qu'elle se lise sur un ciel clair. Pixels de l'interface (720 de haut). « icones » : les noms qu'un boss peut donner à LigneEffets.montrer ; « image » : une icône du paquet assets/icones (CREDITS.md), « couleur » : sa teinte. Choix provisoires.",
+	"_lisez_moi": "La ligne d'effets (ligne_effets.gd) : ce qui agit sur quelqu'un, une icône, son nom et les secondes qui restent. « boss » : sous la barre fine d'un boss, en haut de l'écran (système « barres_en_haut ») ; « icone_px » : le côté de l'icône ; « texte_px » : le nom et les secondes ; « ecart_px » : entre deux effets ; « marge_px » : entre la barre et la ligne ; « pastille » : le fond sombre sous l'icône, pour qu'elle se lise sur un ciel clair. « heros » : la petite ligne sous les barres de vie du héros (effets_portes.gd, système « barres_plates ») ; « x_px », « y_px » : sa place dans la zone des barres ; « largeur_px » : au-delà, les noms s'effacent. Sur un ennemi ordinaire, la case est celle de barres_plates.json (« case_effet_px »). Pixels de l'interface (720 de haut). « icones » : les noms qu'un boss peut donner à LigneEffets.montrer ; « image » : une icône du paquet assets/icones (CREDITS.md), « couleur » : sa teinte. Choix provisoires.",
 	"boss": {
 		"icone_px": 16.0,
 		"texte_px": 12,
 		"ecart_px": 12,
 		"marge_px": 2.0,
 		"pastille": "#000000a6"
+	},
+	"heros": {
+		"icone_px": 14.0,
+		"texte_px": 11,
+		"ecart_px": 8,
+		"marge_px": 0.0,
+		"pastille": "#000000a6",
+		"aligne": "gauche",
+		"x_px": 0.0,
+		"y_px": 62.0,
+		"largeur_px": 220.0
 	},
 	"icones": {
 		"etourdi": {"image": "res://assets/icones/talents/onde_de_choc.svg", "couleur": "#ffe9a3"},

@@ -16,6 +16,7 @@ extends Node
 
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const VueTroublee := preload("res://scripts/vue_troublee.gd")
+const LigneEffets := preload("res://scripts/ligne_effets.gd")
 const NOM := "Etourdissement"
 const HAUTEUR_ETOILES := 0.9  # au-dessus de l'os de la tête
 ## Tant qu'un nœud de ce groupe existe (le combat final : punitions.gd), rien n'est
@@ -56,6 +57,8 @@ static func appliquer(joueur: Node, duree: float) -> void:
 		etat.name = NOM
 		joueur.add_child(etat)
 	etat.restant = maxf(etat.restant, duree)
+	if joueur.get_tree().get_first_node_in_group(SANS_TEXTE) == null:  # jamais dans le combat final
+		LigneEffets.montrer(joueur, "Étourdi", "etourdi", etat.restant)  # sous ses barres de vie
 	etat._afficher()
 	etat._tomber()
 	if combat != null:
@@ -203,6 +206,7 @@ func _physics_process(delta: float) -> void:
 # Tout s'arrête net : il peut bouger, player.gd reprend la main.
 func _finir() -> void:
 	_repit = Catalogue.reglages_controles()["heros"]["repit_s"]
+	LigneEffets.retirer(get_parent(), "Étourdi")
 	if _etoiles != null:
 		_etoiles.visible = false
 	else:

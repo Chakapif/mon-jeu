@@ -4,18 +4,21 @@ extends Control
 ## =============================================================================
 ## Mode d'emploi, en cinq lignes :
 ##   const LigneEffets := preload("res://scripts/ligne_effets.gd")
-##   LigneEffets.montrer(barre, "Étranglé", "etrangle", 4.0)  # barre : la BarreBoss du boss
-##   LigneEffets.montrer(barre, "Étranglé", "etrangle", 6.0)  # redit : le temps repart de 6 s
-##   LigneEffets.retirer(barre, "Étranglé")                   # fini plus tôt ; sinon il part seul
+##   LigneEffets.montrer(qui, "Étranglé", "etrangle", 4.0)  # qui : la BarreBoss d'un boss, un ennemi ou le héros
+##   LigneEffets.montrer(qui, "Étranglé", "etrangle", 6.0)  # redit : le temps repart de 6 s
+##   LigneEffets.retirer(qui, "Étranglé")                   # fini plus tôt ; sinon il part seul
 ##   Icône : un nom d'effets_visibles.json (« etourdi », « a_decouvert »…) ou un chemin res://….
 ##
-## « barre » est tout ce qui a une fonction ligne_effets() : aujourd'hui la barre fine d'un boss
-## (barre_boss.gd, système « barres_en_haut »). Ailleurs elle rend null : rien ne se montre,
-## rien ne s'écrit. La barre cachée, ses effets s'effacent. Tailles, couleurs et icônes :
+## Un boss : sa barre fine du haut, qui a une fonction ligne_effets() (barre_boss.gd, système
+## « barres_en_haut ») ; la barre cachée, ses effets s'effacent. Un ennemi ordinaire ou le
+## héros : effets_portes.gd (système « barres_plates »), une case au-dessus de la barre de
+## l'ennemi, une petite ligne sous les barres du héros. Ailleurs (carte de jeu) : rien ne se
+## montre, rien ne s'écrit. Tailles, couleurs et icônes :
 ## effets_visibles.json. Au journal : chaque effet montré, relancé, fini. Aucun calcul tant
 ## qu'aucun effet n'est là ; jamais la souris.
 
 const REGLAGES := "res://scripts/bdd/data/effets_visibles.json"
+const EFFETS_PORTES := "res://scripts/effets_portes.gd"  # lu au premier besoin : il connaît ce script
 ## Redit avec moins que cela de plus qu'il ne restait : le même effet, sans ligne au journal.
 const MEME_DUREE_S := 0.25
 
@@ -36,6 +39,10 @@ static func montrer(qui: Object, nom: String, icone: String, duree: float) -> vo
 	var ligne := _ligne_de(qui)
 	if ligne != null:
 		ligne.poser(nom, icone, duree)
+		return
+	var portes := _portes(qui)
+	if portes != null:
+		portes.poser(qui, nom, icone, duree)
 
 
 ## Retire un effet avant la fin de son temps. Sans effet s'il n'est pas là.
@@ -43,6 +50,10 @@ static func retirer(qui: Object, nom: String) -> void:
 	var ligne := _ligne_de(qui)
 	if ligne != null:
 		ligne.oter(nom, "retiré")
+		return
+	var portes := _portes(qui)
+	if portes != null:
+		portes.oter(qui, nom, "retiré")
 
 
 static func reglages() -> Dictionary:
@@ -58,7 +69,14 @@ static func _ligne_de(qui: Object) -> Node:
 	return qui.ligne_effets()
 
 
-## [param genre] : le bloc d'effets_visibles.json qui donne les tailles (« boss »).
+# Un ennemi ordinaire ou le héros : le nœud de sa carte (effets_portes.gd), ou null.
+static func _portes(qui: Object) -> Node:
+	if not is_instance_valid(qui) or not (qui is Node3D) or qui.has_method("ligne_effets"):
+		return null
+	return load(EFFETS_PORTES).pour(qui)
+
+
+## [param genre] : le bloc d'effets_visibles.json qui donne les tailles (« boss », « heros »).
 func _init(genre := "boss") -> void:
 	name = "LigneEffets"
 	_genre = reglages().get(genre, {})
@@ -67,7 +85,7 @@ func _init(genre := "boss") -> void:
 	visible = false
 	_rangee.name = "Rangee"
 	_rangee.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rangee.alignment = BoxContainer.ALIGNMENT_CENTER
+	_rangee.alignment = BoxContainer.ALIGNMENT_BEGIN if str(_genre.get("aligne", "")) == "gauche" else BoxContainer.ALIGNMENT_CENTER
 	_rangee.add_theme_constant_override("separation", int(_genre.get("ecart_px", 10)))
 	add_child(_rangee)
 	_rangee.set_anchors_preset(Control.PRESET_TOP_WIDE)

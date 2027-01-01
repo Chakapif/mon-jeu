@@ -1,0 +1,156 @@
+extends SceneTree
+## =============================================================================
+## test_effets_portes.gd — Les effets sur un ennemi ordinaire et sur le héros (effets_portes.gd)
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_effets_portes.gd
+## Carte d'essai, douze squelettes devant le héros (/barres_essai). Un effet posé par
+## LigneEffets.montrer se lit sur la barre plate du bon ennemi, avec son temps ; un ennemi
+## étourdi par un contrôle en reçoit un sans rien demander ; le temps passé, retiré ou
+## l'ennemi mort, il s'en va. Le héros étourdi : une petite ligne sous ses barres de vie,
+## jamais au milieu de l'écran. Au journal : une ligne par effet montré ou fini, aucune
+## par image. Rien ne tourne sans effet. Sans barres plates : rien.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const LigneEffets := preload("res://scripts/ligne_effets.gd")
+const EffetsPortes := preload("res://scripts/effets_portes.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+
+var _echecs := 0
+var _notes: Array[String] = []
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	print("=== Effets sur les ennemis et le héros ===")
+	root.size = Vector2i(1280, 720)
+	root.get_node("Sauvegarde").actif = false
+	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void:
+		if "[effet]" in t:
+			_notes.append(t))
+	Catalogue.choisir_reglages("essai")
+	var scene: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	await _images(40)
+	var barres: CanvasLayer = get_first_node_in_group("barres_plates")
+	_verifier(barres != null, "carte d'essai : les barres plates sont là")
+	if barres == null:
+		quit(1)
+		return
+	root.get_node("Joueur").personnage.invulnerable = true
+	var heros := get_first_node_in_group("joueur") as Node3D
+	var deja: Array = get_nodes_in_group("ennemis")
+	load("res://scripts/commandes_terminal.gd").executer("/barres_essai")
+	await _images(10)
+	var douze: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return not e in deja)
+	_verifier(douze.size() == 12, "douze squelettes devant le héros (%d)" % douze.size())
+	for ennemi: Node in douze:
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED  # immobiles : seuls les effets bougent
+	await _images(40)
+	_verifier(get_first_node_in_group(EffetsPortes.GROUPE) == null, "aucun effet encore : rien n'a été créé")
+	await _sur_un_ennemi(barres, douze)
+	await _sur_le_heros(heros)
+	await _sans_barres_plates(douze[0])
+	scene.free()
+	await _images(2)
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _sur_un_ennemi(barres: CanvasLayer, douze: Array) -> void:
+	var brule: Node = douze[3]
+	LigneEffets.montrer(brule, "Brûle", "brule", 3.0)
+	var portes := get_first_node_in_group(EffetsPortes.GROUPE)
+	_verifier(portes != null and portes.is_in_group(barres.GROUPE_EFFETS), "au premier effet, le nœud des effets se crée et se présente aux barres plates")
+	_verifier(_notes.size() == 1 and "Brûle, 3.0 s" in _notes[0] and "#" in _notes[0], "au journal : qui, quoi, combien de temps %s" % [_notes])
+	await _images(40)
+	var lus: Array = barres.barre_de(brule).effets
+	_verifier(lus.size() == 1 and lus[0]["icone"] is Texture2D and absf(float(lus[0]["reste"]) - (3.0 - 40.0 / 60.0)) < 0.15
+		and float(lus[0]["duree"]) == 3.0, "il se lit sur sa barre plate : une icône, %.1f s sur 3" % (float(lus[0]["reste"]) if lus.size() == 1 else -1.0))
+	_verifier(douze.all(func(e: Node) -> bool: return e == brule or barres.barre_de(e) == null or barres.barre_de(e).effets.is_empty()),
+		"et sur aucune autre barre")
+	# Un contrôle du héros : l'ennemi étourdi reçoit son effet sans rien demander.
+	var sonne: Node = douze[4]
+	sonne.etourdir(2.0)
+	await _images(20)
+	var etourdi: Array = portes.en_cours(sonne)
+	_verifier(etourdi.size() == 1 and etourdi[0]["nom"] == "Étourdi" and barres.barre_de(sonne).effets.size() == 1
+		and _notes.any(func(n: String) -> bool: return "Étourdi, " in n), "un ennemi étourdi : « Étourdi » sur sa barre et au journal %s" % [etourdi])
+	LigneEffets.montrer(sonne, "Étourdi", "etourdi", float(etourdi[0]["reste"]) if etourdi.size() == 1 else 1.0)
+	var lignes := _notes.size()
+	# Le temps passe : une ligne à la fin, aucune entre-temps.
+	await _images(130)
+	_verifier(portes.en_cours(brule).is_empty() and barres.barre_de(brule).effets.is_empty()
+		and _notes.any(func(n: String) -> bool: return "Brûle fini (son temps est passé)" in n), "son temps passé, l'effet quitte la barre, et le journal le dit")
+	_verifier(_notes.size() <= lignes + 2, "aucune ligne au journal pendant qu'un effet dure (%d de plus)" % (_notes.size() - lignes))
+	# Retiré plus tôt, puis un ennemi qui tombe avec son effet.
+	LigneEffets.montrer(brule, "Ralenti", "ralenti", 9.0)
+	LigneEffets.retirer(brule, "Ralenti")
+	_verifier(portes.en_cours(brule).is_empty() and _notes.any(func(n: String) -> bool: return "Ralenti fini (retiré)" in n), "retiré plus tôt : parti, dit au journal")
+	var mort: Node = douze[5]
+	LigneEffets.montrer(mort, "Maudit", "maudit", 30.0)
+	mort.process_mode = Node.PROCESS_MODE_INHERIT
+	mort.subir_degats(10000000)
+	await _images(150)
+	_verifier(portes.en_cours(mort).is_empty() and _notes.any(func(n: String) -> bool: return "il est tombé" in n), "un ennemi tombé perd ses effets")
+	_verifier(not portes.is_processing() and not portes.is_in_group(barres.GROUPE_EFFETS),
+		"plus aucun effet : rien ne tourne, et les barres plates ne demandent plus rien")
+
+
+func _sur_le_heros(heros: Node3D) -> void:
+	var portes := get_first_node_in_group(EffetsPortes.GROUPE)
+	_notes.clear()
+	Etourdissement.appliquer(heros, 2.0)
+	await _images(6)
+	var zone := heros.get_node("../Hud/Racine/ZoneVitales") as Control
+	var ligne := zone.get_node_or_null("LigneEffets") as Control
+	_verifier(ligne != null and portes.en_cours(heros).size() == 1 and _notes.any(func(n: String) -> bool: return "héros : Étourdi, 2.0 s" in n),
+		"le héros étourdi : une ligne sous ses barres, et au journal %s" % [_notes])
+	if ligne == null:
+		return
+	var rangee: Rect2 = (ligne.get_node("Rangee") as Control).get_global_rect()
+	var ecran := root.get_visible_rect().size
+	var voisins: Array = []
+	for voisin: Node in zone.get_children():
+		if voisin is Control and voisin != ligne and (voisin as Control).is_visible_in_tree() and (voisin as Control).get_global_rect().intersects(rangee):
+			voisins.append(voisin.name)
+	var potions := root.find_child("BarreEffets", true, false)
+	if potions != null and potions.rangee.get_child_count() > 0 and potions.rangee.get_global_rect().intersects(rangee):
+		voisins.append("BarreEffets")
+	_verifier(voisins.is_empty(), "elle ne recouvre ni ses barres ni ses potions %s" % [voisins])
+	_verifier(rangee.position.y >= zone.get_node("BarreMana").get_global_rect().end.y and rangee.end.x < ecran.x * 0.3 and rangee.end.y < ecran.y * 0.2,
+		"près de ses barres, dans le coin, jamais au milieu de l'écran %s" % rangee)
+	var texte := ((ligne.get_node("Rangee").get_child(0) as Node).get_child(1) as Label).text
+	_verifier(texte == "Étourdi 2 s", "elle se lit : « %s »" % texte)
+	Etourdissement.lever(heros)
+	await _images(3)
+	_verifier(portes.en_cours(heros).is_empty() and not ligne.visible and not ligne.is_processing(),
+		"relevé plus tôt : la ligne se vide, se cache et ne calcule plus")
+
+
+# Là où les barres plates sont éteintes (les autres cartes) : rien ne se crée, rien ne s'écrit.
+func _sans_barres_plates(ennemi: Node) -> void:
+	var portes := get_first_node_in_group(EffetsPortes.GROUPE)
+	portes.free()
+	Catalogue.forcer_systeme("barres_plates", false)
+	_notes.clear()
+	LigneEffets.montrer(ennemi, "Brûle", "brule", 3.0)
+	LigneEffets.montrer(get_first_node_in_group("joueur"), "Maudit", "maudit", 3.0)
+	await _images(3)
+	_verifier(get_first_node_in_group(EffetsPortes.GROUPE) == null and _notes.is_empty(), "sans barres plates : rien ne se crée, rien au journal")
+	Catalogue.forcer_systeme("barres_plates", true)
+	await _images(2)
+
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		await process_frame
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1

@@ -41,6 +41,9 @@ const Signes := preload("res://scripts/signes_controles.gd")
 const Calques := preload("res://scripts/calques.gd")
 const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const SolGlissant := preload("res://scripts/mondes/sol_glissant.gd")
+const LigneEffets := preload("res://scripts/ligne_effets.gd")
+## Les contrôles qui se lisent au-dessus de la barre de l'ennemi : le nom montré, l'icône.
+const EFFETS_MONTRES := {"etourdir": ["Étourdi", "etourdi"], "ralentir": ["Ralenti", "ralenti"]}
 ## Il reste de quoi diviser et comparer : ralenti à zéro, il est arrêté.
 const PRESQUE_ARRETE := 0.001
 const PAR_IMAGE := 4         # projetés par image : le souffle va du centre au bord, sans figer le jeu
@@ -205,6 +208,13 @@ func _ready() -> void:
 		"etourdir": "étourdi %.1f s" % duree,
 		"ralentir": "ralenti %.1f s" % duree}[quoi]))
 	choc.connect(func(contre: Node) -> void: _noter("projeté contre " + get_node("/root/Debug").id_de(contre)))
+	# Au-dessus de sa barre : l'effet et le temps qui reste (ligne_effets.gd).
+	commence.connect(func(quoi: String, duree: float) -> void:
+		if EFFETS_MONTRES.has(quoi):
+			LigneEffets.montrer(_ennemi, EFFETS_MONTRES[quoi][0], EFFETS_MONTRES[quoi][1], duree))
+	fini.connect(func(quoi: String) -> void:
+		if EFFETS_MONTRES.has(quoi):
+			LigneEffets.retirer(_ennemi, EFFETS_MONTRES[quoi][0]))
 	interrompu.connect(_noter.bind("arrêté dans son gros coup"))
 	refuse.connect(_noter.bind("résiste"))
 
