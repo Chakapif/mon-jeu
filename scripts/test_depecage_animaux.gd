@@ -8,7 +8,6 @@ extends "res://scripts/test_metiers.gd"
 
 const CommandeKill := preload("res://scripts/commande_kill.gd")
 const CHEMIN_ESSAI := "user://test_depecage_animaux.json"
-const OS := ["os_long", "os_calcine", "os_foudroye", "crane_intact", "moelle_noire"]
 
 
 func _lancer() -> void:
@@ -43,7 +42,7 @@ func _butins(corps: Node3D) -> Array:
 
 
 func _os_de(corps: Node3D) -> Array:
-	return _butins(corps).filter(func(b: Array) -> bool: return b[0] in OS)
+	return _butins(corps).filter(func(b: Array) -> bool: return b[0] in MATIERES)
 
 
 # Tué pour de bon, même s'il a un plancher ou une chaîne (comme test_depecer.gd).
