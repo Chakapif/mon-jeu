@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-534 outils, 2 sans en-tête.
+538 outils, 2 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -169,13 +169,17 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `fluidite/loin.gd` | Ce que coûte, à chaque image, ce qui vit loin du héros sur la grande carte |
 | `fluidite/partie.gd` | Une partie seule, dans un endroit donné, pour savoir où passe le temps |
 | `fluidite/pas_au_sol.gd` | Ce que coûte un pas d'ennemi au grand siège, selon l'endroit et la façon de toucher le sol |
+| `fluidite/passage_gel.gd` | l'accueil puis la carte d'essai, puis le grand siège, en 1280 x 720, avec photo_passage.gd. |
 | `fluidite/passage_vue.gd` | <dossier> : avec un vrai écran, ce que voit le joueur en entrant au grand siège, puis s'il est parti ailleurs. |
+| `fluidite/photo_passage.gd` | À chaque changement de carte : ce que la fenêtre montre pendant que l'image est arrêtée, et combien d'images ont dessiné le texte avant. |
 | `fluidite/profil.sh` | profil.sh <siege/cour/lande> <secondes> <sortie.txt> : la même partie, avec le profileur de Godot. |
 | `fluidite/serveur/arrets.sh` | arrets.sh <dossier des outils> : matières fabriquées après le chargement, données neuves |
 | `fluidite/serveur/exporte.sh` | exporte.sh <sortie> <dossier « avant »> : la version Linux des joueurs, avec puis sans le changement, jouée comme eux : premier lancement, puis un second. |
+| `fluidite/serveur/gel.sh` | gel.sh <outils> <liste des fichiers> : l'essai (rouge sans la réparation), puis : le texte est-il dessiné avant l'arrêt de l'image ? |
 | `fluidite/serveur/images.sh` | images.sh <sortie> : sur chantier-textures-compressees, l'écart de chaque image, puis quatorze modèles de près. |
+| `fluidite/serveur/loin.sh` | loin.sh <outils> : ce que coûte, sans fenêtre, ce qui vit à plus de 60 et 120 m du héros |
 | `fluidite/serveur/mesures.sh` | mesures.sh <dossier des outils> <sortie> <base/jolt> : joué par nebula, dans une copie du jeu. |
-| `fluidite/serveur/panne.sh` | panne.sh <outils> <sortie> : le premier lancement normal, puis avec une préparation cassée exprès après vingt matières |
+| `fluidite/serveur/panne.sh` | panne.sh <outils> <sortie> [avant] : premier lancement (dossier vide), deuxième lancement à part (même dossier), puis préparation cassée exprès (dossier vide) |
 | `fluidite/serveur/passage.sh` | passage.sh <dossier « avant »> : l'essai sur la version d'avant (il doit rougir), puis sur la branche |
 | `fluidite/serveur/passage_vue.sh` | **sans en-tête** |
 | `fluidite/serveur/planche.py` | planche.py avant/ apres/ sortie.jpg : paires de mêmes noms, et la différence dix fois plus forte |

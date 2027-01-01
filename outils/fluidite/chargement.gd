@@ -18,6 +18,8 @@ func _lancer() -> void:
 	print("CHARGE carte posée en %.1f s" % ((Time.get_ticks_msec() - debut) / 1000.0))
 	var n := 0
 	var prochaine := 0
+	var etapes := {}  # étape -> [images, somme ms, pire ms] : le temps entre deux images, donc où la fenêtre ne répond pas
+	var avant := Time.get_ticks_usec()
 	var mots := ""
 	while true:
 		var ecrans := get_nodes_in_group("prechauffage").filter(func(e: Node) -> bool: return e is CanvasLayer)
@@ -25,6 +27,12 @@ func _lancer() -> void:
 			break
 		var texte: Label = ecrans[0].get_node_or_null("Texte")
 		var ici := texte.text.get_slice("\n", 0).rstrip("0123456789 ") if texte != null else ""
+		var ms := (Time.get_ticks_usec() - avant) / 1000.0
+		avant = Time.get_ticks_usec()
+		var e: Array = etapes.get_or_add(mots, [0, 0.0, 0.0])
+		e[0] += 1
+		e[1] += ms
+		e[2] = maxf(e[2], ms)
 		if ici != mots or Time.get_ticks_msec() > prochaine:
 			if ici != mots:
 				print("CHARGE %.1f s : « %s »" % [(Time.get_ticks_msec() - debut) / 1000.0, texte.text.replace("\n", " / ") if texte != null else ""])
@@ -33,7 +41,13 @@ func _lancer() -> void:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("%s/chargement-%02d.jpg" % [dossier, n], 0.8)
 			n += 1
+			avant = Time.get_ticks_usec()
 		await process_frame
+	var tout := [0, 0.0, 0.0]
+	for e: String in etapes:
+		print("CHARGE   étape « %s » : %d images, %.1f s, une toutes les %.0f ms, la pire %.0f ms" % [e, etapes[e][0], etapes[e][1] / 1000.0, etapes[e][1] / etapes[e][0], etapes[e][2]])
+		tout = [tout[0] + etapes[e][0], tout[1] + etapes[e][1], maxf(tout[2], etapes[e][2])]
+	print("CHARGE écran de chargement entier : %d images, %.1f s, une toutes les %.0f ms, la pire %.0f ms" % [tout[0], tout[1] / 1000.0, tout[1] / maxi(tout[0], 1), tout[2]])
 	await process_frame
 	var heros := current_scene.get_node("Player") as CharacterBody3D
 	var cam := root.get_camera_3d()
