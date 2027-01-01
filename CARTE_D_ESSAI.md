@@ -160,7 +160,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
-| Dépecer les ennemis et forger ce qu'on porte | jouable |
+| Dépecer les bêtes et forger ce qu'on porte | jouable |
 | Armoire, brasero et lustre | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
@@ -2788,21 +2788,23 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 | Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
 | Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
 
-## Dépecer les ennemis et forger ce qu'on porte
+## Dépecer les bêtes et forger ce qu'on porte
 
 **État** : jouable (suivi : [#533](https://github.com/Chakapif/mon-jeu/issues/533))
 
-Deux métiers qui se nourrissent. L'équarrisseur dépèce les corps tout seul, puis on choisit une seule part à garder : des os longs, ou l'os que la mort a laissé (feu, foudre, tué étourdi), ou la moelle noire d'un gardien, d'un dragon ou d'un boss. À l'enclume du château, on choisit la pièce portée, la qualité visée et la matière ; le résultat est annoncé, et la forge réussit toujours, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.
+Deux métiers qui se nourrissent. Un mort ne se dépèce pas : ses os sont dans son butin, une seule sorte, celle de sa mort (os longs à l'arme, os calcinés au feu, os foudroyés à la foudre, crânes intacts s'il est tué étourdi, moelle noire d'un gardien ou d'un boss), en nombre fixe. Seule une bête se dépèce (éléphant, dragon, Garm, yéti, tisseuse) : l'équarrisseur travaille tout seul, puis on choisit une seule part à garder. Le losange au-dessus d'un corps veut dire « butin » ; une bête à dépecer porte un autre signe, plus petit. À l'enclume du château, on choisit la pièce portée, la qualité visée et la matière ; le résultat est annoncé, et la forge réussit toujours, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.
 
-- **Où** : Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château.
-- **Comment l'essayer** : Fouille un corps, puis clic droit de nouveau, tout près : le héros le dépèce, et tu choisis ce que tu gardes. À l'enclume, clic droit, choisis une pièce et une qualité, puis « Forger ». Bouger arrête le travail, sans rien coûter. F1 donne les matières et les rangs pour aller plus vite.
+- **Où** : Les os : sur tout mort qu'on fouille. Dépecer : là où une bête tombe. Forger : à l'enclume, dans la cour du château.
+- **Comment l'essayer** : Fouille un mort : ses os viennent avec le reste. Fouille une bête, puis clic droit de nouveau, tout près : le héros la dépèce, et tu choisis ce que tu gardes. À l'enclume, clic droit, choisis une pièce et une qualité, puis « Forger ». Bouger arrête le travail, sans rien coûter. F1 donne les matières et les rangs pour aller plus vite.
 - **Pour le mettre dans le jeu** : Ajouter « jeu » à "metiers" dans scripts/bdd/data/systemes_reserves.json, mettre "metiers": true dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Façons de tuer et leur matière | { "feu": { "matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"] }, "foudre": { "matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"] }, "etourdi": { "matiere": "crane_intact", "dit": "tué étourdi", "coups": [] }, "normal": { "matiere": "os_long", "dit": "tué à l\'arme", "coups": [] } } | { "feu": { "matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"] }, "foudre": { "matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"] }, "etourdi": { "matiere": "crane_intact", "dit": "tué étourdi", "coups": [] }, "normal": { "matiere": "os_long", "dit": "tué à l\'arme", "coups": [] } } | `scripts/bdd/data/metiers.json` |
 | Durée du dépeçage | { "coups": 2.0, "duree_s": 2.4 } | { "coups": 2.0, "duree_s": 2.4 } | `scripts/bdd/data/metiers.json` |
-| Os par corps, selon le rang | [{ "nom": "Apprenti", "points": 0.0, "quantite": 2.0, "dit": "Quatre os longs, ou deux os rares par corps." }, { "nom": "Compagnon", "points": 30.0, "quantite": 3.0, "dit": "Cinq os longs, ou trois os rares par corps." }, { "nom": "Maître", "points": 90.0, "quantite": 4.0, "dit": "Six os longs, ou quatre os rares par corps." }] | [{ "nom": "Apprenti", "points": 0.0, "quantite": 2.0, "dit": "Quatre os longs, ou deux os rares par corps." }, { "nom": "Compagnon", "points": 30.0, "quantite": 3.0, "dit": "Cinq os longs, ou trois os rares par corps." }, { "nom": "Maître", "points": 90.0, "quantite": 4.0, "dit": "Six os longs, ou quatre os rares par corps." }] | `scripts/bdd/data/metiers.json` |
+| Os par bête dépecée, selon le rang | [{ "nom": "Apprenti", "points": 0.0, "quantite": 2.0, "dit": "Quatre os longs, ou deux os rares par bête dépecée." }, { "nom": "Compagnon", "points": 30.0, "quantite": 3.0, "dit": "Cinq os longs, ou trois os rares par bête dépecée." }, { "nom": "Maître", "points": 90.0, "quantite": 4.0, "dit": "Six os longs, ou quatre os rares par bête dépecée." }] | [{ "nom": "Apprenti", "points": 0.0, "quantite": 2.0, "dit": "Quatre os longs, ou deux os rares par bête dépecée." }, { "nom": "Compagnon", "points": 30.0, "quantite": 3.0, "dit": "Cinq os longs, ou trois os rares par bête dépecée." }, { "nom": "Maître", "points": 90.0, "quantite": 4.0, "dit": "Six os longs, ou quatre os rares par bête dépecée." }] | `scripts/bdd/data/metiers.json` |
+| Qui est une bête | { "familles": ["elephant", "dragon", "dragonnet"], "id": ["garm", "gardien_yeti", "gardien_tisseuse"], "groupes": ["dragons_volants"] } | { "familles": ["elephant", "dragon", "dragonnet"], "id": ["garm", "gardien_yeti", "gardien_tisseuse"], "groupes": ["dragons_volants"] } | `scripts/bdd/data/metiers.json` |
+| Os qu'un mort laisse dans son butin | { "os_long": 4.0, "os_calcine": 2.0, "os_foudroye": 2.0, "crane_intact": 2.0, "moelle_noire": 1.0 } | { "os_long": 4.0, "os_calcine": 2.0, "os_foudroye": 2.0, "crane_intact": 2.0, "moelle_noire": 1.0 } | `scripts/bdd/data/metiers.json` |
 | Recettes de la forge | [{ "de": "commun", "vers": "peu_commun", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 6.0, "pierre": 2.0, "buche": 2.0 } }, { "de": "commun", "vers": "rare", "par": "au feu", "rang": 1.0, "points": 3.0, "matieres": { "os_long": 14.0, "os_calcine": 8.0, "pierre": 6.0, "buche": 6.0 } }, { "de"… (la suite dans le fichier) | [{ "de": "commun", "vers": "peu_commun", "rang": 0.0, "points": 1.0, "matieres": { "os_long": 6.0, "pierre": 2.0, "buche": 2.0 } }, { "de": "commun", "vers": "rare", "par": "au feu", "rang": 1.0, "points": 3.0, "matieres": { "os_long": 14.0, "os_calcine": 8.0, "pierre": 6.0, "buche": 6.0 } }, { "de"… (la suite dans le fichier) | `scripts/bdd/data/metiers.json` |
 | Durée de la forge | { "coups": 3.0, "duree_s": 3.6 } | { "coups": 3.0, "duree_s": 3.6 } | `scripts/bdd/data/metiers.json` |
 | Place de l'enclume | { "decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0 } | { "decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0 } | `scripts/bdd/data/metiers.json` |
