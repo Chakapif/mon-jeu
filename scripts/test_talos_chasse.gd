@@ -92,6 +92,11 @@ func _placer(ou: Vector2) -> void:
 	_heros.reset_physics_interpolation()
 
 
+func _case_heros() -> int:
+	var p := _plan_heros()
+	return _murs.case_de(p.x, p.y)
+
+
 func _plan_heros() -> Vector2:
 	var p := _lieu.to_local(_heros.global_position)
 	return Vector2(p.x, p.z)
@@ -251,7 +256,11 @@ func _genoux() -> void:
 
 # --- Dix minutes de marche, murs mobiles compris -------------------------------------------------
 
-# Le héros saute d'un bout à l'autre du labyrinthe ; Talos le rejoint à pied, par les passages.
+# Le temps qu'on lui laisse pour rejoindre un héros qui ne bouge plus.
+const DELAI := 180.0
+
+
+# Le héros saute d'un bout à l'autre du labyrinthe et attend ; Talos le rejoint à pied, par les passages.
 func _marche(secondes: float) -> void:
 	print("-- La marche : %.0f s, les murs bougent" % secondes)
 	var hasard := RandomNumberGenerator.new()
@@ -269,6 +278,9 @@ func _marche(secondes: float) -> void:
 	var etapes := 0
 	var rejoints := 0
 	var rejoint := false
+	var manques := 0
+	var cases_au_depart := 0
+	var delais: Array[float] = []
 	var a_travers := 0
 	var dans_un_mur := 0
 	var pied_au_dela := 0
@@ -305,15 +317,23 @@ func _marche(secondes: float) -> void:
 					print("    à %.1f s : un pied en %s, lui en %s, un mur entre eux ; %s %s" % [temps, pied, ici, Chasse.Etat.keys()[_talos.etat], _talos.attaque])
 		sans_route = 0.0 if _talos.a_une_route else sans_route + 1.0 / 60.0
 		pire_sans_route = maxf(pire_sans_route, sans_route)
-		if ici.distance_to(_plan_heros()) < 9.0:
+		# Le héros ne bouge plus jusqu'à ce que Talos l'ait rejoint ; on compte le temps qu'il met.
+		if not rejoint and etapes > 0 and ici.distance_to(_plan_heros()) < 9.0:
 			rejoint = true
+			rejoints += 1
+			delais.append(DELAI - etape)
+			print("    étape %d : rejoint en %.0f s (%d cases de route au départ)" % [etapes, DELAI - etape, cases_au_depart])
+			etape = hasard.randf_range(3.0, 8.0)
 		avant = ici
 		avant_case = case
 		if etape <= 0.0:
-			rejoints += 1 if rejoint else 0
+			if not rejoint and etapes > 0:
+				manques += 1
+				print("    étape %d : PAS rejoint en %.0f s (%d cases de route au départ, %d à la fin) ; lui en %s, le héros en %s" % [
+					etapes, DELAI, cases_au_depart, _murs.trajet(case, _case_heros(), true).size(), ici, _plan_heros()])
 			etapes += 1
 			rejoint = false
-			etape = hasard.randf_range(40.0, 70.0)
+			etape = DELAI
 			# Une case au hasard, loin de lui ; une fois sur six, le parvis. Ni la tour, ni le bassin qui se ferme.
 			var ou := Vector2(hasard.randf_range(-12.0, 12.0), hasard.randf_range(-98.0, -70.0))
 			if hasard.randf() > 0.17:
@@ -323,10 +343,11 @@ func _marche(secondes: float) -> void:
 						ou = _murs.milieu(c) + Vector2(hasard.randf_range(-1.5, 1.5), hasard.randf_range(-1.5, 1.5))
 						break
 			_placer(ou)
+			cases_au_depart = _murs.trajet(case, _murs.case_de(ou.x, ou.y), true).size() if case >= 0 and _murs.case_de(ou.x, ou.y) >= 0 else 0
 	_murs.bouge.disconnect(compter)
 	var pas_faits := int(_talos.compte.get("pas", 0))
-	print("  %.0f s : %d pas, %.0f m, %d mouvements de murs, %d étapes dont %d où il a rejoint le héros ; au plus %.1f s sur place, %.1f s sans route" % [
-		temps, pas_faits, chemin, mouvements[0], etapes - 1, rejoints, _talos.plus_long_arret_s, pire_sans_route])
+	print("  %.0f s : %d pas, %.0f m, %d mouvements de murs, il a rejoint le héros %d fois, manqué %d ; au plus %.1f s sur place, %.1f s sans route" % [
+		temps, pas_faits, chemin, mouvements[0], rejoints, manques, _talos.plus_long_arret_s, pire_sans_route])
 	print("  ce qu'il a fait : %s" % str(_talos.compte))
 	_verifier(temps >= secondes - 0.1 and not _journal("le combat recommence"), "il marche %.0f s d'une traite, sans que le combat recommence" % secondes)
 	_verifier(a_travers == 0, "il ne passe jamais d'une case à l'autre à travers un mur (%d fois)" % a_travers)
@@ -336,6 +357,7 @@ func _marche(secondes: float) -> void:
 	_verifier(pire_sans_route < 8.0, "il a toujours une route vers le héros : au plus %.1f s sans (le temps d'un mur)" % pire_sans_route)
 	_verifier(mouvements[0] >= int(secondes / 20.0), "les murs ont bougé pendant sa marche : %d fois" % mouvements[0])
 	_verifier(chemin > secondes * 1.5 and pas_faits > int(secondes / 2.0), "il marche vraiment : %.0f m en %d pas" % [chemin, pas_faits])
-	_verifier(etapes < 3 or rejoints >= int((etapes - 1) * 0.5), "il rejoint le héros à pied : %d fois sur %d" % [rejoints, etapes - 1])
+	delais.sort()
+	_verifier(manques == 0 and (rejoints >= 3 or secondes < 300.0), "où que soit le héros, il le rejoint à pied en moins de %.0f s : %d fois, en %s s (le plus long)" % [DELAI, rejoints, "%.0f" % delais[-1] if not delais.is_empty() else "-"])
 	_verifier(_journal("[talos] ses pas s'entendent"), "au journal : ses pas s'entendent quand il approche")
 	_verifier(_journal("le linteau tombe en poussière") and not _lieu.decor.linteau_debout(), "au journal : il arrache le linteau de la porte de la mer en entrant")
