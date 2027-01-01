@@ -925,6 +925,13 @@ func _oeuf(etape: Dictionary) -> void:
 		if oeufs == null:
 			_noter("pas d'œuf sur cette carte")
 			return
+		if ou_en_est in ["couve", "petit"]:
+			# Il chauffe : l'étape finit quand il éclot (une minute), depuis le 1er janvier. Il reste à côté.
+			var debut: float = p._temps
+			while p._temps - debut < 110.0 and not _arret():
+				await p._se_defendre(null)
+				await p._attendre(1.0)
+			return
 		var prise: Node3D = oeufs.get("_prise")
 		if ou_en_est == "porte":
 			await _marcher(_lieu(etape), 2.5, 200.0)
