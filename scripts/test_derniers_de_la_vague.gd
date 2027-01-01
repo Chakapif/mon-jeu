@@ -13,7 +13,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const COUR := Vector3(81.0, 0.3, 2.0)
 const DERRIERE_LA_TOUR := Vector3(68.0, 0.05, 6.9)
 const ICI_LE_PILOTE := Vector3(64.0, 0.3, 16.0)
-const FAITES := 17
+const FAITES := 16
 
 
 func _lancer() -> void:
