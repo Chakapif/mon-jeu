@@ -273,7 +273,7 @@ func _appeler() -> void:
 	_combat.capacite_appliquee.connect(_sur_un_coup)
 	phase = Phase.RASSEMBLEMENT
 	_depuis = 0.0
-	_viser("rejoindre")
+	_viser("rejoindre", 3.5)  # après ses mots
 	nuit.son("galop")
 
 
@@ -670,12 +670,14 @@ func _rendre_la_vue() -> void:
 
 # --- Dire -----------------------------------------------------------------------------------------------
 
-func _viser(cle: String) -> void:
+func _viser(cle: String, dans_s := 0.0) -> void:
 	_objectif = str(reglages["objectifs"][cle]).replace("{roi}", roi)
 	if roi.left(1).to_lower() in "aeiouyhéè":
 		_objectif = _objectif.replace(" de " + roi, " d'" + roi)
-	_redire = REDIRE_S
-	nuit.etat_porte.dire(_objectif)
+	_redire = dans_s
+	if dans_s <= 0.0:
+		_redire = REDIRE_S
+		nuit.etat_porte.dire(_objectif)
 	nuit.noter("à l'écran : « %s »" % _objectif)
 
 
