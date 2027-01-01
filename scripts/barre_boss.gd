@@ -14,6 +14,8 @@ extends CanvasLayer
 ## de son corps, ni dans le cadre de la cible quand c'est lui la cible (ses effets restent).
 ## Le cadre de la cible et les textes du groupe GROUPE_DESSOUS descendent sous la ligne.
 ## Tailles et place : barres_en_haut.json. Au journal : chaque barre montrée et retirée.
+## Sous cette barre fine, ce qui agit sur le boss (étourdi, à découvert…) : une icône, son nom
+## et les secondes qui restent. LigneEffets.montrer(barre, nom, icône, durée), voir ligne_effets.gd.
 
 const GROUPE := &"barres_boss"
 ## Textes du haut de l'écran à garder sous les barres : les mettre dans ce groupe.
@@ -29,6 +31,7 @@ const SYSTEME_HAUT := "barres_en_haut"
 const REGLAGES_HAUT := "res://scripts/bdd/data/barres_en_haut.json"
 ## Sur le corps d'un boss dont la barre est en haut : barre_vie_ennemi.gd ne se montre plus.
 const META_EN_HAUT := &"barre_en_haut"
+const LigneEffets := preload("res://scripts/ligne_effets.gd")
 
 static var _apparitions := 0
 static var _reglages := {}
@@ -46,6 +49,7 @@ var _part: Label          # « 78 % »
 var _fond: StyleBoxFlat   # son bord s'éclaire
 var en_haut := false      ## une barre fine sur la ligne du haut (barres_en_haut)
 var _corps: Node3D        # le boss dont c'est la vie (en haut seulement)
+var _effets: Control      # ce qui agit sur lui, sous la barre (en haut, dès le premier effet)
 
 
 ## Vrai si les barres de boss vont sur la ligne du haut, sur cette carte.
@@ -112,6 +116,18 @@ func _affiner() -> void:
 	_nom.add_theme_color_override("font_outline_color", Color.BLACK)
 	_nom.clip_text = true
 	_barre.custom_minimum_size.y = float(r.get("hauteur_px", 10.0))
+
+
+## La ligne d'effets sous la barre fine, pour LigneEffets.montrer ; null sans barre en haut.
+## Créée au premier effet : une barre qui n'en reçoit jamais reste telle qu'elle était.
+func ligne_effets() -> Control:
+	if not en_haut:
+		return null
+	if _effets == null:
+		_effets = LigneEffets.new("boss")
+		_nom.get_parent().add_child(_effets)
+	_effets.porteur = _nom.text
+	return _effets
 
 
 ## À appeler juste après la création. [param id] : celui de pnjs.json, ou « dragon_volant » ;
@@ -218,6 +234,8 @@ func _sur_visibilite() -> void:
 			get_node("/root/Debug").noter("barre", "barre de boss montrée en haut : %s (%d PV sur %d)" % [
 				_nom.text, int(_barre.value), int(_barre.max_value)])
 		else:
+			if _effets != null:
+				_effets.vider("sa barre se cache")
 			_lacher_le_corps("son combat est fini")
 	if is_inside_tree():
 		_ranger()

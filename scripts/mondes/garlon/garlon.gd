@@ -34,6 +34,7 @@ const Annonce := preload("res://scripts/effets_zone/annonce.gd")
 const ANNONCE := preload("res://scenes/effets_zone/annonce.tscn")
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
+const LigneEffets := preload("res://scripts/ligne_effets.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const DONNEES := "res://scripts/bdd/data/mondes/clairiere/garlon.json"
@@ -556,6 +557,7 @@ func _sous_un_sapin(portee: float) -> bool:
 func _decouvrir(pourquoi: String, duree: float) -> void:
 	_passer(Etat.OUVERT)
 	_duree = duree
+	LigneEffets.montrer(barre, "À découvert", "a_decouvert", duree)
 	_vu_restant = duree + float(reglages["ouvertures"]["reste_vu_s"])
 	corps.montrer(true, _vu_restant)
 	corps.gerbe(1.4)
@@ -718,6 +720,8 @@ func _reposee(nom: String) -> bool:
 # --- Se déplacer, laisser des traces --------------------------------------------------
 
 func _passer(nouvel: Etat) -> void:
+	if etat == Etat.OUVERT and nouvel != Etat.OUVERT:
+		LigneEffets.retirer(barre, "À découvert")
 	etat = nouvel
 	_temps = 0.0
 

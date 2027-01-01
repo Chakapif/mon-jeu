@@ -265,8 +265,14 @@ func _sapin() -> void:
 	_verifier(await _attendre(func() -> bool: return _garlon.vulnerable(), 3.0), "attiré le long d'un sapin, il est enseveli")
 	_verifier(not sapin.charge, "le sapin a lâché sa neige")
 	_verifier(not _garlon.cible.hors_d_atteinte() and _garlon.cible.facteur == 1.0, "on peut le viser, et les coups comptent en entier")
+	var effets: Array = _garlon.barre.ligne_effets().en_cours()
+	var sapin_s := float(_garlon.reglages["ouvertures"]["sapin_s"])
+	_verifier(effets.size() == 1 and effets[0]["nom"] == "À découvert" and absf(float(effets[0]["reste"]) - sapin_s) < 0.2
+		and _lignes.any(func(l: String) -> bool: return "[effet]" in l and "À découvert, %.1f s" % sapin_s in l),
+		"sous sa barre et au journal : « À découvert », pour le temps de l'ouverture %s" % [effets])
 	_placer(Vector2(20.0, 15.0))
 	_verifier(await _attendre(func() -> bool: return not _garlon.corps.vu, 9.0), "la neige glisse, il disparaît de nouveau")
+	_verifier(_garlon.barre.ligne_effets().en_cours().is_empty(), "et plus rien sous sa barre")
 	_verifier(_heros.get_node("Ciblage").cible_actuelle() == null, "et plus personne ne l'a en cible")
 
 

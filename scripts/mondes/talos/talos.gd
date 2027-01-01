@@ -44,6 +44,7 @@ const Roche := preload("res://scripts/effets_zone/roche.gd")
 const Decor := preload("res://scripts/mondes/labyrinthe/decor.gd")
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
+const LigneEffets := preload("res://scripts/ligne_effets.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const SecousseCamera := preload("res://scripts/secousse_camera.gd")
@@ -669,6 +670,7 @@ func _tomber_sur_un_genou() -> void:
 	_duree = float(reglages["talon"]["genou_s"])
 	_compter("genou")
 	_passer(Etat.GENOU)
+	LigneEffets.montrer(barre, "À découvert", "a_decouvert", _duree)
 	SecousseCamera.secouer(get_tree(), 0.4)
 	_noter("le clou est sorti : il tombe sur un genou, %.0f s" % _duree)
 	decouvert.emit("genou")
@@ -824,6 +826,8 @@ func _regler_la_cible(_delta: float) -> void:
 
 
 func _passer(nouvel: Etat) -> void:
+	if etat == Etat.GENOU and nouvel != Etat.GENOU:
+		LigneEffets.retirer(barre, "À découvert")
 	etat = nouvel
 	_temps = 0.0
 

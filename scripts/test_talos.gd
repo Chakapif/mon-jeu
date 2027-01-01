@@ -231,6 +231,8 @@ func _combats(combien: int, rate: float) -> void:
 			_verifier(_journal("[histoire] passage : talos"), "l'étape qui s'allumera plus tard est notée, éteinte (aucune quête ne l'attend)")
 			_verifier(_journal("talon découvert") and _journal("le clou sort d'un cran") and _journal("[talos] vaincu"),
 				"au journal : le talon, le clou, sa mort")
+			_verifier(_journal("[effet]") and _journal("À découvert, %.1f s" % float(_talos.reglages["talon"]["genou_s"])),
+				"tombé sur un genou : « À découvert » sous sa barre, le temps qu'il y reste")
 	print("  %d combat(s) gagné(s) sur %d" % [gagnes, combien])
 	_verifier(pire_coup < 0.3, "aucune mort d'un coup : au pire %.0f %% de la vie d'un coup" % (pire_coup * 100.0))
 	_verifier(_talos.plus_courte_ouverture_s >= 2.4, "le talon reste découvert assez longtemps, à l'épée comme à l'arc : %.1f s au moins" % _talos.plus_courte_ouverture_s)

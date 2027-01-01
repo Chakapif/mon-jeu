@@ -46,6 +46,7 @@ const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
+const LigneEffets := preload("res://scripts/ligne_effets.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const BoutonSpecial := preload("res://scripts/bouton_special.gd")
@@ -291,6 +292,8 @@ func _sur_victoire() -> void:
 
 func _sur_un_fait(quoi: String, coup: String) -> void:
 	regle(("%s %s" % [coup, quoi]).strip_edges() if quoi in ["touche", "evite"] else quoi)
+	if quoi == "fendu":  # sa roche fendue, ou refendue : le temps qu'il reste à découvert
+		LigneEffets.montrer(_barre, "À découvert", "a_decouvert", gardien.reste_fendu())
 
 
 # --- Les lances -----------------------------------------------------------------------
