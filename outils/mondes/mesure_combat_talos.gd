@@ -3,14 +3,16 @@ extends SceneTree
 ## mesure_combat_talos.gd — Ce que coûte le combat de Talos : calcul, physique, dessin
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://outils/mondes/mesure_combat_talos.gd -- <dossier> combat [secondes : 45]
-##   godot --resolution 960x540 --fixed-fps 60 --path . -s res://outils/mondes/mesure_combat_talos.gd -- <dossier> dessin
+##   godot --resolution 960x540 --fixed-fps 20 --path . -s res://outils/mondes/mesure_combat_talos.gd -- <dossier> dessin [secondes : 20] [sans_vues]
 ## « combat », sans rendu : un pilote se bat, les murs mugissent ; la durée de chaque image
 ## (calcul et physique ensemble), les plus longues avec ce que le journal disait, et ce que
 ## coûte à calculer chaque morceau du monde, arrêté à son tour.
 ## « dessin », avec un vrai rendu : du parvis vers Talos puis vers le labyrinthe, ce qui est
 ## dessiné (appels de dessin, objets, triangles, ombres), et ce qu'en coûte chaque morceau,
-## caché à son tour. Peu d'images : un serveur sans carte graphique dessine au processeur
-## (compter 12 Go de mémoire et une seconde par image sur la carte d'essai).
+## caché à son tour ; puis le même combat, dessiné : une image bien plus longue que les autres
+## est une matière préparée à son premier dessin, et le journal dit laquelle. Peu d'images : un
+## serveur sans carte graphique dessine au processeur (compter 12 Go de mémoire et une seconde
+## par image sur la carte d'essai).
 ##
 ## Les comptes de dessin ne dépendent pas de la carte graphique : ils se comparent d'une
 ## version à l'autre. Les durées sont celles de la machine qui mesure. « scripts_pire_ms » et
@@ -69,7 +71,9 @@ func _lancer() -> void:
 	_resultat["noeuds"] = _compter_les_noeuds()
 	print("MESURE noeuds %s" % JSON.stringify(_resultat["noeuds"]))
 	if mode == "dessin":
-		await _vues()
+		if not "sans_vues" in mots:
+			await _vues()
+		await _combat(secondes if mots.size() > 2 else 20.0)
 	else:
 		_talos.process_mode = Node.PROCESS_MODE_DISABLED  # au repos, le temps de compter
 		_regarder(Vector2(0.0, -70.0), Vector2(0.0, 0.0))
@@ -247,12 +251,12 @@ func _combat(secondes: float) -> void:
 	var vu := _lignes.size()
 	var mugi := false
 	var duree := 0.0
-	var pas := 1.0 / maxf(Engine.physics_ticks_per_second, 1.0)
+	var depart := Engine.get_physics_frames()
 	while duree < secondes:
-		pilote.jouer(pas)
-		await physics_frame
+		var avant := duree
 		await process_frame
-		duree += pas
+		duree = (Engine.get_physics_frames() - depart) / float(Engine.physics_ticks_per_second)
+		pilote.jouer(maxf(duree - avant, 0.001))
 		# Un mugissement au milieu du combat, sans attendre celui du monde : ce que coûtent les murs.
 		if not mugi and duree > secondes * 0.5 and _talos.en_cours():
 			mugi = true
