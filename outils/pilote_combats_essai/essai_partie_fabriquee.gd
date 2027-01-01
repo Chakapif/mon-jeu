@@ -7,6 +7,15 @@ extends "res://outils/pilote_alpha.gd"
 const SORTIE := "res://essais/partie_fabriquee.json"
 
 
+## La cuirasse de Vorndrak reste au sac : il n'enfile rien.
+func _s_equiper_du_sac() -> void:
+	pass
+
+
+func _porter_le_meilleur() -> void:
+	pass
+
+
 func _jouer_l_histoire() -> void:
 	var der = _histoire.deroulement
 	_cle_en_cours = der.cle_de_l_etape()

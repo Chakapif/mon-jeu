@@ -255,9 +255,43 @@ func courir(vers: Vector3) -> void:
 	if plat.length() < 0.01:
 		arreter()
 		return
+	plat = _de_cote(plat)
 	var devant: Vector3 = joueur().devant()
 	var droite := devant.cross(Vector3.UP)
 	courir_huitieme(posmod(roundi(atan2(plat.dot(droite), plat.dot(devant)) / (PI / 4.0)), 8))
+
+
+# Il court depuis une seconde et demie sans faire un demi-mètre (un corps du décor dans un couloir, un
+# coin) et personne ne se bat : un pas de côté d'une seconde, d'un bord puis de l'autre, et il dit où.
+const COINCE_S := 1.5
+const COTE_S := 0.9
+var _pousse_ou := Vector3.INF
+var _pousse_a := 0.0
+var _pousse_vu := -100.0
+var _cote_a := -100.0
+var _cote := 1.2
+
+
+func _de_cote(plat: Vector3) -> Vector3:
+	var t := Engine.get_physics_frames() / 60.0
+	var ici := joueur().global_position
+	if t - _cote_a < COTE_S:
+		_pousse_vu = t
+		return plat.rotated(Vector3.UP, _cote)
+	if t - _pousse_vu > 0.2 or _pousse_ou == Vector3.INF or ici.distance_to(_pousse_ou) > 0.5:
+		_pousse_ou = ici
+		_pousse_a = t
+	_pousse_vu = t
+	if t - _pousse_a < COINCE_S or not pilote.has_method("_ennemi_eveille") or pilote._ennemi_eveille(15.0) != null or ici.y > 300.0:
+		return plat
+	_cote = -_cote
+	_cote_a = t
+	_pousse_ou = Vector3.INF
+	var dit := "PAS DE CÔTÉ | %s | en %s | à %s | devant : %s" % [pilote.get("_cle_en_cours"), str(ici.snappedf(0.01)),
+		"gauche" if _cote > 0.0 else "droite", pilote._obstacle_vers(ici + plat.normalized() * 2.0)]
+	print(dit)
+	pilote._noter(dit)
+	return plat.rotated(Vector3.UP, _cote)
 
 
 ## Le sens, dans le monde, du huitième [param h] : 0 devant (W), 2 à droite (E), 4 derrière

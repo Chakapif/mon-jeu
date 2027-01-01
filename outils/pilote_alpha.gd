@@ -2279,14 +2279,18 @@ func _sur_une_autre_carte() -> bool:
 
 ## Les étapes en chemin faites pour de vrai (outils/pilote_choses.gd).
 ## Ces deux boss ne se combattent qu'une fois, et portent leur butin (butin.json, « sans_hasard »).
-const BOSS_A_FOUILLER := {"07_le_cercle_des_orages/gardien": "gardien_orages", "08_le_chien_de_la_porte/garm": "garm"}
+const BOSS_A_FOUILLER := {"07_le_cercle_des_orages/gardien": "gardien_orages", "08_le_chien_de_la_porte/garm": "garm",
+	"13_la_dame_du_lac/cethiel": "dragon", "14_vorndrak/vorndrak": "dragon"}
 var _butin_dit: PackedStringArray = []  # ce que le jeu a écrit : « laisse, sans hasard », « tout est pris »
 
 
 ## Comme un joueur : il va au corps, F, jusqu'à ce que tout soit pris. Il dit ce que le jeu en a écrit.
 func _fouiller_le_boss(cle: String) -> void:
 	await _attendre(3.0)  # le corps tombé, son butin se pose au bout de deux secondes
-	await _ramasser_autour(40.0)
+	if cle.begins_with("1"):
+		await _fouiller_le_dragon()
+	else:
+		await _ramasser_autour(40.0)
 	await _attendre(0.5)
 	var qui: String = BOSS_A_FOUILLER[cle]
 	var dit := Array(_butin_dit).filter(func(l: String) -> bool: return l.contains(qui))
@@ -2296,6 +2300,28 @@ func _fouiller_le_boss(cle: String) -> void:
 		"tout est pris" if pris else "PAS tout pris", " ; ".join(PackedStringArray(dit)) if not dit.is_empty() else "rien d'écrit"]
 	print(bilan)
 	_noter(bilan)
+
+
+## Le corps d'un dragon, même si l'autre se bat encore : fouillé, il s'en va, et le combat continue sans lui
+## (c'est là que `_menaces()` de duel_dragons.gd lisait un corps parti ; aucun héros ne fouillait Cethiel).
+func _fouiller_le_dragon() -> void:
+	var corps: Node3D = null
+	for e: Node in get_nodes_in_group("ennemis"):
+		if e is Node3D and (e as Node3D).is_inside_tree() and e.has_method("est_vivant") and not e.est_vivant() and e.get("butin") is Dictionary \
+				and not (e.butin as Dictionary).is_empty() and _distance(e) < 90.0 and (corps == null or _distance(e) < _distance(corps)):
+			corps = e
+	if corps == null:
+		_noter("fouille : aucun corps de dragon qui porte quelque chose, à moins de 90 m")
+		return
+	for essai in 4:
+		if not is_instance_valid(corps) or _fini_sur_mort or not _heros_la() or not corps.get("butin") is Dictionary or (corps.butin as Dictionary).is_empty():
+			break
+		await _aller_vers(corps, 2.5, 20.0, true)
+		if is_instance_valid(corps) and _heros_la():
+			await _viser(corps)
+			await _appuyer(KEY_F)
+			await _attendre(0.6)
+	_noter("fouille : corps du dragon %s" % ("vidé" if not is_instance_valid(corps) or (corps.butin as Dictionary).is_empty() else "PAS vidé, à %.1f m" % _distance(corps)))
 
 
 var _curieux = null   # outils/pilote_curieux.gd (curieux=1)
@@ -5483,6 +5509,8 @@ func _module_pour(id_quete: String) -> Object:
 		var chemin := "res://outils/pilote_combats/%s.gd" % id_quete
 		if ResourceLoader.exists(chemin):
 			_module = load(chemin).new()
+			if _curieux != null and "a_l_oeil" in _module:
+				_module.a_l_oeil = true  # le labyrinthe sans lire son plan, comme un joueur
 			_noter("module de combats chargé : %s" % chemin)
 	return _module
 

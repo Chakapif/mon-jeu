@@ -531,9 +531,9 @@ func _dire_l_etape() -> void:
 	p._noter(dit)
 
 
-## W tenu, et pas un demi-mètre en six secondes : un mur, une arête, un coin.
+## Une touche de marche tenue, et pas un demi-mètre en six secondes : un mur, une arête, un coin.
 func _voir_s_il_bute(ici: Vector3) -> void:
-	if _bute_ou == Vector3.INF or ici.distance_to(_bute_ou) > 0.5 or not bool(p._voulues.get(KEY_W, false)):
+	if _bute_ou == Vector3.INF or ici.distance_to(_bute_ou) > 0.5 or not ["avancer", "pas_gauche", "pas_droite"].any(func(a: String) -> bool: return Input.is_action_pressed(a)):
 		if _bute_ou != Vector3.INF and p._temps - _bute_a > BUTE_S:
 			var dit := "BUTE | %s | en %s | %d s%s | devant : %s" % [_etape, str(_bute_ou.snappedf(0.01)), roundi(p._temps - _bute_a),
 				" | dans un autre monde" if p._dans_un_monde() else "", p._obstacle_vers(ici - p._joueur.global_basis.z * 2.0)]
