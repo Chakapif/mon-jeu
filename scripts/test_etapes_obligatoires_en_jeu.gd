@@ -189,7 +189,7 @@ func _l_oeuf() -> void:
 	root.get_node("Joueur").dragon = {}
 	await _aller_a("15", "oeuf")
 	await _prendre_l_oeuf("oeuf")
-	_verifier(await _jusqu_a(func() -> bool: return _etape() == "sorcier", 5.0), "devant le feu : l'étape est faite (%s)" % _etape())
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "sorcier", 30.0), "devant le feu, il éclot : l'étape est faite (%s)" % _etape())
 
 
 func _le_sorcier() -> void:
