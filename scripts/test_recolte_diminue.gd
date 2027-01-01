@@ -5,8 +5,10 @@ extends SceneTree
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
-## D'une image à l'autre, la taille ne change jamais de plus que ça : pas d'à-coup.
-const PAS_MAX := 0.02
+const Outils := preload("res://scripts/outils.gd")
+## D'une image à l'autre, la taille ne change jamais de plus que cette part de ce qu'un coup
+## enlève : pas d'à-coup, même quand un meilleur outil enlève plus à chaque coup.
+const PART_MAX_PAR_IMAGE := 0.2
 
 var _nb := 0
 var _echecs := 0
@@ -42,8 +44,12 @@ func _lancer() -> void:
 	var arbres := _scene.find_children("Tree*", "StaticBody3D", true, false).filter(func(arbre: StaticBody3D) -> bool:
 		return arbre.has_node("Collision") and bucheron.taille_de(arbre) == "grand")
 	arbres.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.length() < b.global_position.length())
-	await _tester(bucheron, arbres.slice(0, 6), "arbre")
-	await _tester(_scene.get_node("Mineur"), _scene.get_node("Essais/Rochers").get_children().slice(0, 4), "rocher")
+	await _tester(bucheron, arbres.slice(0, 6), "arbre", int(bucheron.reglages["coups"]))
+	await _tester(_scene.get_node("Mineur"), _scene.get_node("Essais/Rochers").get_children().slice(0, 4), "rocher",
+		int(_scene.get_node("Mineur").reglages["coups"]))
+	# Le meilleur outil : deux coups seulement, tout ce qui diminue part au premier.
+	root.get_node("Joueur").inventaire.ajouter(Outils.cle(bucheron.outil, "cristal"))
+	await _tester(bucheron, arbres.slice(0, 8), "arbre, à la hache de cristal,", 2)
 	auto.actif = false
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
@@ -78,7 +84,7 @@ func _se_placer(corps: StaticBody3D) -> bool:
 
 # Le premier de [param corps] qui se laisse travailler : sa taille après chaque coup, puis
 # l'abandon avant le dernier, et enfin le travail mené au bout.
-func _tester(metier: Node, corps: Array, quoi: String) -> void:
+func _tester(metier: Node, corps: Array, quoi: String, coups_attendus: int) -> void:
 	print("\n-- Un %s diminue à chaque coup --" % quoi)
 	var reste := float(metier.reglages.get("reste_avant_chute", 1.0))
 	_verifier(reste > 0.3 and reste < 0.9, "le réglage dit ce qu'il en reste avant le dernier coup : %.2f" % reste)
@@ -89,6 +95,7 @@ func _tester(metier: Node, corps: Array, quoi: String) -> void:
 		if not metier.couper(c):
 			continue
 		var prevus: int = metier._coups_prevus
+		_verifier(prevus == coups_attendus, "%d coups prévus" % prevus)
 		var tailles: Array = []  # après chaque coup qui n'est pas le dernier
 		var pire := 0.0
 		var avant := 1.0
@@ -112,7 +119,8 @@ func _tester(metier: Node, corps: Array, quoi: String) -> void:
 		var descend := range(tailles.size()).all(func(i: int) -> bool: return tailles[i] < (1.0 if i == 0 else tailles[i - 1]) - 0.01)
 		_verifier(descend, "%s : plus petit à chaque coup %s" % [c.name, tailles])
 		_verifier(absf(tailles.back() - reste) < 0.01, "avant le dernier coup, il en reste %.2f" % tailles.back())
-		_verifier(pire <= PAS_MAX, "sans à-coup : %.3f de sa taille au plus d'une image à l'autre" % pire)
+		var par_coup := (1.0 - reste) / (prevus - 1)
+		_verifier(pire <= PART_MAX_PAR_IMAGE * par_coup, "sans à-coup : %.3f de sa taille au plus d'une image à l'autre, pour %.2f par coup" % [pire, par_coup])
 		var au_journal := _lignes.filter(func(ligne: String) -> bool: return ligne.begins_with("[metier] premier coup sur "))
 		_verifier(au_journal.size() == 1 and au_journal[0].contains("%d %%" % roundi(reste * 100.0)), "le journal le dit une fois : %s" % [au_journal])
 		# Abandonné : il est de nouveau entier.
