@@ -63,7 +63,7 @@
 			{
 				"id": "naneferkaptah",
 				"annonce": true,
-				"allume": {"depuis": "14_vorndrak/livre"},
+				"allume": {"depuis": "14_vorndrak/livre", "avant": "14_vorndrak/ciel"},
 				"nom": "la tombe du Livre",
 				"monde": "tombe_du_livre",
 				"angle_deg": 110,

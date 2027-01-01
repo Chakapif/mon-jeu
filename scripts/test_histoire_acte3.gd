@@ -152,8 +152,8 @@ func _tester_les_portes_qui_restent() -> void:
 	_heros.global_position = Vector3(66.5, 0.0, -8.0)
 	var posees := await _attendre(decor, func() -> bool: return root.get_node_or_null("PortailsDeMorvan") != null)
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(posees and portes != null and portes.portails.size() == 1 and portes.portails[0]["fiche"]["id"] == "naneferkaptah",
-		"à la 15, dans la cour : celle du Livre, et elle seule (%d)" % (portes.portails.size() if portes != null else 0))
+	_verifier(posees and portes != null and portes.portails.is_empty(),
+		"à la 15, dans la cour : aucune porte allumée (%d)" % (portes.portails.size() if portes != null else 0))
 	_finir_l_histoire(d)
 	await _attendre(decor, func() -> bool: return portes != null and portes.portails.size() == 4)
 	_verifier(portes != null and portes.portails.size() == 4, "l'histoire finie : les quatre portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
@@ -163,7 +163,7 @@ func _tester_les_portes_qui_restent() -> void:
 		_verifier(portes.portails.all(func(p: Dictionary) -> bool: return p["ouvert"]), "chacune mène quelque part : aucune porte sombre")
 	for id: String in ["humbaba", "passeur", "popiel"]:
 		_verifier(_au_journal("portail de %s : éteint" % id), "%s : éteinte, pas ouverte, et c'est au journal" % id)
-	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 1"), "au journal : les portes reposées")
+	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 0"), "au journal : les portes reposées")
 	# La carte rouverte encore une fois, les portes vivent : rien n'est posé deux fois.
 	var autre: Node = (load(PORTES_QUI_RESTENT) as GDScript).new()
 	root.add_child(autre)

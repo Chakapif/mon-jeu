@@ -32,6 +32,7 @@ func _lancer() -> void:
 	await _la_tombe()
 	await _quetes_recommencees()
 	await _au_milieu_de_la_longue_vue()
+	await _sans_la_10_bis()
 	await _l_histoire_finie()
 	root.get_node("Sauvegarde").actif = false
 	_oublier()
@@ -197,9 +198,7 @@ func _la_tombe() -> void:
 	await _rentrer()
 	_verifier(_etape() == "ciel", "revenu : Mélusine (« %s »)" % _etape())
 	_verifier(not _lignes.any(func(l: String) -> bool: return "repère montré : 14_vorndrak/" in l and "x -75 z -203" in l), "en rentrant, le repère ne part pas de l'autre côté de la montagne")
-	await _il_y_a(LIVRE, "après la tombe")
-	_d().finir_etape("ciel")
-	await _il_y_a(LIVRE, "à la 15")
+	await _il_y_a([], "après la tombe")
 
 
 func _quetes_recommencees() -> void:
@@ -252,8 +251,27 @@ func _au_milieu_de_la_longue_vue() -> void:
 		_verifier(_but() is Vector3 and Vector2(_but().x - marche.x, _but().z - marche.z).length() < 2.0, "le repère est sur la première marche (%s, marche en %s)" % [_but(), marche.snappedf(0.1)])
 
 
+# Une partie d'avant la 10 bis, ajoutée depuis : pour elle, cette quête reste à venir.
+func _oublier_la_10_bis() -> void:
+	var fiche := Recit.trouver("10b")
+	root.get_node("Joueur").quetes.enregistrer_quete(_d().id_etat(fiche), fiche["etapes"].size())
+	_verifier(_d().situation(fiche) == "a_venir", "une partie qui n'a jamais eu la 10 bis")
+
+
+func _sans_la_10_bis() -> void:
+	print("\n-- Une partie sans la 10 bis --")
+	for cas: Array in [["12", "clairiere", "garlon"], ["14", "livre", "naneferkaptah"]]:
+		await _aller(cas[0], cas[1])
+		_oublier_la_10_bis()
+		_poser(COUR.x, COUR.y)
+		await _rouvrir()
+		_poser(COUR.x, COUR.y)
+		_verifier(_etape() == cas[1] and _d().situation(Recit.trouver("10b")) == "a_venir", "rouverte à « %s », toujours sans elle (« %s »)" % [cas[1], _etape()])
+		_verifier(await _jusqu_a(func() -> bool: return cas[2] in _allumees(), 20.0), "sa porte est allumée (%s)" % [_allumees()])
+
+
 func _l_histoire_finie() -> void:
-	print("\n-- L'histoire finie --")
+	print("\n-- De la 15 à la fin, puis l'histoire finie --")
 	var quetes = root.get_node("Joueur").quetes
 	for fiche: Dictionary in Recit.quetes(_d().dossier):
 		var etat: EtatQuete = quetes.enregistrer_quete(_d().id_etat(fiche), fiche["etapes"].size())
@@ -261,6 +279,11 @@ func _l_histoire_finie() -> void:
 			continue
 		etat.commencer()
 		while not etat.est_terminee():
+			if int(fiche["numero"]) >= 15 and not fiche["etapes"][etat.etape_actuelle].get("retiree", false):
+				_poser(COUR.x, COUR.y)
+				_d().change.emit()
+				await _secondes(1.5)  # à chaque étape, sans ses scènes : aucune porte sur son chemin
+				_verifier(_d().quete_en_cours().get("id", "") == fiche["id"] and _allumees() == [], "%s : rien d'allumé (%s)" % [_d().cle_de_l_etape(), _allumees()])
 			etat.avancer_etape()
 		etat.donner_recompense()
 	root.get_node("Joueur").histoire.noter("vu:depart_de_morvan")
@@ -270,6 +293,13 @@ func _l_histoire_finie() -> void:
 	var toutes := DE_LA_12 + LIVRE
 	toutes.sort()
 	await _il_y_a(toutes, "l'histoire finie")
+	_oublier_la_10_bis()
+	_d().change.emit()
+	await _secondes(1.5)
+	await _il_y_a(toutes, "finie sans la 10 bis")
+	quetes.obtenir_quete(_d().id_etat(Recit.trouver("10b"))).commencer()
+	while not quetes.obtenir_quete(_d().id_etat(Recit.trouver("10b"))).est_terminee():
+		quetes.obtenir_quete(_d().id_etat(Recit.trouver("10b"))).avancer_etape()
 	await _rouvrir()
 	_poser(COUR.x, COUR.y)
 	await _il_y_a(toutes, "l'histoire finie, partie rouverte")

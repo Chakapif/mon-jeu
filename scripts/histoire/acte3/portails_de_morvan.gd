@@ -77,17 +77,21 @@ func allumee(fiche: Dictionary) -> bool:
 const FINIE := "finie"  # après tous les rangs, qui sont des chiffres
 
 # « 014/02 » : le rang de la quête en cours, puis celui de son étape ; « 014/ » : pas encore commencée.
-# null sans histoire.
+# null sans histoire. Une partie d'avant peut avoir sauté une quête ajoutée depuis (la 10 bis) : seules
+# comptent celle en cours, sinon celle qui suit la dernière finie.
 func _ou_en_est_l_histoire() -> Variant:
 	if deroulement == null or not is_instance_valid(deroulement.joueur):
 		return null
-	for fiche: Dictionary in Recit.quetes(deroulement.dossier):
-		match deroulement.situation(fiche):
-			"en_cours":
-				return _place_de(deroulement.cle_de_l_etape())
-			"a_venir":
-				return str(fiche["rang"]) + "/"
-	return FINIE
+	var cle: String = deroulement.cle_de_l_etape()
+	if cle != "":
+		return _place_de(cle)
+	var suivante := FINIE
+	var quetes := Recit.quetes(deroulement.dossier)
+	for i in range(quetes.size() - 1, -1, -1):
+		if deroulement.situation(quetes[i]) == "finie":
+			break
+		suivante = str(quetes[i]["rang"]) + "/"
+	return suivante
 
 
 # « 14_vorndrak/livre », ou « 14_vorndrak » : sa première étape.
