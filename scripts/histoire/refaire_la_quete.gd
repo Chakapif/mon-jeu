@@ -32,11 +32,12 @@ const RECU := "recu:"
 ## retrempée) : une fois faites, la quête refaite ne les redemande pas. Sinon, chaque mort lui coûterait un
 ## sacrifice de plus, ou lui donnerait une épée de plus.
 const FAITES_POUR_DE_BON := ["08_le_chien_de_la_porte/enchanter", "12_le_visiteur/forge"]
-## Ce que les scripts d'une quête notent sans que sa fiche le dise. Sert à deviner() seulement.
+## Ce que les scripts d'une quête notent sans que sa fiche le dise (sans_la_quete()).
 const FAITS_DES_SCRIPTS := {
 	"03_le_village_vide": ["fait:embuscade_village"],
 	"04_le_phare": ["fait:phare_ouvert", "choix:gardien"],
 	"05_trois_coups_de_cloche": ["sauve:captifs", "perdu:captifs", "perdu:anneau"],
+	"07_le_cercle_des_orages": ["mort:elephant_guerre"],
 	"10_les_dix_vagues": ["fait:vagues_tenues", "vu:etal_brule", "paye:mercenaires", "perdu:mercenaires"],
 	"10b_les_sept_feux": ["vu:feux_eteints", "perdu:feux"],
 	"11_la_nuit_du_grand_siege": ["paye:portions", "perdu:portions", "vu:fils_gaspard"],
@@ -110,6 +111,13 @@ static func depart(fiche: Dictionary, faits: Dictionary, monde: Dictionary) -> D
 ## Celui d'une partie ouverte au milieu de [param fiche], commencée avant cette règle : la mémoire
 ## sans ce que cette quête y a mis, ses lieux à neuf. Le château et le dragon restent comme ils sont.
 static func deviner(fiche: Dictionary, faits: Dictionary, monde: Dictionary) -> Dictionary:
+	return depart(fiche, sans_la_quete(fiche, faits), {"chateau": monde.get("chateau", {}), "dragon": monde.get("dragon", {}), "loup": monde.get("loup", false)})
+
+
+## [param faits] sans rien de [param fiche] : ce que sa fiche et ses scripts notent, et tout fait d'une de ses
+## étapes (« avance:17_morvan/pere », noté pendant la 16 : ce combat est à refaire aussi). S'il en restait
+## un, l'étape se finirait toute seule la deuxième fois. « recu: » reste.
+static func sans_la_quete(fiche: Dictionary, faits: Dictionary) -> Dictionary:
 	var id := str(fiche["id"])
 	var siens: Array = FAITS_DES_SCRIPTS.get(id, []).duplicate()
 	siens.append_array(fiche.get("memoire", {}).keys())
@@ -119,11 +127,11 @@ static func deviner(fiche: Dictionary, faits: Dictionary, monde: Dictionary) -> 
 			siens.append("choix:" + str(etape.get("choix", etape.get("id", ""))))
 			for option: Dictionary in etape.get("options", []):
 				siens.append_array(option.get("memoire", {}).keys())
-	var avant := {}
+	var restent := {}
 	for cle: String in faits:
-		if cle.begins_with(RECU) or not cle in siens and not _a_elle(cle, id):
-			avant[cle] = faits[cle]
-	return depart(fiche, avant, {"chateau": monde.get("chateau", {}), "dragon": monde.get("dragon", {}), "loup": monde.get("loup", false)})
+		if cle.begins_with(RECU) or not cle in siens and not cle.contains(":%s/" % id):
+			restent[cle] = faits[cle]
+	return restent
 
 
 ## La quête en cours repart du début, dans [param joueur] (Joueur.vers_dictionnaire(), changé sur place).
@@ -144,10 +152,7 @@ static func refaire(joueur: Dictionary, lieux: Dictionary, chateau: Dictionary) 
 	var avant: Dictionary = histoire.get("depart", {})
 	if str(avant.get("quete", "")) != str(fiche["id"]):
 		avant = deviner(fiche, faits, {"chateau": chateau, "dragon": joueur.get("dragon", {}), "loup": joueur.has("compagnon")})
-	var remis: Dictionary = avant["faits"].duplicate(true)
-	for cle: String in remis.keys():
-		if _a_elle(cle, str(fiche["id"])):  # « avance:17_morvan/pere », noté pendant la 16 : ce combat est à refaire aussi
-			remis.erase(cle)
+	var remis := sans_la_quete(fiche, avant["faits"])
 	for cle: String in faits:
 		if cle.begins_with(RECU):
 			remis[cle] = faits[cle]
@@ -173,11 +178,6 @@ static func refaire(joueur: Dictionary, lieux: Dictionary, chateau: Dictionary) 
 	apres["fiche"] = fiche
 	apres["fois"] = avant["fois"]
 	return apres
-
-
-# Un fait d'une étape de cette quête, « genre:<quête>/<étape> ».
-static func _a_elle(cle: String, id: String) -> bool:
-	return cle.contains(":%s/" % id)
 
 
 # L'offrande déjà choisie (« choisi ») ne se choisit pas deux fois : elle est au héros.
