@@ -141,6 +141,8 @@ func _quete_refaite(fiche: Dictionary) -> void:
 	var regles := RetourAuSpawn.regles()
 	var duree := float(regles["reprise_s"])
 	_annonces.clear()
+	if _annonce_en_cours:
+		_annonce_suivante()  # celle d'avant la mort ne finit pas au réveil
 	_reprise = str(regles["reprise"])
 	_rafraichir_objectif()
 	while get_tree().get_first_node_in_group(RetourAuSpawn.GROUPE_ECRAN) != null:
