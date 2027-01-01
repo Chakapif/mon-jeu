@@ -15,6 +15,7 @@ const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const NUIT := "11_la_nuit_du_grand_siege/nuit"
 const NOIR_MAX_S := 10.0
 const A_L_HEURE := 4.0    # de la nuit, en secondes : quand on photographie
+const AVANT_LEUR_CHUTE := ["attente", "echelles"]  # les autres moments : après la chute de Roland et de Gaspard
 const DE_SUITE := 14      # deux fois chaque moment
 ## Ce qui peut différer d'une nuit neuve, et pourquoi.
 const PERMIS := {
@@ -134,12 +135,16 @@ func _chaque_moment() -> void:
 	for nom: String in _nuit().reglages["moments"]:
 		print("\n-- Mort pendant la nuit : %s --" % nom)
 		await _amener_la_nuit(nom)
-		_ce_que_l_histoire_y_met()
+		var tombes := not nom in AVANT_LEUR_CHUTE
+		if tombes:
+			_ce_que_l_histoire_y_met()
 		_enrichir()
 		await _secondes(1.0)
+		_verifier(_le_script()._roland_fait == tombes and _le_script()._gaspard_fait == tombes, "%s : Roland et Gaspard %s" % [nom, "sont tombés" if tombes else "sont encore là"])
 		print("        %s, ce qui joue avant la mort : %s" % [nom, _ce_qui_joue()])
 		await _mourir_au_siege(nom)
 		var debout_ms := Time.get_ticks_msec()
+		_roland_et_gaspard(nom)
 		await _jusqu_a_l_heure(A_L_HEURE)
 		await _sans_eclair()
 		print("        %s, références à ce qui n'est plus là, en plus : %s" % [nom, _moins(_references_mortes(), deja_mortes)])
@@ -161,6 +166,15 @@ func _ce_que_l_histoire_y_met() -> void:
 		return
 	script._gaspard_dans = 0.01
 	script._roland_prend_le_coup("pour l'essai")
+
+
+# Ce que l'histoire sait de la nuit perdue est oublié : ils sont là, et tomberont de nouveau (joué au moment d'après).
+func _roland_et_gaspard(quand: String) -> void:
+	var script := _le_script()
+	_verifier(script != null and not script._roland_fait and not script._gaspard_fait and script._gaspard_dans < 0.0 and script._gaspard_tombe_dans < 0.0
+		and script._releves == 0 and not script._mercenaires_partis, "%s : pour l'histoire, Roland et Gaspard ne sont pas tombés, personne n'a été relevé" % quand)
+	var faits: Dictionary = _joueur.histoire.faits
+	_verifier(Refaire.FAITS_DE_LA_NUIT.all(func(f: String) -> bool: return not faits.has(f)), "%s : rien d'eux dans la mémoire de la partie" % quand)
 
 
 func _le_script() -> Node:
