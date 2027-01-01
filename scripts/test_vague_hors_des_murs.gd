@@ -24,7 +24,7 @@ func _lancer() -> void:
 		porte.encaisser(99, porte.global_position, Vector3.BACK)
 
 	print("\n-- Le héros revient, elle est aux étals --")
-	await _elle_arrive()
+	await _elle_arrive(true)
 	_verifier(Naissance.dans_l_enceinte(_seule._but()), "elle vise l'intérieur du château, en %s" % _seule._but().snappedf(0.1))
 	_placer(DEVANT)
 	await _vivre_un_peu(6.0)
@@ -60,7 +60,7 @@ func _lancer() -> void:
 
 
 # Appelée le héros au loin, elle a fini sa marche : là où elle frappe, sans être en scène.
-func _elle_arrive() -> void:
+func _elle_arrive(frappe := false) -> void:
 	_placer(LOIN)
 	Horloge.imposee = 1
 	var refus: String = _horloge.appeler("vagues")
@@ -70,6 +70,8 @@ func _elle_arrive() -> void:
 		_seule._garde["fiches"] = _vagues.composer(maxi(_seule.numero(), 1))
 	_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.LA, 200.0)
 	_avancer_jusqu_a(func() -> bool: return false, float(_seule.reglages["marche_s"]) + 2.0)
+	if frappe:  # avant son premier coup, elle garde la porte qu'elle visait ; après, elle va aux étals
+		_avancer_jusqu_a(func() -> bool: return int(_seule._garde["coups"]) > 0, 60.0)
 	await _secondes(0.5)
 	_nes.clear()
 	_verifier(refus == "" and _horloge.etat("vagues") == Horloge.LA and not _seule.presente, "elle est au château, sans le héros « %s »" % refus)
