@@ -5,7 +5,7 @@ extends CanvasLayer
 ## Dans scenes/enchanteresse.tscn. S'ouvre au clic droit sur un personnage
 ## « enchanteur » (dialogue.gd). Trois listes numérotées, de gauche à droite. À l'ouverture,
 ## la première pièce qu'il peut payer et le sacrifice le moins cher sont déjà choisis : il ne
-## reste que la rune. Ce qui manque se lit sous le titre de sa colonne et à côté du bouton.
+## reste que la rune. Sous « 3. », « Détruit pour toujours. » Ce qui manque se lit sous le titre de sa colonne et à côté du bouton.
 ## Rien n'est payé ni détruit avant « Oui ».
 ## Les règles sont dans enchantements.gd. Fermeture : Échap, l'éloignement, ou
 ## l'ouverture d'une autre fenêtre.
@@ -29,6 +29,8 @@ const LARGEURS := [360.0, 400.0, 300.0]
 const TAILLE_RAISON := 17
 const DORE := Color("#e8c987")
 const MANQUE := Color("#ff9d6b")
+const DETRUIT := Color("#ff5c50")
+const MOT_DETRUIT := "Détruit pour toujours."
 const ENCHANTE := Color("#b99cff")
 const CHOISI := Color("#4b3f6b")
 
@@ -293,6 +295,10 @@ func _montrer_le_bilan() -> void:
 	bilan.add_theme_color_override("font_color", MANQUE if manque else DORE)
 	for i in avis.size():
 		avis[i].text = raison if manque and i == _colonne_du_manque() else ""
+	var prevenu: bool = avis[2].text == "" and sacrifice != ""  # une raison de refus passe devant
+	if prevenu:
+		avis[2].text = MOT_DETRUIT
+	avis[2].add_theme_color_override("font_color", DETRUIT if prevenu else MANQUE)
 
 
 # La colonne où se règle ce qui manque. Trop chère : une autre pièce coûte peut-être moins.

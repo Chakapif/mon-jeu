@@ -183,6 +183,7 @@ func _jouer(qui: String, tenue: Dictionary, sac: Dictionary, argent: int, proteg
 	_verifier(Butin.prix(_fenetre.sacrifice) == prix.min(), "c'est le sacrifice le moins cher")
 	_verifier(_bouton("Graver") != null and _bouton("Graver").disabled and _fenetre.avis[1].text == "Choisis une rune." and _fenetre.bilan.text == "Choisis une rune.",
 		"il ne manque que la rune, dit sous le titre 2 et près du bouton : « %s »" % _fenetre.bilan.text)
+	_verifier(_fenetre.avis[2].text == "Détruit pour toujours." and _fenetre.avis[2].is_visible_in_tree(), "sous le titre 3 : « %s »" % _fenetre.avis[2].text)
 	await _cliquer(colonnes[1][0])
 	_verifier(not _bouton("Graver").disabled, "une rune choisie : « %s »" % _fenetre.bilan.text)
 	await _cliquer(_bouton("Graver"))
@@ -202,6 +203,12 @@ func _le_refus() -> void:
 	await _choisir_la_plus_chere()
 	_verifier(_bouton("Graver").disabled and _fenetre.bilan.text.begins_with("Pas assez d'argent") and _fenetre.avis[0].text == _fenetre.bilan.text,
 		"trop chère : « %s »" % _fenetre.bilan.text)
+	_bien_range()
+	_verifier(_fenetre.avis[2].text == "Détruit pour toujours.", "et le sacrifice dit toujours qu'il est détruit")
+	for cle: String in Enchantements.a_sacrifier(_joueur):
+		_joueur.inventaire.retirer(cle, _joueur.inventaire.compter(cle))
+	await _images(2)
+	_verifier(_fenetre.avis[2].text.begins_with("Rien à sacrifier") and _fenetre.bilan.text == _fenetre.avis[2].text, "sac vidé : la raison passe devant, « %s »" % _fenetre.avis[2].text)
 	_bien_range()
 	_fenetre.fermer()
 
