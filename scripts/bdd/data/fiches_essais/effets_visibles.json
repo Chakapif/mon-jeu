@@ -1,0 +1,22 @@
+{
+	"id": "effets_visibles",
+	"nom": "Effets visibles : ce qui agit sur un boss, un ennemi ou le héros, et le temps qui reste",
+	"f1": "interface/ecran",
+	"description": "Sous la barre fine d'un boss, tout en haut de l'écran, une ligne montre ce qui agit sur lui : une icône, le nom de l'effet et les secondes qui restent (« À découvert 4 s »). Au-dessus de la barre d'un ennemi ordinaire : une case avec l'icône et un voile qui descend ; quand il est visé, les secondes s'y lisent. Sous les barres de vie du héros : une petite ligne, de la même façon. Rien ne s'ajoute au milieu de l'écran.",
+	"ou": "Contre les boss de la carte d'essai dont la barre est en haut, sur tout ennemi étourdi ou ralenti, et sur le héros étourdi.",
+	"lieu": null,
+	"commande": "/barres_essai",
+	"comment": "/barres_essai pose douze squelettes devant le héros : en étourdir un, une case paraît au-dessus de sa barre avec le temps qui reste. Contre un boss, au moment où il perd ses défenses : « À découvert » et les secondes, sous sa barre.",
+	"trace": "\\[effet\\] .+ : .+, [0-9.]+ s",
+	"reglages": [
+		{"nom": "Sous un boss : côté de l'icône (px)", "fichier": "scripts/bdd/data/effets_visibles.json", "cle": "boss.icone_px"},
+		{"nom": "Sous un boss : taille du texte (px)", "fichier": "scripts/bdd/data/effets_visibles.json", "cle": "boss.texte_px"},
+		{"nom": "Sous les barres du héros : taille du texte (px)", "fichier": "scripts/bdd/data/effets_visibles.json", "cle": "heros.texte_px"},
+		{"nom": "Sur un ennemi : côté de la case (px)", "fichier": "scripts/bdd/data/barres_plates.json", "cle": "case_effet_px"}
+	],
+	"etat": "jouable",
+	"issue": 1958,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « effets_visibles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. La ligne des boss demande aussi « barres_en_haut », la case des ennemis « barres_plates ».",
+	"noeud": "",
+	"systeme": "effets_visibles"
+}

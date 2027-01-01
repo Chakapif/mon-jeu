@@ -196,6 +196,7 @@
 	"petites_barres": true,
 	"barres_en_haut": true,
 	"barres_plates": true,
+	"effets_visibles": true,
 	"noms_au_dessus": true,
 	"touches_du_joueur": true,
 	"cethiel_resculpte": true,

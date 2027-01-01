@@ -121,7 +121,7 @@ func _affiner() -> void:
 ## La ligne d'effets sous la barre fine, pour LigneEffets.montrer ; null sans barre en haut.
 ## Créée au premier effet : une barre qui n'en reçoit jamais reste telle qu'elle était.
 func ligne_effets() -> Control:
-	if not en_haut:
+	if not en_haut or not LigneEffets.actif():
 		return null
 	if _effets == null:
 		_effets = LigneEffets.new("boss")

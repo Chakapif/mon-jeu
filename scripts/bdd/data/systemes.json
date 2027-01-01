@@ -222,6 +222,7 @@
 	"petites_barres": false,
 	"barres_en_haut": false,
 	"barres_plates": false,
+	"effets_visibles": false,
 	"noms_au_dessus": false,
 	"touches_du_joueur": false,
 	"cethiel_resculpte": false,
