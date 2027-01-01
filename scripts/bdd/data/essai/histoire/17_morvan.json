@@ -62,7 +62,7 @@
 		"mort:morvan": true
 	},
 	"donne": {
-		"emplacement": "arme",
+		"emplacement": "bijou",
 		"rarete": "epique"
 	},
 	"passe": "Morvan est mort. Rien ne s'est arrêté.",

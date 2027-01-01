@@ -6,6 +6,13 @@ extends RefCounted
 ## "objet": id). À la fin de la quête, la pièce de cet emplacement est fabriquée au
 ## niveau du héros, avec la tendance qui lui sert, et entre dans le sac. "arme" :
 ## l'arme de la façon de se battre qu'il tient (choix provisoire).
+## Elle sert à celui qui la reçoit (choix provisoires) :
+## - la sorte de pièce qu'il porte déjà à cet emplacement (un écu reste un écu) ; sinon, bâton en
+##   main, celle qui donne de la mana ; sinon la première du catalogue ;
+## - "a_deux_mains": "cape" dans « donne » : pour qui tient une arme à deux mains, la pièce de cet
+##   emplacement à la place d'un bouclier qu'il ne pourrait pas porter ;
+## - elle vaut au moins ce qu'il porte là : sa couleur monte juste assez, jusqu'à PLUS_BELLE,
+##   jamais légendaire.
 ## Une seule fois par héros : ce qui est donné est noté (morceau « pieces_des_quetes »
 ## de la partie). Sac plein : rien n'est perdu, la pièce reste due et vient à la
 ## prochaine ouverture de la carte, quand il y a une place. Une partie d'avant, qui a
@@ -15,11 +22,14 @@ extends RefCounted
 
 const Butin := preload("res://scripts/butin.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 const MORCEAU := "pieces_des_quetes"
 const META := "pieces_des_quetes"
 const ARME := "arme"
 const COULEUR_PLEIN := Color(1.0, 0.5, 0.4)
+## La couleur qu'une pièce de quête ne dépasse pas, même pour égaler ce qu'il porte. Provisoire.
+const PLUS_BELLE := "epique"
 
 
 ## Donne la pièce [param donne] de la quête [param fiche] (la [param rang]-ième de sa
@@ -48,7 +58,7 @@ static func donner(joueur: Object, fiche: Dictionary, rang: int, donne: Dictiona
 	if pourquoi != "":
 		texte += " (%s)" % pourquoi
 	_montrer(joueur, texte, _couleur(cle))
-	_noter(joueur, noter, "pièce donnée : %s (quête %s%s)" % [cle, numero, ", " + pourquoi if pourquoi != "" else ""])
+	_noter(joueur, noter, "pièce donnée : %s (quête %s%s%s)" % [cle, numero, ", " + pourquoi if pourquoi != "" else "", _ce_qui_a_change(joueur, donne, cle)])
 	return true
 
 
@@ -80,31 +90,103 @@ static func fabriquer(joueur: Object, donne: Dictionary) -> String:
 	var id := str(donne.get("objet", ""))
 	if id != "" and not Catalogue.obtenir_objet(id).is_empty():
 		return Butin.cle(id, rarete)  # un objet écrit : tel quel, comme avant
-	id = objet_de(joueur, str(donne.get("emplacement", "")))
+	id = objet_de(joueur, emplacement_de(joueur, donne))
 	if id == "":
 		return ""
-	return Butin.au_niveau(joueur, id, rarete)
+	return au_moins_ce_qu_il_porte(joueur, Butin.au_niveau(joueur, id, rarete))
+
+
+## L'emplacement de la pièce [param donne] pour ce héros : celui qui est écrit, ou celui de
+## "a_deux_mains" quand il tient une arme qui lui interdit le bouclier écrit.
+static func emplacement_de(joueur: Object, donne: Dictionary) -> String:
+	var ecrit := str(donne.get("emplacement", ""))
+	if ecrit == "bouclier" and donne.has("a_deux_mains") and Catalogue.a_deux_mains(_arme_tenue(joueur)):
+		return str(donne["a_deux_mains"])
+	return ecrit
 
 
 ## L'objet qui va à [param emplacement] : "arme", celle de la façon de se battre du
-## héros (sinon l'épée) ; sinon le premier du catalogue pour cet emplacement, d'abord
-## parmi ceux de tous les jours, puis parmi ceux d'un système allumé ici.
+## héros (sinon l'épée) ; sinon la sorte de pièce qu'il y porte déjà ; sinon, bâton en main,
+## la première qui donne de la mana ; sinon le premier du catalogue pour cet emplacement,
+## d'abord parmi ceux de tous les jours, puis parmi ceux d'un système allumé ici.
 static func objet_de(joueur: Object, emplacement: String) -> String:
+	var tenue := _arme_tenue(joueur)
 	if emplacement == ARME:
-		var tenue := ""
-		if joueur.get("personnage") != null:
-			tenue = str(joueur.personnage.arme_de_combat())
 		return str(Butin.objet_possede(tenue)["id"]) if tenue != "" else "epee"
+	var de_tous_les_jours := ""
 	var avec_systeme := ""
+	var de_mana := ""
+	var portes := _portes(joueur, emplacement).map(func(cle: String) -> String: return str(Butin.objet_possede(cle)["id"]))
 	for objet: Dictionary in Catalogue.lister_objets():
 		if str(objet.get("emplacement", "")) != emplacement:
 			continue
 		var systeme := str(objet.get("systeme", ""))
-		if systeme == "":
+		if systeme != "" and not Catalogue.systeme_actif(systeme):
+			continue
+		if str(objet["id"]) in portes:
 			return str(objet["id"])
-		if avec_systeme == "" and Catalogue.systeme_actif(systeme):
+		if de_mana == "" and int(objet.get("mana_max", 0)) > 0:
+			de_mana = str(objet["id"])
+		if systeme == "" and de_tous_les_jours == "":
+			de_tous_les_jours = str(objet["id"])
+		elif systeme != "" and avec_systeme == "":
 			avec_systeme = str(objet["id"])
-	return avec_systeme
+	if de_mana != "" and tenue != "" and Caracteristiques.actif() and Caracteristiques.de_l_arme(tenue) == Caracteristiques.INTELLIGENCE:
+		return de_mana
+	return de_tous_les_jours if de_tous_les_jours != "" else avec_systeme
+
+
+## [param cle], dans la couleur qu'il lui faut pour valoir au moins ce que le héros porte à cet
+## emplacement (le moins bon des deux, pour les anneaux) : la sienne si elle suffit, sinon la
+## première qui suffit, PLUS_BELLE au plus.
+static func au_moins_ce_qu_il_porte(joueur: Object, cle: String) -> String:
+	var portee := _la_moins_bonne(joueur, cle)
+	if portee == "":
+		return cle
+	var rangs: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return str(r["id"]))
+	var objet := Butin.objet_possede(cle)
+	var ecrite := rangs.find(str(objet["rarete"]))
+	if ecrite < 0:
+		return cle
+	var choisie := cle
+	for rang in range(ecrite, maxi(rangs.find(PLUS_BELLE), ecrite) + 1):
+		choisie = Butin.au_niveau(joueur, str(objet["id"]), rangs[rang])
+		if Butin.cote(joueur, choisie) >= Butin.cote(joueur, portee):
+			break
+	return choisie
+
+
+# Ce que le héros porte de moins bon à l'emplacement de [param cle] ; "" : une place y est vide,
+# ou rien ne se compare (pas de héros, pas une pièce d'équipement).
+static func _la_moins_bonne(joueur: Object, cle: String) -> String:
+	if not joueur is Node or joueur.get("personnage") == null or not Butin.a_un_niveau(cle):
+		return ""
+	var portes := _portes(joueur, str(Catalogue.obtenir_objet(cle)["emplacement"]))
+	if portes.is_empty() or "" in portes:
+		return ""
+	return portes.reduce(func(a: String, b: String) -> String: return b if Butin.cote(joueur, b) < Butin.cote(joueur, a) else a)
+
+
+# Ce qu'il porte aux places de cette sorte d'emplacement, "" pour une place vide.
+static func _portes(joueur: Object, sorte: String) -> Array:
+	if joueur == null or joueur.get("personnage") == null:
+		return []
+	return Equipement.emplacements_pour(sorte).map(func(place: String) -> String: return joueur.personnage.equipement.a_lui(place))
+
+
+static func _arme_tenue(joueur: Object) -> String:
+	return str(joueur.personnage.arme_de_combat()) if joueur != null and joueur.get("personnage") != null else ""
+
+
+# Pour le journal : ce qui distingue la pièce donnée de la pièce écrite, et pourquoi.
+static func _ce_qui_a_change(joueur: Object, donne: Dictionary, cle: String) -> String:
+	var dit := ""
+	if donne.has("emplacement") and emplacement_de(joueur, donne) != str(donne["emplacement"]):
+		dit += ", à la place d'un %s : il tient une arme à deux mains" % donne["emplacement"]
+	var ecrite := str(donne.get("rarete", Butin.RARETE_COMMUNE))
+	if donne.has("emplacement") and str(Butin.objet_possede(cle)["rarete"]) != ecrite:
+		dit += ", au lieu de %s : il portait %s" % [ecrite, _la_moins_bonne(joueur, cle)]
+	return dit
 
 
 ## Ce que ce héros a déjà reçu : ["<id de la quête>#<rang>", ...].

@@ -235,6 +235,7 @@
 	"memoire": {},
 	"donne": {
 		"emplacement": "bouclier",
+		"a_deux_mains": "cape",
 		"rarete": "peu_commun"
 	},
 	"passe": "La porte a tenu. Roland a gravé ton nom sur le mur.",

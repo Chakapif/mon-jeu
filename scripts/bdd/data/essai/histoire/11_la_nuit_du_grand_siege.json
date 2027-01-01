@@ -422,7 +422,7 @@
 		"fait:osric_debout": true
 	},
 	"donne": {
-		"emplacement": "jambes",
+		"emplacement": "cou",
 		"rarete": "rare"
 	},
 	"passe": "Gaspard a ouvert la porte et n'est pas revenu. Roland a pris le coup qui était pour toi. Tu as gravé son nom.",
