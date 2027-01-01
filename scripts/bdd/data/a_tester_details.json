@@ -75,6 +75,7 @@
 		"village_du_nord": {"faire": "Fais le tour des maisons et des feux.", "regarder": "Le village a-t-il l'air abandonné la veille ?"},
 		"abbaye": {"faire": "Approche, et lis la phrase qui vient.", "regarder": "Les ruines tiennent-elles debout, de près ?"},
 		"pierres_levees": {"faire": "Approche, et lis la phrase qui vient.", "regarder": "Le cercle se voit-il de loin ?"},
+		"noter_les_modeles": {"faire": "Clic droit sur Aldric, « Noter les modèles », puis une touche de 0 à 9. Le suivant arrive seul.", "regarder": "Reviens en arrière avec la flèche gauche, change une note, ferme, rouvre : tu reprends au premier sans note."},
 		"arene_a_la_derive": {"faire": "Marche jusqu'au bord, puis reviens par le portail.", "regarder": "L'arène vide dit-elle quelque chose de Morvan ?"},
 		"breche_a_rebatir": {"faire": "Ta partie est copiée, et tu es devant le mur. Casse un rocher dehors avec la pioche, puis clic droit sur le mur.", "regarder": "Dix pierres, est-ce long ou juste ?"},
 		"breche_obligatoire": {"faire": "Ta partie est copiée. Passe une porte de la cour et reviens : le mur attend. Casse dix pierres dehors, puis clic droit sur le mur.", "regarder": "Le repère va au rocher le plus proche, puis au mur. Est-ce clair ?"},
