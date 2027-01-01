@@ -194,6 +194,14 @@ func talents_perdus() -> Array:
 		if actif() else []
 
 
+## Ce héros n'a jamais joué : les sorts de sa classe, sur une carte sans arbre, ne sont pas
+## des sorts perdus. Rien d'annoncé, rien de grisé dans sa barre.
+func rien_a_reprendre() -> void:
+	perdus = []
+	_places = {}
+	_rendus = false
+
+
 ## Vrai tant que le joueur n'a pas lu que l'arbre a changé et que ses points sont à replacer
 ## (annonce_talents.gd). « dit » reste avec les arbres d'avant, dans le compte.
 func changement_a_dire() -> bool:

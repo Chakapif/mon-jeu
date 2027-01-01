@@ -44,7 +44,7 @@ static func rythme_d_avant(racine: Node) -> void:
 		Catalogue.forcer_systeme(systeme, false)
 	var joueur_commun := racine.get_node("Joueur")
 	joueur_commun.relire_donnees()  # la carte ne le fera plus : ses réglages sont déjà là
-	joueur_commun.talents.perdus = []
+	joueur_commun.talents.rien_a_reprendre()
 
 
 func _exit_tree() -> void:
