@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-514 outils, 1 sans en-tête.
+515 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -368,6 +368,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `photo_peaux_vorndrak.gd` | Les peaux de Vorndrak côte à côte : de près, en vol, de nuit |
 | `photo_pique.gd` | Le piqué du planeur en images (carte d'essai) |
 | `photo_quetes_en_chemin.gd` | Les choses prises en chemin, quêtes 1 à 5, comme à l'écran |
+| `photo_recolte.gd` | Un arbre et un rocher aux tailles qu'ils prennent coup après coup, en une planche |
 | `photo_remparts.gd` | Le passage de la tour du rempart ouest, en images (carte d'essai) |
 | `photo_repas.gd` | Le héros assis qui mange : de près, et à distance de jeu |
 | `photo_rien_ne_depasse.gd` | Vu de l'intérieur, au pire moment du geste |

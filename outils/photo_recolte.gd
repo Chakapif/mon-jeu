@@ -1,20 +1,18 @@
 extends SceneTree
 ## =============================================================================
-## photo_recolte.gd — Un arbre et un rocher photographiés après chaque coup, en une planche
+## photo_recolte.gd — Un arbre et un rocher aux tailles qu'ils prennent coup après coup, en une planche
 ## =============================================================================
 ##   godot --path . --resolution 1280x720 -s res://outils/photo_recolte.gd -- planche.jpg
-## Carte d'essai. En haut un grand arbre, en bas un rocher : entier, puis après chaque coup qui
-## n'est pas le dernier. Sert à juger de combien ils diminuent (« reste_avant_chute », bois.json
-## et pierre.json). Sans interface, ennemis arrêtés. Il faut un écran (le PC, ou l'écran virtuel
-## du serveur) ; rien n'est mesuré.
+## En haut un grand arbre, en bas un rocher : entier, puis tel que le jeu le montre après chaque
+## coup qui n'est pas le dernier (« coups » et « reste_avant_chute » de bois.json et pierre.json).
+## Un bonhomme gris de 1,8 m donne l'échelle, là où se tient le héros. Sert à juger de combien ils
+## diminuent. La carte n'est pas chargée : les modèles seuls, sans leurs matières de la carte. Il
+## faut un écran (le PC, ou l'écran virtuel du serveur) ; rien n'est mesuré.
 
-const Arbres := preload("res://scripts/arbres.gd")
-const Cartes := preload("res://scripts/cartes.gd")
-## Une bande par photo : le milieu de l'image, où se tient le sujet.
-const BANDE := Vector2i(256, 720)
-
-var _joueur: CharacterBody3D
-var _camera: Camera3D
+const Bucheron := preload("res://scripts/bucheron.gd")
+const DOSSIER := "res://assets/nature/"
+## Le réglage, le modèle, sa hauteur en mètres une fois posé, et l'écart entre deux.
+const SUJETS := [["bois", "pin_vieux", 12.0, 9.0], ["pierre", "bloc_a", 3.5, 9.0]]
 
 
 func _initialize() -> void:
@@ -23,79 +21,90 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	var sortie := OS.get_cmdline_user_args()[0]
-	var fiche: Dictionary = Cartes.CARTES["essai"]
-	Catalogue.choisir_reglages(fiche["reglages"])
-	for nom in ["vagues", "terminal"]:
-		Catalogue.forcer_systeme(nom, false)
-	root.get_node("Sauvegarde").actif = false
-	change_scene_to_file(fiche["scene"])
-	for i in 900:
-		await process_frame
-		if current_scene != null and current_scene.scene_file_path == fiche["scene"] and i > 10:
-			break
-	for i in 90:
-		await physics_frame
-	for ennemi in get_nodes_in_group("ennemis"):
-		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
-	for c in root.find_children("*", "CanvasLayer", true, false):
-		c.visible = false
-	_joueur = current_scene.get_node("Player")
-	_camera = Camera3D.new()
-	current_scene.add_child(_camera)
-	_camera.make_current()
-	var bucheron: Node = current_scene.get_node("Bucheron")
-	var arbres := current_scene.find_children("Tree*", "StaticBody3D", true, false).filter(func(arbre: StaticBody3D) -> bool:
-		return arbre.has_node("Collision") and bucheron.taille_de(arbre) == "grand")
-	arbres.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.length() < b.global_position.length())
-	var rangs := [await _photographier(bucheron, arbres.slice(0, 6)),
-		await _photographier(current_scene.get_node("Mineur"), current_scene.get_node("Essais/Rochers").get_children().slice(0, 4))]
-	var planche := Image.create(BANDE.x * 5, BANDE.y * rangs.size(), false, Image.FORMAT_RGB8)
-	for rang in rangs.size():
-		for i in mini(rangs[rang].size(), 5):
-			var photo: Image = rangs[rang][i]
-			photo.convert(Image.FORMAT_RGB8)
-			@warning_ignore("integer_division")
-			planche.blit_rect(photo, Rect2i(Vector2i((photo.get_width() - BANDE.x) / 2, 0), BANDE), Vector2i(BANDE.x * i, BANDE.y * rang))
+	var monde := Node3D.new()
+	root.add_child(monde)
+	var ciel := WorldEnvironment.new()
+	ciel.environment = Environment.new()
+	ciel.environment.background_mode = Environment.BG_COLOR
+	ciel.environment.background_color = Color(0.62, 0.72, 0.82)
+	ciel.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ciel.environment.ambient_light_color = Color(0.75, 0.78, 0.8)
+	ciel.environment.ambient_light_energy = 0.6
+	monde.add_child(ciel)
+	var soleil := DirectionalLight3D.new()
+	soleil.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
+	monde.add_child(soleil)
+	var camera := Camera3D.new()
+	monde.add_child(camera)
+	camera.make_current()
+	var planche := Image.create(1280, 720 * SUJETS.size(), false, Image.FORMAT_RGB8)
+	for rang in SUJETS.size():
+		var rangee := _ranger(monde, SUJETS[rang], rang * 200.0)
+		var haut: float = SUJETS[rang][2]
+		var large: float = SUJETS[rang][3] * 4.0
+		camera.fov = 40.0
+		camera.look_at_from_position(Vector3(0.0, haut * 0.55, rang * 200.0 + maxf(large * 0.95, haut * 1.8)),
+			Vector3(0.0, haut * 0.45, rang * 200.0))
+		for i in 6:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var photo := root.get_texture().get_image()
+		photo.convert(Image.FORMAT_RGB8)
+		planche.blit_rect(photo, Rect2i(0, 0, 1280, 720), Vector2i(0, 720 * rang))
+		print("PHOTO ", SUJETS[rang][1], " : ", rangee)
 	planche.save_jpg(sortie, 0.9)
-	print("PLANCHE ", sortie, " : ", rangs.map(func(photos: Array) -> int: return photos.size()), " photos par rang")
+	print("PLANCHE ", sortie)
 	quit()
 
 
-# Les photos du premier de [param corps] qui se laisse travailler : entier, puis après chaque coup.
-func _photographier(metier: Node, corps: Array) -> Array:
-	for c: StaticBody3D in corps:
-		var espace := c.get_world_3d().direct_space_state
-		var face := espace.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position + Vector3(12.0, 0.8, 0.0),
-			c.global_position + Vector3.UP * 0.8, Arbres.MASQUE, [_joueur.get_rid()]))
-		if face.is_empty() or face.collider != c:
-			continue
-		_joueur.global_position = face.position + Vector3.RIGHT * 0.9 + Vector3.UP * 0.3
-		_joueur.velocity = Vector3.ZERO
-		for i in 40:
-			await physics_frame
-		# De côté, assez loin pour le voir en entier, lui au milieu de l'image.
-		var haut := Arbres.hauteur(c)
-		var milieu := c.global_position + Vector3.UP * haut * 0.45
-		_camera.fov = 60.0
-		_camera.look_at_from_position(milieu + Vector3(0.25, 0.1, 1.0).normalized() * haut * 1.5, milieu)
-		var photos: Array = [await _photo()]
-		if not metier.couper(c):
-			continue
-		var coups := 0
-		while metier.coupe_en_cours() and photos.size() < int(metier._coups_prevus):
-			await physics_frame
-			if metier._coups > coups:
-				coups = metier._coups
-				for i in 30:
-					await physics_frame
-				photos.append(await _photo())
-		metier.interrompre()
-		if photos.size() == int(metier._coups_prevus):
-			return photos
-	return []
+# Le modèle posé autant de fois qu'il reçoit de coups avant le dernier, plus une : chaque fois à
+# la taille que le jeu lui donne alors. Rend ces tailles.
+func _ranger(monde: Node3D, sujet: Array, z: float) -> Array:
+	var reglages: Dictionary = Bucheron.lire_reglages(sujet[0])
+	var coups := int(reglages["coups"])
+	var sol := MeshInstance3D.new()
+	sol.mesh = PlaneMesh.new()
+	(sol.mesh as PlaneMesh).size = Vector2(120.0, 60.0)
+	var herbe := StandardMaterial3D.new()
+	herbe.albedo_color = Color(0.36, 0.42, 0.27)
+	sol.material_override = herbe
+	sol.position = Vector3(0.0, 0.0, z)
+	monde.add_child(sol)
+	var tailles: Array = []
+	for i in coups:
+		var part := lerpf(1.0, float(reglages["reste_avant_chute"]), float(i) / maxi(coups - 1, 1))
+		tailles.append(snappedf(part, 0.01))
+		var pied := Vector3((i - (coups - 1) / 2.0) * float(sujet[3]), 0.0, z)
+		var modele := (load(DOSSIER + sujet[1] + ".glb") as PackedScene).instantiate() as Node3D
+		var socle := Node3D.new()
+		monde.add_child(socle)
+		socle.add_child(modele)
+		# Entier, il mesure ce que dit le sujet, le pied au sol.
+		var boite := _boite(modele)
+		modele.scale = Vector3.ONE * float(sujet[2]) / boite.size.y
+		modele.position = -Vector3(boite.get_center().x, boite.position.y, boite.get_center().z) * modele.scale.x
+		# Le héros se tient du côté des x qui montent. L'arbre rapetisse autour de son pied, le
+		# rocher vers le pied de la face frappée.
+		var demi := boite.size.x * modele.scale.x / 2.0
+		var face := pied + Vector3(demi if sujet[0] == "pierre" else 0.0, 0.0, 0.0)
+		socle.position = face
+		modele.position += pied - face
+		socle.scale = Vector3.ONE * part
+		var heros := MeshInstance3D.new()
+		heros.mesh = CapsuleMesh.new()
+		(heros.mesh as CapsuleMesh).height = 1.8
+		(heros.mesh as CapsuleMesh).radius = 0.3
+		heros.position = pied + Vector3((demi if sujet[0] == "pierre" else 0.35) + 1.0, 0.9, 0.0)
+		monde.add_child(heros)
+	return tailles
 
 
-func _photo() -> Image:
-	await process_frame
-	await RenderingServer.frame_post_draw
-	return root.get_texture().get_image()
+# La boîte de tous les maillages du modèle, dans son repère.
+func _boite(modele: Node3D) -> AABB:
+	var boite := AABB()
+	var premiere := true
+	for dessin: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		var la := modele.global_transform.affine_inverse() * dessin.global_transform * dessin.mesh.get_aabb()
+		boite = la if premiere else boite.merge(la)
+		premiere = false
+	return boite
