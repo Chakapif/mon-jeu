@@ -138,8 +138,8 @@ func _tester_le_sac_plein() -> void:
 	_verifier(ecran.lignes.any(func(l: String) -> bool: return l.begins_with("Sac plein : ") and l.contains(str(fiche["titre"]))), "à l'écran : %s" % [ecran.lignes])
 	_verifier(PiecesDesQuetes.recues(joueur).is_empty(), "elle reste due")
 	joueur.inventaire.retirer(sortes[0])
+	var cle := PiecesDesQuetes.fabriquer(joueur, don)  # avant de la recevoir : ensuite il l'a déjà, la suivante serait une autre
 	PiecesDesQuetes.rattraper(joueur, d)
-	var cle := PiecesDesQuetes.fabriquer(joueur, don)
 	_verifier(joueur.inventaire.compter(cle) == 1, "une place faite, la carte rouverte : %s dans le sac" % cle)
 	PiecesDesQuetes.rattraper(joueur, d)
 	_verifier(joueur.inventaire.compter(cle) == 1, "rouverte encore : une seule")

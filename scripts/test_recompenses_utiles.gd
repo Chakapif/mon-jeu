@@ -160,12 +160,12 @@ func _jamais_deux_fois(profil: String) -> void:
 	joueur.free()
 
 
-# Un héros de ce [param niveau], selon sa façon de jouer. « du violet acheté » : il porte quatre
+# Un héros de ce [param niveau], selon sa façon de jouer. « écu au bras » : un écu blanc, acheté tôt. « du violet acheté » : il porte quatre
 # pièces violettes de son niveau, de celles que les marchands vendent.
 func _profil(nom: String, niveau: int) -> Joueur:
 	var joueur := _heros({"épée à deux mains": "epee_deux_mains", "bâton": "baton"}.get(nom, "epee"))
 	joueur.personnage.definir_niveau(niveau)
-	var portes := {"écu au bras": {"ecu": "peu_commun"},
+	var portes := {"écu au bras": {"ecu": "commun"},
 		"du violet acheté": {"bottes": "epique", "epaulieres": "epique", "brassards": "epique", "ceinturon": "epique"}}
 	for id: String in portes.get(nom, {}):
 		var place: String = Equipement.emplacements_pour(str(Catalogue.obtenir_objet(id)["emplacement"]))[0]
@@ -326,11 +326,15 @@ func _au_moins_ce_qu_il_porte() -> void:
 		"quête 13, pieds nus : la pièce écrite, bleue (%s)" % ecrite)
 	joueur.personnage.equipement.equiper_objet("pieds", "bottes:peu_commun:%d:force" % NIVEAU)
 	_verifier(_piece(joueur, "13_") == ecrite, "des bottes vertes aux pieds : toujours la bleue")
-	var portee := "bottes:epique:%d:force" % NIVEAU
+	var portee := "bottes:epique:%d:force" % (NIVEAU - 4)  # achetées quatre niveaux plus tôt
 	joueur.personnage.equipement.equiper_objet("pieds", portee)
 	var montee := _piece(joueur, "13_")
 	_verifier(Butin.cote(joueur, montee) >= Butin.cote(joueur, portee) and Butin.objet_possede(montee)["rarete"] == "epique",
 		"des bottes violettes aux pieds : elle devient violette, elle vaut %d pour %d portés (%s)" % [Butin.force(montee), Butin.force(portee), montee])
+	joueur.personnage.equipement.equiper_objet("pieds", montee)
+	var ailleurs := _piece(joueur, "13_")
+	_verifier(Catalogue.obtenir_objet(ailleurs)["emplacement"] != "pieds" and Butin.objet_possede(ailleurs)["rarete"] == "rare",
+		"ces mêmes bottes violettes déjà aux pieds : une autre pièce, bleue comme prévu (%s)" % ailleurs)
 	joueur.personnage.equipement.equiper_objet("pieds", "bottes:legendaire:%d:force" % NIVEAU)
 	var plafonnee := _piece(joueur, "13_")
 	_verifier(Butin.objet_possede(plafonnee)["rarete"] == "epique", "des bottes légendaires aux pieds : violette au plus, jamais légendaire (%s)" % plafonnee)
