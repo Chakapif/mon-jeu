@@ -108,10 +108,16 @@ func _sous_la_barre(taille: Vector2i) -> void:
 		if barres.size() == 1:
 			var texte := _texte(barre, 0)
 			_verifier(texte == "À découvert 4 s" and _texte(barre, 1) == "Étranglé 9 s", "%s : le nom et les secondes se lisent (« %s »)" % [titre, texte])
-			var image := barre.ligne_effets().get_node("Rangee").get_child(0).get_child(0) as TextureRect
-			_verifier(image != null and image.texture != null and image.size.x >= 14.0, "%s : son icône est là" % titre)
+			var images: Array = barre.ligne_effets().get_node("Rangee").get_child(0).find_children("*", "TextureRect", true, false)
+			_verifier(images.size() == 1 and images[0].texture != null and images[0].size.x >= 14.0, "%s : son icône est là" % titre)
 		else:
-			_verifier(_texte(barre, 0).ends_with("4 s"), "%s : à l'étroit, les secondes restent (« %s »)" % [titre, _texte(barre, 0)])
+			_verifier(_texte(barre, 0).ends_with("4 s"), "%s : les secondes se lisent (« %s »)" % [titre, _texte(barre, 0)])
+		if barres.size() == 3:
+			LigneEffets.montrer(barre, "Armure brisée", "armure_brisee", 12.0)
+			await _images(3)
+			var etroite := barre.ligne_effets().get_node("Rangee") as Control
+			_verifier(_texte(barre, 0) == "4 s" and _texte(barre, 2) == "12 s" and etroite.get_combined_minimum_size().x <= barre.cadre.size.x + 1.0,
+				"%s : trois effets à l'étroit, les noms s'effacent, les secondes restent (« %s »)" % [titre, _texte(barre, 0)])
 		for b: CanvasLayer in barres:
 			b.ligne_effets().vider("essai")
 		await _images(3)

@@ -170,7 +170,8 @@ func _ajuster() -> void:
 		custom_minimum_size.y = hauteur
 
 
-func _image(icone: String, nom: String) -> TextureRect:
+# L'icône sur une pastille sombre : elle se lit aussi sur le ciel clair et sur la neige.
+func _image(icone: String, nom: String) -> Control:
 	var fiche: Dictionary = reglages().get("icones", {}).get(icone, {})
 	var chemin := str(fiche.get("image", icone))
 	if not ResourceLoader.exists(chemin):
@@ -182,10 +183,18 @@ func _image(icone: String, nom: String) -> TextureRect:
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	image.custom_minimum_size = Vector2(cote, cote)
-	image.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	image.modulate = Color(str(fiche.get("couleur", "#ffffff")))
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return image
+	var boite := StyleBoxFlat.new()
+	boite.bg_color = Color(str(_genre.get("pastille", "#000000a6")))
+	boite.set_corner_radius_all(3)
+	boite.set_content_margin_all(1)
+	var pastille := PanelContainer.new()
+	pastille.add_theme_stylebox_override("panel", boite)
+	pastille.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pastille.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pastille.add_child(image)
+	return pastille
 
 
 func _noter(message: String) -> void:
