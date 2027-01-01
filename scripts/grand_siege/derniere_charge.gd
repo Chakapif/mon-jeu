@@ -23,6 +23,7 @@ const Herse := preload("res://scripts/grand_siege/herse.gd")
 const Troupe := preload("res://scripts/grand_siege/troupe_a_cheval.gd")
 const Cheval := preload("res://scripts/grand_siege/cheval_du_heros.gd")
 const Roi := preload("res://scripts/grand_siege/roi_a_cheval.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
 const Cris := preload("res://scripts/cris_du_chef.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
@@ -89,6 +90,10 @@ func _ready() -> void:
 	_prechauffer.call_deferred()  # la nuit est prête après ses enfants
 
 
+func _exit_tree() -> void:
+	SigneButin.cacher_tous(get_tree(), false)  # la carte se ferme en pleine charge
+
+
 func _nom_du_roi() -> String:
 	var r: Dictionary = reglages["roi"]
 	var fiche: Variant = JSON.parse_string(FileAccess.get_file_as_string(r["fichier"])) if FileAccess.file_exists(r["fichier"]) else null
@@ -128,6 +133,7 @@ func _remettre() -> void:
 		_attente = -1.0
 		return
 	_rendre_la_vue()
+	SigneButin.cacher_tous(get_tree(), false)
 	if is_instance_valid(cheval):
 		cheval.descendre("la nuit recommence")
 	_lacher_le_combat()
@@ -360,6 +366,7 @@ func _partir() -> void:
 	_viser("charger" if cheval.en_selle else "rattraper")
 	nuit.son("cri_de_la_charge")
 	nuit.son("galop")
+	SigneButin.cacher_tous(get_tree(), true)  # on ne fouille pas en pleine charge
 	_poster_de_vrais_morts()
 	nuit.noter("la dernière charge : %s part à cheval avec %d cavaliers, le héros %s, %.0f m jusqu'au milieu de la cour" % [
 		roi, debout.size(), "en selle derrière lui" if cheval.en_selle else "à pied", _long - _rang])
@@ -409,7 +416,7 @@ func _renverser() -> void:
 			nuit.trembler()
 	var lui: CharacterBody3D = nuit.heros()
 	if cheval.en_selle and cheval.vitesse > 4.0 and lui.global_position.y < 2.0:
-		nuit.armee.bousculer(lui.global_position, float(reglages["bouscule_m"]))
+		nuit.armee.bousculer(lui.global_position, float(reglages["cheval"]["bouscule_m"]))
 	var portee := float(reglages["renverse_m"])
 	var des_cavaliers := float(reglages["cavaliers_renversent_m"])
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
@@ -547,6 +554,7 @@ func _sonner_le_cor(pourquoi: String) -> void:
 
 func _finir() -> void:
 	_rendre_la_vue()
+	SigneButin.cacher_tous(get_tree(), false)
 	nuit.noter("la dernière charge finit : %s vivant, %d cavaliers debout%s" % [roi, debout.size(),
 		", la nuit est perdue" if nuit.acte == Nuit.Acte.PERDU else ", les secours ont brisé l'armée"])
 	phase = Phase.FINIE
@@ -665,12 +673,14 @@ func _tourner_la_vue(_delta: float) -> void:
 		_oeil.fov = sienne.fov
 		_oeil.make_current()
 		nuit.noter("la vue se tourne vers la crête")
-	var crete := Vector3(c["crete"][0], c["crete"][1], c["crete"][2])
+	var crete: Vector3 = nuit.charge.premier() + Vector3.UP * 2.6
 	var recul := (lui.global_position - crete).slide(Vector3.UP).normalized() * float(c["recule_m"])
 	var la_haut := Transform3D(Basis.IDENTITY, lui.global_position + recul + Vector3.UP * float(c["monte_m"])).looking_at(crete)
 	var part := smoothstep(0.0, tourne, t) * (1.0 - smoothstep(tourne + float(c["regarde_s"]), tourne * 2.0 + float(c["regarde_s"]), t))
 	_oeil.global_transform = sienne.global_transform.interpolate_with(la_haut, part)
-	_oeil.fov = lerpf(sienne.fov, float(c["champ_deg"]), part)
+	# Elle part large, puis se resserre sur lui : on le reconnaît, lui et sa bannière.
+	var serre := smoothstep(tourne * 0.5, tourne + 0.9, t)
+	_oeil.fov = lerpf(sienne.fov, lerpf(float(c["champ_deg"]), float(c["champ_serre_deg"]), serre), part)
 
 
 func _rendre_la_vue() -> void:

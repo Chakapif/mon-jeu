@@ -19,11 +19,14 @@ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const Mission := preload("res://scripts/mission.gd")
 const CAVALIER := preload("res://scripts/grand_siege/cavalier.gdshader")
+const BANNIERE := preload("res://scripts/grand_siege/banniere.gdshader")
 const PIECES := "res://assets/grand_siege/cavaliers/"
 const GESTES := "res://assets/mondes/grand_siege/cavaliers.json"
 const PAR_RANG := 17
 const ENTRE_RANGS := 4.2      # m
 const TAILLE := 1.2           # de grands chevaux de guerre
+const MAIN := Vector3(-0.28, 1.80, 0.06)  # celle qui tient la lance, dans le modèle (cavalier.py)
+const BANNIERE_M := Vector2(3.4, 1.15)   # longue, haute : elle se lit de la cour, à contre-jour
 const DERRIERE := 15.0        # m : d'où ils montent, cachés par la crête
 const SAUT := 7.0             # m, du bord du ressaut à là où ils retombent
 const FONDU_S := 0.25         # d'un geste à l'autre
@@ -71,6 +74,7 @@ var _depuis := PackedInt32Array()     # celle d'où il vient, pendant un fondu
 var _fondus := PackedFloat32Array()
 var _lances := PackedFloat32Array()
 var _nuages: Array[CPUParticles3D] = []
+var _banniere: MeshInstance3D         # celle du premier, à sa lance
 var _pas_du_sol := 0.0
 var _choc_m := -1000.0
 var _fuite_m := 0.0           # m : jusqu'où la débandade est allée, autour du choc
@@ -124,6 +128,7 @@ func _preparer() -> void:
 		_retards[i] = hasard.randf()
 		_fondus[i] = 1.0
 		_lances[i] = 1.0
+	_coudre_la_banniere()
 	for k in 7:
 		var nuage := Poussiere.preparer(Vector3(3.2, 0.3, 3.2), 24, 3.4, Vector3.ZERO, 2.4, OR)
 		nuage.one_shot = false
@@ -132,6 +137,39 @@ func _preparer() -> void:
 		_nuages.append(nuage)
 	var p: Dictionary = _regles["pente"]
 	nuit.armee.charger(Vector2(p["pied"][0], p["pied"][1]), -Vector2(p["sens"][0], p["sens"][1]), float(_regles["vitesse_m_s"]))
+
+
+# La bannière du premier cavalier : une longue flamme fendue, unie. Tenue par sa hampe, elle part derrière lui.
+func _coudre_la_banniere() -> void:
+	var etoffe := PlaneMesh.new()
+	etoffe.orientation = PlaneMesh.FACE_X
+	etoffe.size = BANNIERE_M
+	etoffe.subdivide_width = 18
+	etoffe.subdivide_depth = 3
+	_banniere = MeshInstance3D.new()
+	_banniere.name = "Banniere"
+	_banniere.mesh = etoffe
+	var m := ShaderMaterial.new()
+	m.shader = BANNIERE
+	_banniere.material_override = m
+	_banniere.extra_cull_margin = 2.0
+	_banniere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_banniere)
+
+
+# Au bout de sa lance, qui se couche quand il charge (cavalier.gdshader).
+func _porter_la_banniere(place: Transform3D, lance: float, vitesse: float) -> void:
+	var angle := lance * 1.32 - 0.05
+	var bout := MAIN + Vector3(0.0, sin(angle), cos(angle)) * 2.25
+	_banniere.global_transform = Transform3D(place.basis.orthonormalized(), place * (bout + Vector3(0.0, 0.0, -BANNIERE_M.x * 0.5 / TAILLE)))
+	var m: ShaderMaterial = _banniere.material_override
+	m.set_shader_parameter("horloge", _temps)
+	m.set_shader_parameter("vent", clampf(0.45 + vitesse / float(_regles["vitesse_m_s"]), 0.0, 1.0))
+
+
+## Où est le premier cavalier, celui qui paraît seul.
+func premier() -> Vector3:
+	return _point(_chemins[0], _ou[0]) if not _chemins.is_empty() else Vector3.ZERO
 
 
 func rangs_derriere(i: int) -> int:
@@ -402,6 +440,8 @@ func _poser(i: int, delta: float, chemin: PackedVector3Array) -> void:
 	var rang := i if i < _pres else i - _pres
 	tas.set_instance_transform(rang, Transform3D(base.scaled(Vector3.ONE * TAILLE), ici))
 	tas.set_instance_custom_data(rang, Color(a, b, m, _lances[i]))
+	if i == 0:
+		_porter_la_banniere(Transform3D(base.scaled(Vector3.ONE * TAILLE), ici), _lances[0], _vitesses[0])
 
 
 # Ce qu'ils touchent : la foule dessinée d'un seul front, les ennemis debout un par un.

@@ -8,6 +8,19 @@ const TAILLE := 64
 const TAILLE_PROCHE := 104
 ## Au-delà, en mètres, un nom d'objet ne s'écrit plus : le signe et la minimap suffisent.
 const NOM_VISIBLE_M := 20.0
+const GROUPE := &"signes_de_butin"
+
+## Vrai : aucun signe ne se montre, le butin reste (une scène où l'on ne fouille pas). Voir cacher_tous().
+static var _caches := false
+
+
+## Cache tous les signes, ceux d'aujourd'hui et ceux qui viendront, ou les remontre tous.
+static func cacher_tous(arbre: SceneTree, oui: bool) -> void:
+	if _caches == oui:
+		return
+	_caches = oui
+	for signe: Node in arbre.get_nodes_in_group(GROUPE):
+		signe.visible = not oui
 
 
 static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.9) -> void:
@@ -23,6 +36,8 @@ static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.
 	signe.position = Vector3(0.0, hauteur, 0.0)
 	_regler(signe)
 	Signes.habiller(signe, "butin", Color(qualite["couleur"]))
+	signe.add_to_group(GROUPE)
+	signe.visible = not _caches
 	sur.add_child(signe)
 	var invite := Label3D.new()
 	invite.name = "Invite"
