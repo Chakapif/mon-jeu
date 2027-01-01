@@ -21,10 +21,12 @@ func _lancer() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 45.0
 	current_scene.add_child(camera)
+	for couche: Node in root.find_children("*", "CanvasLayer", true, false):
+		couche.visible = false
 	for i in carte.feux.size():
 		var feu: Node3D = carte.feux[i]
 		current_scene.get_node("Player").global_position = feu.global_position + Vector3(0.0, 0.3, 14.0)
-		var ici := feu.global_position + Vector3(2.6, 0.9, 2.6)
+		var ici := feu.global_position + (Vector3(2.6, 0.9, 2.6) if i == 0 else Vector3(-3.0, 0.9, 1.5))
 		camera.global_position = ici
 		camera.look_at(feu.global_position + Vector3.UP * 0.2)
 		camera.make_current()
