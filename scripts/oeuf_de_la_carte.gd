@@ -20,6 +20,7 @@ const Oeuf := preload("res://scripts/oeuf_dragon.gd")
 const Feu := preload("res://scripts/feu_de_camp.gd")
 const Prise := preload("res://scripts/prise_oeuf.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const COULEUR := Color(0.86, 0.74, 0.58)
@@ -66,8 +67,11 @@ func _allumer_les_feux() -> void:
 		feux.append(feu)
 
 
+# La carte des chemins dit où l'on va à pied, mais passe au-dessus du sol : la hauteur est celle du terrain.
 func _au_sol(point: Vector3) -> Vector3:
-	return _navigation.point_praticable(point)
+	var ou: Vector3 = _navigation.point_praticable(point)
+	var y: Variant = PlaceDeCombat.terrain(get_parent() as Node3D, ou + Vector3.UP * 2.0)
+	return ou if y == null else Vector3(ou.x, y, ou.z)
 
 
 # --- Le trouver ---------------------------------------------------------------

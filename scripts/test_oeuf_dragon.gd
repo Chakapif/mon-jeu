@@ -140,6 +140,10 @@ func _tester_l_oeuf_trouve() -> void:
 	var depart: Vector3 = current_scene.get_node("SpawnPoint").global_position
 	for feu: Node3D in _carte.feux:
 		_verifier(_carte._navigation.mene_a(depart, _carte._devant_le_feu(feu)), "un chemin mène au feu %s" % feu.global_position.snappedf(0.1))
+		var vu := PhysicsRayQueryParameters3D.create(feu.global_position + Vector3.UP, feu.global_position + Vector3.DOWN * 5.0, Calques.DECOR)
+		var sol := feu.get_world_3d().direct_space_state.intersect_ray(vu)
+		var ecart: float = feu.global_position.y - sol["position"].y if not sol.is_empty() else INF
+		_verifier(absf(ecart) < 0.15, "ce feu est posé sur le sol (%.2f m au-dessus)" % ecart)
 	var combats := get_nodes_in_group("dragon_combat")
 	_verifier(combats.size() == 1 and combats[0].dragon_tue.get_connections().any(func(c: Dictionary) -> bool:
 		return c["callable"].get_object() == _carte), "l'œuf attend la mort du dragon volant")
