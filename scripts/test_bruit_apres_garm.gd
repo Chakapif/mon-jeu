@@ -99,7 +99,7 @@ func _garm_tue_sous_la_pluie() -> void:
 	_verifier(combat.pouvoirs.ultime_en_cours() == "pluie_fleches", "la pluie tombe encore")
 
 	# Le portail du retour se réveille : une fois le son de son ouverture, au journal, puis rien.
-	var reveil := func() -> bool: return _lignes.any(func(l: String) -> bool: return l.begins_with("[portail] se réveille : "))
+	var reveil := func() -> bool: return _lignes.any(func(l: String) -> bool: return l.begins_with("[portail] réveillé : "))
 	_verifier(await _jusqu_a(reveil, 2.0), "le portail du retour se réveille, au journal")
 	# Là-bas, dix secondes sans rien faire, la pluie finie.
 	await _jusqu_a(func() -> bool: return combat.pouvoirs.ultime_en_cours() == "", 15.0)

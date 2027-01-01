@@ -30,6 +30,8 @@ const LIEUX := {
 	"l'arène": Vector2(106, -17), "la porte de la grande tour": Vector2(95.5, 0), "la tour de guet": Vector2(70, 22),
 }
 const PRES := 3.0
+const ROI := "pnj_vieux_roi"
+const DEVANT_LE_ROI := 3.1  # m : là où s'arrête le héros (052459)
 const CENTRE := Vector3(86, 0, -3)
 
 var _nb := 0
@@ -305,6 +307,27 @@ func _tester_le_journal() -> void:
 		and lignes[2].contains("sorti après"), "une ligne en entrant, une en restant, une en sortant")
 
 
+# Le vieux roi est assis : ce qui compte, c'est la place devant lui, libre et sur le sol, à portée de voix,
+# et le clic qui le trouve de là, des yeux du héros puis par-dessus son épaule.
+func _tester_le_roi_assis(roi: Node3D, chateau: Node) -> void:
+	var dialogue := current_scene.get_node("Dialogue")
+	var devant := roi.global_position + roi.global_basis.z.normalized() * DEVANT_LE_ROI
+	_verifier(_bien_pose(devant, chateau, 1.0) and DEVANT_LE_ROI < dialogue.PORTEE, "devant le vieux roi, une place libre à portée de voix (%s)" % devant.snappedf(0.1))
+	var avant := root.get_camera_3d()
+	for recul: float in [0.0, 3.5]:
+		var oeil := Camera3D.new()
+		current_scene.add_child(oeil)
+		oeil.global_position = devant + Vector3.UP * (1.6 + recul * 0.3) + roi.global_basis.z.normalized() * recul
+		oeil.look_at(roi.global_position + Vector3.UP * 1.3)
+		oeil.make_current()
+		await physics_frame
+		var vise: Node3D = dialogue.personnage_sous(oeil.unproject_position(roi.global_position + Vector3.UP * 1.3))
+		_verifier(vise == roi, "le clic droit le trouve, %.1f m derrière le héros : %s" % [recul, vise])
+		if avant != null:
+			avant.make_current()
+		oeil.queue_free()
+
+
 # Le système éteint par sa ligne, ou depuis F1 (qui recharge la carte) : l'autre château
 # revient entier, et personne ne se retrouve dans un mur ni dans le vide.
 func _tester_interrupteur(allumee: bool) -> void:
@@ -330,6 +353,9 @@ func _tester_interrupteur(allumee: bool) -> void:
 	var gens := get_nodes_in_group("pnj_amicaux") + get_nodes_in_group("coffres")
 	var fautes: Array[String] = []
 	for qui: Node3D in gens:
+		if qui.get("id_pnj") == ROI:
+			await _tester_le_roi_assis(qui, chateau)  # son point est aux pieds du trône, dans la pierre
+			continue
 		if not _bien_pose(qui.global_position, chateau, 1.0):
 			fautes.append("%s en %s" % [qui.name, qui.global_position.snappedf(0.1)])
 	_verifier(gens.size() >= 6 and fautes.is_empty(), "%d habitants et coffres, aucun dans un mur ni dans le vide %s" % [gens.size(), fautes])
