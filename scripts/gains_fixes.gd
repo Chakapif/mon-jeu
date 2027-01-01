@@ -240,7 +240,8 @@ static func _noter(joueur: Node, texte: String) -> void:
 
 ## Le stock du [param marchand] (marchand.gd), refait sans tirage :
 ## chaque ligne « toujours » de marchand.json, en la quantité du milieu ;
-## l'équipement, de la couleur de sa réputation (couleurs_du_marchand()), avec la qualité
+## l'équipement, dans chaque couleur ouverte par sa réputation (couleurs_en_vente() : le vert
+## reste en vente quand le bleu s'ouvre, le bleu quand le violet s'ouvre), avec la qualité
 ## juste en dessous pour ce qui se vend en deux qualités ; sa tendance : celle utile à
 ## l'arme tenue ; les outils, de la qualité la plus probable de leur palier ; jamais de
 ## légendaire.
@@ -249,26 +250,35 @@ static func stock_du_marchand(marchand: RefCounted, quetes: GestionnaireQuetes, 
 	var reputation := quetes.reputation()
 	var stock := outils_du_marchand(reputation)
 	var couleurs := couleurs_du_marchand(reputation)
+	var en_vente := couleurs_en_vente(reputation)
 	for article: Dictionary in _articles_du_marchand():
 		var id := str(article["objet"])
-		var tire := {"id": id, "rarete": couleurs.get(id, Butin.RARETE_COMMUNE), "quantite": milieu(article.get("quantite", [1, 1]))}
-		for vendu: Dictionary in marchand._qualites(tire, {tire["rarete"]: 1}):
-			var cle := Butin.cle(vendu["id"], vendu["rarete"])
-			if Caracteristiques.actif() and Butin.a_un_niveau(cle):
-				var utile := Caracteristiques.de_l_arme(cle if Catalogue.obtenir_objet(cle)["emplacement"] == "arme" else arme)
-				cle = Butin.cle(vendu["id"], vendu["rarete"], 1, utile)
-			stock[cle] = int(stock.get(cle, 0)) + int(vendu["quantite"])
+		var deja := {}  # une couleur donnée par deux chemins (deux qualités) ne compte qu'une fois
+		for rarete: String in en_vente.get(id, [Butin.RARETE_COMMUNE]):
+			var tire := {"id": id, "rarete": rarete, "quantite": milieu(article.get("quantite", [1, 1]))}
+			for vendu: Dictionary in marchand._qualites(tire, {tire["rarete"]: 1}):
+				var cle := Butin.cle(vendu["id"], vendu["rarete"])
+				if Caracteristiques.actif() and Butin.a_un_niveau(cle):
+					var utile := Caracteristiques.de_l_arme(cle if Catalogue.obtenir_objet(cle)["emplacement"] == "arme" else arme)
+					cle = Butin.cle(vendu["id"], vendu["rarete"], 1, utile)
+				if not deja.has(cle):
+					deja[cle] = true
+					stock[cle] = int(stock.get(cle, 0)) + int(vendu["quantite"])
 	var arbre := Engine.get_main_loop() as SceneTree
 	var debug: Node = arbre.root.get_node_or_null("Debug") if arbre != null else null
 	if debug != null:
 		var du_palier := couleur_du_marchand(reputation)
+		var atteintes: Array = []
+		for palier: Dictionary in paliers_du_marchand():
+			if reputation >= int(palier["reputation"]) and str(palier["rarete"]) not in atteintes:
+				atteintes.append(str(palier["rarete"]))
 		var moins_belles := {}
 		for id: String in couleurs:
 			if couleurs[id] != du_palier:
 				moins_belles[str(Catalogue.obtenir_objet(id)["emplacement"])] = couleurs[id]
 		var prix: Dictionary = reglages().get("marchand", {}).get("prix", {})
 		debug.noter("butin", "sans hasard, marchand : stock refait, réputation %d, équipement %s%s%s, %d article(s) : %s"
-			% [reputation, du_palier, "" if moins_belles.is_empty() else " (ce qui se gagne reste en dessous : %s)" % ", ".join(
+			% [reputation, " + ".join(atteintes) if not atteintes.is_empty() else du_palier, "" if moins_belles.is_empty() else " (ce qui se gagne reste en dessous : %s)" % ", ".join(
 				moins_belles.keys().map(func(ou: String) -> String: return "%s %s" % [ou, moins_belles[ou]])),
 			"" if prix.is_empty() else ", prix : %s" % ", ".join(prix.keys().map(func(rarete: String) -> String: return "%s ×%s" % [rarete, prix[rarete]])),
 			stock.size(), ", ".join(stock.keys().map(func(cle: String) -> String: return "%s ×%d" % [cle, stock[cle]]))])
@@ -303,7 +313,27 @@ static func paliers_du_marchand() -> Array:
 		return palier.has("reputation") and rang >= 0 and rang < rangs.find(Butin.LEGENDAIRE))
 
 
-## La couleur de chaque pièce d'équipement en vente à cette [param reputation] : {id: rareté}.
+## Toutes les couleurs en vente de chaque pièce d'équipement à cette [param reputation] :
+## {id: [raretés]}, de la moins belle à la plus belle. Chaque palier atteint ajoute la sienne,
+## aucun ne retire celles d'avant : monter en réputation ne rend jamais l'étal moins utile. Aux
+## emplacements qui se gagnent, rien au-dessus de couleurs_du_marchand().
+static func couleurs_en_vente(reputation: int) -> Dictionary:
+	var rangs := _rangs_des_raretes()
+	var plus_belles := couleurs_du_marchand(reputation)
+	var en_vente := {}
+	for id: String in plus_belles:
+		var plafond := rangs.find(plus_belles[id])
+		var siennes: Array = []
+		for palier: Dictionary in paliers_du_marchand():
+			var rang := mini(rangs.find(str(palier["rarete"])), plafond)
+			if reputation >= int(palier["reputation"]) and rang not in siennes:
+				siennes.append(rang)
+		siennes.sort()
+		en_vente[id] = siennes.map(func(rang: int) -> String: return rangs[rang]) if not siennes.is_empty() else [plus_belles[id]]
+	return en_vente
+
+
+## La plus belle couleur de chaque pièce d'équipement en vente à cette [param reputation] : {id: rareté}.
 ## Celle du palier, sauf aux emplacements qui se gagnent (emplacements_gagnes()) : là, la
 ## couleur juste en dessous de la pièce du boss, pour que la sienne reste la meilleure.
 static func couleurs_du_marchand(reputation: int) -> Dictionary:

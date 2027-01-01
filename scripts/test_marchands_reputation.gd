@@ -107,11 +107,30 @@ func _couleurs(lignes: Array) -> Dictionary:
 	return couleurs
 
 
-func _ligne_de(lignes: Array, id: String) -> Button:
+func _ligne_de(lignes: Array, id: String, rarete := "") -> Button:
 	for ligne: Button in lignes:
-		if Butin.objet_possede(ligne.get_meta("cle"))["id"] == id:
+		var objet := Butin.objet_possede(ligne.get_meta("cle"))
+		if objet["id"] == id and (rarete == "" or objet["rarete"] == rarete):
 			return ligne
 	return null
+
+
+# Plusieurs couleurs par pièce : la liste peut dépasser la fenêtre. Alors sa barre se voit, et la
+# dernière ligne s'atteint en défilant.
+func _tout_s_atteint(barre: VScrollBar, ou: String) -> void:
+	var lignes := _lignes(false)
+	var derniere: Button = lignes[-1]
+	for ligne: Button in lignes:
+		if ligne.global_position.y > derniere.global_position.y:
+			derniere = ligne
+	_boutique.rayon.ensure_control_visible(derniere)
+	await _images(3)
+	var cadre: Rect2 = _boutique.rayon.get_global_rect().grow(1.0)
+	print("        %s : %d lignes, la liste fait %.1f fois la hauteur de la fenêtre" % [ou, lignes.size(), barre.max_value / maxf(barre.page, 1.0)])
+	_verifier((barre.max_value <= barre.page or barre.visible) and cadre.encloses(derniere.get_global_rect()),
+		"%s : tout se voit, en défilant s'il le faut (la barre se voit, la dernière ligne s'atteint)" % ou)
+	_boutique.rayon.scroll_vertical = 0
+	await _images(2)
 
 
 func _cliquer(bouton: Button) -> void:
@@ -206,15 +225,20 @@ func _a_cinq() -> void:
 	print("\n-- Réputation 5 --")
 	_reputation(5)
 	await _ouvrir(ISAURE)
-	_verifier(_couleurs(_lignes(false)).keys() == ["rare"] and _lignes(true).is_empty() and _boutique.onglets.get_tab_title(2) == "À venir",
-		"Isaure vend du bleu, plus rien à venir %s" % _couleurs(_lignes(false)))
+	var chez_isaure := _couleurs(_lignes(false))
+	_verifier(chez_isaure.size() == 2 and chez_isaure.get("rare", 0) > 0 and chez_isaure.get("peu_commun", 0) == chez_isaure["rare"]
+		and _lignes(true).is_empty() and _boutique.onglets.get_tab_title(2) == "À venir",
+		"Isaure vend du bleu, le vert reste en vente, plus rien à venir %s" % chez_isaure)
 	await _onglet(2)
 	_verifier(_boutique.suite.text.begins_with("Ta réputation : Habitant (5 / 10).") and _boutique.suite.text.ends_with("Rien de plus à venir ici : tout ce que vend %s est en vente." % _boutique.titre.text)
 		and "l'épique non plus" in _boutique.jamais.text, "l'onglet dit pourquoi il est vide : « %s » / « %s »" % [_boutique.suite.text, _boutique.jamais.text])
 	_tient_dans_la_fenetre("Isaure, 5")
 	await _ouvrir(THIBAULT)
 	var barre: VScrollBar = _boutique.rayon.get_v_scroll_bar()
-	_verifier(_couleurs(_lignes(false)).keys() == ["rare"] and barre.max_value <= barre.page, "Thibault vend du bleu, et tout se voit sans défiler")
+	var chez_thibault := _couleurs(_lignes(false))
+	_verifier(chez_thibault.size() == 2 and chez_thibault.get("rare", 0) > 0 and chez_thibault.get("peu_commun", 0) == chez_thibault["rare"],
+		"Thibault vend du bleu, le vert reste en vente %s" % chez_thibault)
+	await _tout_s_atteint(barre, "Thibault, 5")
 	await _onglet(2)
 	var grises := _lignes(true)
 	_verifier(_couleurs(grises).keys() == ["epique"] and grises.all(func(b: Button) -> bool: return b.get_meta("a_venir") == 9)
@@ -232,14 +256,13 @@ func _a_neuf() -> void:
 	await _ouvrir(THIBAULT)
 	var vendues := _lignes(false)
 	var couleurs := _couleurs(vendues)
-	_verifier(couleurs.has("epique") and couleurs.has("rare") and couleurs.size() == 2 and _lignes(true).is_empty(),
-		"Thibault vend du violet, du bleu là où cela se gagne, et plus rien n'est à venir %s" % couleurs)
+	_verifier(couleurs.has("epique") and couleurs.has("rare") and couleurs.has("peu_commun") and couleurs.size() == 3 and _lignes(true).is_empty(),
+		"Thibault vend du violet, le bleu et le vert restent en vente, et plus rien n'est à venir %s" % couleurs)
 	var barre: VScrollBar = _boutique.rayon.get_v_scroll_bar()
-	_verifier(barre.max_value <= barre.page, "tout se voit sans défiler")
-	var bottes := _ligne_de(vendues, "bottes")
-	var cuirasse := _ligne_de(vendues, "cuirasse")
-	_verifier(bottes != null and cuirasse != null and Butin.objet_possede(bottes.get_meta("cle"))["rarete"] == "epique"
-		and Butin.objet_possede(cuirasse.get_meta("cle"))["rarete"] == "rare", "bottes violettes, cuirasse bleue")
+	await _tout_s_atteint(barre, "Thibault, 9")
+	var bottes := _ligne_de(vendues, "bottes", "epique")
+	_verifier(bottes != null and _ligne_de(vendues, "bottes", "peu_commun") != null and _ligne_de(vendues, "cuirasse", "rare") != null
+		and _ligne_de(vendues, "cuirasse", "epique") == null, "bottes violettes à côté des vertes, cuirasse bleue au plus")
 	var violettes: String = bottes.get_meta("cle") if bottes != null else ""
 	if bottes != null:
 		await _cliquer(bottes)

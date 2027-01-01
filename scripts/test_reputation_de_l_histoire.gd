@@ -130,7 +130,9 @@ func _du_debut_a_la_fin() -> void:
 		_verifier(_le_reste(etal) == depart, "le reste de l'étal n'a pas bougé : ni potion, ni nourriture")
 		var couleurs := _couleurs(etal)
 		var voulue := "peu_commun" if la < 5 else ("rare" if la < 9 else "epique")
-		_verifier(couleurs.has(voulue) and couleurs.keys().all(func(r: String) -> bool: return r in [voulue, "rare"] and r != "legendaire")
+		_verifier(couleurs.has(voulue) and couleurs.keys().all(func(r: String) -> bool:
+			var ouvertes := ["peu_commun", "rare", "epique"]  # ce qui était en vente le reste
+			return r in ouvertes and ouvertes.find(r) <= ouvertes.find(voulue))
 			and voulue == GainsFixes.couleur_du_marchand(la), "réputation %d : l'équipement est %s %s" % [la, voulue, couleurs])
 	_verifier(d.quete_en_cours().is_empty(), "l'histoire est finie")
 	_verifier(joueur.quetes.total_rendues() == 0, "aucune quête du catalogue n'est comptée")
