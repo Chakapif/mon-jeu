@@ -232,7 +232,15 @@ func _attendre_les_dragons(cle: String) -> String:
 			return "étape finie avant le combat"
 		if not _vivant():
 			return "mort en attendant les dragons"
-		# Comme un joueur qui attend : face au lac, il se défend seulement s'il le faut.
+		# Comme un joueur qui attend : face au lac, il se défend seulement s'il le faut. Des morts d'une vague l'y
+		# suivent parfois : il restait là, frappé jusqu'à sa mort (052802 et 052946, 71 s sans un geste).
+		if _arbre.has_method("_se_defendre") and _arbre._ennemi_eveille(18.0) != null:
+			_mains.lacher_tout()
+			var avant: float = _arbre._temps
+			await _arbre._se_defendre(null)
+			_temps += _arbre._temps - avant
+			if not _vivant():
+				return "mort en attendant les dragons"
 		_mains.tourner_vers(LAC)
 		await _image()
 	return "JEU : aucun dragon au lac en %.0f s d'attente (groupe « duel_dragons » vide)" % ATTENTE_MAX_S

@@ -2155,6 +2155,8 @@ func _jouer_le_lieu(der, cle: String) -> String:
 				abattus += 1
 		_noter("armée du tumulus : %d abattus en %d s, %s" % [abattus, roundi(_temps - debut_armee), "étape faite" if der.cle_de_l_etape() != cle else "étape PAS faite"])
 		return "armée combattue, %d abattus" % abattus
+	if not is_instance_valid(_scene):
+		return ""  # la carte vient de changer
 	for n: Node in _scene.find_children("*", "Node3D", true, false):
 		if n.has_signal("traverse") and n.has_method("ouvrir") and _distance(n) < 80.0 \
 				and not (_traversee != "" and _portails_a_eviter().any(func(p: Array) -> bool: return p[0] == n)):

@@ -170,10 +170,15 @@ while not fini:
             relu = [l for l in open(f"{c['d']}/sortie.txt", errors="replace") if "traversée relue" in l or "TRAVERSÉE REFUSÉE" in l]
             pas_faites.update(dict(c["pas"]))
             manque = " ; ".join(pas_faites.values())
-            erreurs = {}
+            erreurs, pilote = {}, {}
             for f in glob.glob(f"{ESS}/*/*/sortie.txt"):
-                for l in re.findall(r"(?:SCRIPT ERROR: .*|ERREUR DU JEU : .*|^ERROR: (?!.*(?:leaked at exit|still in use at exit|ObjectDB)).*)", open(f, errors="replace").read(), re.M):
-                    erreurs[l[:200]] = erreurs.get(l[:200], 0) + 1
+                lue = open(f, errors="replace").read()
+                for l, ou in re.findall(r"^((?:SCRIPT ERROR|ERROR): (?!.*(?:leaked at exit|still in use at exit|ObjectDB)).*)\n((?:\s+.*\n){0,6})", lue, re.M):
+                    lieu = (re.findall(r"res://[^)\s]+:\d+", ou) or ["?"])[0]
+                    de = pilote if lieu.startswith("res://outils/") else erreurs  # le pilote qui se trompe n'est pas le jeu
+                    de[f"{l[:170]} ({lieu})"] = de.get(f"{l[:170]} ({lieu})", 0) + 1
+            for l, k in pilote.items():
+                dire(f"ERREUR DU PILOTE, pas du jeu | {k} fois | {l}")
             for l, k in erreurs.items():
                 dire(f"ERREUR DE SCRIPT OU DU MOTEUR | {k} fois | {l}")
             if erreurs:
