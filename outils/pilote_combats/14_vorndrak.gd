@@ -18,6 +18,7 @@ extends RefCounted
 ## (voler), recopié ; les gestes passent par les touches (mains_10_13.gd). Rien n'est écrit.
 ## Interface du pilote de l'alpha : debut, image, fin. Bilan : « bilan ».
 
+const Coulisses := preload("res://scripts/coulisses.gd")
 const Mains := preload("res://outils/pilote_combats/mains_10_13.gd")
 const MainsDesIles := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/mains.gd")
 const Montee := preload("res://outils/pilote_combats/16_les_cinq_prisonniers/montee.gd")
@@ -272,7 +273,7 @@ func _une_image() -> void:
 			_vivres_en_vol()
 			_voler(duel, cible)
 		return
-	if duel != null and is_instance_valid(duel.get("cethiel")) and duel.cethiel.est_vivant():
+	if duel != null and _cethiel_est_la(duel):
 		_contre_cethiel(duel)
 		return
 	_treize = null
@@ -291,7 +292,7 @@ func _tenir_sous_lui() -> void:
 	var stats: Node = _heros.get_node("StatsVitales")
 	_bas = minf(_bas, float(stats.pv_courants) / maxf(stats.pv_max, 1.0))
 	var duel := _dragon_la()
-	if is_instance_valid(duel.get("cethiel")) and duel.cethiel.est_vivant():
+	if _cethiel_est_la(duel):
 		_contre_cethiel(duel)
 		return
 	if _vivres.image(true):
@@ -332,6 +333,13 @@ func _pas_sur(duel: Node) -> Vector3:
 			meilleur = cout
 			choix = sens
 	return choix
+
+
+# La 14 refaite après une mort : l'histoire sait Cethiel morte, son corps neuf attend caché, hors du jeu. Il
+# croyait se battre contre elle et ne montait jamais aux îles (054222, quinze minutes à tirer d'en bas).
+func _cethiel_est_la(duel: Node) -> bool:
+	var elle: Variant = duel.get("cethiel")
+	return is_instance_valid(elle) and elle.est_vivant() and not Coulisses.y_est(elle) and elle.is_visible_in_tree()
 
 
 # Elle le tuerait pendant qu'il marche : elle d'abord, comme à la quête 13.
