@@ -3,7 +3,7 @@ extends SceneTree
 ## test_quete12_en_jeu.gd — Quête 12, sur la vraie carte : ce qui reste debout après Morvan
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_quete12_en_jeu.gd
-## Morvan parti, ses portes sont là, et aucune ne mène à l'arène vide. Le mur se fend, trente pierres et un
+## Morvan parti, ses portes sont là, et aucune ne mène à l'arène vide. Le mur se fend, dix pierres et un
 ## clic le referment. L'épée reçue passe à l'enclume. La partie est écrite et rouverte : les
 ## portes sont encore dans la cour. Le pont : revenir sans gagner ne compte pas, gagner compte (le
 ## duel lui-même : test_benkei). Un toit bâti pièce à pièce, un lit, puis la nuit, ses morts
@@ -152,7 +152,7 @@ func _le_mur() -> void:
 	_verifier(mur.coups_a_refaire(1) > 0, "il est fendu (%s)" % [mur.etat()])
 	var sac: Inventaire = root.get_node("Joueur").inventaire
 	_verifier(sac.compter("pioche") >= 1, "Isaure a donné la pioche")
-	sac.ajouter("pierre", 30)
+	sac.ajouter("pierre", 10)
 	var places := mur.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("raison_du_refus") and int(n.quoi["combien"].call()) > 0)
 	_verifier(not places.is_empty() and places[0].a_portee() and places[0].clic_droit(), "un clic au pied du mur le répare")
 	_verifier(await _jusqu_a(func() -> bool: return _etape() == "labyrinthe", 30.0), "refermé : le labyrinthe (« %s »)" % _etape())
@@ -342,7 +342,7 @@ func _rien_ne_se_laisse_ni_ne_se_perd() -> void:
 	_poser(66.5, -8.0)
 	await _secondes(4.0)
 	_verifier(_portes() == null or _portes().portails.is_empty(), "le mur d'abord : aucune porte n'est allumée")
-	joueur.inventaire.ajouter("pierre", 30)
+	joueur.inventaire.ajouter("pierre", 10)
 	_poser(86.0, 26.0)
 	await _secondes(1.5)
 	_verifier("assez" in str(_d().etape_en_cours()["journal"]), "assez de pierre : l'objectif envoie au mur (« %s »)" % _d().etape_en_cours()["journal"])
@@ -360,8 +360,8 @@ func _rien_ne_se_laisse_ni_ne_se_perd() -> void:
 	var la: Array = _d().etape_en_cours()["lieu"]
 	_poser(la[0], la[2])
 	await _secondes(1.5)
-	joueur.inventaire.ajouter("buche", 60)
-	joueur.inventaire.ajouter("pierre", 60)
+	joueur.inventaire.ajouter("buche", 20)
+	joueur.inventaire.ajouter("pierre", 20)
 	var place: Variant = await _un_plancher(la)
 	_verifier(place != null, "un plancher est posé")
 	if place == null:

@@ -160,7 +160,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
-| Couper du bois | 10 — etal | dans l'histoire | par la quête 10 — Dix-huit bûches pour relever l'étal ; la hache est chez Gaspard. |  |
+| Couper du bois | 10 — etal | dans l'histoire | par la quête 10 — Six bûches pour relever l'étal ; la hache est chez Gaspard. |  |
 | Miner la pierre | 12 — breche | dans l'histoire | par la quête 12 — Isaure donne la pioche. |  |
 | Forger à l'enclume de la cour | 12 — forge | dans l'histoire | par la quête 12 — L'épée à deux mains, retrempée. |  |
 | Dépecer un corps | 2 — os_des_morts : un mort de la vague à dépecer, à l'aube | dans l'histoire | par la quête 2 |  |

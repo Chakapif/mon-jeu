@@ -38,16 +38,16 @@
 	"forgeron": {
 		"_recettes": "Une pièce portée passe de « de » à « vers », au niveau du héros. Plusieurs recettes pour la même pièce : le joueur choisit la qualité visée, et la matière (« par »). « de » et « vers » pareils : la pièce garde sa couleur, il lui faut alors un niveau de retard. « rang » : celui du forgeron qui l'ouvre (0 : le premier de « rangs »).",
 		"recettes": [
-			{"de": "commun", "vers": "peu_commun", "rang": 0, "points": 1, "matieres": {"os_long": 6, "pierre": 6, "buche": 6}},
-			{"de": "commun", "vers": "rare", "par": "au feu", "rang": 1, "points": 3, "matieres": {"os_long": 14, "os_calcine": 8, "pierre": 18, "buche": 18}},
-			{"de": "commun", "vers": "rare", "par": "à la foudre", "rang": 1, "points": 3, "matieres": {"os_long": 14, "os_foudroye": 8, "pierre": 18, "buche": 18}},
-			{"de": "peu_commun", "vers": "rare", "par": "au feu", "rang": 1, "points": 2, "matieres": {"os_long": 8, "os_calcine": 8, "pierre": 12, "buche": 12}},
-			{"de": "peu_commun", "vers": "rare", "par": "à la foudre", "rang": 1, "points": 2, "matieres": {"os_long": 8, "os_foudroye": 8, "pierre": 12, "buche": 12}},
-			{"de": "peu_commun", "vers": "peu_commun", "rang": 0, "points": 1, "matieres": {"os_long": 4, "pierre": 3, "buche": 3}},
-			{"de": "rare", "vers": "epique", "rang": 2, "points": 3, "matieres": {"os_long": 10, "crane_intact": 6, "moelle_noire": 1, "pierre": 18, "buche": 18}},
-			{"de": "rare", "vers": "rare", "rang": 0, "points": 1, "matieres": {"os_long": 8, "pierre": 6, "buche": 6}},
-			{"de": "epique", "vers": "epique", "rang": 0, "points": 2, "matieres": {"os_long": 8, "crane_intact": 3, "pierre": 12, "buche": 12}},
-			{"de": "legendaire", "vers": "legendaire", "rang": 0, "points": 3, "matieres": {"os_long": 10, "crane_intact": 4, "moelle_noire": 1, "pierre": 18, "buche": 18}}
+			{"de": "commun", "vers": "peu_commun", "rang": 0, "points": 1, "matieres": {"os_long": 6, "pierre": 2, "buche": 2}},
+			{"de": "commun", "vers": "rare", "par": "au feu", "rang": 1, "points": 3, "matieres": {"os_long": 14, "os_calcine": 8, "pierre": 6, "buche": 6}},
+			{"de": "commun", "vers": "rare", "par": "à la foudre", "rang": 1, "points": 3, "matieres": {"os_long": 14, "os_foudroye": 8, "pierre": 6, "buche": 6}},
+			{"de": "peu_commun", "vers": "rare", "par": "au feu", "rang": 1, "points": 2, "matieres": {"os_long": 8, "os_calcine": 8, "pierre": 4, "buche": 4}},
+			{"de": "peu_commun", "vers": "rare", "par": "à la foudre", "rang": 1, "points": 2, "matieres": {"os_long": 8, "os_foudroye": 8, "pierre": 4, "buche": 4}},
+			{"de": "peu_commun", "vers": "peu_commun", "rang": 0, "points": 1, "matieres": {"os_long": 4, "pierre": 1, "buche": 1}},
+			{"de": "rare", "vers": "epique", "rang": 2, "points": 3, "matieres": {"os_long": 10, "crane_intact": 6, "moelle_noire": 1, "pierre": 6, "buche": 6}},
+			{"de": "rare", "vers": "rare", "rang": 0, "points": 1, "matieres": {"os_long": 8, "pierre": 2, "buche": 2}},
+			{"de": "epique", "vers": "epique", "rang": 0, "points": 2, "matieres": {"os_long": 8, "crane_intact": 3, "pierre": 4, "buche": 4}},
+			{"de": "legendaire", "vers": "legendaire", "rang": 0, "points": 3, "matieres": {"os_long": 10, "crane_intact": 4, "moelle_noire": 1, "pierre": 6, "buche": 6}}
 		],
 		"travail": {"coups": 3, "duree_s": 3.6},
 		"rangs": [

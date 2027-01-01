@@ -113,7 +113,7 @@
 			"ou": "à l'enclume de la cour",
 			"en_chemin": {
 				"demande": {"systeme": "metiers"},
-				"besoin": {"epee_deux_mains": 1, "os_long": 6, "pierre": 6, "buche": 6},
+				"besoin": {"epee_deux_mains": 1, "os_long": 6, "pierre": 2, "buche": 2},
 				"dit_besoin": [{"qui": "isaure", "texte": "Tu as tout perdu en route. Il m'en restait, tiens.", "voix": ""}],
 				"dit": [
 					{
@@ -130,8 +130,8 @@
 				"donne": {
 					"epee_deux_mains": 1,
 					"os_long": 6,
-					"pierre": 6,
-					"buche": 6
+					"pierre": 2,
+					"buche": 2
 				}
 			}
 		},
@@ -174,7 +174,7 @@
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/breche.gd",
 			"trace": "\\[château\\] réparé : (le mur|la tour du mur)",
-			"exemple": "[château] réparé : le mur, 30 pierres, en (86, 30)",
+			"exemple": "[château] réparé : le mur, 10 pierres, en (86, 30)",
 			"journal": "Un mur de la cour s'est fendu. Casse de la pierre et referme-le.",
 			"lieu": [
 				86,
@@ -329,8 +329,8 @@
 					}
 				],
 				"donne": {
-					"buche": 30,
-					"pierre": 24
+					"buche": 10,
+					"pierre": 8
 				}
 			}
 		},

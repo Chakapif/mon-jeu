@@ -188,7 +188,7 @@ func _tester_un_mur_cede() -> void:
 	print("\n-- Un mur cède --")
 	_se_placer()
 	await _images(3)
-	_sac.ajouter("pierre", 6)
+	_sac.ajouter("pierre", 2)
 	_verifier(_chantier.poser("mur", _porte), "un mur à la place de la porte")
 	await _chemins_refaits()
 	_joueur.global_position = _dedans()

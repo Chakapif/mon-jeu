@@ -9,8 +9,8 @@ const Maison := preload("res://scripts/maison.gd")
 const CHEMIN := "user://test_construction.json"
 const ENNEMI := "res://scenes/ennemi.tscn"
 ## Une maison de 2 cases sur 2 : 4 sols, 7 murs, 1 porte, 4 toits.
-const BUCHES := 4 * 6 + 3 + 4 * 6
-const PIERRES := 7 * 6 + 6
+const BUCHES := 4 * 2 + 1 + 4 * 2
+const PIERRES := 7 * 2 + 2
 ## La route d'un ennemi que rien ne gêne, d'un côté à l'autre du terrain : 10 m, ou un peu plus.
 const TOUT_DROIT := 11.5
 
@@ -369,11 +369,11 @@ func _tester_la_pose() -> void:
 	var cases: Array[Vector2i] = [o, o + Vector2i(1, 0), o + Vector2i(0, 1), o + Vector2i(1, 1)]
 	for case in cases:
 		await _clic(_vers(case))
-	_verifier(_maison.plan.pieces.size() == 4 and _sac.compter("buche") == BUCHES - 24, "4 sols posés, 24 bûches dépensées")
+	_verifier(_maison.plan.pieces.size() == 4 and _sac.compter("buche") == BUCHES - 8, "4 sols posés, 8 bûches dépensées")
 	var niveaux := cases.map(func(c: Vector2i) -> Variant: return _maison.plan.niveau(Plan.sol(c)))
 	_verifier(niveaux.max() == niveaux.min(), "tous à la même hauteur (%.2f m)" % niveaux[0])
 	await _clic(_vers(o))
-	_verifier(_maison.plan.pieces.size() == 4 and _sac.compter("buche") == BUCHES - 24, "deux sols au même endroit : non, et rien n'est payé")
+	_verifier(_maison.plan.pieces.size() == 4 and _sac.compter("buche") == BUCHES - 8, "deux sols au même endroit : non, et rien n'est payé")
 	await _touche(KEY_4)
 	await _clic(_vers(o))
 	_verifier(_maison.plan.pieces.size() == 4, "un toit sans mur : « %s »" % _chantier._raison)
@@ -401,13 +401,13 @@ func _tester_la_pose() -> void:
 		and _maison._dessins[fiche["poteau"]].multimesh.instance_count == 8 and _maison._toit.mesh.get_surface_count() == 3,
 		"tout est dessiné : murs, porte, poteaux, toit")
 	var plein: float = _chantier.reglages["pieces_max"]
-	_sac.ajouter("buche", 6)
+	_sac.ajouter("buche", 2)
 	_chantier.reglages["pieces_max"] = 16
 	_verifier(_chantier.refus("sol", Plan.sol(o + Vector2i(2, 0))).contains("Maximum"), "pas plus que le maximum")
 	_chantier.reglages["pieces_max"] = plein
 	_verifier(_chantier.refus("sol", Plan.sol(o + Vector2i(2, 0))) == "" and _chantier.refus("sol", Plan.sol(o + Vector2i(9, 0))) == "Trop loin",
 		"pas plus loin que la portée")
-	_sac.retirer("buche", 6)
+	_sac.retirer("buche", 2)
 
 
 func _tester_reprendre_et_tourner() -> void:
@@ -415,14 +415,14 @@ func _tester_reprendre_et_tourner() -> void:
 	var o := _coin
 	var toit: Vector3 = _vers(o + Vector2i(1, 1)) + Vector3.UP * (Maison.HAUT_TOIT + 0.8)
 	await _clic(toit, MOUSE_BUTTON_RIGHT)
-	_verifier(_maison.plan.pieces.size() == 15 and _sac.compter("buche") == 6, "clic droit sur le toit : repris, 6 bûches rendues")
+	_verifier(_maison.plan.pieces.size() == 15 and _sac.compter("buche") == 2, "clic droit sur le toit : repris, 2 bûches rendues")
 	_verifier(not _chantier.reprendre(Plan.sol(o)) and _maison.plan.pieces.size() == 15, "un sol qui porte un mur ne se reprend pas")
 	await _clic(_vers(o + Vector2i(1, 1)))
 	_verifier(_maison.plan.pieces.size() == 16 and _sac.compter("buche") == 0, "reposé")
 
 	# Une case de plus à l'ouest, avec un mur retourné.
-	_sac.ajouter("buche", 6)
-	_sac.ajouter("pierre", 6)
+	_sac.ajouter("buche", 2)
+	_sac.ajouter("pierre", 2)
 	var case := o + Vector2i(-1, 1)
 	await _touche(KEY_1)
 	await _clic(_vers(case))
@@ -432,16 +432,16 @@ func _tester_reprendre_et_tourner() -> void:
 	await _clic(_vers(case, Vector2i.DOWN))
 	_verifier(_maison.plan.pieces.has(bord) and _maison.plan.pieces[bord]["tour"] == 2, "R retourne le mur : la belle face est dedans")
 	await _clic(_vers(case, Vector2i.DOWN) + Vector3(0.0, 1.5, 0.45), MOUSE_BUTTON_RIGHT)
-	_verifier(not _maison.plan.pieces.has(bord) and _sac.compter("pierre") == 6, "repris d'un clic")
+	_verifier(not _maison.plan.pieces.has(bord) and _sac.compter("pierre") == 2, "repris d'un clic")
 	await _touche(KEY_R)
 	await _clic(_vers(case, Vector2i.DOWN))
 	_verifier(_maison.plan.pieces[bord]["tour"] == 0, "R encore : elle est dehors")
 	_verifier(_chantier.reprendre(bord) and _chantier.reprendre(Plan.sol(case)) and _maison.plan.pieces.size() == 16, "la case en plus est retirée")
-	_sac.retirer("buche", 6)
-	_sac.retirer("pierre", 6)
+	_sac.retirer("buche", 2)
+	_sac.retirer("pierre", 2)
 
 	# Les gestes de la caméra ne posent rien.
-	_sac.ajouter("buche", 6)
+	_sac.ajouter("buche", 2)
 	await _touche(KEY_1)
 	var libre := _vers(o + Vector2i(2, 1))
 	var point := _souris_sur(libre)
@@ -457,7 +457,7 @@ func _tester_reprendre_et_tourner() -> void:
 		root.push_input(evenement, true)
 	await _images(2)
 	_verifier(_maison.plan.pieces.size() == 16 and not _scene.get_node("Player/CameraPivot").en_rotation(), "glisser tourne la caméra et ne pose rien")
-	_sac.retirer("buche", 6)
+	_sac.retirer("buche", 2)
 	_oeil.make_current()
 
 
@@ -574,7 +574,7 @@ func _tester_l_ennemi() -> void:
 	var o := _coin
 	var bord := Plan.bord(o, Vector2i.LEFT)
 	squelette.process_mode = Node.PROCESS_MODE_DISABLED
-	_sac.ajouter("buche", 30)
+	_sac.ajouter("buche", 10)
 	_verifier(_chantier.reprendre(Plan.toit(o)) and _chantier.reprendre(bord), "un mur retiré")
 	squelette.global_position = _vers(o) + Vector3.UP * 0.05
 	await _images(3)
@@ -585,7 +585,7 @@ func _tester_l_ennemi() -> void:
 	squelette.free()
 	await _images(3)
 	_verifier(_chantier.poser("mur", bord) and _chantier.poser("toit", Plan.toit(o)) and _maison.plan.pieces.size() == 16, "refermée")
-	_sac.retirer("buche", 30)
+	_sac.retirer("buche", 10)
 	root.get_node("Joueur").personnage.invulnerable = false
 
 

@@ -61,13 +61,13 @@ func _tester_la_pose() -> void:
 	print("\n-- Poser --")
 	_se_placer()
 	await _images(3)
-	_sac.ajouter("buche", 21)
-	_sac.ajouter("pierre", 21)
+	_sac.ajouter("buche", 7)
+	_sac.ajouter("pierre", 7)
 	_chantier.tour = 0
 	var ou := Plan.meuble(_coin)
 	_verifier(_chantier.poser("armoire", ou) and _chantier.poser("brasero", Plan.meuble(_coin + Vector2i(1, 1)))
 		and _chantier.poser("lustre", Plan.meuble(_coin + Vector2i(1, 1), "lustre")), "les trois sont posés, le lustre au-dessus du brasero")
-	_verifier(_sac.compter("buche") == 0 and _sac.compter("pierre") == 0, "payés : 21 bûches et 21 pierres")
+	_verifier(_sac.compter("buche") == 0 and _sac.compter("pierre") == 0, "payés : 7 bûches et 7 pierres")
 	await _images(5)
 	var armoire: Node3D = _maison._corps[ou]
 	var tour: int = _maison.plan.pieces[ou]["tour"]
@@ -87,11 +87,11 @@ func _tester_la_pose() -> void:
 	_se_placer()
 	await _images(3)
 	_chantier.reglages["meubles_max"]["brasero"] = 1
-	_sac.ajouter("buche", 3)
-	_sac.ajouter("pierre", 9)
+	_sac.ajouter("buche", 1)
+	_sac.ajouter("pierre", 3)
 	_verifier(_chantier.refus("brasero", Plan.meuble(_coin + Vector2i(0, 1))) == "Maximum atteint : 1", "pas plus que le maximum")
-	_sac.retirer("buche", 3)
-	_sac.retirer("pierre", 9)
+	_sac.retirer("buche", 1)
+	_sac.retirer("pierre", 3)
 
 
 func _tester_reprendre() -> void:
@@ -99,7 +99,7 @@ func _tester_reprendre() -> void:
 	var ou := Plan.meuble(_coin + Vector2i(1, 1), "lustre")
 	_verifier(_maison.place_de(_maison._corps[ou]) == ou, "un clic sur le lustre le désigne, pas le brasero dessous")
 	_verifier(not _chantier.reprendre(Plan.toit(_coin + Vector2i(1, 1))), "le toit reste tant que le lustre y pend")
-	_verifier(_chantier.reprendre(ou) and _sac.compter("pierre") == 12, "le lustre repris, 12 pierres rendues")
+	_verifier(_chantier.reprendre(ou) and _sac.compter("pierre") == 4, "le lustre repris, 4 pierres rendues")
 	_verifier(_chantier.poser("lustre", ou), "et reposé")
 	await _images(3)
 
