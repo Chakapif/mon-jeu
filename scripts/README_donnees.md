@@ -1465,7 +1465,8 @@ Les chances de couleur et le prix de la relance sont dans `styles.json` (`cartes
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
 nombre de coups, bûches selon la taille (petit, moyen, grand), chute, fumée et repousse se règlent
-dans `data/bois.json`, comme le geste : `delai_impact`, `distance_au_tronc` et
+dans `data/bois.json`, comme ce qu'il reste de l'arbre avant le dernier coup
+(`reste_avant_chute`, il rapetisse à chaque coup ; `pierre.json` a le sien) et le geste : `delai_impact`, `distance_au_tronc` et
 `profil_degres` vont avec son `animation`, à revoir ensemble
 (`test_armes_en_main.gd` vérifie que la lame entre dans le tronc). Le prix de la
 bûche (en cuivre) est sa `valeur` dans `objets.json` ; sur la carte d'essai, elle et sa pile (`pile_max`) sont dans `essai/objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés

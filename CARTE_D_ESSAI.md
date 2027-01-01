@@ -550,6 +550,8 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 | Bûches d'un grand arbre | 20 | 20 | `scripts/bdd/data/bois.json` |
 | Valeur d'une bûche (cuivre ; le marchand en donne 40 %) | 40 | 13 | `scripts/bdd/data/objets.json` |
 | Bûches par case du sac | 20 | 60 | `scripts/bdd/data/objets.json` |
+| Ce qu'il reste de l'arbre avant le dernier coup (part de sa taille) | 0.6 | 0.6 | `scripts/bdd/data/bois.json` |
+| Durée d'un rétrécissement (s) | 0.25 | 0.25 | `scripts/bdd/data/bois.json` |
 | Repousse d'un arbre (s) | 180 | 180 | `scripts/bdd/data/bois.json` |
 
 ## Boss : le dragon Cethiel
@@ -3440,6 +3442,8 @@ Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d
 | Pierres d'un grand rocher | 20 | 20 | `scripts/bdd/data/pierre.json` |
 | Valeur d'une pierre (cuivre ; le marchand en donne 40 %) | 40 | 15 | `scripts/bdd/data/objets.json` |
 | Pierres par case du sac | 20 | 60 | `scripts/bdd/data/objets.json` |
+| Ce qu'il reste du rocher avant le dernier coup (part de sa taille) | 0.6 | 0.6 | `scripts/bdd/data/pierre.json` |
+| Durée d'un rétrécissement (s) | 0.25 | 0.25 | `scripts/bdd/data/pierre.json` |
 | Retour d'un rocher (s) | 180 | 180 | `scripts/bdd/data/pierre.json` |
 
 ## Piquer et remonter en vol plané
