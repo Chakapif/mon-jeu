@@ -423,6 +423,17 @@ func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
 	lecteur.add_to_group(ATTACHES)
 	noeud.add_child(lecteur)
 	lecteur.play()
+	var qui := _qui_demande()
+	lecteur.set_meta("qui", "%s, accroché à %s" % [qui, noeud.name])
+	var debut := Time.get_ticks_msec()
+	var debug := get_node("/root/Debug")
+	var sur := str(noeud.name)
+	debug.noter("sons", "boucle %s : commence, sur %s (%s)" % [evenement, sur, qui])
+	joue.emit(evenement)
+	lecteur.tree_exiting.connect(func() -> void:
+		if is_instance_valid(debug):
+			debug.noter("sons", "boucle %s : finie, sur %s, après %.1f s (%s)" % [
+				evenement, sur, (Time.get_ticks_msec() - debut) / 1000.0, qui]))
 	return lecteur
 
 
@@ -478,21 +489,6 @@ func _lecteur_a_part(evenement: String) -> AudioStreamPlayer3D:
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0))
 	lecteur.max_distance = float(fiche.get("portee", 30.0))
 	lecteur.unit_size = lecteur.max_distance / 4.0
-	lecteur.set_meta("evenement", evenement)
-	lecteur.add_to_group(ATTACHES)
-	noeud.add_child(lecteur)
-	lecteur.play()
-	var qui := _qui_demande()
-	lecteur.set_meta("qui", "%s, accroché à %s" % [qui, noeud.name])
-	var debut := Time.get_ticks_msec()
-	var debug := get_node("/root/Debug")
-	var sur := str(noeud.name)
-	debug.noter("sons", "boucle %s : commence, sur %s (%s)" % [evenement, sur, qui])
-	joue.emit(evenement)
-	lecteur.tree_exiting.connect(func() -> void:
-		if is_instance_valid(debug):
-			debug.noter("sons", "boucle %s : finie, sur %s, après %.1f s (%s)" % [
-				evenement, sur, (Time.get_ticks_msec() - debut) / 1000.0, qui]))
 	return lecteur
 
 
