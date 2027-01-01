@@ -316,8 +316,9 @@ func _partie_suite() -> void:
 
 	print("   une partie d'avant, Cethiel revenue au lac, gardée puis rouverte")
 	if not _cethiel_debout():
+		_evenement()._acteur("boss").free()  # reapparition.gd en posait une neuve, à la place du corps parti
 		var revenue: Node3D = load(_evenement()._poses["boss"][0]).instantiate()
-		revenue.name = "CethielRevenue"
+		revenue.name = "BossDragon"
 		revenue.transform = _evenement()._poses["boss"][1]
 		current_scene.get_node("Essais").add_child(revenue)
 		await _secondes(1.0)
