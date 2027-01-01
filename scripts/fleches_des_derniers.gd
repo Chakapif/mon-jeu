@@ -20,6 +20,8 @@ var _heros: Node3D
 var _fiche := {}
 var _reperes: Array[Dictionary] = []
 var _dessin: Control
+var _couleur := ROUGE
+var _marge_bas := MARGE_BAS
 
 
 ## [param restants] : rend les ennemis de la vague encore debout ou à venir.
@@ -76,7 +78,7 @@ func _repere(camera: Camera3D, ou: Vector3) -> Dictionary:
 
 func _au_bord(direction: Vector2, ecran: Vector2) -> Vector2:
 	var centre := ecran / 2.0
-	var cadre := Rect2(MARGE_COTE, MARGE_HAUT, ecran.x - 2.0 * MARGE_COTE, ecran.y - MARGE_HAUT - MARGE_BAS)
+	var cadre := Rect2(MARGE_COTE, MARGE_HAUT, ecran.x - 2.0 * MARGE_COTE, ecran.y - MARGE_HAUT - _marge_bas)
 	var pas := INF
 	if absf(direction.x) > 0.001:
 		pas = minf(pas, ((cadre.end.x if direction.x > 0.0 else cadre.position.x) - centre.x) / direction.x)
@@ -96,7 +98,6 @@ func _sous_la_minimap(place: Vector2, ecran: Vector2) -> bool:
 
 
 func _dessiner() -> void:
-	var police := ThemeDB.fallback_font
 	for repere in _reperes:
 		var taille := 18.0 if repere["dehors"] else 11.0
 		var pointe := PackedVector2Array([Vector2(taille, 0.0), Vector2(-taille * 0.7, -taille * 0.75), Vector2(-taille * 0.7, taille * 0.75)])
@@ -105,9 +106,13 @@ func _dessiner() -> void:
 			pointe[i] = pointe[i].rotated(repere["angle"]) + repere["place"]
 			bord[i] = (bord[i] * 1.35).rotated(repere["angle"]) + repere["place"]
 		_dessin.draw_colored_polygon(bord, Color(0.0, 0.0, 0.0, 0.8))
-		_dessin.draw_colored_polygon(pointe, ROUGE)
+		_dessin.draw_colored_polygon(pointe, _couleur)
 		if repere["dehors"]:
-			var texte := "%d m" % repere["metres"]
-			var ou: Vector2 = repere["place"] + Vector2(-20.0, 38.0)
-			_dessin.draw_string_outline(police, ou, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color.BLACK)
-			_dessin.draw_string(police, ou, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+			_ecrire_la_distance(repere["place"] + Vector2(-20.0, 38.0), repere["metres"])
+
+
+func _ecrire_la_distance(ou: Vector2, metres: int) -> void:
+	var police := ThemeDB.fallback_font
+	var texte := "%d m" % metres
+	_dessin.draw_string_outline(police, ou, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color.BLACK)
+	_dessin.draw_string(police, ou, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)

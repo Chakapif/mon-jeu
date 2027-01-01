@@ -11,15 +11,19 @@ extends CanvasLayer
 ##   - au début d'une quête, son titre en grand, l'objectif dessous, puis il rejoint
 ##     sa place sous la minimap ; une étape qui change : « Nouvel objectif » ; une
 ##     quête finie : « Quête terminée » ;
-##   - l'objectif en cours, toujours écrit, à droite sous la minimap (ZoneMinimap) ;
+##   - l'objectif en cours, toujours écrit, à droite sous la minimap (ZoneMinimap) ; dans un
+##     autre monde, où la minimap est cachée, il monte à sa place ;
 ##   - le repère du but : un Node3D du groupe « but_histoire » posé sur la carte,
-##     que la minimap et la grande carte dessinent (vue_carte.gd, genre « but »).
+##     que la minimap et la grande carte dessinent (vue_carte.gd, genre « but »). Dans un autre
+##     monde où l'étape n'a plus rien à faire : le portail du retour, montré à l'écran même
+##     (repere_du_retour.gd), et l'objectif dit de le repasser.
 ## Chaque page, titre et repère montré a sa ligne au journal de partie ([histoire]).
 ## Durées et tailles : choix provisoires.
 
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const RepereDuRetour := preload("res://scripts/histoire/repere_du_retour.gd")
 const POLICE_TITRE := preload("res://assets/polices/cinzel/Cinzel[wght].ttf")  # celle des signes
 
 const NOM := "EcranHistoire"
@@ -34,6 +38,11 @@ const LARGEUR_OBJECTIF := 188.0  # la minimap et son cadre
 const TAILLE_TITRE := 40
 const TAILLE_SOUS_TITRE := 22
 const INTERVALLE_BUT_S := 0.5
+const COIN := "ObjectifSansMinimap"  # où est l'objectif quand la minimap est cachée
+const ECART_COIN := 8.0
+# L'objectif d'un monde où l'étape ne se joue pas, si sa fiche n'a pas de « journal_ailleurs ».
+const REPASSE := "Repasse le portail. "
+const PORTAIL_FERME := "Finis le combat, puis repasse le portail."
 
 ## La page « à venir » vient d'être fermée (clic) : [param id] de la quête.
 signal page_fermee(id: String)
@@ -64,6 +73,7 @@ var _reglages := {}
 var _but_monde := ""  # le monde où le repère montre ce que ce monde désigne (journal)
 var _qui_du_but := ""  # le personnage où mène le but, "" pour un lieu
 var _signes := {}  # id_pnj -> signe montré (« a_donner », « a_rendre »)
+var _place_du_retour: Variant = null  # le portail à repasser, tant que le repère y est
 
 
 ## Le nœud qui montre l'histoire, null hors de la carte d'essai.
@@ -94,6 +104,8 @@ func _ready() -> void:
 	_histoire = get_parent()
 	_creer_le_centre()
 	_creer_la_page()
+	add_child(RepereDuRetour.new(func() -> Variant:
+		return _place_du_retour if is_instance_valid(_objectif) and _objectif.is_visible_in_tree() else null))
 	var deroulement = _histoire.get("deroulement")
 	if deroulement != null:
 		# Les signaux de deroulement.gd faits pour l'écran.
@@ -132,15 +144,57 @@ func _dossier() -> String:
 	return deroulement.dossier if deroulement != null else Recit.DOSSIER
 
 
-## La phrase de l'étape en cours, son compte compris ; "" sans quête en cours.
+## La phrase de l'étape en cours, son compte compris, et le retour s'il est dans un autre monde ;
+## "" sans quête en cours.
 func _consigne() -> String:
 	var deroulement = _histoire.get("deroulement")
 	if deroulement == null:
 		return ""
 	for ligne: Dictionary in deroulement.lignes_du_journal():
 		if ligne.get("etat", "") == "en cours":
-			return str(ligne.get("consigne", ""))
+			return _dite_d_ici(str(ligne.get("consigne", "")))
 	return ""
+
+
+# Dans un autre monde : ce que l'étape y demande, ou le portail à repasser.
+func _dite_d_ici(dite: String) -> String:
+	var passage := _passage()
+	if dite == "" or passage == null or not passage.ailleurs():
+		return dite
+	var etape: Dictionary = _histoire.deroulement.etape_en_cours()
+	if not _doit_rentrer():
+		return str(etape.get("journal_la_bas", dite))
+	if passage.nom == str(etape.get("monde", "")):
+		return dite  # gagné : l'étape le dit elle-même
+	if _portail_ferme():
+		return PORTAIL_FERME
+	return str(etape.get("journal_ailleurs", REPASSE + dite))
+
+
+## Vrai dans un autre monde où l'étape en cours n'a rien, ou plus rien, à faire (« il_faut_rentrer() »
+## de son script) : il n'y a qu'à rentrer.
+func _doit_rentrer() -> bool:
+	var passage := _passage()
+	var deroulement = _histoire.get("deroulement") if is_instance_valid(_histoire) else null
+	var etape: Dictionary = deroulement.etape_en_cours() if deroulement != null else {}
+	if etape.is_empty() or passage == null or not passage.ailleurs():
+		return false
+	if passage.nom != str(etape.get("monde", "")):
+		return true
+	var script: Variant = _script_de(deroulement.cle_de_l_etape())
+	return script != null and script.has_method("il_faut_rentrer") and script.il_faut_rentrer()
+
+
+# Un combat retient le héros : le portail du retour est éteint (monde_visite.gd, retenir()).
+func _portail_ferme() -> bool:
+	var portail: Variant = _passage().portail
+	return is_instance_valid(portail) and portail.verrouille
+
+
+# La place du portail du retour ; null s'il est éteint ou pas encore posé.
+func _portail_du_retour() -> Variant:
+	var portail: Variant = _passage().portail
+	return (portail as Node3D).global_position if is_instance_valid(portail) and not _portail_ferme() else null
 
 
 func _titre_en_cours() -> String:
@@ -252,10 +306,15 @@ func _carte_ouverte() -> void:
 # Dans ZoneMinimap, juste après la minimap et le nom de la carte : les boutons et la liste
 # F2 passent dessous, rien ne couvre la minimap ni le compteur d'images (au-dessus).
 func _placer_l_objectif() -> void:
-	if is_instance_valid(_objectif) and _objectif.is_inside_tree():
-		return
-	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
+	var zone := _zone_de_l_objectif()
 	if zone == null:
+		return
+	if is_instance_valid(_objectif) and _objectif.is_inside_tree():
+		if _objectif.get_parent() != zone:
+			_objectif.reparent(zone, false)
+			_objectif.position = Vector2.ZERO  # le titre y file avant que la colonne se range
+			_ranger_l_objectif(zone)
+			_noter("objectif %s" % ("à la place de la minimap, cachée dans ce monde" if zone.name == COIN else "de nouveau sous la minimap"))
 		return
 	_objectif = PanelContainer.new()
 	_objectif.name = "ObjectifHistoire"
@@ -277,9 +336,40 @@ func _placer_l_objectif() -> void:
 	_objectif_ou.custom_minimum_size.x = LARGEUR_OBJECTIF - 12.0
 	colonne.add_child(_objectif_ou)
 	zone.add_child(_objectif)
+	_ranger_l_objectif(zone)
+	_texte_objectif = ""
+
+
+func _ranger_l_objectif(zone: Control) -> void:
 	var nom_carte := zone.get_node_or_null("NomCarte")
 	zone.move_child(_objectif, (nom_carte.get_index() + 1) if nom_carte != null else mini(1, zone.get_child_count() - 1))
-	_texte_objectif = ""
+
+
+# Sous la minimap ; dans un autre monde, toute sa zone est cachée (passage_monde.gd) : un coin à lui,
+# à la même place.
+func _zone_de_l_objectif() -> Control:
+	var zone := get_tree().get_first_node_in_group("zone_minimap") as Control
+	var passage := _passage()
+	if zone == null or passage == null or not passage.ailleurs():
+		return zone
+	var coin := zone.get_parent().get_node_or_null(COIN) as VBoxContainer
+	if coin == null:
+		coin = VBoxContainer.new()
+		coin.name = COIN
+		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		coin.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		coin.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		coin.offset_right = zone.offset_right
+		coin.offset_left = zone.offset_right - LARGEUR_OBJECTIF
+		zone.get_parent().add_child(coin)
+	# Il commence où commencerait la minimap, et sous ce qui est déjà dans le coin.
+	var haut := zone.offset_top
+	for pris: Node in get_tree().get_nodes_in_group("coin_de_la_minimap"):
+		if pris is Control and pris.is_visible_in_tree():
+			haut = maxf(haut, pris.get_global_rect().end.y + ECART_COIN)
+	coin.offset_top = haut
+	coin.offset_bottom = haut
+	return coin
 
 
 func _rafraichir_objectif() -> void:
@@ -355,8 +445,9 @@ func _process(delta: float) -> void:
 	if _attente_but > 0.0:
 		return
 	_attente_but = INTERVALLE_BUT_S
-	if not is_instance_valid(_objectif) or not _objectif.is_inside_tree():
-		_placer_l_objectif()
+	_placer_l_objectif()
+	# Une carte neuve, ou un autre monde où le portail du retour vient de s'ouvrir ou de se fermer.
+	if is_instance_valid(_objectif) and (_texte_objectif == "" or _objectif_ligne.text != _consigne()):
 		_rafraichir_objectif()
 	_poser_le_but()
 	_actualiser_les_signes()
@@ -379,7 +470,7 @@ func endroit() -> String:
 	if fiche.is_empty():
 		return ""
 	# « ou » de l'étape (l'endroit en clair, « ici » : là où l'on est), sinon le lieu de la quête.
-	var ou_etape := str(deroulement.etape_en_cours().get("ou", ""))
+	var ou_etape := "au portail" if _doit_rentrer() else str(deroulement.etape_en_cours().get("ou", ""))
 	if ou_etape == "ici" or _ailleurs() == ICI and not is_instance_valid(_but):
 		return "Ici."
 	var lieu := ou_etape if ou_etape != "" else str(fiche.get("lieu", ""))
@@ -440,7 +531,17 @@ func _ailleurs() -> String:
 
 func _passage() -> Node:
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D if is_inside_tree() else null
-	return load("res://scripts/mondes/passage_monde.gd").de(heros) if heros != null else null
+	if heros == null:
+		return null
+	var passage: Node = load("res://scripts/mondes/passage_monde.gd").de(heros)
+	if not passage.parti.is_connected(_monde_change):
+		passage.parti.connect(_monde_change)
+		passage.revenu.connect(_monde_change)
+	return passage
+
+
+func _monde_change(_heros: Node3D, _nom: String) -> void:
+	_rafraichir_objectif()
 
 
 # Ce que l'étape désigne là où il est (but_de_l_histoire()) : le monde visité, ou le script de l'étape.
@@ -458,9 +559,14 @@ func _but_d_ici(cle: String) -> Variant:
 
 
 func _but_du_script(cle: String) -> Variant:
+	var script: Variant = _script_de(cle)
+	return script.but_de_l_histoire() if script != null and script.has_method("but_de_l_histoire") else null
+
+
+func _script_de(cle: String) -> Variant:
 	var scripts: Variant = _histoire.get("_scripts")
 	var script: Variant = scripts.get(cle) if scripts is Dictionary else null
-	return script.but_de_l_histoire() if is_instance_valid(script) and script.has_method("but_de_l_histoire") else null
+	return script if is_instance_valid(script) else null
 
 
 ## Où va le héros : le lieu de l'étape (« repere » ou « lieu » de la fiche), sinon le
@@ -477,6 +583,8 @@ func ou_aller() -> Variant:
 	var la := _ailleurs()
 	if la != "":
 		_qui_du_but = ""
+		if _doit_rentrer():
+			return _portail_du_retour()
 		return _but_d_ici(deroulement.cle_de_l_etape()) if la == ICI else null
 	_but_monde = ""
 	var precis: Variant = _but_du_script(deroulement.cle_de_l_etape())
@@ -524,6 +632,7 @@ func _poser_le_but() -> void:
 	if carte == null:
 		return
 	var ou: Variant = _par_la_porte_de_guerre(ou_aller())
+	_place_du_retour = ou if _doit_rentrer() else null
 	var deroulement = _histoire.get("deroulement")
 	var cle: String = deroulement.cle_de_l_etape() if deroulement != null and ou != null else ""
 	if ou == null:
@@ -547,7 +656,7 @@ func _poser_le_but() -> void:
 	if cle != _but_cle:
 		_but_cle = cle
 		_noter("repère montré : %s, %s, x %.0f z %.0f (minimap et grande carte)" % [cle,
-			"« %s » sur %s" % [signe, _qui_du_but] if signe != "" else "un lieu", ou.x, ou.z])
+			"« %s » sur %s" % [signe, _qui_du_but] if signe != "" else ("un lieu" if _place_du_retour == null else "le portail du retour"), ou.x, ou.z])
 
 
 # --- Les phrases importantes attendent la fin du combat -----------------------
@@ -605,7 +714,7 @@ func lignes_du_journal() -> Array[Dictionary]:
 				faites.append("✓ " + deroulement._remplir(str(fiche["etapes"][i].get("journal", ""))))
 		var ou := endroit()
 		lignes.push_front({"titre": "Histoire · " + _titre_en_cours(), "etat": "en cours",
-			"description": "\n".join(faites), "objectif": "→ " + str(ligne.get("consigne", "")),
+			"description": "\n".join(faites), "objectif": "→ " + _consigne(),
 			"consigne": "Où : " + ou if ou != "" else ""})
 	return lignes
 

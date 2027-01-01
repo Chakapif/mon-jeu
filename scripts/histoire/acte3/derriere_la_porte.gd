@@ -37,6 +37,11 @@ func but_de_l_histoire() -> Variant:
 	return null
 
 
+## Le combat gagné, il ne reste ici que le portail à repasser (ecran_histoire.gd).
+func il_faut_rentrer() -> bool:
+	return _gagne or not etape.has("vaincu")
+
+
 func _cle() -> String:
 	return ("fait:vaincu_" if etape.has("vaincu") else "vu:monde_") + str(etape["monde"])
 
