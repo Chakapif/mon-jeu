@@ -187,9 +187,11 @@ def inscrire(corps, nom, images):
 
 # --- Mesurer ------------------------------------------------------------------------------
 
-def mesurer(corps, images, P, O):
-	"""Sur tous les sommets, image par image (atelier) : largeur, épaisseur, point le plus bas, sommet ; et le glissement des pieds posés."""
+def mesurer(corps, images, P, O, vitesse_m_s=0.0):
+	"""Sur tous les sommets, image par image : largeur, épaisseur, point le plus bas (et la pièce qui le porte), sommet ; et le
+	glissement des pieds posés, d'une image à la suivante. Un geste sur place se mesure comme si le corps avançait à [vitesse_m_s]."""
 	large, epais, bas, haut = 0.0, 0.0, np.inf, 0.0
+	plus_basse = ""
 	large_sous = {}
 	glisse = 0.0
 	avant = {}
@@ -199,6 +201,7 @@ def mesurer(corps, images, P, O):
 		i = corps.numero["pied_" + c]
 		s = P[O == i]
 		semelles[c] = s[s[:, 1] < s[:, 1].min() + 0.05]
+	corps.mannequin.manque = {}
 	for t, pose in images:
 		M = corps.mondes(pose)
 		tout = np.empty_like(P)
@@ -208,7 +211,9 @@ def mesurer(corps, images, P, O):
 			tout[quels] = P[quels] @ delta[:3, :3].T + delta[:3, 3]
 		large = max(large, tout[:, 0].max() - tout[:, 0].min())
 		epais = max(epais, tout[:, 2].max() - tout[:, 2].min())
-		bas = min(bas, tout[:, 1].min())
+		if tout[:, 1].min() < bas:
+			bas = tout[:, 1].min()
+			plus_basse = corps.nom[int(O[tout[:, 1].argmin()])]
 		haut = max(haut, tout[:, 1].max())
 		for plafond in (7.0, 10.0):
 			sous = tout[tout[:, 1] < plafond]
@@ -217,13 +222,14 @@ def mesurer(corps, images, P, O):
 			i = corps.numero["pied_" + c]
 			delta = M[i] @ np.linalg.inv(corps.repos[i])
 			s = semelles[c] @ delta[:3, :3].T + delta[:3, 3]
-			pose_au_sol = s[:, 1].max() < 0.08
+			s[:, 2] += vitesse_m_s * t  # il regarde +Z dans le fichier
+			pose_au_sol = s[:, 1].max() < 0.03
 			if pose_au_sol and avant.get(c) is not None:
 				glisse = max(glisse, float(np.abs(s[:, [0, 2]] - avant[c][:, [0, 2]]).max()))
 			avant[c] = s if pose_au_sol else None
-	return {"largeur_m": round(float(large), 2), "epaisseur_m": round(float(epais), 2), "plus_bas_m": round(float(bas), 3), "sommet_m": round(float(haut), 2),
+	return {"largeur_m": round(float(large), 2), "epaisseur_m": round(float(epais), 2), "plus_bas_m": round(float(bas), 3), "piece_la_plus_basse": plus_basse, "sommet_m": round(float(haut), 2),
 		"largeur_sous_7_m": round(float(large_sous[7.0]), 2), "largeur_sous_10_m": round(float(large_sous[10.0]), 2),
-		"glissement_par_image_m": round(glisse, 4), "duree_s": round(float(images[-1][0]), 2)}
+		"glissement_par_image_m": round(glisse, 4), "but_manque_m": {k: round(v, 3) for k, v in corps.mannequin.manque.items() if v > 0.002}, "duree_s": round(float(images[-1][0]), 2)}
 
 
 # --- Les gestes ---------------------------------------------------------------------------
@@ -264,6 +270,23 @@ def plus(pose, **ecarts):
 		for k, v in _des_deux(cle, valeur).items():
 			r[k] = np.asarray(r.get(k, 0.0), float) + np.asarray(v, float)
 	return r
+
+
+def un_pas(depuis, vers, debut_s, duree_s, pied, avance, leve_m, pointe=10.0, combien=8):
+	"""Les clés d'un pas : le pied [pied] (« g » ou « d ») quitte le sol, avance de [avance] (dx, dy) en l'air et se repose, sans
+	glisser : il ne bouge à plat que levé. La pose passe de [depuis] à [vers] pendant ce temps."""
+	cles = []
+	base = np.asarray(depuis.get("pied_" + pied, (0.0, 0.0, 0.0)), float)
+	for i in range(1, combien + 1):
+		u = i / combien
+		doux = u * u * (3 - 2 * u)
+		en_l_air = float(np.clip((u - 0.12) / 0.76, 0.0, 1.0))
+		va = en_l_air * en_l_air * (3 - 2 * en_l_air)
+		pose = {k: np.asarray(depuis.get(k, 0.0), float) * (1 - doux) + np.asarray(vers.get(k, depuis.get(k, 0.0)), float) * doux for k in {**depuis, **vers}}
+		pose["pied_" + pied] = base + np.array([avance[0] * va, avance[1] * va, leve_m * np.sin(np.pi * u) ** 0.85])
+		pose["pied_%s_tour" % pied] = (pointe * np.sin(np.pi * u) * (1.0 - 1.5 * u), 0.0, 0.0)
+		cles.append((debut_s + duree_s * u, pose, "droit"))
+	return cles
 
 
 def geste_debout():
@@ -320,8 +343,10 @@ def geste_marche():
 		if phase < appui:
 			return demi - 2.0 * demi * phase / appui, 0.0, 0.0
 		u = (phase - appui) / (1.0 - appui)
-		s = u * u * (3 - 2 * u)
-		return -demi + 2.0 * demi * s, leve * np.sin(np.pi * u) ** 1.3, 16.0 * np.sin(np.pi * u) * (1.0 - 1.6 * u)
+		# Il ne repart vers l'avant qu'une fois décollé, et se pose sans avancer.
+		v = float(np.clip((u - 0.1) / 0.8, 0.0, 1.0))
+		s = v * v * (3 - 2 * v)
+		return -demi + 2.0 * demi * s, leve * np.sin(np.pi * u) ** 0.7, 16.0 * np.sin(np.pi * u) * (1.0 - 1.6 * u)
 
 	for i in range(combien + 1):
 		phase = i / combien
@@ -365,9 +390,7 @@ def geste_lever_pied():
 		(annonce + 0.22, rebond, "arrive"),
 		(annonce + 0.55, frappe, "doux"),
 		(annonce + 1.2, retour, "doux"),
-		# Le pied droit rejoint : un pas qui se pose, puis il se redresse.
-		(annonce + 1.65, plus(retour, pied_d=(0.0, -0.75, 0.55), pied_d_tour=(8.0, 0.0, 0.0), bassin=(0.25, 0.0, 0.0)), "doux"),
-		(annonce + 2.0, plus(DEBOUT, pied_g=(0.1, -1.5, 0.0), pied_d=(0.0, -1.5, 0.0), bassin=(0.05, -1.5, -0.14)), "part"),
+	] + un_pas(retour, plus(DEBOUT, pied_g=(0.1, -1.5, 0.0), bassin=(0.05, -1.5, -0.14)), annonce + 1.2, 0.8, "d", (0.0, -1.5), 0.6) + [
 		(annonce + 2.5, plus(DEBOUT, pied_g=(0.1, -1.5, 0.0), pied_d=(0.0, -1.5, 0.0), bassin=(0.05, -1.5, 0.0)), "doux"),
 	], {"coup_s": round(annonce, 3), "avance_m": 1.5}
 
@@ -392,11 +415,11 @@ def geste_frappe_mains(corps):
 	arme = sur(plus(debout, bassin=(0.0, 0.25, 0.14), bassin_tour=(-4.0, 0.0, 0.0), torse=(-14.0, 0.0, 0.0), epauliere_s=(0.0, 12.0, 0.0)),
 		main_g_vers=(3.3, -1.6, 11.2), main_d_vers=(-3.3, -1.6, 11.2), main_s_tour=(-150.0, 0.0, 0.0))
 	haut = sur(plus(arme, bassin=(0.0, 0.1, 0.05), torse=(-4.0, 0.0, 0.0)), main_g_vers=(3.1, -0.9, 11.9), main_d_vers=(-3.1, -0.9, 11.9))
-	coup = sur(plus(debout, bassin=(0.0, -1.1, -1.55), bassin_tour=(20.0, 0.0, 0.0), torse=(38.0, 0.0, 0.0), epauliere_s=(0.0, -8.0, 0.0)),
-		main_g_vers=(2.2, -7.2, 1.25), main_d_vers=(-2.2, -7.2, 1.25), main_s_tour=(-82.0, 0.0, 0.0))
+	coup = sur(plus(debout, bassin=(0.0, -1.3, -2.0), bassin_tour=(28.0, 0.0, 0.0), torse=(42.0, 0.0, 0.0), epauliere_s=(0.0, -8.0, 0.0)),
+		main_g_vers=(2.8, -6.6, 1.3), main_d_vers=(-2.8, -6.6, 1.3), main_s_tour=(-82.0, 0.0, 0.0))
 	ecrase = plus(coup, bassin=(0.0, -0.1, -0.18), torse=(4.0, 0.0, 0.0), epauliere_s=(0.0, -5.0, 0.0))
-	pousse = sur(plus(debout, bassin=(0.0, -0.5, -0.8), bassin_tour=(10.0, 0.0, 0.0), torse=(22.0, 0.0, 0.0)),
-		main_g_vers=(2.6, -5.6, 2.6), main_d_vers=(-2.6, -5.6, 2.6), main_s_tour=(-60.0, 0.0, 0.0))
+	pousse = sur(plus(debout, bassin=(0.0, -0.6, -1.0), bassin_tour=(12.0, 0.0, 0.0), torse=(22.0, 0.0, 0.0)),
+		main_g_vers=(3.0, -4.6, 3.2), main_d_vers=(-3.0, -4.6, 3.2), main_s_tour=(-60.0, 0.0, 0.0))
 	fin = debout
 	return [
 		(0.0, fin),
@@ -407,14 +430,14 @@ def geste_frappe_mains(corps):
 		(annonce + 0.75, coup, "doux"),
 		(annonce + 1.35, pousse, "doux"),
 		(annonce + 2.3, fin, "doux"),
-	], {"coup_s": round(annonce, 3), "portee_m": 7.2}
+	], {"coup_s": round(annonce, 3), "portee_m": 8.0}
 
 
 def _a_genoux(corps):
 	"""À genoux : les pieds restent à plat où ils étaient, les genoux sont au sol devant, le buste affaissé, les mains par terre."""
 	debout = {**DEBOUT, **_mains(corps, DEBOUT)}
-	return sur(plus(debout, bassin=(0.0, -1.72, -2.42), bassin_tour=(6.0, 0.0, 0.0), torse=(26.0, 0.0, 0.0), epauliere_s=(0.0, -10.0, 0.0)),
-		main_g_vers=(3.6, -5.0, 1.15), main_d_vers=(-3.6, -5.0, 1.15), main_s_tour=(-78.0, 0.0, 0.0))
+	return sur(plus(debout, bassin=(0.0, -1.72, -2.28), bassin_tour=(6.0, 0.0, 0.0), torse=(50.0, 0.0, 0.0), epauliere_s=(0.0, -10.0, 0.0)),
+		main_g_vers=(3.5, -5.7, 1.2), main_d_vers=(-3.5, -5.7, 1.2), main_s_tour=(-78.0, 0.0, 0.0))
 
 
 def geste_tombe_a_genoux(corps):
@@ -422,10 +445,10 @@ def geste_tombe_a_genoux(corps):
 	debout = {**DEBOUT, **_mains(corps, DEBOUT)}
 	genoux = _a_genoux(corps)
 	vacille = plus(debout, bassin=(0.22, 0.12, 0.05), bassin_tour=(-3.0, 3.0, 0.0), torse=(-8.0, 4.0, 6.0), epauliere_s=(0.0, 6.0, 0.0))
-	cede = sur(plus(debout, bassin=(0.0, -1.55, -2.30), bassin_tour=(2.0, 0.0, 0.0), torse=(4.0, 0.0, -3.0), epauliere_s=(0.0, 9.0, 0.0)),
+	cede = sur(plus(debout, bassin=(0.0, -1.55, -2.10), bassin_tour=(2.0, 0.0, 0.0), torse=(4.0, 0.0, -3.0), epauliere_s=(0.0, 9.0, 0.0)),
 		main_g_vers=(4.3, -2.2, 3.4), main_d_vers=(-4.3, -2.2, 3.4), main_s_tour=(-20.0, 0.0, 0.0))
-	cogne = plus(cede, bassin=(0.0, -0.17, -0.12), torse=(10.0, 0.0, 3.0), epauliere_s=(0.0, -14.0, 0.0))
-	tasse = plus(genoux, bassin=(0.0, 0.0, -0.10), torse=(7.0, 0.0, 0.0), epauliere_s=(0.0, -6.0, 0.0))
+	cogne = plus(cede, bassin=(0.0, -0.17, -0.16), torse=(10.0, 0.0, 3.0), epauliere_s=(0.0, -14.0, 0.0))
+	tasse = plus(genoux, bassin=(0.0, 0.0, -0.05), torse=(5.0, 0.0, 0.0), epauliere_s=(0.0, -6.0, 0.0))
 	return [
 		(0.0, debout),
 		(0.32, vacille, "arrive"),
@@ -453,11 +476,11 @@ def geste_se_releve(corps):
 	"""Il se relève, plus en colère : il pousse sur ses mains, se dresse d'un coup, plus haut qu'avant, les bras écartés, puis retombe en garde."""
 	debout = {**DEBOUT, **_mains(corps, DEBOUT)}
 	genoux = _a_genoux(corps)
-	pousse = plus(genoux, bassin=(0.0, 0.15, 0.25), torse=(-10.0, 0.0, 0.0), epauliere_s=(0.0, 8.0, 0.0))
+	pousse = plus(genoux, bassin=(0.0, 0.15, 0.25), torse=(-14.0, 0.0, 0.0), epauliere_s=(0.0, 8.0, 0.0))
 	monte = sur(plus(debout, bassin=(0.0, -0.5, -0.9), bassin_tour=(4.0, 0.0, 0.0), torse=(6.0, 0.0, 0.0), epauliere_s=(0.0, 6.0, 0.0)),
-		main_g_vers=(4.6, -3.0, 3.6), main_d_vers=(-4.6, -3.0, 3.6), main_s_tour=(-35.0, 0.0, 0.0))
+		main_g_vers=(4.4, -2.6, 4.2), main_d_vers=(-4.4, -2.6, 4.2), main_s_tour=(-35.0, 0.0, 0.0))
 	colere = sur(plus(debout, bassin=(0.0, 0.12, 0.30), bassin_tour=(-5.0, 0.0, 0.0), torse=(-13.0, 0.0, 0.0), epauliere_s=(0.0, 16.0, 0.0)),
-		main_g_vers=(6.3, -1.9, 6.4), main_d_vers=(-6.3, -1.9, 6.4), main_s_tour=(-30.0, 0.0, 0.0))
+		main_g_vers=(5.5, -2.4, 6.9), main_d_vers=(-5.5, -2.4, 6.9), main_s_tour=(-30.0, 0.0, 0.0))
 	secoue = plus(colere, torse=(3.0, 0.0, 9.0), bassin=(0.0, 0.0, -0.06))
 	secoue2 = plus(colere, torse=(1.0, 0.0, -9.0), bassin=(0.0, 0.0, -0.03))
 	garde = plus(debout, bassin=(0.0, 0.0, -0.16), torse=(5.0, 0.0, 0.0), epauliere_s=(0.0, -4.0, 0.0))
@@ -477,8 +500,8 @@ def geste_se_releve(corps):
 def geste_arrache_pied():
 	"""Son pied gauche est pris dans le sol : il tire, le corps s'arc-boute de l'autre côté, rien ne vient ; puis le pied cède d'un coup."""
 	pris = plus(DEBOUT, pied_g=(0.0, 0.0, -0.32))
-	tire = plus(pris, bassin=(-0.55, 0.1, 0.16), bassin_tour=(0.0, -7.0, 0.0), torse=(-4.0, 8.0, -8.0), epauliere_s=(0.0, 6.0, 0.0), bras_g=(0.0, -10.0, 0.0), avant_bras_g=(-18.0, 0.0, 0.0))
-	force = plus(tire, bassin=(-0.12, 0.0, 0.08), torse=(-2.0, 3.0, -3.0), pied_g=(0.0, 0.0, 0.05))
+	tire = plus(pris, bassin=(-0.45, 0.1, 0.05), bassin_tour=(0.0, -7.0, 0.0), torse=(-4.0, 8.0, -8.0), epauliere_s=(0.0, 6.0, 0.0), bras_g=(0.0, -10.0, 0.0), avant_bras_g=(-18.0, 0.0, 0.0))
+	force = plus(tire, bassin=(-0.10, 0.0, 0.04), torse=(-2.0, 3.0, -3.0), pied_g=(0.0, 0.0, 0.05))
 	lache = plus(tire, bassin=(0.1, 0.0, -0.06), torse=(1.0, -2.0, 2.0))
 	cede = plus(DEBOUT, pied_g=(0.25, -0.2, 1.35), pied_g_tour=(-18.0, 0.0, 0.0), bassin=(-0.95, 0.25, 0.22), bassin_tour=(-3.0, -10.0, 0.0), torse=(-9.0, 10.0, -12.0),
 		epauliere_s=(0.0, 12.0, 0.0), bras_g=(0.0, -22.0, 0.0), avant_bras_g=(-25.0, 0.0, 0.0), bras_d=(0.0, 8.0, 0.0))
@@ -491,6 +514,7 @@ def geste_arrache_pied():
 		(1.30, force, "arrive"),
 		(1.42, plus(force, pied_g=(0.0, 0.0, 0.10), bassin=(-0.05, 0.0, 0.03)), "droit"),
 		(1.62, cede, "arrive"),
+		(1.86, plus(cede, pied_g=(0.05, 0.1, -0.35), bassin=(0.3, -0.1, -0.1), torse=(5.0, -6.0, 8.0)), "doux"),
 		(2.05, rattrape, "tombe"),
 		(2.60, plus(DEBOUT, pied_g=(0.3, -0.1, 0.0)), "doux"),
 	], {"cede_s": 1.42, "enfonce_m": 0.32}
@@ -519,7 +543,7 @@ def fabriquer(entree, sortie, fichier_mesures=""):
 	for nom, (cles, infos) in tous_les_gestes(corps).items():
 		images = mannequin.derouler(cles, PAR_SECONDE)
 		inscrire(corps, nom, images)
-		m = {**mesurer(corps, images, P, O), **infos}
+		m = {**mesurer(corps, images, P, O, float(infos.get("vitesse_m_s", 0.0))), **infos}
 		mesures["gestes"][nom] = m
 		print("%-16s %s" % (nom, json.dumps(m, ensure_ascii=False)), flush=True)
 	repos = mesurer(corps, [(0.0, {})], P, O)

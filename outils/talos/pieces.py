@@ -83,7 +83,7 @@ PIVOTS = {}
 for _c, _s in COTES:
 	ATTACHES.update({
 		"epauliere_" + _c: ("epaule_" + _c, 0.55), "bras_" + _c: ("sous_epauliere_" + _c, 0.62),
-		"avant_bras_" + _c: ("coude_" + _c, 0.48), "main_" + _c: ("poignet_" + _c, 0.45),
+		"avant_bras_" + _c: ("coude_" + _c, 0.40), "main_" + _c: ("poignet_" + _c, 0.45),
 		"cuisse_" + _c: ("hanche_" + _c, 0.55), "jambe_" + _c: ("genou_" + _c, 0.55), "pied_" + _c: ("cheville_" + _c, 0.45),
 	})
 	PIVOTS["bras_" + _c] = (_s * 3.6, -0.15, 8.45)

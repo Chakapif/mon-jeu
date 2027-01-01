@@ -73,6 +73,7 @@ class Mannequin:
 	def __init__(self, pivots):
 		"""pivots : {nom de l'os: (x, y, z)} au repos, dans le repère de l'atelier."""
 		self.p = {nom: np.asarray(v, float) for nom, v in pivots.items()}
+		self.manque = {}
 
 	def _deux_os(self, depart, but, haut, bas, bout, normale_voulue, vrille):
 		"""Deux pièces bout à bout (cuisse et jambe, bras et avant-bras) qui plient dans un plan, comme une charnière.
@@ -83,6 +84,8 @@ class Mannequin:
 		n0 = unite(np.cross(v1, v2))
 		ecart = but - depart
 		d = float(np.clip(np.linalg.norm(ecart), abs(l1 - l2) * 1.02 + 1e-3, (l1 + l2) * 0.999))
+		# Ce qui manque pour atteindre le but (0 : atteint) : un membre tendu à fond n'arrive pas, et le pied ou la main décroche.
+		self.manque[bout] = max(self.manque.get(bout, 0.0), float(np.linalg.norm(ecart)) - d)
 		u = unite(ecart)
 		n = normale_voulue - (normale_voulue @ u) * u
 		n = unite(n) if np.linalg.norm(n) > 1e-6 else unite(np.cross(u, (0.3, 0.5, 0.8)))
