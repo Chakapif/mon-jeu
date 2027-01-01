@@ -60,6 +60,7 @@ void fragment() {
 const PORTEE_VUE := 100.0    # au moins sa plus longue portée : au-delà de sa boîte, on ne la verrait plus
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const RETARD_DU_BOUT_S := 0.7
+const PASSAGES_DE_PLUS := 4  # pour remettre d'équerre un os écrasé ; presque toujours, aucun
 const LAMPES := [0.6, 1.0]  # où elles sont sur la tentacule, du corps au bout
 
 
@@ -101,7 +102,16 @@ class Plieur extends SkeletonModifier3D:
 			# perd en précision après un os étiré, et Godot écrit une erreur par os et par image.
 			var ici := avant.affine_inverse() * Transform3D(
 				Basis(tourne) * repos[i].basis * Basis.from_scale(taille), vers * points[i])
-			var tour := ici.basis.orthonormalized().orthonormalized().get_rotation_quaternion()
+			var equerre := ici.basis.orthonormalized().orthonormalized()
+			# Dans un virage, la déformation d'un os passe au suivant et grossit : vers le bout, ce
+			# repère peut être presque à plat. Deux passages n'y suffisent plus : on continue.
+			for encore in PASSAGES_DE_PLUS:
+				if equerre.is_orthonormal():
+					break
+				equerre = equerre.orthonormalized()
+			# Tout à fait à plat, il n'a plus de sens : l'os garde celui de son animation.
+			var tour := equerre.get_rotation_quaternion() if equerre.is_orthonormal() \
+				else squelette.get_bone_pose_rotation(os[i])
 			var grandeur := ici.basis.get_scale()
 			squelette.set_bone_pose_position(os[i], ici.origin)
 			squelette.set_bone_pose_rotation(os[i], tour)
