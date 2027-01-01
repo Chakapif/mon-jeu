@@ -1,0 +1,279 @@
+extends SceneTree
+## =============================================================================
+## mesure_combat_talos.gd — Ce que coûte le combat de Talos : calcul, physique, dessin
+## =============================================================================
+##   godot --path . --resolution 960x540 --fixed-fps 60 \
+##         -s res://outils/mondes/mesure_combat_talos.gd -- <dossier> [secondes de combat : 45]
+## Avec un vrai rendu (pas --headless) pour les comptes de dessin ; en --headless, seuls le
+## calcul et la physique sont mesurés. Les comptes (appels de dessin, objets, triangles,
+## ombres) et les temps des scripts et de la physique ne dépendent pas de la carte
+## graphique : ils se comparent d'une version à l'autre. La durée d'une image, elle, est
+## celle de la machine qui mesure (un serveur sans carte graphique dessine au processeur).
+##
+## Quatre parties, une ligne « MESURE » par compte, et tout dans <dossier>/mesure.json :
+##   vues      du parvis vers Talos, puis vers le labyrinthe : ce qui est dessiné ;
+##   dessin    chaque morceau du monde caché à son tour : ce qu'il coûte à dessiner ;
+##   calcul    chaque morceau du monde arrêté à son tour : ce qu'il coûte à calculer ;
+##   combat    un pilote se bat ; les murs mugissent ; les images les plus longues, avec
+##             ce que le journal disait à ce moment.
+
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const Pilote := preload("res://scripts/mondes/talos/pilote_talos.gd")
+const IMAGES := 40
+const PIRES := 12
+
+var _dossier := ""
+var _heros: CharacterBody3D
+var _monde: Node3D
+var _talos: Node3D
+var _resultat := {}
+var _lignes: Array[String] = []
+var _dessine := true
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	seed(7)
+	var mots := OS.get_cmdline_user_args()
+	_dossier = mots[0] if not mots.is_empty() else "/tmp/mesure_talos"
+	var secondes := float(mots[1]) if mots.size() > 1 else 45.0
+	DirAccess.make_dir_recursive_absolute(_dossier)
+	_dessine = DisplayServer.get_name() != "headless"
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _lignes.append(ligne))
+	var t := Time.get_ticks_msec()
+	change_scene_to_file("res://scenes/essai.tscn")
+	while current_scene == null or current_scene.scene_file_path != "res://scenes/essai.tscn":
+		await process_frame
+	await _images(30)
+	_heros = current_scene.get_node("Player")
+	root.get_node("Joueur").personnage.immortel = true
+	var passage := PassageMonde.de(_heros)
+	var t_monde := Time.get_ticks_msec()
+	Commandes.executer("/monde labyrinthe")
+	while not passage.ailleurs() or passage._en_route:
+		await process_frame
+	_resultat["ouverture_s"] = {"carte": (t_monde - t) / 1000.0, "labyrinthe": (Time.get_ticks_msec() - t_monde) / 1000.0}
+	print("MESURE ouverture %s" % JSON.stringify(_resultat["ouverture_s"]))
+	await _images(60)
+	_monde = passage.monde
+	_talos = _monde.combat
+	print("MESURE rendu : %s" % ("dessiné (%s)" % RenderingServer.get_video_adapter_name() if _dessine else "aucun (--headless) : calcul et physique seulement"))
+	_resultat["rendu"] = RenderingServer.get_video_adapter_name() if _dessine else "aucun"
+	_resultat["noeuds"] = _compter_les_noeuds()
+	print("MESURE noeuds %s" % JSON.stringify(_resultat["noeuds"]))
+	await _vues()
+	await _combat(secondes)
+	var f := FileAccess.open(_dossier.path_join("mesure.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(_resultat, "\t"))
+	f.close()
+	print("MESURE finie")
+	quit(0)
+
+
+func _images(combien: int) -> void:
+	for i in combien:
+		await process_frame
+
+
+# --- Ce qui est posé dans le monde ----------------------------------------------------
+
+func _compter_les_noeuds() -> Dictionary:
+	var compte := {"tous": 0, "maillages": 0, "corps_solides": 0, "formes": 0, "particules": 0, "lumieres": 0, "qui_calculent": 0}
+	for n: Node in _monde.find_children("*", "", true, false):
+		compte["tous"] += 1
+		if n is MeshInstance3D or n is MultiMeshInstance3D:
+			compte["maillages"] += 1
+		if n is PhysicsBody3D:
+			compte["corps_solides"] += 1
+		if n is CollisionShape3D and not n.disabled:
+			compte["formes"] += 1
+		if n is CPUParticles3D or n is GPUParticles3D:
+			compte["particules"] += 1
+		if n is Light3D:
+			compte["lumieres"] += 1
+		if n.is_processing() or n.is_physics_processing():
+			compte["qui_calculent"] += 1
+	return compte
+
+
+# Les morceaux du monde, cachés ou arrêtés à leur tour.
+func _morceaux() -> Dictionary:
+	var m := {
+		"murs": [_monde.get_node("Murs")],
+		"decor": [_monde.get_node("Decor")],
+		"fil": [_monde.get_node("Fil")],
+		"mer_au_large": [_monde.get_node("Large")],
+		"terrain": [_monde.terrain],
+		"ennemis": _monde.ennemis.filter(func(e: Variant) -> bool: return is_instance_valid(e)),
+		"talos": [_talos],
+	}
+	return m
+
+
+func _vues() -> void:
+	var talos_ici: Vector2 = _talos.ici()
+	_talos.process_mode = Node.PROCESS_MODE_DISABLED  # au repos, à sa place, le temps des vues
+	for vue: Array in [["vers_talos", Vector2(0.0, -62.0), talos_ici], ["vers_le_labyrinthe", Vector2(0.0, -70.0), Vector2(0.0, 0.0)]]:
+		var nom: String = vue[0]
+		_regarder(vue[1], vue[2])
+		await _images(30)
+		_resultat[nom] = await _mesurer(IMAGES)
+		print("MESURE %s %s" % [nom, JSON.stringify(_resultat[nom])])
+		if _dessine:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg(_dossier.path_join("vue_%s.jpg" % nom), 0.85)
+			_resultat["dessin_" + nom] = await _cacher_a_son_tour(_resultat[nom])
+	_regarder(Vector2(0.0, -70.0), Vector2(0.0, 0.0))
+	_resultat["calcul"] = await _arreter_a_son_tour()
+	_talos.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _regarder(de: Vector2, vers: Vector2) -> void:
+	_heros.process_mode = Node.PROCESS_MODE_INHERIT
+	_heros.global_position = _monde.to_global(Vector3(de.x, _monde.hauteur(de.x, de.y) + 0.1, de.y))
+	_heros.velocity = Vector3.ZERO
+	var sens := vers - de
+	_heros.cap = atan2(sens.x, sens.y)
+	_heros.camera_rig.rotation.y = _heros.cap + PI
+	_heros.reset_physics_interpolation()
+
+
+func _cacher_a_son_tour(tout: Dictionary) -> Dictionary:
+	var couts := {}
+	var morceaux := _morceaux()
+	var soleil := _monde.get_node_or_null("Soleil") as DirectionalLight3D
+	for nom: String in morceaux.keys() + ["ombres_du_soleil"]:
+		if nom == "ombres_du_soleil":
+			if soleil == null:
+				continue
+			soleil.shadow_enabled = false
+		else:
+			for n: Node3D in morceaux[nom]:
+				n.visible = false
+		var sans := await _mesurer(IMAGES / 2)
+		if nom == "ombres_du_soleil":
+			soleil.shadow_enabled = true
+		else:
+			for n: Node3D in morceaux[nom]:
+				n.visible = true
+		couts[nom] = {"appels": tout["appels"] - sans["appels"], "triangles": tout["triangles"] - sans["triangles"],
+			"appels_ombres": tout["appels_ombres"] - sans["appels_ombres"], "image_ms": snappedf(tout["image_ms"] - sans["image_ms"], 0.1)}
+		print("MESURE   ce que coûte à dessiner « %s » : %s" % [nom, JSON.stringify(couts[nom])])
+	await _images(5)
+	return couts
+
+
+func _arreter_a_son_tour() -> Dictionary:
+	var couts := {}
+	var morceaux := _morceaux()
+	morceaux.erase("talos")  # il est déjà arrêté : son calcul se lit pendant le combat
+	morceaux["heros"] = [_heros]
+	var tout := await _mesurer(IMAGES * 3)
+	print("MESURE calcul au repos, tout en marche : %s" % JSON.stringify({"scripts_ms": tout["scripts_ms"], "physique_ms": tout["physique_ms"]}))
+	for nom: String in morceaux:
+		for n: Node in morceaux[nom]:
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+		var sans := await _mesurer(IMAGES * 3)
+		for n: Node in morceaux[nom]:
+			n.process_mode = Node.PROCESS_MODE_INHERIT
+		couts[nom] = {"scripts_ms": snappedf(tout["scripts_ms"] - sans["scripts_ms"], 0.01), "physique_ms": snappedf(tout["physique_ms"] - sans["physique_ms"], 0.01)}
+		print("MESURE   ce que coûte à calculer « %s » : %s" % [nom, JSON.stringify(couts[nom])])
+	couts["tout"] = {"scripts_ms": tout["scripts_ms"], "physique_ms": tout["physique_ms"]}
+	return couts
+
+
+func _mesurer(n: int) -> Dictionary:
+	var somme := {}
+	var cles := {
+		"appels": RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME,
+		"objets": RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME,
+		"triangles": RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME,
+	}
+	var vues := {
+		"appels_ombres": [Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME],
+		"triangles_ombres": [Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME],
+	}
+	var temps := {"scripts_ms": Performance.TIME_PROCESS, "physique_ms": Performance.TIME_PHYSICS_PROCESS}
+	var avant := Time.get_ticks_usec()
+	for i in n:
+		await process_frame
+		for k: String in cles:
+			somme[k] = somme.get(k, 0.0) + RenderingServer.get_rendering_info(cles[k])
+		for k: String in vues:
+			somme[k] = somme.get(k, 0.0) + root.get_render_info(vues[k][0], vues[k][1])
+		for k: String in temps:
+			somme[k] = somme.get(k, 0.0) + Performance.get_monitor(temps[k]) * 1000.0
+	var m := {}
+	for k: String in somme:
+		m[k] = snappedf(somme[k] / n, 0.01)
+	m["image_ms"] = snappedf((Time.get_ticks_usec() - avant) / 1000.0 / n, 0.1)
+	return m
+
+
+# --- Le combat, image après image --------------------------------------------------------
+
+func _combat(secondes: float) -> void:
+	_regarder(Vector2(0.0, -66.0), _talos.ici())
+	var pilote := Pilote.new(_heros, _talos)
+	pilote.hasard.seed = 100
+	_talos.tirage.seed = 1
+	var images := []
+	var dernier := Time.get_ticks_usec()
+	var vu := _lignes.size()
+	var mugi := false
+	var duree := 0.0
+	var pas := 1.0 / maxf(Engine.physics_ticks_per_second, 1.0)
+	while duree < secondes:
+		pilote.jouer(pas)
+		await physics_frame
+		await process_frame
+		duree += pas
+		# Un mugissement au milieu du combat, sans attendre celui du monde : ce que coûtent les murs.
+		if not mugi and duree > secondes * 0.5 and _talos.en_cours():
+			mugi = true
+			_monde.murs.mugir()
+		if not _talos.est_vivant():
+			_talos.recommencer()
+		var maintenant := Time.get_ticks_usec()
+		images.append({"s": snappedf(duree, 0.01), "image_ms": (maintenant - dernier) / 1000.0,
+			"scripts_ms": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			"physique_ms": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			"appels": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			"triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			"journal": _lignes.slice(vu)})
+		vu = _lignes.size()
+		dernier = maintenant
+	Pilote.tout_relacher()
+	var bilan := {}
+	for cle: String in ["image_ms", "scripts_ms", "physique_ms", "appels", "triangles"]:
+		var valeurs := images.map(func(i: Dictionary) -> float: return i[cle])
+		valeurs.sort()
+		bilan[cle] = {"milieu": snappedf(valeurs[valeurs.size() / 2], 0.01), "95": snappedf(valeurs[int(valeurs.size() * 0.95)], 0.01), "pire": snappedf(valeurs[-1], 0.01)}
+		print("MESURE combat %s : %s" % [cle, JSON.stringify(bilan[cle])])
+	# Les images les plus longues, et ce qui venait de se passer (le journal de la demi-seconde d'avant).
+	var rangs := range(images.size())
+	rangs.sort_custom(func(a: int, b: int) -> bool: return images[a]["image_ms"] > images[b]["image_ms"])
+	var pires := []
+	for r: int in rangs.slice(0, PIRES):
+		var autour: Array = []
+		for k in range(maxi(r - 30, 0), r + 1):
+			autour.append_array(images[k]["journal"])
+		var image: Dictionary = images[r].duplicate()
+		image["journal"] = autour.slice(-4)
+		image["image_ms"] = snappedf(image["image_ms"], 0.1)
+		image["scripts_ms"] = snappedf(image["scripts_ms"], 0.01)
+		image["physique_ms"] = snappedf(image["physique_ms"], 0.01)
+		pires.append(image)
+		print("MESURE   image longue à %.2f s : %.1f ms (scripts %.2f, physique %.2f, %d appels) ; %s" % [image["s"], image["image_ms"],
+			image["scripts_ms"], image["physique_ms"], image["appels"], " | ".join(image["journal"])])
+	bilan["images"] = images.size()
+	bilan["pires"] = pires
+	bilan["compte"] = _talos.compte.duplicate()
+	_resultat["combat"] = bilan
+	if _dessine:
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg(_dossier.path_join("vue_combat.jpg"), 0.85)
