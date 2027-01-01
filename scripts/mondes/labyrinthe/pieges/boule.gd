@@ -24,7 +24,7 @@ func _batir() -> void:
 	boule.set_script(Roule)
 	monde.add_child(boule)
 	boule.poser($Mecanisme.to_global(Vector3(0.0, 0.0, -float(fiche["fond_m"]))))
-	var devant := boule.rayon() - float(fiche["fond_m"])
+	var devant: float = boule.rayon() - float(fiche["fond_m"])
 	# Deux pierres la tiennent de chaque côté, la cale de bronze devant.
 	for cote: float in [-1.0, 1.0]:
 		var pierre := MeshInstance3D.new()
