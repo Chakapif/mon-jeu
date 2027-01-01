@@ -262,7 +262,7 @@ func _lancer() -> void:
 	_verifier(portee.call() == de_l_essai and Catalogue.systeme_actif("bois"), "« comme sur la carte d'essai »")
 
 	print("\n-- Tout perdre à la mort --")
-	_verifier(sauvegarde.tout_perdu(), "allumé sur la carte d'essai")
+	_verifier(not sauvegarde.tout_perdu() and sauvegarde.quete_refaite(), "sur la carte d'essai, la quête est à refaire, rien n'est perdu")
 	panneau.regler_systeme("tout_perdu_a_la_mort", false)
 	panneau.regler_systeme("quete_refaite_a_la_mort", false)
 	essai = await _recharge(essai)

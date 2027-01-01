@@ -26,6 +26,7 @@ class FauxDeroulement extends RefCounted:
 	signal quete_commencee(fiche: Dictionary)
 	signal etape_commencee(etape: Dictionary)
 	signal quete_finie(fiche: Dictionary)
+	signal quete_recommencee(fiche: Dictionary)
 	signal quete_a_venir(fiche: Dictionary)
 	signal change
 	var dossier := Recit.DOSSIER
