@@ -95,7 +95,7 @@
 		{
 			"id": "maison", "nom": "Une maison", "court": "Maison", "minutes": 4, "pret": true, "systeme": "maquette",
 			"differe": "Tout est nouveau ici : une maison où dormir, et de quoi bâtir la tienne.",
-			"debut": "/teleporter x=26.6 z=151", "niveau": 15, "objets": {"buche": 10, "pierre": 10},
+			"debut": "/teleporter x=26.6 z=151", "niveau": 15, "objets": {"buche": 30, "pierre": 30},
 			"choix": [{"issue": 319, "quoi": "Construire une maison"}],
 			"etapes": [
 				{"id": "porte", "texte": "Ouvre la porte et entre.", "fait": {"trace": "\\[porte\\] ouverte"},

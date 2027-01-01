@@ -9,7 +9,7 @@
 		-9
 	],
 	"commande": "/vague pillage",
-	"comment": "Le bouton t'amène au marché et brûle l'étal le plus proche. Parle à son marchand, puis rebâtis l'étal d'un clic droit : {horloge_du_monde.json:pillage.rebatir} bûches (/objet_donner buche 6). Ce qui a brûlé ne revient qu'avec le prochain stock, après une quête rendue.",
+	"comment": "Le bouton t'amène au marché et brûle l'étal le plus proche. Parle à son marchand, puis rebâtis l'étal d'un clic droit : {horloge_du_monde.json:pillage.rebatir} bûches (/objet_donner buche 18). Ce qui a brûlé ne revient qu'avec le prochain stock, après une quête rendue.",
 	"trace": "\\[pillage\\] .* pillé et brûlé",
 	"reglages": [
 		{

@@ -18,8 +18,8 @@ const COUPS_SUBIS := 2
 const LOIN := Vector3(-90.0, 1.0, -20.0)
 # Un rocher ou un arbre : cinq coups, la chute, et le chemin jusqu'au suivant.
 const RAMASSER_S := 16.0
-const PIERRES := 4.0
-const BUCHES := 3.0
+const PIERRES := 12.0
+const BUCHES := 9.0
 const ALLER_S := 30.0  # du château aux rochers, et retour
 
 var _echecs := 0

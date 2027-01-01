@@ -281,7 +281,7 @@
 			"journal": "Un étal brûle au marché. Coupe du bois, et rebâtis-le.",
 			"secours": false,
 			"phrases": [
-				{"qui": "isaure", "texte": "La table a brûlé. Six bûches, et je recommence à vendre.", "voix": ""},
+				{"qui": "isaure", "texte": "La table a brûlé. Dix-huit bûches, et je recommence à vendre.", "voix": ""},
 				{"qui": "isaure", "texte": "Gaspard a une hache. Les arbres sont devant les murs.", "voix": ""},
 				{"qui": "roland", "texte": "Si tu as mieux à faire, viens me le dire. On le laissera.", "voix": ""}
 			],

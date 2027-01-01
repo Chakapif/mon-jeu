@@ -80,8 +80,8 @@ func _tester_les_meubles() -> void:
 	print("\n-- Poser les meubles --")
 	_joueur.global_position = _au_sol(_centre() + Vector3(0.0, 0.0, Plan.CASE + 3.0))
 	await _images(3)
-	_sac.ajouter("buche", 8)
-	_sac.ajouter("pierre", 2)
+	_sac.ajouter("buche", 24)
+	_sac.ajouter("pierre", 6)
 	await _touche(KEY_H)
 	await _touche(KEY_5)
 	_verifier(_chantier.piece == "lit", "la touche 5 choisit le lit")
@@ -92,7 +92,7 @@ func _tester_les_meubles() -> void:
 	var tissus: Array = _maison._corps[Plan.meuble(_coin + Vector2i(1, 0))].find_children("Couverture", "MeshInstance3D", true, false)
 	_verifier(tissus.size() == 1 and range(tissus[0].mesh.get_surface_count()).all(func(i: int) -> bool:
 		return tissus[0].get_surface_override_material(i).albedo_texture != null), "une couverture de laine sur le lit")
-	_verifier(_sac.compter("buche") == 0 and _sac.compter("pierre") == 0, "payés : 8 bûches et 2 pierres")
+	_verifier(_sac.compter("buche") == 0 and _sac.compter("pierre") == 0, "payés : 24 bûches et 6 pierres")
 	await _touche(KEY_H)
 	await _images(5)
 	var coffre: Node3D = _maison._corps[Plan.meuble(_coin)]

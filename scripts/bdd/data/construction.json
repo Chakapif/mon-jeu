@@ -16,15 +16,15 @@
 		{"nom": "de la voie du train", "x": [61.0, 113.0], "z": [102.0, 152.0]}
 	],
 	"couts": {
-		"sol": {"buche": 2},
-		"mur": {"pierre": 2},
-		"porte": {"buche": 1, "pierre": 2},
-		"toit": {"buche": 2},
-		"lit": {"buche": 4},
-		"coffre": {"buche": 4, "pierre": 2},
-		"armoire": {"buche": 6},
-		"brasero": {"buche": 1, "pierre": 3},
-		"lustre": {"pierre": 4}
+		"sol": {"buche": 6},
+		"mur": {"pierre": 6},
+		"porte": {"buche": 3, "pierre": 6},
+		"toit": {"buche": 6},
+		"lit": {"buche": 12},
+		"coffre": {"buche": 12, "pierre": 6},
+		"armoire": {"buche": 18},
+		"brasero": {"buche": 3, "pierre": 9},
+		"lustre": {"pierre": 12}
 	},
 	"meubles_max": {"armoire": 3, "brasero": 3, "lustre": 3},
 	"attaque": {

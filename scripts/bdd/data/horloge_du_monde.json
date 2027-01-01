@@ -49,7 +49,7 @@
 		"brule_s": 60,
 		"reste": 2,
 		"objet": "buche",
-		"rebatir": 6,
+		"rebatir": 18,
 		"reste_debout": ["Etal", "Toit", "Table", "Ratelier", "Tonneau", "Tonneau2", "Caisse"],
 		"etals": {
 			"EtalArmes": {"nom": "l'étal d'Isaure", "marchand": "pnj_marchande_armes", "devant": [77, -11.8]},

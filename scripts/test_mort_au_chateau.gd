@@ -630,7 +630,7 @@ func _le_mur_repare() -> void:
 	_poser(Vector3(86.0, 0.5, 20.0))
 	var chateau := get_first_node_in_group("chateau_cassable")
 	_verifier(await _jusqu_a(func() -> bool: return chateau.murs["Mur_Sud_1"].etat() != [0, 0], 15.0), "le mur se fend")
-	_joueur.inventaire.ajouter("pierre", 30)
+	_joueur.inventaire.ajouter("pierre", 90)
 	var pierres: int = _joueur.inventaire.compter("pierre")
 	AReparer.duree_forcee = 0.0
 	for place: Node in chateau.murs["Mur_Sud_1"].find_children("*", "Area3D", true, false):

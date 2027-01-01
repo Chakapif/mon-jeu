@@ -75,7 +75,7 @@ func _avant_l_armee(d) -> void:
 	await _secondes(1.5)
 
 
-# Après la sixième, un étal brûle ; six bûches et un vrai clic le rebâtissent avant la vague suivante.
+# Après la sixième, un étal brûle ; dix-huit bûches et un vrai clic le rebâtissent avant la vague suivante.
 func _l_etal(d) -> void:
 	await _secondes(1.0)
 	_verifier(str(d.etape_en_cours().get("id", "")) == "etal", "la sixième tenue : un étal (« %s »)" % d.etape_en_cours().get("id", ""))
@@ -87,7 +87,7 @@ func _l_etal(d) -> void:
 	var loins: Array = arbres.map(func(a: Node3D) -> float: return a.global_position.distance_to(brules[0].global_position))
 	loins.sort()
 	print("   les arbres les plus proches de l'étal, en mètres : %s" % [loins.slice(0, 4).map(func(m: float) -> int: return roundi(m))])
-	root.get_node("Joueur").inventaire.ajouter("buche", 6)
+	root.get_node("Joueur").inventaire.ajouter("buche", 18)
 	var place: Node = brules[0].find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("raison_du_refus"))[0]
 	_poser(Vector3(brules[0].fiche["devant"][0], 0.0, brules[0].fiche["devant"][1]))
 	# Une minute de feu, à l'heure du monde : sous un outil, l'horloge ne bouge pas toute seule.
@@ -101,7 +101,7 @@ func _l_etal(d) -> void:
 		if not brules[0].est_pille():
 			break
 	_verifier(not brules[0].est_pille() and root.get_node("Joueur").histoire.valeur("choix:etal") == "rebati" and str(d.etape_en_cours().get("id", "")) == "dernieres",
-		"rebâti avec six bûches, avant la septième (%s, « %s »)" % [root.get_node("Joueur").histoire.valeur("choix:etal"), d.etape_en_cours().get("id", "")])
+		"rebâti avec dix-huit bûches, avant la septième (%s, « %s »)" % [root.get_node("Joueur").histoire.valeur("choix:etal"), d.etape_en_cours().get("id", "")])
 
 
 func _poser(ou: Vector3) -> void:
