@@ -19,6 +19,7 @@ extends CanvasLayer
 const DIRECTIONS := 4
 const Effets := preload("res://scripts/prechauffage_effets.gd")
 const ProgrammesGardes := preload("res://scripts/matieres/programmes_gardes.gd")
+const LecturesGardees := preload("res://scripts/lectures_gardees.gd")
 const Etalement := preload("res://scripts/etalement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
@@ -105,6 +106,7 @@ func _prechauffer() -> void:
 	elif effets:
 		_dire(Mots.dire("effets"), 0.95)
 		await Effets.preparer(pivot)
+		LecturesGardees.garder(get_node("/root/Debug"))
 		var avant := Time.get_ticks_msec()
 		var gardes: int = ProgrammesGardes.noter_prete(carte)
 		get_node("/root/Debug").noter("matieres", "%d programmes gardés pour la prochaine ouverture de cette carte, en %d ms" % [gardes, Time.get_ticks_msec() - avant])

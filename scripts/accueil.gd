@@ -25,6 +25,7 @@ const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const Passage := preload("res://scripts/passage_de_carte.gd")
+const LecturesGardees := preload("res://scripts/lectures_gardees.gd")
 ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
 const FORCER_D_AVANCE := "--ouverture-d-avance"
 ## Un test sans fenêtre l'allume aussi.
@@ -256,6 +257,7 @@ func _ouvrir(carte: String) -> void:
 	Passage.couvrir(get_tree())  # il reste jusqu'au jeu rendu, et retient les touches
 	for i in 2:
 		await get_tree().process_frame
+	LecturesGardees.ecouter(chemin)
 	# La scène et ses scripts se lisent ici, dans le jeu (jamais dans un fil) ; le lourd est déjà là.
 	var journal := get_node("/root/Debug")
 	var lue := OuvertureDAvance.lue(chemin) as PackedScene

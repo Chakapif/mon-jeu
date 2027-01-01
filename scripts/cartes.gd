@@ -12,6 +12,7 @@ extends RefCounted
 
 const Monde := preload("res://scripts/monde/monde.gd")
 const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
+const LecturesGardees := preload("res://scripts/lectures_gardees.gd")
 
 const ACCUEIL := "res://scenes/accueil.tscn"
 
@@ -81,6 +82,7 @@ static func _aller(arbre: SceneTree, chemin: String) -> void:
 	if passage != null:
 		arbre.paused = true
 		await passage.montre
+	LecturesGardees.ecouter(chemin)
 	var scene := load(chemin) as PackedScene  # avant de rendre l'ancienne : ce qu'elles partagent reste lu
 	arbre.paused = en_pause
 	if scene == null:
