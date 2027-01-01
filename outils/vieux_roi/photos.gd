@@ -38,10 +38,10 @@ func _lancer() -> void:
 		calque.visible = false
 	var trone := current_scene.find_children("Trone", "StaticBody3D", true, false).filter(
 		func(n: Node) -> bool: return n.get_node_or_null("Devant") != null)[0] as Node3D
-	var vers := (trone.get_node("Devant").global_position - roi.global_position).slide(Vector3.UP).normalized()  # du roi vers la porte
-	var cote := vers.cross(Vector3.UP)
+	var vers: Vector3 = (trone.get_node("Devant").global_position - roi.global_position).slide(Vector3.UP).normalized()  # du roi vers la porte
+	var cote: Vector3 = vers.cross(Vector3.UP)
 	# Le héros debout sur l'estrade, à côté du trône, tourné comme lui vers la porte.
-	var ici := roi.global_position + cote * 2.1 + vers * 0.3 + Vector3.DOWN * 0.56
+	var ici: Vector3 = roi.global_position + cote * 2.1 + vers * 0.3 + Vector3.DOWN * 0.56
 	OutilsJoueur.poser(heros, Transform3D(Basis.IDENTITY, ici))
 	await _images(40)
 	heros.set_physics_process(false)
@@ -53,13 +53,13 @@ func _lancer() -> void:
 	current_scene.add_child(cam)
 	cam.fov = 45.0
 	# À hauteur d'homme, depuis la salle.
-	var but := roi.global_position + Vector3.UP * 0.35 + cote * 0.7
+	var but: Vector3 = roi.global_position + Vector3.UP * 0.35 + cote * 0.7
 	var oeil := roi.global_position.y - 0.56 + 1.65
 	for variante: Array in [["aujourd_hui", 1.0, Vector3.ONE], ["roi_plus_grand", 1.2, Vector3.ONE], ["roi_et_trone", 1.2, Vector3(0.78, 1.0, 1.0)]]:
 		roi.scale = Vector3.ONE * float(variante[1])
 		trone.scale = variante[2]
 		for sens: Array in [["face", 0.0], ["trois_quarts", -0.8], ["cote", 1.9]]:
-			var d := (vers + cote * float(sens[1])).normalized() * 5.2
+			var d: Vector3 = (vers + cote * float(sens[1])).normalized() * 5.2
 			await _photo(cam, "%s/%s_%s.jpg" % [dossier, variante[0], sens[0]], Vector3(but.x + d.x, oeil, but.z + d.z), but)
 	quit(0)
 
