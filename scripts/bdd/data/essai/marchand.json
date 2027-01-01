@@ -6,6 +6,7 @@
 		"pnj_marchand": ["tout"]
 	},
 	"qualites_par_piece": {"arme": 2, "bouclier": 2},
+	"au_moins": {"potion_vie": 4, "potion_mana": 4, "pain": 4},
 	"taille_stock": 0,
 	"stock": [
 		{"objet": "potion_vie", "toujours": true, "quantite": [5, 10]},

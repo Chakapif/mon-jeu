@@ -8,8 +8,8 @@ extends Node3D
 ##
 ## Pillé, il brûle un moment, puis reste noirci. Le marchand est toujours là : il achète, il
 ## rend ce qu'on lui a vendu, mais ne vend plus que ce qu'il a sauvé (marchand.gd, piller()).
-## Rien de ce qui est au héros n'est touché. L'étal se rebâtit avec du bois (a_reparer.gd) ;
-## ce qui a brûlé ne revient pas : il faut attendre le prochain stock.
+## Rien de ce qui est au héros n'est touché. L'étal se rebâtit avec du bois (a_reparer.gd),
+## et il est de nouveau plein.
 ##
 ## Qui est pillé est écrit avec les marchands, dans la partie ; les coups reçus et la fin du
 ## feu, à la place des lieux vivants (Sauvegarde.lieux). La mort qui efface tout l'efface.
@@ -121,7 +121,8 @@ class Etal extends Node3D:
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 	func rebatir() -> void:
-		get_node("/root/Joueur").marchand.rebatir(fiche["marchand"])
+		var joueur := get_node("/root/Joueur")
+		joueur.marchand.rebatir(fiche["marchand"], joueur.quetes, joueur.personnage.arme_de_combat())
 		_noircir(false)
 		get_node("/root/Debug").noter("pillage", "%s rebâti" % fiche["nom"])
 
