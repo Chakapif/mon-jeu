@@ -25,6 +25,8 @@ func _verifier(ok: bool, texte: String) -> void:
 func _lancer() -> void:
 	var scene := await _ouvrir("essai")
 	BancTalents.savoir(root.get_node("Joueur"))
+	for i in 3:
+		await process_frame  # l'écran montre sa barre à l'image d'après
 	var combat: Node = scene.get_node("Player/CombatJoueur")
 	var hud: Node = scene.get_node("Hud")
 	var ultimes := Catalogue.lister_capacites().filter(func(c: Dictionary) -> bool: return c.get("ultime", false))
