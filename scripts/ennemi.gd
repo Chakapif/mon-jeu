@@ -144,6 +144,9 @@ var duree_cadavre: float        # secondes avant que le corps disparaisse
 ## retour. Celui qui l'a demandé appelle achever() pour la rendre définitive
 ## (boss.gd sait aussi se relever()).
 var retenir_mort := false
+## Sa mort ne donne ni niveau ni expérience : l'histoire l'a posé déjà mort (os_des_morts.gd), ou un
+## essai a retiré le boss du chemin (/dragons vol, /dragons montee : rien du tout, boss.gd).
+var sans_recompense := false
 var _en_sursis := false
 var attaque: Dictionary         # tir : voir pnjs.json ; vide au corps à corps
 var distance_min: float         # un tireur recule quand le joueur est plus près
