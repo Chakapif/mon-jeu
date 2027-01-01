@@ -3,7 +3,8 @@ extends SceneTree
 ## photos.gd — Le vieux roi sur son trône, le héros debout à côté, dans la vraie carte d'essai
 ## =============================================================================
 ##   godot --path . --resolution 1280x720 --fixed-fps 30 -s res://outils/vieux_roi/photos.gd -- <dossier>
-## Deux images : roi_face.jpg et roi_trois_quarts.jpg. À la sortie, la taille du roi et celle du
+## Trois essais d'allure (aujourd'hui ; agrandi d'un cinquième ; et un trône plus étroit), de face, de
+## trois quarts et de côté, à hauteur d'homme, pour choisir : rien n'est changé dans le jeu. À la sortie, la taille du roi et celle du
 ## héros. Il faut un écran (réel ou virtuel). Code 1 si le roi manque.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -17,6 +18,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	var demandes := OS.get_cmdline_user_args()
 	var dossier: String = demandes[0] if not demandes.is_empty() else "/tmp"
+	DirAccess.make_dir_recursive_absolute(dossier)  # sans lui, save_jpg n'écrit rien et ne le dit pas
 	root.get_node("Sauvegarde").actif = false
 	root.disable_3d = true  # rien n'est dessiné avant la photo : sans carte graphique, une image coûte des secondes
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
@@ -36,21 +38,29 @@ func _lancer() -> void:
 		calque.visible = false
 	var trone := current_scene.find_children("Trone", "StaticBody3D", true, false).filter(
 		func(n: Node) -> bool: return n.get_node_or_null("Devant") != null)[0] as Node3D
-	var devant: Vector3 = trone.get_node("Devant").global_position - Vector3.UP * 0.7
-	var vers := (devant - roi.global_position).slide(Vector3.UP).normalized()  # du roi vers la porte
+	var vers := (trone.get_node("Devant").global_position - roi.global_position).slide(Vector3.UP).normalized()  # du roi vers la porte
 	var cote := vers.cross(Vector3.UP)
-	# Le héros, debout au pied de l'estrade, un pas à côté, tourné comme lui vers la porte.
-	OutilsJoueur.poser(heros, Transform3D(Basis.looking_at(-vers), devant + cote * 1.5))
+	# Le héros debout sur l'estrade, à côté du trône, tourné comme lui vers la porte.
+	var ici := roi.global_position + cote * 2.1 + vers * 0.3 + Vector3.DOWN * 0.56
+	OutilsJoueur.poser(heros, Transform3D(Basis.IDENTITY, ici))
 	await _images(40)
+	heros.set_physics_process(false)
+	heros.global_position = ici
 	heros.knight.global_rotation = Vector3(0.0, atan2(vers.x, vers.z), 0.0)
 	_dire_les_tailles(roi, heros)
 	var cam := Camera3D.new()
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	current_scene.add_child(cam)
-	cam.fov = 50.0
-	var but := roi.global_position + Vector3.UP * 0.25 + cote * 0.5
-	await _photo(cam, dossier + "/roi_face.jpg", but + vers * 5.5 + Vector3.UP * 0.5, but)
-	await _photo(cam, dossier + "/roi_trois_quarts.jpg", but + (vers - cote * 0.9).normalized() * 5.0 + Vector3.UP * 0.6, but)
+	cam.fov = 45.0
+	# À hauteur d'homme, depuis la salle.
+	var but := roi.global_position + Vector3.UP * 0.35 + cote * 0.7
+	var oeil := roi.global_position.y - 0.56 + 1.65
+	for variante: Array in [["aujourd_hui", 1.0, Vector3.ONE], ["roi_plus_grand", 1.2, Vector3.ONE], ["roi_et_trone", 1.2, Vector3(0.78, 1.0, 1.0)]]:
+		roi.scale = Vector3.ONE * float(variante[1])
+		trone.scale = variante[2]
+		for sens: Array in [["face", 0.0], ["trois_quarts", -0.8], ["cote", 1.9]]:
+			var d := (vers + cote * float(sens[1])).normalized() * 5.2
+			await _photo(cam, "%s/%s_%s.jpg" % [dossier, variante[0], sens[0]], Vector3(but.x + d.x, oeil, but.z + d.z), but)
 	quit(0)
 
 
