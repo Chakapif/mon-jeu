@@ -4,7 +4,6 @@ extends SceneTree
 ## Chaque coup qui n'est pas le dernier les rapetisse, en douceur ; s'arrêter les rend entiers.
 
 const Arbres := preload("res://scripts/arbres.gd")
-const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 ## D'une image à l'autre, la taille ne change jamais de plus que ça : pas d'à-coup.
 const PAS_MAX := 0.02
@@ -68,7 +67,7 @@ func _se_placer(corps: StaticBody3D) -> bool:
 	var espace := corps.get_world_3d().direct_space_state
 	var loin := corps.global_position + Vector3.RIGHT * 12.0 + Vector3.UP * 0.8
 	var face := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
-		loin, corps.global_position + Vector3.UP * 0.8, Calques.DECOR, [_joueur.get_rid()]))
+		loin, corps.global_position + Vector3.UP * 0.8, Arbres.MASQUE, [_joueur.get_rid()]))
 	if face.is_empty() or face.collider != corps:
 		return false
 	_joueur.global_position = face.position + Vector3.RIGHT * 0.9 + Vector3.UP * 0.3
