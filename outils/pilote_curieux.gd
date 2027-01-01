@@ -269,6 +269,11 @@ func flaner(der, etape: Dictionary, cle: String) -> void:
 		return
 	c._der = der
 	c._cle = cle
+	if cle == "02_la_porte/portes":
+		await _fermer_les_portes()
+		return
+	if cle == "16_les_cinq_prisonniers/dragon":
+		_au_lac()
 	if cle == "12_le_visiteur/nuit":
 		await _attendre_chez_lui()
 		return
@@ -332,6 +337,33 @@ func _mauvaise_porte(la_bonne: String) -> void:
 	await p._attendre(6.0)
 	await p._rentrer_du_monde()
 	_dire("mauvaise porte | %s | %s en %d s | l'écran : %s" % [c._cle, "ENCORE dedans" if p._dans_un_monde() else "rentré", roundi(p._temps - depuis), _objectif()])
+
+
+## Quête 2 : « Ferme les portes de la forteresse. » Il en ferme une, à la main, au lieu d'attendre qu'on le fasse.
+func _fermer_les_portes() -> void:
+	var depuis: float = p._temps
+	for porte: Variant in p.get_nodes_in_group("portes_du_chateau"):
+		if c._arret() or p._temps - depuis > 60.0:
+			break
+		if not is_instance_valid(porte) or not porte is Node3D or porte.get("ouverte") != true or not porte.has_method("a_portee"):
+			continue
+		await p._aller_vers(porte, 2.0, 25.0)
+		if c._arret() or not is_instance_valid(porte) or not porte.a_portee():
+			continue
+		await p._viser(porte)
+		await p._appuyer(KEY_F)
+		await p._attendre(1.5)
+		_dire("porte fermée à la main | %s | %s | %d s" % [porte.name, "fermée" if porte.ouverte == false else "TOUJOURS OUVERTE", roundi(p._temps - depuis)])
+
+
+## Quête 16, à l'ouverture : plus aucun dragon ennemi ne doit attendre au lac.
+func _au_lac() -> void:
+	var la: PackedStringArray = []
+	for e: Node in p.get_nodes_in_group("ennemis"):
+		if e is Node3D and e.is_inside_tree() and e.has_method("est_vivant") and e.est_vivant() and e.get("donnees") is Dictionary \
+				and str(e.donnees.get("id", "")) in ["dragon_boss", "vorndrak"]:
+			la.append("%s en %s" % [e.name, p._arrondi(e.global_position)])
+	_dire("AU LAC | %s | duel en cours : %s" % ["aucun dragon ennemi" if la.is_empty() else "FAUTE : " + ", ".join(la), "OUI" if p.get_first_node_in_group("duel_dragons") != null else "non"])
 
 
 # --- Mourir pour de vrai ------------------------------------------------------------------------
@@ -491,6 +523,7 @@ func surveiller() -> void:
 	var ici: Vector3 = p._joueur.global_position
 	_suivre_l_etape(ici)
 	_voir_s_il_bute(ici)
+	_voir_la_fleche()
 	if Engine.get_physics_frames() % 2 == 0 and p._temps - _neuf_a < 1.0:
 		return
 	var la := {}
@@ -511,6 +544,8 @@ func _suivre_l_etape(ici: Vector3) -> void:
 		cle = p._histoire.deroulement.cle_de_l_etape()
 	if cle != _etape:
 		_dire_l_etape()
+		if _etape == "16_les_cinq_prisonniers/portail" and cle.begins_with("16_les_cinq_prisonniers/nuit"):
+			_dire("PORTAIL NOIR | ouvert et passé, en %d s" % roundi(p._temps - _etape_a))
 		_etape = cle
 		_etape_a = p._temps
 		_etape_ou = ici
@@ -547,6 +582,26 @@ func _dire_l_etape() -> void:
 		"%d s" % roundi(_etape_agit) if _etape_agit >= 0.0 else "JAMAIS", " (flâné %d s)" % roundi(_flane_s[_etape]) if _flane_s.has(_etape) else "", roundi(p._temps - _etape_a)]
 	print(dit)
 	p._noter(dit)
+
+
+## Quête 10 : la flèche vers les derniers ennemis, dite une fois par étape.
+var _fleches: Node = null
+var _fleches_cherchees := -100.0
+var _fleche_dite := ""
+
+
+func _voir_la_fleche() -> void:
+	if not _etape.begins_with("10_") or _fleche_dite == _etape:
+		return
+	if not is_instance_valid(_fleches) and p._temps - _fleches_cherchees > 10.0:
+		_fleches_cherchees = p._temps
+		for n: Node in p.root.find_children("*", "", true, false):
+			if n.get_script() != null and str(n.get_script().resource_path).ends_with("fleches_des_derniers.gd"):
+				_fleches = n
+				break
+	if is_instance_valid(_fleches) and _fleches.get("_reperes") is Array and not (_fleches._reperes as Array).is_empty():
+		_fleche_dite = _etape
+		_dire("FLÈCHE | %s | %d ennemi(s) montré(s)" % [_etape, (_fleches._reperes as Array).size()])
 
 
 ## Une touche de marche tenue, et pas un demi-mètre en six secondes : un mur, une arête, un coin.
