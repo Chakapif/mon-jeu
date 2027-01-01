@@ -386,6 +386,8 @@ func veut_mourir(cle: String) -> bool:
 				_morts_max = int(mot.substr(11))
 	if _morts_voulues >= _morts_max or cle != SIEGE and SIEGE in _a_mourir and _morts_voulues >= _morts_max - 1:
 		return false  # une mort reste toujours pour le siège
+	if cle.begins_with("17_") and not p._sur_la_dalle():
+		return false  # en remontant au portail noir, pas encore
 	return cle in _a_mourir and not p._a_terre and p._heros_la() and (p._temps - p._coup_recu_a < 5.0 or p._ennemi_eveille(9.0) != null)
 
 
