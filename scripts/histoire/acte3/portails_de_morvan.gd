@@ -2,11 +2,14 @@ extends "res://scripts/histoire/acte3/scene_acte3.gd"
 ## =============================================================================
 ## portails_de_morvan.gd — Les portes que Morvan laisse ouvertes dans la cour
 ## =============================================================================
-## Posé par visiteur.gd (quête 12) sous /root/Histoire, à côté de lui ; il reste quand la
-## scène est finie, tant que la partie est ouverte. Un seul à la fois : un nouveau remplace
+## Posé par visiteur.gd (quête 12) sur la carte, à côté de lui ; il reste quand la
+## scène est finie, tant que la carte est ouverte. Un seul à la fois : un nouveau remplace
 ## l'ancien. Chaque porte mène au monde de son vaincu (data/mondes.json) s'il existe déjà ;
-## sinon elle reste sombre et ne mène nulle part. Une porte avec « si » (mémoire du monde)
-## ne s'ouvre que quand c'est vrai (le ciel ouvert, quête 14). Personne n'oblige à entrer.
+## sinon elle reste sombre et ne mène nulle part. Personne n'oblige à entrer.
+## « allume » : {"depuis", "avant"}, une quête ou « quête/étape ». La porte n'est allumée qu'entre
+## les deux, d'après la quête et l'étape en cours, rien d'autre : une quête recommencée remet les
+## portes comme à son début. Hors de là elle s'éteint et s'en va. L'histoire finie : toutes.
+## « de_morvan » : celles qu'il ouvre lui-même, pendant sa scène.
 ## « eteint » : elle ne s'ouvre pas du tout, son monde n'est pas dans cette version.
 ## Réglages : « visiteur », data/essai/histoire/acte3/scenes.json.
 ## Au journal : chaque porte ouverte ou sombre, chaque entrée, chaque refus de voyage.
@@ -14,7 +17,9 @@ extends "res://scripts/histoire/acte3/scene_acte3.gd"
 const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
 const NOM := "PortailsDeMorvan"
+const SA_SCENE := "12_le_visiteur/visiteur"
 
 var portails: Array = []  # [{"fiche", "noeud", "ouvert"}]
 var _dos := Vector3.FORWARD   # depuis Morvan, à l'opposé du héros
@@ -23,6 +28,7 @@ var _dedans := {}  # id -> le héros y était à l'image d'avant
 var _eteintes := {}  # id -> dit une fois au journal
 var _guet := 0.0
 var _depuis := Vector3.INF     # où était le héros : chaque porte s'y rejoint à pied et le regarde
+var _par_morvan := false       # sa scène les a ouvertes
 
 
 func _init() -> void:
@@ -30,7 +36,8 @@ func _init() -> void:
 
 
 ## Pose les portes autour de [param centre], du côté [param dos] ; remplace d'anciennes portes.
-static func poser(parent: Node, le_deroulement, centre: Vector3, dos: Vector3) -> Node3D:
+## [param depuis] : d'où on y va à pied, si le héros est encore loin. [param par_morvan] : sa scène.
+static func poser(parent: Node, le_deroulement, centre: Vector3, dos: Vector3, depuis := Vector3.INF, par_morvan := false) -> Node3D:
 	var ancien := parent.get_node_or_null(NOM)
 	if ancien != null:
 		ancien.name = NOM + "_ancien"
@@ -42,19 +49,78 @@ static func poser(parent: Node, le_deroulement, centre: Vector3, dos: Vector3) -
 	portes.name = NOM
 	portes._centre = centre
 	portes._dos = dos
+	portes._par_morvan = par_morvan
 	var corps: Node3D = portes.heros()
-	portes._depuis = corps.global_position if corps != null else Vector3.INF
+	portes._depuis = corps.global_position if corps != null and depuis == Vector3.INF else depuis
+	if le_deroulement != null:
+		le_deroulement.change.connect(portes._regarder)
 	portes.noter("portails de Morvan posés autour de %s%s" % [centre.snappedf(0.1), ", les anciens retirés" if ancien != null else ""])
 	portes.ouvrir_ceux_qui_peuvent()
 	return portes
 
 
-## Ouvre ceux dont la condition est vraie et qui ne le sont pas encore. Renvoie combien, sans
-## ceux qui ont leurs propres phrases (« dit »).
+# L'histoire avance, ou recommence : les portes suivent dans l'image.
+func _regarder() -> void:
+	_guet = 0.0
+
+
+## Vrai si [param fiche] est allumée à la quête et à l'étape en cours.
+func allumee(fiche: Dictionary) -> bool:
+	var ici: Variant = _ou_en_est_l_histoire()
+	if ici == null or _par_morvan:
+		return fiche.get("de_morvan", false)
+	var regle: Dictionary = fiche.get("allume", {})
+	return str(ici) == FINIE or (not regle.has("depuis") or ici >= _place_de(str(regle["depuis"]))) \
+		and (not regle.has("avant") or ici < _place_de(str(regle["avant"])))
+
+
+const FINIE := "finie"  # après tous les rangs, qui sont des chiffres
+
+# « 014/02 » : le rang de la quête en cours, puis celui de son étape ; « 014/ » : pas encore commencée.
+# null sans histoire. Une partie d'avant peut avoir sauté une quête ajoutée depuis (la 10 bis) : seules
+# comptent celle en cours, sinon celle qui suit la dernière finie.
+func _ou_en_est_l_histoire() -> Variant:
+	if deroulement == null or not is_instance_valid(deroulement.joueur):
+		return null
+	var cle: String = deroulement.cle_de_l_etape()
+	if cle != "":
+		return _place_de(cle)
+	var suivante := FINIE
+	var quetes := Recit.quetes(deroulement.dossier)
+	for i in range(quetes.size() - 1, -1, -1):
+		if deroulement.situation(quetes[i]) == "finie":
+			break
+		suivante = str(quetes[i]["rang"]) + "/"
+	return suivante
+
+
+# « 14_vorndrak/livre », ou « 14_vorndrak » : sa première étape.
+func _place_de(cle: String) -> String:
+	var fiche := Recit.quete(cle.get_slice("/", 0), deroulement.dossier)
+	var ids: Array = fiche["etapes"].map(func(e: Dictionary) -> String: return str(e.get("id", "")))
+	return "%s/%02d" % [fiche["rang"], maxi(ids.find(cle.get_slice("/", 1)), 0)]
+
+
+# Éteinte : elle se ferme, ses pierres rentrent, et on n'y passe plus.
+func _eteindre_les_autres() -> void:
+	for portail: Dictionary in portails.duplicate():
+		if allumee(portail["fiche"]):
+			continue
+		portails.erase(portail)
+		var porte: Node3D = portail["noeud"]
+		porte.ferme.connect(porte.queue_free)
+		porte.fermer()
+		noter("portail de %s : éteint (%s)" % [portail["fiche"]["id"], deroulement.cle_de_l_etape()])
+
+
+## Éteint celles dont ce n'est pas le moment, allume les autres. Renvoie combien s'annoncent
+## (« annonce »), sans celles qui ont leurs propres phrases (« dit »).
 func ouvrir_ceux_qui_peuvent() -> int:
 	var mondes := PassageMonde.mondes()
-	var memoire = deroulement.memoire() if deroulement != null and is_instance_valid(deroulement.joueur) else null
 	var ouverts := 0
+	if _par_morvan and deroulement != null and deroulement.cle_de_l_etape() != SA_SCENE:
+		_par_morvan = false  # sa scène est passée, ou à refaire : l'étape décide
+	_eteindre_les_autres()
 	for fiche: Dictionary in reglages.get("portails", []):
 		if portails.any(func(p: Dictionary) -> bool: return p["fiche"]["id"] == fiche["id"]):
 			continue
@@ -63,7 +129,7 @@ func ouvrir_ceux_qui_peuvent() -> int:
 				_eteintes[fiche["id"]] = true
 				noter("portail de %s : éteint, « %s » n'est pas dans cette version" % [fiche["id"], fiche.get("monde", "")])
 			continue
-		if not fiche.get("si", {}).is_empty() and (memoire == null or not memoire.verifie(fiche["si"])):
+		if not allumee(fiche):
 			continue
 		var direction := _dos.rotated(Vector3.UP, deg_to_rad(float(fiche.get("angle_deg", 0.0))))
 		var voulu := _centre + direction * float(fiche.get("distance_m", 9.0))
@@ -87,7 +153,7 @@ func ouvrir_ceux_qui_peuvent() -> int:
 		_dedans[str(fiche["id"])] = true  # ouverte sous ses pieds, elle ne l'emporte pas : il faut y entrer
 		if fiche.has("dit"):  # la sienne : ses phrases à elle, pas « portails_suivants »
 			dire(fiche["dit"], float(reglages.get("entre_phrases_s", 4.5)))
-		else:
+		elif fiche.get("annonce", false):
 			ouverts += 1
 		noter("portail de Morvan : %s (%s), %s, %s" % [fiche["id"], fiche.get("nom", ""), place.snappedf(0.1),
 			"ouvert vers « %s »" % fiche["monde"] if ouvert else "sombre, monde « %s » pas encore là" % fiche.get("monde", "")])
