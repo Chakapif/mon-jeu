@@ -3,6 +3,7 @@
 	"lecture": "Lecture du monde : %d %%",
 	"lecture_aide": "La première fois, cela peut prendre une minute ou plus.",
 	"installation": "Le monde s'installe.\n\nL'image va s'arrêter quelques secondes : c'est normal, laisse faire.",
+	"attend": "Le jeu t'attend, en pause.\n\nClique dans cette fenêtre : la partie reprend tout de suite.",
 	"pose": "Les lieux se mettent en place : encore %d",
 	"regard": "Préparation de l'image : regard %d sur %d\nElle peut s'arrêter un instant, c'est normal.",
 	"effets": "Préparation des effets",

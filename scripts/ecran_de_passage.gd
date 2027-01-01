@@ -11,6 +11,7 @@ extends CanvasLayer
 
 const PremiereVue := preload("res://scripts/premiere_vue.gd")
 const Barre := preload("res://scripts/barre_de_chargement.gd")
+const Passage := preload("res://scripts/passage_de_carte.gd")
 const LEVER_S := 0.35
 const LOTS := 0.9  # la part de la barre pour les petits lots ; le reste, la première image entière
 
@@ -50,6 +51,7 @@ static func attendre(arbre: SceneTree, lecture: Node) -> void:
 		await arbre.process_frame
 		images += 1
 	fenetre.disable_3d = false
+	await Passage.attendre_le_joueur(arbre)
 	if not en_pause:
 		arbre.paused = false
 	if is_instance_valid(ecran):
@@ -62,6 +64,11 @@ func _init() -> void:
 	name = "EcranDePassage"
 	layer = 95
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+# Une touche tapée pendant l'attente n'ouvre ni chat ni menu derrière le noir.
+func _input(evenement: InputEvent) -> void:
+	Passage.retenir(evenement, get_viewport())
 
 
 func _noircir() -> Barre:
@@ -84,6 +91,7 @@ func _couvrir(lieu: Node3D, du_jeu: Camera3D) -> void:
 		await get_tree().process_frame
 	get_node("/root/Debug").noter("lecture", "première image entière en %d ms" % (Time.get_ticks_msec() - debut))
 	barre.avancer(1.0)
+	await Passage.attendre_le_joueur(get_tree())
 	if not en_pause:
 		get_tree().paused = false
 	var lever := create_tween()

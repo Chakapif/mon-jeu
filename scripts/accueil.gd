@@ -24,6 +24,7 @@ const AccueilJoueurs := preload("res://scripts/livraison/accueil_joueurs.gd")
 const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
+const Passage := preload("res://scripts/passage_de_carte.gd")
 ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
 const FORCER_D_AVANCE := "--ouverture-d-avance"
 ## Un test sans fenêtre l'allume aussi.
@@ -252,6 +253,7 @@ func _ouvrir(carte: String) -> void:
 	# La carte s'installe d'un coup : l'image va s'arrêter, l'écran le dit avant.
 	chargement.text = Mots.dire("installation")
 	Mots.noter(get_node("/root/Debug"), "accueil, %s" % carte, chargement.text)
+	Passage.couvrir(get_tree())  # il reste jusqu'au jeu rendu, et retient les touches
 	for i in 2:
 		await get_tree().process_frame
 	# La scène et ses scripts se lisent ici, dans le jeu (jamais dans un fil) ; le lourd est déjà là.
