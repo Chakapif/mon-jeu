@@ -147,7 +147,7 @@ func _tester_coupe(arbre: StaticBody3D, par_clic: bool) -> void:
 	await _devant(arbre)
 	var taille := Arbres.hauteur(arbre)
 	var buches: int = _bucheron.buches_de(arbre)
-	_verifier(taille > 3.0 and buches >= 2, "%.1f m de haut : %d bûches" % [taille, buches])
+	_verifier(taille > 3.0 and buches >= int(_bucheron.reglages["buches_petit"]), "%.1f m de haut : %d bûches" % [taille, buches])
 	var avant := _sac.compter("buche")
 	var loin_avant := _sur_la_carte(arbre)
 	_verifier(loin_avant > 0.5, "debout : la carte contourne le tronc (%.2f m)" % loin_avant)
@@ -320,7 +320,7 @@ func _tester_marchand_et_vitesse() -> void:
 	var pieces := _sac.pieces
 	var buches := _sac.compter("buche")
 	_verifier(donnees.marchand.vendre("buche", _sac) == "" and _sac.compter("buche") == buches - 1
-		and _sac.pieces - pieces == 16, "une bûche vendue %d cuivre" % (_sac.pieces - pieces))
+		and _sac.pieces - pieces == 5, "une bûche vendue %d cuivre" % (_sac.pieces - pieces))
 
 	# Un PNJ devant un arbre : le clic lui parle, il ne coupe pas.
 	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_02")

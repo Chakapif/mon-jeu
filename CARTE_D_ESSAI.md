@@ -525,11 +525,11 @@ Un duel sur le pont des mille sabres, contre un moine de bronze. Ses armes s'use
 
 **État** : jouable (suivi : [#121](https://github.com/Chakapif/mon-jeu/issues/121))
 
-Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse. Le héros se met de profil et frappe de côté, à deux mains. La hache de combat et le sabre des squelettes sont redressés dans la main, sur la carte de jeu aussi (#254).
+Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse. Un grand arbre en donne bien plus qu'un petit. Le héros se met de profil et frappe de côté, à deux mains. La hache de combat et le sabre des squelettes sont redressés dans la main, sur la carte de jeu aussi (#254).
 
 - **Où** : Partout où il y a un arbre ; le plus proche est à quelques pas du départ.
 - **Comment l'essayer** : La hache est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
-- **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres de la hache de bûcheron de essai/objets.json dans objets.json. Le prix de la bûche est sa valeur dans objets.json.
+- **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres de la hache de bûcheron de essai/objets.json dans objets.json. Le prix de la bûche et sa pile sont dans essai/objets.json (valeur, pile_max) : les reporter dans objets.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -543,9 +543,13 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 | Hache de bûcheron en main (rotation en degrés) | — | [0.0, 150.0, 0.0] | `scripts/bdd/data/objets.json` |
 | Hache de combat en main (rotation en degrés) | [0.0, 150.0, 0.0] | [0.0, 150.0, 0.0] | `scripts/bdd/data/objets.json` |
 | Sabre des squelettes en main (rotation en degrés) | [0.0, 180.0, 0.0] | [0.0, 180.0, 0.0] | `scripts/bdd/data/objets.json` |
-| Bûches par mètre de hauteur | 0.4 | 0.4 | `scripts/bdd/data/bois.json` |
-| Bûches au minimum | 2 | 2 | `scripts/bdd/data/bois.json` |
-| Bûches au maximum | 6 | 6 | `scripts/bdd/data/bois.json` |
+| Arbre moyen à partir de (m) | 8 | 8 | `scripts/bdd/data/bois.json` |
+| Grand arbre à partir de (m) | 11 | 11 | `scripts/bdd/data/bois.json` |
+| Bûches d'un petit arbre | 5 | 5 | `scripts/bdd/data/bois.json` |
+| Bûches d'un arbre moyen | 10 | 10 | `scripts/bdd/data/bois.json` |
+| Bûches d'un grand arbre | 20 | 20 | `scripts/bdd/data/bois.json` |
+| Valeur d'une bûche (cuivre ; le marchand en donne 40 %) | 40 | 13 | `scripts/bdd/data/objets.json` |
+| Bûches par case du sac | 20 | 60 | `scripts/bdd/data/objets.json` |
 | Repousse d'un arbre (s) | 180 | 180 | `scripts/bdd/data/bois.json` |
 
 ## Boss : le dragon Cethiel
@@ -3417,7 +3421,7 @@ Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d
 
 - **Où** : Autour du départ, près des groupes de squelettes et dans la plaine.
 - **Comment l'essayer** : La pioche est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Se mettre tout contre un gros rocher, clic droit bref dessus, puis ne pas bouger pendant les coups. Pour s'abriter : garder le rocher entre soi et un squelette arbalétrier.
-- **Pour le mettre dans le jeu** : Poser scenes/essais/rochers.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Pour les miner aussi, mettre "pierre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Le prix de la pierre est sa valeur dans objets.json. Un rocher se déplace dans la scène, avec Godot.
+- **Pour le mettre dans le jeu** : Poser scenes/essais/rochers.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Pour les miner aussi, mettre "pierre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Le prix de la pierre et sa pile sont dans essai/objets.json (valeur, pile_max) : les reporter dans objets.json. Un rocher se déplace dans la scène, avec Godot.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -3429,9 +3433,13 @@ Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d
 | Moment où la pointe touche (s) | 0.6 | 0.6 | `scripts/bdd/data/pierre.json` |
 | Place du mineur, du héros à la pierre (m) | 1.05 | 1.05 | `scripts/bdd/data/pierre.json` |
 | Largeur de la fente avant le dernier coup (m) | 0.3 | 0.3 | `scripts/bdd/data/pierre.json` |
-| Pierres par mètre de hauteur | 1 | 1 | `scripts/bdd/data/pierre.json` |
-| Pierres au minimum | 2 | 2 | `scripts/bdd/data/pierre.json` |
-| Pierres au maximum | 8 | 8 | `scripts/bdd/data/pierre.json` |
+| Rocher moyen à partir de (m) | 3 | 3 | `scripts/bdd/data/pierre.json` |
+| Grand rocher à partir de (m) | 6 | 6 | `scripts/bdd/data/pierre.json` |
+| Pierres d'un petit rocher | 5 | 5 | `scripts/bdd/data/pierre.json` |
+| Pierres d'un rocher moyen | 10 | 10 | `scripts/bdd/data/pierre.json` |
+| Pierres d'un grand rocher | 20 | 20 | `scripts/bdd/data/pierre.json` |
+| Valeur d'une pierre (cuivre ; le marchand en donne 40 %) | 40 | 15 | `scripts/bdd/data/objets.json` |
+| Pierres par case du sac | 20 | 60 | `scripts/bdd/data/objets.json` |
 | Retour d'un rocher (s) | 180 | 180 | `scripts/bdd/data/pierre.json` |
 
 ## Piquer et remonter en vol plané

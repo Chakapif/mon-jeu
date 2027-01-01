@@ -207,7 +207,7 @@ func _tester_minage() -> void:
 	var avant := _sac.compter("pierre")
 	var loin_avant := _sur_la_carte(rocher)
 	var r: Dictionary = _mineur.reglages
-	_verifier(pierres >= int(r["pierres_min"]), "%.1f m de haut : %d pierres" % [taille, pierres])
+	_verifier(pierres >= int(r["pierres_petit"]), "%.1f m de haut : %d pierres" % [taille, pierres])
 	_verifier(loin_avant > 1.0, "entier : la carte le contourne (%.2f m)" % loin_avant)
 
 	await _clic_droit(_mineur_vise(rocher))

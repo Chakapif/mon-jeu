@@ -15,14 +15,18 @@
 		{"nom": "Moment où la pointe touche (s)", "fichier": "pierre.json", "cle": "delai_impact"},
 		{"nom": "Place du mineur, du héros à la pierre (m)", "fichier": "pierre.json", "cle": "distance_au_tronc"},
 		{"nom": "Largeur de la fente avant le dernier coup (m)", "fichier": "pierre.json", "cle": "fente"},
-		{"nom": "Pierres par mètre de hauteur", "fichier": "pierre.json", "cle": "pierres_par_metre"},
-		{"nom": "Pierres au minimum", "fichier": "pierre.json", "cle": "pierres_min"},
-		{"nom": "Pierres au maximum", "fichier": "pierre.json", "cle": "pierres_max"},
+		{"nom": "Rocher moyen à partir de (m)", "fichier": "pierre.json", "cle": "moyen_des_m"},
+		{"nom": "Grand rocher à partir de (m)", "fichier": "pierre.json", "cle": "grand_des_m"},
+		{"nom": "Pierres d'un petit rocher", "fichier": "pierre.json", "cle": "pierres_petit"},
+		{"nom": "Pierres d'un rocher moyen", "fichier": "pierre.json", "cle": "pierres_moyen"},
+		{"nom": "Pierres d'un grand rocher", "fichier": "pierre.json", "cle": "pierres_grand"},
+		{"nom": "Valeur d'une pierre (cuivre ; le marchand en donne 40 %)", "fichier": "objets.json", "cle": "pierre.valeur"},
+		{"nom": "Pierres par case du sac", "fichier": "objets.json", "cle": "pierre.pile_max"},
 		{"nom": "Retour d'un rocher (s)", "fichier": "pierre.json", "cle": "repousse"}
 	],
 	"etat": "jouable",
 	"issue": 281,
-	"passer_au_jeu": "Poser scenes/essais/rochers.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Pour les miner aussi, mettre \"pierre\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Le prix de la pierre est sa valeur dans objets.json. Un rocher se déplace dans la scène, avec Godot.",
+	"passer_au_jeu": "Poser scenes/essais/rochers.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Pour les miner aussi, mettre \"pierre\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Le prix de la pierre et sa pile sont dans essai/objets.json (valeur, pile_max) : les reporter dans objets.json. Un rocher se déplace dans la scène, avec Godot.",
 	"noeud": "Rochers",
 	"systeme": "pierre"
 }

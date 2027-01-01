@@ -42,6 +42,7 @@ var ressource := BUCHE
 var debut_du_nom := Arbres.ARBRE  # ce qu'il sait travailler
 var nom_en_main := "HacheBucheron"
 var recolte := "bûche(s)"
+var chose := "arbre"  # à l'écran : « +20 bûche(s) : grand arbre », « +10 bûche(s) : arbre moyen »
 var verbe := "coupé"  # dans le fichier de partie
 var origine := "arbre coupé"  # au journal des objets
 var bruits := {"coup": "coupe_bois", "fin": "arbre_tombe"}
@@ -67,6 +68,7 @@ var _lecteur: AnimationPlayer
 var _arbre: StaticBody3D  # l'arbre en cours de coupe
 var _taille := 0.0  # sa hauteur et son bois, lus avant de cacher son dessin
 var _buches := 0
+var _grandeur := ""  # « petit », « moyen » ou « grand »
 var _pivot: Node3D  # sa copie, secouée puis couchée
 var _caches: Array = []
 var _hache: Node3D  # la hache montrée dans la main
@@ -121,10 +123,17 @@ func revient_dans(zone: Rect2) -> bool:
 			Vector2(arbre.global_position.x, arbre.global_position.z)))
 
 
+## « petit », « moyen » ou « grand » : la taille de cet arbre debout, selon sa hauteur.
+func taille_de(arbre: StaticBody3D) -> String:
+	var hauteur := Arbres.hauteur(arbre)
+	if hauteur >= float(reglages["grand_des_m"]):
+		return "grand"
+	return "moyen" if hauteur >= float(reglages["moyen_des_m"]) else "petit"
+
+
 ## Nombre de bûches que donne cet arbre debout, selon sa taille.
 func buches_de(arbre: StaticBody3D) -> int:
-	return clampi(roundi(Arbres.hauteur(arbre) * float(reglages[ressource + "s_par_metre"])),
-		int(reglages[ressource + "s_min"]), int(reglages[ressource + "s_max"]))
+	return int(reglages["%ss_%s" % [ressource, taille_de(arbre)]])
 
 
 # Un ennemi vivant, puis un corps à fouiller, passent avant l'arbre. Avec le système
@@ -181,6 +190,7 @@ func couper(arbre: StaticBody3D) -> bool:
 	_arbre = arbre
 	_taille = Arbres.hauteur(arbre)
 	_buches = buches_de(arbre)
+	_grandeur = taille_de(arbre)
 	_depart = _joueur.global_position
 	_pv = _donnees.personnage.obtenir_pv()
 	_coups = 0
@@ -367,12 +377,13 @@ func _abattre(vers: Vector3) -> void:
 	var buches := _buches
 	var rayon := Arbres.rayon_tronc(arbre)
 	var taille := _taille
-	get_node("/root/Debug").noter("metier", "%s %s : %s (%s), %d coups en %.1f s" % [verbe,
+	get_node("/root/Debug").noter("metier", "%s %s : %s (%s), %d coups en %.1f s, %s : %d %s" % [verbe,
 		get_node("/root/Debug").id_et_lieu(arbre), _outil,
-		Catalogue.obtenir_rarete(Catalogue.obtenir_objet(_outil)["rarete"])["nom"], _coups, _duree])
+		Catalogue.obtenir_rarete(Catalogue.obtenir_objet(_outil)["rarete"])["nom"], _coups, _duree,
+		_grandeur, buches, recolte])
 	Arbres.activer_collision(arbre, false)
 	_coupes[arbre] = {"reste": float(reglages["repousse"]), "pivot": pivot,
-		"caches": _caches, "souche": _souche(arbre)}
+		"caches": _caches, "souche": _souche(arbre), "grandeur": _grandeur}
 	_finir()
 	_ouvrir_chemin.call_deferred(arbre, rayon)
 	_son(bruits["fin"], arbre.global_position)
@@ -382,7 +393,13 @@ func _abattre(vers: Vector3) -> void:
 func _au_sol(arbre: StaticBody3D, buches: int) -> void:
 	_son(bruits["coup"], arbre.global_position)
 	if buches > 0:
-		_donner(buches)
+		var grandeur := str(_coupes.get(arbre, {}).get("grandeur", ""))
+		var d_ou := ""  # « grand arbre », « petit arbre », mais « arbre moyen »
+		if grandeur == "moyen":
+			d_ou = chose + " moyen"
+		elif grandeur != "":
+			d_ou = "%s %s" % [grandeur, chose]
+		_donner(buches, d_ou)
 
 
 ## Un choc couche cet arbre vers [param vers], sans hache et sans donner de bois ; il
@@ -408,7 +425,8 @@ func renverser(arbre: StaticBody3D, vers: Vector3, repousse := true, chemin := t
 
 
 # Ce qui n'entre pas (sac rempli pendant la coupe) attend qu'une place se libère.
-func _donner(buches: int) -> void:
+# [param d_ou] : « grand arbre », pour que l'écran dise pourquoi il y en a tant.
+func _donner(buches: int, d_ou := "") -> void:
 	var pris := 0
 	while pris < buches and _donnees.inventaire.ramasser(ressource):
 		pris += 1
@@ -418,7 +436,7 @@ func _donner(buches: int) -> void:
 	if pris < buches:
 		_messages.message("Sac plein : %d %s t'attendent" % [_en_attente, recolte], Color(1.0, 0.5, 0.4))
 	else:
-		_messages.message("+%d %s" % [pris, recolte], couleurs["message"])
+		_messages.message("+%d %s%s" % [pris, recolte, "" if d_ou == "" else " : " + d_ou], couleurs["message"])
 	if pris > 0:
 		get_node("/root/Debug").noter_objet(verbe, ressource, pris)
 		get_node("/root/Sauvegarde").demander_sauvegarde()
