@@ -6,6 +6,8 @@ extends Node3D
 ## Il vient de l'horloge du monde (événement « navire »), jamais d'un menu : la brume monte
 ## pendant les signes, puis il passe, que le héros soit là ou non. Trois coups de cloche,
 ## et il repart au large avec qui est encore à bord : c'est la mort.
+## Pendant une scène de l'histoire (retenue.json), il ne passe pas ; déjà en route quand elle
+## commence, il s'en va sans rien prendre, sauf si le héros est à bord.
 ##
 ## Ici, le déroulement. À côté :
 ##   pont_du_navire.gd   le corps qui avance et porte ceux qui sont dessus
@@ -26,6 +28,7 @@ const Equipage := preload("res://scripts/navire/equipage.gd")
 const Trappe := preload("res://scripts/navire/trappe_clouee.gd")
 const Captif := preload("res://scripts/navire/captif.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Retenue := preload("res://scripts/histoire_acte1b/retenue_du_monde.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const CHEMIN := "res://scripts/bdd/data/navire_fantome.json"
 const SYSTEME := "navire_fantome"
@@ -140,6 +143,21 @@ func _venir(depuis_s: float) -> void:
 	_noter("au large de la côte, en %s" % get_node("/root/Debug").lieu(pont.global_position))
 
 
+# Vrai s'il vient de s'en aller : une scène de l'histoire se joue, et le héros n'est pas à bord.
+func _ceder_a_la_scene() -> bool:
+	if a_bord or not _retenu.is_empty() or _horloge == null or _horloge.etat(ID) == Horloge.ATTENTE:
+		return false
+	var scene := ""
+	for noeud: Node in get_tree().get_nodes_in_group(Horloge.RETIENT):
+		if noeud is Retenue:
+			scene = noeud.scene()
+	if scene == "":
+		return false
+	_noter("il passe son tour : une scène de l'histoire, %s" % scene)
+	_horloge.finir(ID)
+	return true
+
+
 func duree_du_trajet() -> float:
 	var couloir: Dictionary = reglages["couloir"]
 	return (float(couloir["a_z"]) - float(couloir["de_z"])) / float(couloir["vitesse"])
@@ -149,6 +167,8 @@ func _physics_process(delta: float) -> void:
 	_regarde_dans -= delta
 	if _regarde_dans <= 0.0:
 		_regarde_dans = REGARDE_S
+		if _ceder_a_la_scene():
+			return
 		_tourner_les_guetteurs()
 	if pont == null:
 		return
