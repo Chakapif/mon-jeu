@@ -3,20 +3,31 @@ extends SceneTree
 ## photo_ligne_effets.gd — La ligne d'effets sous la barre fine des boss, en images
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/photo_ligne_effets.gd -- planche.jpg
-## Sur la carte d'essai, avec tout l'écran du jeu et le cadre de la cible : un boss et deux
-## effets (la vue entière, puis le haut de l'écran en vraie grandeur), trois boss côte à côte,
-## puis le même haut d'écran en 1920x1080. N'écrit que l'image demandée.
+## L'interface seule, sans la carte (la carte entière, dessinée sans carte graphique, ne tient
+## pas en mémoire) : les vraies barres de boss, le vrai cadre de la cible, les réglages de la
+## carte d'essai, sur trois fonds unis (ciel clair, neige, forêt sombre). L'écran entier en
+## petit, puis le haut de l'écran en vraie grandeur : un boss et deux effets sur chaque fond,
+## trois boss côte à côte, et le même haut d'écran en 1920x1080. N'écrit que l'image demandée.
 ## Hors liste (TOUS_LES_OUTILS.md) tant que le chantier des effets visibles n'est pas fini.
 
-const CARTE := "res://scenes/essai.tscn"
 const TAILLE := Vector2i(1280, 720)
 const GRANDE := Vector2i(1920, 1080)
 const LARGEUR := 960       # la planche
 const HAUT_PX := 100.0     # la bande du haut de l'écran gardée, en pixels de l'interface
+const FONDS := {"ciel clair": Color(0.70, 0.81, 0.93), "neige": Color(0.93, 0.95, 0.97), "forêt sombre": Color(0.11, 0.15, 0.11)}
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const LigneEffets := preload("res://scripts/ligne_effets.gd")
 
-var _joueur: CharacterBody3D
+var _scene: Node
+var _fond: ColorRect
+
+
+# Ce que barre_boss.gd demande au ciblage du héros : son cadre, et qui est visé.
+class FauxCiblage extends Node:
+	var _cadre: CanvasLayer
+
+	func cible_actuelle() -> Node:
+		return null
 
 
 func _initialize() -> void:
@@ -28,22 +39,33 @@ func _lancer() -> void:
 	root.size = TAILLE
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
-	change_scene_to_file(CARTE)
-	while current_scene == null or current_scene.scene_file_path != CARTE:
-		await process_frame
-	_joueur = current_scene.get_node("Player")
-	_joueur.get_node("StatsVitales").invincible = true
-	await _attendre(3.0)
-	var cible: CanvasLayer = _joueur.get_node("Ciblage")._cadre
-	cible.montrer("Garm", 620, 1000)
+	_scene = Node.new()
+	root.add_child(_scene)
+	var derriere := CanvasLayer.new()
+	derriere.layer = -10
+	_scene.add_child(derriere)
+	_fond = ColorRect.new()
+	_fond.set_anchors_preset(Control.PRESET_FULL_RECT)
+	derriere.add_child(_fond)
+	var ciblage := FauxCiblage.new()
+	ciblage._cadre = load("res://scenes/cadre_cible.tscn").instantiate()
+	ciblage.add_child(ciblage._cadre)
+	ciblage.add_to_group("ciblage")
+	_scene.add_child(ciblage)
+	await _attendre(0.2)
+	ciblage._cadre.montrer("Draugr", 620, 1000)
 	var bandes: Array[Image] = []
 	var garm := _barre("Garm", 620, 1000)
 	var effets := [[garm, "Étranglé", "etrangle", 4.0], [garm, "À découvert", "a_decouvert", 7.0]]
-	_montrer(effets)
-	var vue := await _photo("1280x720, un boss, deux effets")
-	bandes.append(_haut(vue))
-	vue.resize(LARGEUR, LARGEUR * TAILLE.y / TAILLE.x, Image.INTERPOLATE_LANCZOS)
-	bandes.push_front(vue)
+	for nom: String in FONDS:
+		_fond.color = FONDS[nom]
+		_montrer(effets)
+		var vue := await _photo("1280x720, un boss, deux effets, " + nom)
+		bandes.append(_haut(vue))
+		if bandes.size() == 1:
+			vue.resize(LARGEUR / 2, LARGEUR / 2 * TAILLE.y / TAILLE.x, Image.INTERPOLATE_LANCZOS)
+			bandes.push_front(vue)
+	_fond.color = FONDS["ciel clair"]
 	var vorndrak := _barre("Vorndrak", 300, 1000)
 	var cethiel := _barre("Cethiel", 880, 1000)
 	var a_trois := effets + [[vorndrak, "Brûle", "brule", 3.0], [vorndrak, "Armure brisée", "armure_brisee", 12.0],
@@ -60,19 +82,19 @@ func _lancer() -> void:
 	for bande: Image in bandes:
 		hauteur += bande.get_height() + 4
 	var planche := Image.create(LARGEUR, hauteur, false, Image.FORMAT_RGB8)
-	planche.fill(Color(0.1, 0.1, 0.1))
+	planche.fill(Color(0.3, 0.3, 0.3))
 	var y := 0
 	for bande: Image in bandes:
 		planche.blit_rect(bande, Rect2i(Vector2i.ZERO, bande.get_size()), Vector2i((LARGEUR - bande.get_width()) / 2, y))
 		y += bande.get_height() + 4
-	planche.save_jpg(sortie, 0.9)
+	planche.save_jpg(sortie, 0.92)
 	print("planche : ", sortie)
 	quit()
 
 
 func _barre(nom: String, pv: int, pv_max: int) -> CanvasLayer:
 	var barre := BarreBoss.new()
-	current_scene.add_child(barre)
+	_scene.add_child(barre)
 	barre.definir(nom, pv_max)
 	barre.actualiser(pv)
 	barre.visible = true

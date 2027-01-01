@@ -49,7 +49,7 @@ var _part: Label          # « 78 % »
 var _fond: StyleBoxFlat   # son bord s'éclaire
 var en_haut := false      ## une barre fine sur la ligne du haut (barres_en_haut)
 var _corps: Node3D        # le boss dont c'est la vie (en haut seulement)
-var _effets: Control      # ce qui agit sur lui, sous la barre (en haut seulement)
+var _effets: Control      # ce qui agit sur lui, sous la barre (en haut, dès le premier effet)
 
 
 ## Vrai si les barres de boss vont sur la ligne du haut, sur cette carte.
@@ -116,14 +116,17 @@ func _affiner() -> void:
 	_nom.add_theme_color_override("font_outline_color", Color.BLACK)
 	_nom.clip_text = true
 	_barre.custom_minimum_size.y = float(r.get("hauteur_px", 10.0))
-	_effets = LigneEffets.new("boss")
-	_nom.get_parent().add_child(_effets)
 
 
 ## La ligne d'effets sous la barre fine, pour LigneEffets.montrer ; null sans barre en haut.
+## Créée au premier effet : une barre qui n'en reçoit jamais reste telle qu'elle était.
 func ligne_effets() -> Control:
-	if _effets != null:
-		_effets.porteur = _nom.text
+	if not en_haut:
+		return null
+	if _effets == null:
+		_effets = LigneEffets.new("boss")
+		_nom.get_parent().add_child(_effets)
+	_effets.porteur = _nom.text
 	return _effets
 
 
@@ -231,7 +234,8 @@ func _sur_visibilite() -> void:
 			get_node("/root/Debug").noter("barre", "barre de boss montrée en haut : %s (%d PV sur %d)" % [
 				_nom.text, int(_barre.value), int(_barre.max_value)])
 		else:
-			_effets.vider("sa barre se cache")
+			if _effets != null:
+				_effets.vider("sa barre se cache")
 			_lacher_le_corps("son combat est fini")
 	if is_inside_tree():
 		_ranger()

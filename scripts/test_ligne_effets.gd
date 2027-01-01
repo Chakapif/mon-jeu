@@ -129,7 +129,9 @@ func _le_temps() -> void:
 	barre.definir("Garm", 100)
 	barre.visible = true
 	await _images(2)
+	_verifier(barre.find_child("LigneEffets", true, false) == null, "une barre sans effet : rien de plus dans la barre")
 	var ligne: Control = barre.ligne_effets()
+	await _images(2)
 	_verifier(not ligne.is_processing() and not ligne.visible, "aucun effet : la ligne est cachée et ne calcule rien")
 	_notes.clear()
 	LigneEffets.montrer(barre, "Étranglé", "etrangle", 3.0)
