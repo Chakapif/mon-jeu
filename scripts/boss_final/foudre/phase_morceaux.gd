@@ -234,10 +234,11 @@ func _allure(nom: String) -> float:
 	return float(_r[nom][2 - paires()])
 
 
-# Le joueur le plus proche de charge contraire ; null s'il n'y en a pas.
+# Le joueur le plus proche de charge contraire ; null s'il n'y en a pas. Sans aimant, il a quitté
+# la plateforme : le temps vient de finir, et la phase calcule encore une image.
 func _proie_de(morceau: Node3D) -> Node3D:
 	return p.le_plus_proche(morceau.global_position, func(joueur: Node3D) -> bool:
-		return p.aimants[joueur].charge == Formes.contraire(morceau.charge))
+		return p.aimants.has(joueur) and p.aimants[joueur].charge == Formes.contraire(morceau.charge))
 
 
 func _poursuivre(morceau: Node3D, proie: Node3D, delta: float) -> void:
