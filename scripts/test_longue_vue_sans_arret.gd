@@ -54,6 +54,11 @@ func _lancer() -> void:
 			vue = n
 	var monde := current_scene.get_node("WorldEnvironment") as WorldEnvironment
 	var jeu := root.get_camera_3d()
+	var donnees := root.get_node("Joueur")
+	if not donnees.longue_vue_en_main:
+		donnees.basculer_la_longue_vue()
+	await _images(3)
+	_verifier(donnees.longue_vue_en_main, "témoin : la longue-vue est en main")
 	_verifier(vue != null and monde.environment.fog_enabled, "témoin : la carte a sa longue-vue et sa brume")
 	await _regarder(vue, monde.environment, jeu, "sur la carte")
 
