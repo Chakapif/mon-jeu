@@ -22,6 +22,7 @@ const Etalement := preload("res://scripts/etalement.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 
 const D_ORIGINE := &"enfants_d_origine"  # sur la carte : ce qu'elle contenait, une fois posée
+const HABITANTS := &"habitants_d_origine"  # sur la carte : où était chacun, et comment
 const POSEE_APRES := 60                  # images de physique après le dernier lieu posé
 const LIEUX_MAX := 600                   # au plus, en images, l'attente des lieux refaits
 ## Ajoutés plus tard par le jeu lui-même, pas par une quête : ils restent.
@@ -43,6 +44,33 @@ static func retenir(carte: Node) -> void:
 	for enfant: Node in carte.get_children():
 		la[enfant.get_instance_id()] = true
 	carte.set_meta(D_ORIGINE, la)
+	var habitants := {}
+	for pnj: Node in arbre.get_nodes_in_group("pnj_amicaux") + _caches(arbre):
+		if pnj is Node3D:
+			var vu: Array = pnj.get_meta(&"histoire_avant", [pnj.process_mode, pnj.visible])  # mort : histoire.gd l'a caché
+			habitants[pnj] = [pnj.global_transform, vu[0], vu[1]]
+	carte.set_meta(HABITANTS, habitants)
+
+
+static func _caches(arbre: SceneTree) -> Array:
+	var histoire := arbre.root.get_node_or_null("Histoire")
+	return histoire._caches.values().filter(func(n: Variant) -> bool: return is_instance_valid(n)) if histoire != null else []
+
+
+# Chacun à sa place, debout et visible : une scène a pu le déplacer, ou vider la forteresse. Ceux que
+# l'histoire sait morts sont cachés juste après (histoire.gd, carte_ouverte()).
+static func _ramener_les_habitants(carte: Node, histoire: Node) -> void:
+	var habitants: Dictionary = carte.get_meta(HABITANTS, {})
+	for pnj: Variant in habitants:
+		if not is_instance_valid(pnj):
+			continue
+		pnj.remove_meta(&"histoire_avant")
+		pnj.process_mode = habitants[pnj][1]
+		pnj.visible = habitants[pnj][2]
+		pnj.global_transform = habitants[pnj][0]
+		pnj.add_to_group("pnj_amicaux")
+	if histoire != null:
+		histoire._caches.clear()
 
 
 ## Faux : il faut recharger la carte.
@@ -74,6 +102,7 @@ static func relever(arbre: SceneTree, apres: Dictionary) -> void:
 	heros.reset_physics_interpolation()
 	var fiche := Refaire.en_cours(arbre.root.get_node("Joueur").quetes.vers_dictionnaire())
 	_refaire_les_noeuds(arbre, carte, fiche)
+	_ramener_les_habitants(carte, histoire)
 	_remettre_le_chateau(arbre, apres["chateau"])
 	_remettre_les_dragons(arbre)
 	for bulle: Node in arbre.get_nodes_in_group("postes_ennemis"):

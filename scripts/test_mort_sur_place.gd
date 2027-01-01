@@ -24,6 +24,9 @@ const MORTS := {
 ## Ce qui peut différer, et pourquoi.
 const PERMIS := {
 	"PassageMonde": "créé au premier voyage, il reste et ne fait rien",
+	"Etourdissement": "créé au premier coup qui étourdit, il reste sur le héros et n'agit plus",
+	"SigneEtourdi": "avec lui",
+	"Bousculade": "créée à la première bousculade, elle reste et ne fait rien",
 	"PremiersPasPanneau": "décidé à l'ouverture, selon le niveau : cet essai commence au niveau 1, la partie rouverte non",
 	"Nord0": "le pays derrière la porte de guerre, posé quand on s'en approche ; ses postes sont tous debout",
 }
@@ -41,6 +44,8 @@ func _lancer() -> void:
 				await _comparer_la_carte(mort.get_slice("/", 0), mort.get_slice("/", 1), MORTS[mort])
 	if voulues.size() == MORTS.size() or "dix" in voulues:
 		await _dix_morts()
+	if voulues.size() == MORTS.size() or "poses" in voulues:
+		await _poses_a_l_ouverture()
 	if voulues.size() == MORTS.size() or "gestes" in voulues:
 		await _dans_toutes_les_postures()
 	_finir()
@@ -237,6 +242,43 @@ func _les_dragons() -> void:
 func _combat_final() -> void:
 	get_first_node_in_group("boss_final").entrer()
 	await _secondes(6.0)
+
+
+# --- Ceux que la carte ne pose qu'en s'ouvrant ------------------------------------------------
+
+# Tués, la partie fermée et rouverte (ils n'y sont plus, ou pas), puis la quête refaite sans recharger : ils
+# doivent être là, debout, comme sur une carte neuve.
+func _poses_a_l_ouverture() -> void:
+	for cas: Array in [["7", "nuage", "elephant_guerre", ""], ["7", "voix", "gardien_orages", "orages"], ["9", "armee", "roi_du_tumulus", "tumulus"]]:
+		print("\n-- %s, mort avant que la partie soit rouverte --" % cas[2])
+		await _amener(cas[0], cas[1])
+		if cas[3] != "":
+			LieuVivant.trouver(self, cas[3]).passer_a({"orages": "calme", "tumulus": "ouvert"}[cas[3]])
+		for ennemi: Node in _ceux(cas[2]):
+			ennemi.free()
+		_auto.ecrire_maintenant()
+		_auto.conclure()
+		change_scene_to_file(Cartes.ACCUEIL)
+		await _jusqu_a(func() -> bool: return current_scene != null and current_scene.scene_file_path == Cartes.ACCUEIL, 20.0)
+		_auto.fermer_carte()
+		await _ouvrir_la_carte()
+		await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0)
+		for ennemi: Node in _ceux(cas[2]):
+			ennemi.free()  # ce que fait la réparation des bêtes mortes qui ne reviennent pas
+		var carte := current_scene
+		await _mourir()
+		_verifier(carte == current_scene, "sans recharger")
+		if cas[3] != "":
+			var lieu := LieuVivant.trouver(self, cas[3])
+			_verifier(lieu.etape == lieu.fiche["depart"], "%s est à refaire (%s)" % [cas[3], lieu.etape])
+			if cas[3] == "tumulus":
+				lieu.passer_a("eveille")
+		_verifier(await _jusqu_a(func() -> bool: return _ceux(cas[2]).size() >= 1, 20.0), "%s est revenu (%d)" % [cas[2], _ceux(cas[2]).size()])
+
+
+func _ceux(id: String) -> Array:
+	return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.get("donnees") is Dictionary and str(e.donnees.get("id", "")) == id and e.est_vivant())
 
 
 # --- Dix morts, et toutes les postures ------------------------------------------------------
