@@ -188,7 +188,7 @@ func _ailleurs(carte: String) -> void:
 func _style() -> void:
 	print("\n-- Prendre le style et revenir --")
 	await _nouveau(false)
-	_p.gagner_niveaux(8)
+	_p.gagner_niveaux(10)  # deux points : les poignards, puis Économe
 	for id: String in ["lancer_poignards"]:
 		_donnees.talents.mettre(id)
 	_p.sorts.deplacer_dans_barre(0, _p.sorts.obtenir_barre()[2])

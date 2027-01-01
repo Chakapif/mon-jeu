@@ -126,10 +126,13 @@ func _donnees_des_talents() -> void:
 	for branche: String in ["guerrier", "elfe", "mage"]:
 		_tout_prendre(talents, branche)
 		for id: String in SORTS:
-			if talents.talent(id)["branche"] in ["tous", branche]:
+			if talents.talent(id)["branche"] == branche:
 				_verifier(_donnees.personnage.sorts.connait(SORTS[id]), "%s : %s se lance" % [branche, talents.talent(id)["nom"]])
 		var bonus: String = {"guerrier": "charge_enchainee", "elfe": "roulade_enchainee", "mage": "retour"}[branche]
 		_verifier(talents.permet(bonus), "%s : le talent « %s » agit" % [branche, bonus])
+	# Douze points : une branche pleine, et il n'en reste que deux. Le soin se prend à part.
+	talents.vider()
+	_verifier(talents.mettre("soin") and _donnees.personnage.sorts.connait("soin"), "pour tous : le soin se lance")
 	talents.vider()
 	_verifier(not _donnees.personnage.sorts.connait("soin"), "sans point, rien")
 	_donnees.reinitialiser()
