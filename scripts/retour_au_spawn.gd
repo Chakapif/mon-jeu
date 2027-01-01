@@ -5,8 +5,9 @@ extends Node
 ## Points de vie et mana repartent au maximum. Rien n'est perdu, sauf ce que la
 ## carte demande de perdre (data/systemes.json) :
 ##   "tout_perdu_a_la_mort"        partie neuve et carte rechargée (sauvegarde.gd) ;
-##   "quete_refaite_a_la_mort"     il se relève au château, la quête en cours à refaire, et la
-##                                 carte rechargée (data/mort.json, histoire/refaire_la_quete.gd) ;
+##   "quete_refaite_a_la_mort"     il se relève au château, la quête en cours à refaire (data/mort.json,
+##                                 histoire/refaire_la_quete.gd). La carte reste, remise en place derrière
+##                                 le noir (histoire/relever_sur_place.gd) ; rechargée depuis le grand siège ;
 ##   "niveaux_perdus_a_la_mort",
 ##   "equipement_perdu_a_la_mort"  cela seulement, la carte reste.
 ##
@@ -40,6 +41,7 @@ const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
 const Lit := preload("res://scripts/lit_de_maison.gd")
 const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
+const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
 const GROUPE := &"retour_au_spawn"
 ## L'écran noir de la mort, tant qu'il existe (voir aussi prechauffage.gd).
 const GROUPE_ECRAN := &"ecran_mort"
@@ -70,6 +72,8 @@ var _revenu := false   # au noir : le joueur est déjà au point de départ
 var _retenu := false   # il reste au sol : un écran attend le joueur
 var _perdue := false   # partie neuve, ou remise au début de la quête, déjà écrite : la carte va se recharger
 var _a_refaire := false  # une quête était en cours : elle recommence
+var _sur_place := false   # relevé au château sans recharger la carte (relever_sur_place.gd)
+var _en_travaux := false  # la carte se remet en place derrière le noir
 var _recharge := false  # la carte part : l'écran noir est pour la suivante
 var _voile: ColorRect
 var _texte: Label
@@ -81,6 +85,8 @@ func _ready() -> void:
 	_depart = _corps.global_position
 	_personnage.pv_change.connect(_sur_pv_change)
 	_reprendre_l_ecran()
+	if Refaire.actif():
+		SurPlace.retenir.call_deferred(_corps.get_parent())
 
 
 # La carte est quittée en pleine scène : l'écran noir part avec elle.
@@ -142,6 +148,7 @@ func _perdre_la_partie() -> void:
 	if _perdue:
 		_noter_la_perte("mort, partie perdue")
 		return
+	_sur_place = SurPlace.possible(get_tree(), sauvegarde, regles())
 	_a_refaire = not Refaire.en_cours(get_node("/root/Joueur").quetes.vers_dictionnaire()).is_empty()
 	_perdue = sauvegarde.revenir_au_chateau(_point_de_depart())
 
@@ -289,7 +296,7 @@ func _physics_process(delta: float) -> void:
 			if not _revenu:
 				if _temps >= NOIR_AVANT_RETOUR:
 					_revenir()
-			elif _temps >= Catalogue.reglage("mort_noir_s") \
+			elif not _en_travaux and _temps >= Catalogue.reglage("mort_noir_s") \
 					and get_tree().get_first_node_in_group("prechauffage") == null:
 				_noter("retour après la mort : %d ms de noir, %s" % [
 					Time.get_ticks_msec() - int(_voile.get_meta("noir_depuis")), get_node("/root/Debug").possessions()])
@@ -311,7 +318,9 @@ func _assombrir(part: float) -> void:
 func _revenir(en_fermant := false) -> void:
 	_revenu = true
 	if _perdue:
-		if not en_fermant:
+		if not en_fermant and _sur_place:
+			_relever_sur_place()
+		elif not en_fermant:
 			_recharge = true
 			get_node("/root/Sauvegarde").recommencer()
 		return
@@ -324,6 +333,25 @@ func _revenir(en_fermant := false) -> void:
 		_corps.reprendre_animation()
 	_reapparaitre()
 	au_noir.emit()
+
+
+# La carte reste. L'image suivante attend qu'elle soit remise en place.
+func _relever_sur_place() -> void:
+	_en_travaux = true
+	au_noir.emit()
+	await get_node("/root/Sauvegarde").relever_sur_place()
+	if not is_inside_tree():
+		return
+	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if lecteur != null:
+		if lecteur.has_animation(REPOS):
+			lecteur.play(REPOS, 0.0)
+			lecteur.advance(0.0)
+		_corps.reprendre_animation()
+	get_node("/root/Debug").annoncer_soin(_personnage, "retour après la mort")
+	_personnage.restaurer_tout()
+	_perdue = false
+	_en_travaux = false
 
 
 # La carte vient d'être rechargée derrière le noir : la scène continue ici, et
@@ -396,7 +424,8 @@ func _dire_la_suite() -> void:
 	_texte.text = textes["titre"]
 	if textes["chateau"].has(sauvegarde.visite.get("de", sauvegarde.carte)):
 		_ligne_dessous("Suite", "%s %s" % [textes["releve"], textes["quete"]] if _a_refaire else str(textes["releve"]), 24, SOUS_LE_TITRE)
-	_ligne_dessous("Monde", textes["monde"], 18, TOUT_EN_BAS)
+	if not _sur_place:
+		_ligne_dessous("Monde", textes["monde"], 18, TOUT_EN_BAS)
 
 
 func _ligne_dessous(nom: String, texte: String, taille: int, plus_bas: float) -> void:
