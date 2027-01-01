@@ -32,6 +32,8 @@ const HAUT_M := 60.0       # plus haut que tout relief, pour chercher le sol
 const VEILLE_S := 0.5
 const ETALEMENT_M := 6.0   # autour de leur point d'arrivée
 const ESSAIS_DE_PLACE := 12
+const RECULS := 12         # pas en arrière, de là où elle est à son point de départ
+const REESSAI_S := 10.0
 const MARCHE_M := 1.5      # plus haut ou plus bas qu'elle : un mur, pas le sol
 const SERRE_M := 1.6       # entre deux ennemis devant le même mur
 
@@ -47,6 +49,7 @@ var _signes: Signes
 var _eclaireurs := {}    # ennemi -> sa fiche
 var _repart := false
 var _veille := 0.0
+var _reessai_a := 0.0     # secondes depuis son arrivée : aucune place avant, hors des murs
 
 
 func _init(vagues: Node3D) -> void:
@@ -108,6 +111,7 @@ func _preparer(rang: int) -> void:
 	_garde["frappe_s"] = 0.0
 	_garde["commencee"] = false
 	_garde["repart"] = false
+	_reessai_a = 0.0
 	_garde["fiches"] = []
 	var veut: Dictionary = reglages["intentions"][_garde["intention"]]
 	var troupe := float(veut["troupe"])
@@ -236,16 +240,30 @@ func _ou_elle_est() -> Vector3:
 	return origine().lerp(_but(), part)
 
 
+# Là où elle est s'il y a une place permise autour ; sinon (un étal, une brèche : elle est dans la
+# cour) plus tôt sur son chemin, jusqu'à son point de départ. Nulle part : elle réessaie plus tard.
 func _entrer_en_scene() -> void:
-	presente = true
-	_repart = bool(_garde["repart"])
-	var ici := _ou_elle_est()
 	var refusees := 0
-	for fiche: Dictionary in _garde["fiches"]:
+	var ici := _ou_elle_est()
+	var bonne: Array = []  # une place permise : celle de qui n'en trouve pas d'autre
+	if _garde["fiches"].any(func(f: Dictionary) -> bool: return not f.has("lieu")):
+		for recul in RECULS + 1:
+			ici = _ou_elle_est().lerp(origine(), float(recul) / RECULS)
+			bonne = _place_autour(ici)[0]
+			if not bonne.is_empty():
+				break
+	for fiche: Dictionary in _garde["fiches"] if not bonne.is_empty() else []:
 		if not fiche.has("lieu"):
 			var place := _place_autour(ici)
-			fiche["lieu"] = place[0]
+			fiche["lieu"] = place[0] if not place[0].is_empty() else bonne.duplicate()
 			refusees += place[1]
+	if _garde["fiches"].any(func(f: Dictionary) -> bool: return not f.has("lieu")):
+		_reessai_a = _horloge.depuis(ID) + REESSAI_S
+		_noter("aucune place hors des murs : elle ne vient pas, nouvel essai dans %d s" % roundi(REESSAI_S))
+		return
+	_reessai_a = 0.0
+	presente = true
+	_repart = bool(_garde["repart"])
 	if refusees > 0:
 		_noter("autour de %s, %d places refusées (dans l'enceinte, sur un mur ou derrière)" % [ici.snappedf(0.1), refusees])
 	_vagues.venir(numero(), _garde["fiches"], not _garde["commencee"])
@@ -258,7 +276,7 @@ func _entrer_en_scene() -> void:
 # mur ou une tour (le premier sol qu'on trouve d'en haut), ni de l'autre côté d'un mur (rien
 # entre elle et ici, comme vagues.gd pour les siens). Arrivée devant une porte de côté, un
 # tirage sur trois tombait sinon dans la cour ou sur le chemin de ronde, d'où il descend dans
-# la cour sans passer de porte. [place, nombre de tirages refusés] ; aucun bon : à sa place.
+# la cour sans passer de porte. [place, nombre de tirages refusés] ; aucun bon : [[], …].
 func _place_autour(ici: Vector3) -> Array:
 	var espace := get_world_3d().direct_space_state
 	for essai in ESSAIS_DE_PLACE:
@@ -269,7 +287,7 @@ func _place_autour(ici: Vector3) -> Array:
 			continue
 		if espace.intersect_ray(PhysicsRayQueryParameters3D.create(ici + Vector3.UP, point + Vector3.UP, 1)).is_empty():
 			return [place, essai]
-	return [_au_sol(ici), ESSAIS_DE_PLACE]
+	return [[], ESSAIS_DE_PLACE]
 
 
 # Le héros s'est éloigné : elle continue sans lui.
@@ -337,7 +355,11 @@ func _sur_pas(secondes: float) -> void:
 				return is_instance_valid(e) and e.marche != null and e.marche.arrive()):
 			_frapper(secondes)
 		return
-	if _heros_pres(0.0):
+	if depuis < _reessai_a and _heros_pres(0.0):
+		return  # aucune place tout à l'heure
+	elif _reessai_a > 0.0 and depuis > float(Catalogue.reglages_horloge()["evenements"][ID]["reste_s"]):
+		_finir_au_loin()
+	elif _heros_pres(0.0):
 		_noter("le héros arrive, %d s après elle : il en reste %d" % [roundi(depuis), restants()])
 		_entrer_en_scene()
 	elif bool(_garde["repart"]) or depuis > float(Catalogue.reglages_horloge()["evenements"][ID]["reste_s"]):
