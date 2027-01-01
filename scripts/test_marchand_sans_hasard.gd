@@ -193,27 +193,27 @@ func _tester_les_boss() -> void:
 
 func _tester_ce_qui_s_ouvrira() -> void:
 	print("\n-- Ce qui s'ouvrira, et à quelle réputation")
-	var armes: Array = GainsFixes.a_venir(ISAURE, 0)
+	var armes: Array = Marchand.a_venir(ISAURE, 0)
 	_verifier(armes.size() >= 8 and armes.all(func(a: Dictionary) -> bool:
 		return a["reputation"] == 5 and Butin.objet_possede(a["cle"])["rarete"] == "rare" and Marchand.vendeur_de(a["cle"]) == ISAURE),
 		"Isaure, réputation 0 : chaque arme et bouclier en bleu, à 5 (%d lignes)" % armes.size())
 	_verifier(armes.any(func(a: Dictionary) -> bool: return a["cle"] == "epee:rare"), "dont l'épée bleue")
-	_verifier(GainsFixes.a_venir(ISAURE, 5).is_empty(), "Isaure, réputation 5 : plus rien à ouvrir, le violet des armes se gagne")
-	var armures: Array = GainsFixes.a_venir(THIBAULT, 5)
+	_verifier(Marchand.a_venir(ISAURE, 5).is_empty(), "Isaure, réputation 5 : plus rien à ouvrir, le violet des armes se gagne")
+	var armures: Array = Marchand.a_venir(THIBAULT, 5)
 	_verifier(not armures.is_empty() and armures.all(func(a: Dictionary) -> bool:
 		return a["reputation"] == 9 and Butin.objet_possede(a["cle"])["rarete"] == "epique"),
 		"Thibault, réputation 5 : du violet à 9 (%d lignes)" % armures.size())
 	_verifier(armures.any(func(a: Dictionary) -> bool: return a["cle"] == "bottes:epique")
 		and not armures.any(func(a: Dictionary) -> bool: return Butin.objet_possede(a["cle"])["id"] in ["cuirasse", "cape", "casque"]),
 		"des bottes violettes, mais ni cuirasse, ni cape, ni casque : ceux-là se gagnent")
-	_verifier(GainsFixes.a_venir(THIBAULT, 9).is_empty() and GainsFixes.a_venir(THIBAULT, 10).is_empty(), "Thibault, réputation 9 : tout est ouvert")
-	var outils: Array = GainsFixes.a_venir(GASPARD, 0)
+	_verifier(Marchand.a_venir(THIBAULT, 9).is_empty() and Marchand.a_venir(THIBAULT, 10).is_empty(), "Thibault, réputation 9 : tout est ouvert")
+	var outils: Array = Marchand.a_venir(GASPARD, 0)
 	_verifier(outils.size() == 2 and outils.all(func(a: Dictionary) -> bool: return a["reputation"] == 2 and str(a["cle"]).ends_with(":cuivre")),
 		"Gaspard, réputation 0 : la pioche et la hache de cuivre, à 2 %s" % [outils])
 	# Ce qui est annoncé est bien ce qui se vend, le moment venu.
 	var promis := {}
 	for id_pnj: String in [ISAURE, THIBAULT, GASPARD]:
-		for a: Dictionary in GainsFixes.a_venir(id_pnj, 4):
+		for a: Dictionary in Marchand.a_venir(id_pnj, 4):
 			promis[a["cle"]] = int(a["reputation"])
 	var etal := _etal(5, 3)
 	var tenus := promis.keys().filter(func(cle: String) -> bool:

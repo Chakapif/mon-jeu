@@ -6,6 +6,8 @@ extends RefCounted
 ## Le stock appartient à la partie du joueur (joueur.gd le sauvegarde). Il est
 ## retiré au sort quand une quête a été rendue depuis le dernier tirage, ou quand
 ## la liste en vente a changé ("edition"), à l'ouverture de la boutique.
+## Sur une carte sans hasard (gains_fixes.gd), rien n'est tiré : l'équipement a la couleur de
+## la réputation, et a_venir() dit ce qui s'ouvrira ensuite.
 ## Réglages : scripts/bdd/data/marchand.json. Une ligne de "stock" est tirée au
 ## sort selon son "poids", ou, avec "toujours": true, en vente à chaque fois.
 ## "toujours" : {système: [objets]}, là à chaque visite. "sans_fin" : ne s'épuisent pas.
@@ -90,7 +92,7 @@ func _changer_les_outils(reputation: int) -> void:
 func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arme: String) -> void:
 	var reglages := Catalogue.reglages_marchand()
 	var edition_en_vente := int(reglages.get("edition", 0))
-	if quetes.total_rendues() == cycle and edition == edition_en_vente:
+	if quetes.total_rendues() == cycle and edition == edition_en_vente and _a_la_couleur_de(quetes.reputation()):
 		return
 	cycle = quetes.total_rendues()
 	edition = edition_en_vente
@@ -119,6 +121,51 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arm
 	if not legendaires.is_empty():
 		stock[Butin.cle(legendaires[rng.randi_range(0, legendaires.size() - 1)], Butin.LEGENDAIRE)] = 1
 	_sans_les_pilles()
+
+
+# Sans hasard, l'équipement suit la réputation : un palier passé sans que l'étal soit refait (une
+# partie relue, une quête finie loin de l'histoire), et il est à refaire.
+func _a_la_couleur_de(reputation: int) -> bool:
+	if not GainsFixes.actif():
+		return true
+	var rangs: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
+	var voulues := GainsFixes.couleurs_du_marchand(reputation)
+	var vendues := {}  # id -> le rang de la plus belle en vente
+	for cle: String in stock:
+		var objet := Butin.objet_possede(cle)
+		if voulues.has(objet["id"]):
+			vendues[objet["id"]] = maxi(int(vendues.get(objet["id"], -1)), rangs.find(objet["rarete"]))
+	for id: String in vendues:
+		if vendues[id] != rangs.find(voulues[id]):
+			return false
+	return true
+
+
+## Ce que [param id_pnj] vendra de mieux quand la réputation aura monté, sur une carte sans
+## hasard : [{"cle": "epee:rare", "reputation": 5}], la prochaine couleur de chaque pièce et la
+## prochaine qualité de chaque outil. Rien : tout ce qu'il peut vendre est ouvert.
+static func a_venir(id_pnj: String, reputation: int) -> Array:
+	var suite: Array = []
+	if not GainsFixes.actif():
+		return suite
+	var tous := not Catalogue.systeme_actif(SYSTEME_TROIS) or not Catalogue.reglages_marchand().get("rayons", {}).has(id_pnj)
+	var couleurs := GainsFixes.couleurs_du_marchand(reputation)
+	var outils := GainsFixes.outils_du_marchand(reputation)
+	var annonces := {}  # ce dont la suite est déjà dite
+	for plus_tard in range(reputation + 1, Catalogue.paliers_reputation().size()):
+		var neuves: Array = []
+		var futures := GainsFixes.couleurs_du_marchand(plus_tard)
+		for id: String in futures:
+			if futures[id] != couleurs.get(id, ""):
+				neuves.append([id, Butin.cle(id, futures[id])])
+		for cle: String in GainsFixes.outils_du_marchand(plus_tard):
+			if not outils.has(cle):
+				neuves.append([cle.get_slice(Butin.SEPARATEUR, 0), cle])
+		for neuve: Array in neuves:
+			if not annonces.has(neuve[0]) and (tous or vendeur_de(neuve[1]) == id_pnj):
+				annonces[neuve[0]] = true
+				suite.append({"cle": neuve[1], "reputation": plus_tard})
+	return suite
 
 
 # --- Un étal pillé (système « etals_pilles ») ---
