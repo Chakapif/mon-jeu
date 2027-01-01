@@ -122,9 +122,9 @@ func _l_ogre_dans_son_coin() -> void:
 	print("\n-- L'Ogre dans son coin --")
 	_verifier(_epreuves.gardien() == null and _epreuves.vivants() == 0, "avant l'ouverture : personne")
 	await _ouvrir(45.0, 2)
-	_verifier(_ogre() != null and _ogre().pv_max == 15587, "niveau 2 : 15 587 points de vie (%s)" % (_ogre().pv_max if _ogre() != null else "aucun gardien"))
+	_verifier(_ogre() != null and _ogre().pv_max == 31174, "niveau 2 : 31 174 points de vie (%s)" % (_ogre().pv_max if _ogre() != null else "aucun gardien"))
 	await _ouvrir(45.0)
-	_verifier(_ogre().pv_max == 17004 and _ogre().personnage.obtenir_pv() == 17004, "niveau 3 : 17 004 points de vie (%d)" % _ogre().pv_max)
+	_verifier(_ogre().pv_max == 34008 and _ogre().personnage.obtenir_pv() == 34008, "niveau 3 : 34 008 points de vie (%d)" % _ogre().pv_max)
 	_verifier(_ogre().get_parent() == _vagues and _ogre().id_pnj == "gardien_ogre", "l'Ogre des cimes, sous le nœud des vagues")
 	await _secondes(6.0)
 	_verifier(Bulle.distance_a_plat(_ogre().global_position, _centre()) < 3.0 and not _ogre().marche.en_poursuite(), "héros à 45 m : il attend au centre")
@@ -327,7 +327,7 @@ func _sa_massue_ecrase_les_siens() -> void:
 	_pouvoirs().jauge = 0.2
 	var coup := await _attirer_dessous(5)
 	_verifier(coup["figes"] == 5, "juste avant le coup, les cinq dessous se figent (%d)" % coup["figes"])
-	_verifier(coup["perdus"] == 1700 and coup["tombes"] == 5, "5 pris : ils meurent, et il perd 10 %% de sa vie (%d, %d)" % [coup["tombes"], coup["perdus"]])
+	_verifier(coup["perdus"] == 3401 and coup["tombes"] == 5, "5 pris : ils meurent, et il perd 10 %% de sa vie (%d, %d)" % [coup["tombes"], coup["perdus"]])
 	_verifier(coup["heros"] == 0 and coup["jauge"] == 0.0, "héros sorti à temps : rien, et la jauge ne bouge pas (%d, %.4f)" % [coup["heros"], coup["jauge"]])
 	var ogre := _ogre()
 	var ici := ogre.global_position
@@ -354,7 +354,7 @@ func _douze_pris_et_aucun() -> void:
 	_epreuves.foule()._avant_renfort = INF
 	_verifier(_foule().size() >= 12, "des renforts (%d debout)" % _foule().size())
 	var coup := await _attirer_dessous(12)
-	_verifier(coup["tombes"] == 12 and coup["perdus"] == 3401, "12 pris : 20 %% de sa vie au plus (%d, %d)" % [coup["tombes"], coup["perdus"]])
+	_verifier(coup["tombes"] == 12 and coup["perdus"] == 6802, "12 pris : 20 %% de sa vie au plus (%d, %d)" % [coup["tombes"], coup["perdus"]])
 	await _secondes(3.2)
 	coup = await _attirer_dessous(0)
 	_verifier(coup["perdus"] == 0 and _ogre().get_node_or_null("MotDuCoin") == null, "aucun pris : il ne perd rien, et rien ne le retient")

@@ -73,9 +73,9 @@ func _lancer() -> void:
 	_verifier(Styles.actif() and Catalogue.obtenir_objet("hache")["degats"] == 16
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
-	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 7.2], "foudre": [_degats_de_l_essai("foudre"), 7.6]}
-		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [280, 2.0], "foudre": [330, 2.0]},
-		"le magicien : foudre 330, les deux sorts en 2 s ; l'essai garde %s" % [sorts_de_l_essai])
+	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 3.0], "foudre": [_degats_de_l_essai("foudre"), 3.0]}
+		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [80, 0.6], "foudre": [330, 2.0]},
+		"le magicien : une boule de 80 par seconde, touche gardée, foudre 330 en 2 s ; l'essai garde %s" % [sorts_de_l_essai])
 	_controler_ses_regles()
 	Catalogue.choisir_reglages("")
 
@@ -260,7 +260,7 @@ func _controler_le_depart(carte: Node) -> void:
 		"la dague est rapide, la hache lente")
 	_verifier(Styles.force("epee:legendaire") >= 2.9 * Styles.force("epee"), "une arme légendaire frappe trois fois plus fort")
 	var jauge := carte.get_node("Hud/Racine/JaugeUltime")
-	_verifier(jauge.visible and jauge._brutal.visible and not jauge._barre.visible, "les points du coup brutal, pas encore la jauge du coup ultime")
+	_verifier(jauge.visible and jauge._points.visible and not jauge._barre.visible, "les points des quatre coups, pas encore la jauge du coup ultime")
 	var quete: Dictionary = Catalogue.lister_quetes()[0]
 	_verifier(Catalogue.obtenir_quete("quete_squelettes").is_empty() and Catalogue.obtenir_quete("quete_vagues")["repetable"],
 		"les vagues remplacent les dix squelettes")
@@ -310,7 +310,7 @@ func _controler_les_tenues(carte: Node) -> void:
 	_verifier(is_equal_approx(Styles.degats(_joueur, 100, Catalogue.obtenir_capacite("baiser_dragon")), sans_chapeau * 1.05), "chapeau : +5 % de magie")
 	_joueur.personnage.definir_niveau(4)
 	await _images(2)
-	_verifier(_barre() == ["boule_de_feu", "baiser_dragon", "teleportation", "tourbillon", "bouclier_magique", ""], "au niveau 4, tout sauf le coup ultime %s" % [_barre()])
+	_verifier(_barre() == ["boule_de_feu", "baiser_dragon", "teleportation", "rocher_de_feu", "bouclier_magique", ""], "au niveau 4, tout sauf le coup ultime %s" % [_barre()])
 	await _porter("arme", "epee")
 	_verifier(_barre()[0] == "coup_simple", "épée en main : plus de sort, même en robe")
 	_joueur.personnage.definir_niveau(1)
@@ -591,7 +591,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 	print("\n-- Ce que dit chaque sort au survol --")
 	var pouvoirs: Node = carte.get_node("Player/CombatJoueur").pouvoirs
 	var sorts := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "baiser_dragon", "teleportation", "bouclier_magique",
-		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores", "fleche_explosive", "bond", "pique", "esquive", "tourbillon"]
+		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores", "fleche_explosive", "bond", "pique", "esquive", "rocher_de_feu"]
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")
 	var lus := {}
@@ -611,7 +611,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 		return not lus.has(id) or lus[id][0] != Catalogue.obtenir_capacite(id)["nom"] or not lus[id][1].ends_with(".") or "{" in "".join(lus[id]))
 	_verifier(muets.is_empty(), "un nom, puis une phrase pour chacun ; muets : %s" % [muets])
 	var tir: PackedStringArray = lus["tir_puissant"]
-	_verifier(tir[1] == "Garde la touche enfoncée pour tirer sans arrêt. Une flèche qui traverse 4 ennemis. Chaque tir qui touche enlève 0,4 s d'attente à la flèche explosive." and tir[2].begins_with("Dégâts : ")
+	_verifier(tir[1] == "Garde la touche enfoncée pour tirer sans arrêt. Une flèche qui traverse 4 ennemis." and tir[2].begins_with("Dégâts : ")
 		and tir[3] == "Coût : 4 mana" and tir[4] == "Recharge : 1 s", "tir puissant : %s" % [tir])
 	_verifier("Coût : gratuit" in lus["tir_rapide"] and lus["tir_rapide"][1] != tir[1], "tir rapide : %s" % [lus["tir_rapide"]])
 	_verifier("Recharge : 40 s" in lus["blocage"] and "4 s" in lus["blocage"][1], "bouclier : %s" % [lus["blocage"]])
@@ -626,10 +626,10 @@ func _controler_les_infobulles(carte: Node) -> void:
 		and morceaux[0].get_theme_font_size("font_size") > morceaux[1].get_theme_font_size("font_size"), "le nom du sort en grand, le reste dessous")
 	if bulle != null:
 		bulle.free()
-	for id in ["geant", "pluie_fleches", "pluie_meteores", "coup_brutal"]:
+	for id in ["geant", "pluie_fleches", "pluie_meteores"]:
 		var texte := "\n".join(lus[id])
 		var pret: String = lus[id][-1]
-		_verifier(pret == ("Prêt après 4 coups simples qui touchent" if id == "coup_brutal" else "Prêt quand la jauge est pleine")
+		_verifier(pret == "Prêt quand la jauge est pleine"
 			and not "Coût" in texte and not "Recharge" in texte, "%s : %s" % [id, pret])
 
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)

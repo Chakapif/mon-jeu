@@ -24,6 +24,7 @@ const SANS_FIN := 10.0         # secondes ajoutées à un clip pour en choisir n
 const ENTRE_DEUX_LIGNES := 10000  # ms, dans le fichier de partie
 const HAUT_DU_CORPS := ["spine", "chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l",
 	"handslot.l", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "head"]
+const BRAS_DU_BOUCLIER := ["upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "handslot.l"]
 # Places dans les mélanges à deux dimensions : x vers la droite, y vers l'avant.
 const COTES := {"avant": Vector2(0, 1), "arriere": Vector2(0, -1),
 	"gauche": Vector2(-1, 0), "droite": Vector2(1, 0)}
@@ -72,6 +73,7 @@ var _a_reculons := false
 var _sens_des_pieds := 1.0  # 1 : la course d'avant, -1 : celle du recul
 var _part_course := 0.0     # 0 : la pose à l'arrêt, 1 : la course
 var _realistes := {}        # système « gestes_realistes » : ses réglages, {} s'il est éteint
+var _frappe_en_garde := false  # son dernier geste est un coup permis bouclier levé
 var _pas_encore_joues := []  # gestes réalistes : chacun s'écrit une fois dans le fichier de partie
 
 
@@ -170,7 +172,17 @@ func _construire() -> void:
 	arbre.add_node("clip_garde", _clip(reglages["garde"]))
 	arbre.connect_node("garde", 0, dessous)
 	arbre.connect_node("garde", 1, "clip_garde")
-	arbre.connect_node("output", 0, "garde")
+	dessous = "garde"
+	# Il peut frapper derrière son bouclier : ce bras-là reste devant lui, l'autre donne le coup.
+	var bras_a_part := Catalogue.systeme_actif("coups_en_garde")
+	if bras_a_part:
+		arbre.add_node("bouclier", AnimationNodeBlend2.new())
+		arbre.add_node("clip_bouclier", _clip(reglages["garde"]))
+		arbre.connect_node("bouclier", 0, "garde")
+		arbre.connect_node("bouclier", 1, "clip_bouclier")
+		arbre.get_node("bouclier").filter_enabled = true
+		dessous = "bouclier"
+	arbre.connect_node("output", 0, dessous)
 
 	# Coups : "action" ne prend que le haut du corps, "jambes" que le bas.
 	# En courant, "jambes" est retiré : la course continue dessous.
@@ -189,6 +201,8 @@ func _construire() -> void:
 			arbre.get_node("tenue").set_filter_path(piste, true)
 			arbre.get_node("visee").set_filter_path(piste, true)
 			arbre.get_node("garde").set_filter_path(piste, true)
+			if bras_a_part:
+				arbre.get_node("bouclier").set_filter_path(piste, os in BRAS_DU_BOUCLIER)
 		else:
 			arbre.get_node("jambes").set_filter_path(piste, true)
 	for nom in ["tenue", "visee", "action", "recu", "jambes", "garde"]:
@@ -229,6 +243,7 @@ func _charger_les_clips() -> void:
 		noms.append_array(suite)
 	for capacite in Catalogue.lister_capacites():
 		noms.append(capacite.get("animation", ""))
+		noms.append(capacite.get("allumee", {}).get("animation", ""))
 		if capacite.get("effet", "") == "blocage" or capacite.get("geste_en_boucle", false):
 			boucles.append(capacite["animation"])
 	boucles.append_array(Catalogue.clips_des_armes(["garde"]))
@@ -320,7 +335,10 @@ func _process(delta: float) -> void:
 	if efface:
 		return
 	var garde: bool = _combat.has_method("bouclier_leve") and _combat.bouclier_leve()
-	set("parameters/garde/blend_amount", 1.0 if garde else 0.0)
+	var sous_le_coup := _part_du_coup("action") if garde and (_frappe_en_garde or _prepare) else 0.0
+	set("parameters/garde/blend_amount", 1.0 - sous_le_coup if garde else 0.0)
+	if tree_root.has_node("bouclier"):  # une parade n'a pas de bouclier : ses deux bras frappent
+		set("parameters/bouclier/blend_amount", 1.0 if garde and _combat._blocage.has("modele") else 0.0)
 	# Arrêt sur image au coup : la pose seule se fige, le jeu continue.
 	if gel > 0.0:
 		gel -= delta
@@ -739,8 +757,11 @@ func _sur_capacite(capacite: Dictionary) -> void:
 			_demander(couche, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 		return
 	if capacite.get("effet", "") == "blocage":  # le bouclier levé ou l'arme en travers
-		(tree_root as AnimationNodeBlendTree).get_node("clip_garde").animation = BIBLIOTHEQUE + "/" \
-			+ str(_realistes.get("gardes", {}).get(capacite["id"], clip))
+		for couche in ["clip_garde", "clip_bouclier"]:
+			if tree_root.has_node(couche):
+				tree_root.get_node(couche).animation = BIBLIOTHEQUE + "/" + str(_realistes.get("gardes", {}).get(capacite["id"], clip))
+	else:
+		_frappe_en_garde = _combat.has_method("permis_en_garde") and _combat.permis_en_garde(capacite["id"])
 	# Après une incantation le geste est déjà fait ; la garde a sa couche.
 	if clip == "" or float(capacite.get("incantation_s", 0.0)) > 0.0 \
 			or capacite.get("effet", "") == "blocage":

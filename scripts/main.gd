@@ -27,6 +27,7 @@ const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const GestesBoss := preload("res://scripts/gestes_boss.gd")
 const VaguesChateau := preload("res://scripts/vagues_chateau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
+const ActionsEssai := preload("res://scripts/actions_essai.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
@@ -238,7 +239,7 @@ func _ready() -> void:
 		add_child(load("res://scripts/monde/pays_voisin.gd").new())
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"), carte)
-	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
+	get_node("/root/Debug").regler_porte(ActionsEssai.actif())
 	if Catalogue.systeme_actif(HorlogeDuMonde.SYSTEME):  # avant ceux qui l'écoutent
 		add_child(HorlogeDuMonde.new())
 	if Catalogue.systeme_actif("vagues"):

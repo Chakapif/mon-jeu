@@ -256,7 +256,7 @@ func _points(maille: MeshInstance3D) -> PackedVector3Array:
 func _les_nombres_disent_vrai() -> void:
 	print("\n-- Les nombres --")
 	var attendus := {
-		"chevalier": {"arme": ["×1,6"], "casque": ["10 %"], "torse": ["39 %", "+50 %", "dragons", "gardiens (sauf aux 4 coins)", "moitié"], "bouclier": ["12 %", "4 s", "40 s"]},
+		"chevalier": {"arme": ["×1,6"], "casque": ["10 %"], "torse": ["39 %", "+50 %", "dragons", "gardiens (sauf aux 4 coins)", "moitié"], "bouclier": ["6 %", "4 s", "40 s", "36 %"]},
 		"elfe": {"arme": ["×3"], "casque": ["+11 % de vitesse", "+11 % de dégâts"], "torse": ["+19 % de vitesse", "double saut", "sur 4", "+10 %"], "bouclier": ["22 %"]},
 		"magicien": {"casque": ["15 %", "+15 % de dégâts"], "torse": ["6 s", "25 % plus vite", "+25 % de mana", "15 % d'attente", "dragons"], "bouclier": ["+30 %"]},
 		"mélange": {"casque": ["+8 % de vitesse", "Avec une cape d'elfe"], "bouclier": ["+20 %"]},

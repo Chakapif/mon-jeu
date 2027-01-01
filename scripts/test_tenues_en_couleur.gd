@@ -14,7 +14,8 @@ const ROBE := "robe_magicien:legendaire"
 const ANNEAU := "anneau_elfique:legendaire"
 ## Couleur de la robe : pour cent d'attente en moins, pour les trois sorts qu'elle donne.
 const DE_SES_SORTS := {"commun": 0, "peu_commun": 4, "rare": 8, "epique": 11, "legendaire": 15}
-const SES_SORTS := {"teleportation": 6.0, "tourbillon": 12.0, "bouclier_magique": 30.0}
+const PREPARATION := {"rocher_de_feu": 3.0}  # les douze secondes partent quand il tombe
+const SES_SORTS := {"teleportation": 6.0, "rocher_de_feu": 12.0, "bouclier_magique": 30.0}
 
 
 func _lancer() -> void:
@@ -67,7 +68,7 @@ func _la_robe() -> void:
 			await physics_frame
 			images += 1
 			if images == 61:
-				part = part if _combat.incante() and is_equal_approx(_combat._incantation["incantation_s"], 1.5 * (1.0 - part)) else INF
+				part = part if _combat.incante() and is_equal_approx(_combat._incantation["incantation_s"], 0.4 * (1.0 - part)) else INF
 		_verifier(tout_de_suite and part < INF and absf(images / 60.0 - COULEURS[couleur][2]) < 0.1 and _donnees.personnage.obtenir_mana_max() == roundi(mana * (1.0 + part)),
 			"%s : %d de mana au lieu de %d, une boule instantanée après %.1f s, les autres préparées %d %% plus vite" % [couleur, _donnees.personnage.obtenir_mana_max(), mana, images / 60.0, COULEURS[couleur][0]])
 
@@ -115,7 +116,7 @@ func _chronometrer_ses_sorts() -> void:
 						break
 				await physics_frame
 			lus[id] = (departs[1] - departs[0]) / 60.0 if departs.size() == 2 else INF
-		var justes := SES_SORTS.keys().all(func(id: String) -> bool: return absf(lus[id] - SES_SORTS[id] * cas[2]) < 0.04)
+		var justes := SES_SORTS.keys().all(func(id: String) -> bool: return absf(lus[id] - SES_SORTS[id] * cas[2] - PREPARATION.get(id, 0.0)) < 0.04)
 		_verifier(justes, "robe %s, %s : %s" % ["orange" if cas[0] == ROBE else "blanche", "anneau orange" if cas[1] != "" else "sans anneau", ", ".join(lus.keys().map(func(id: String) -> String: return "%s %.2f s" % [id, lus[id]]))])
 	await _mettre("bouclier", "")
 
@@ -171,7 +172,7 @@ func _ce_qu_on_lit() -> void:
 		var valeurs: Array = COULEURS[couleur]
 		for cas in [["cape_elfe", "Elfe : +%d %% de vitesse, double saut. Une flèche ou une boule de feu sur %d est dorée et fait le double de dégâts, sauf l'explosion." % [valeurs[0], valeurs[1]]],
 				["robe_magicien", "Magicien : une boule de feu instantanée toutes les %d s, les autres préparées %d %% plus vite, +%d %% de mana." % [valeurs[2], valeurs[0], valeurs[0]]
-					+ ("" if couleur == "commun" else " Téléportation, tourbillon et bouclier magique : %d %% d'attente en moins." % DE_SES_SORTS[couleur])]]:
+					+ ("" if couleur == "commun" else " Téléportation, Rocher de feu et bouclier magique : %d %% d'attente en moins." % DE_SES_SORTS[couleur])]]:
 			var cle := Butin.cle(cas[0], couleur)
 			_donnees.inventaire.ajouter(cle)
 			var case: Array = fournisseur.obtenir_inventaire().filter(func(c: Dictionary) -> bool: return c.get("cle", "") == cle)

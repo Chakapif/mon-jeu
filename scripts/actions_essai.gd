@@ -7,6 +7,9 @@ extends RefCounted
 ## Chacune passe par les fonctions du jeu (inventaire, niveaux, panneau F1), pour
 ## que l'écran, la sauvegarde et les quêtes suivent. Système « actions_essai »
 ## (data/systemes.json), éteint sur la carte de jeu : elles y refusent tout.
+##
+## Sur Jeanzantest, elles ne répondent que si le jeu est lancé, depuis ses sources, avec
+## « -- --terminal --porte-d-essai ». La partie qu'elles changent ne donne plus de record.
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Montrer := preload("res://scripts/montrer.gd")
@@ -16,6 +19,7 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const RangementSorts := preload("res://scripts/rangement_sorts.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
 const Benkei := preload("res://scripts/mondes/benkei/benkei.gd")
+const Assaut := preload("res://scripts/assaut.gd")
 const SYSTEME := "actions_essai"
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -28,6 +32,31 @@ const NULLE_PART := 99999.0  # x, z ou angle pas donnés
 const LE_PLUS_GRAND := ["max", "maximum", "grande", "geante", "immense", "enorme"]
 const LECTURE := {"lecture": true}  # voir commandes_terminal.gd
 const HORS_PARTIE := {"hors_partie": true}
+const ARGUMENT := "--porte-d-essai"
+const SANS_NIVEAU := "Sur cette carte, les équipements n'ont pas de niveau : choisis une rareté"
+
+## Un test le change avant d'ouvrir la carte.
+static var demande := demandee(OS.get_cmdline_user_args(), OS.has_feature("template"))
+
+
+static func demandee(options: PackedStringArray, publiee: bool) -> bool:
+	return options.has(ARGUMENT) and not publiee
+
+
+## Les actions répondent ici : la carte d'essai, ou une carte qui les a à la demande.
+static func actif() -> bool:
+	return Catalogue.systeme_actif(SYSTEME) or a_la_demande()
+
+
+## Là où une partie peut perdre son record (assaut.gd) : Jeanzantest, pas la carte d'essai.
+static func a_la_demande() -> bool:
+	return demande and Assaut.actif()
+
+
+## Pourquoi ne pas toucher maintenant à une partie ouverte à la demande, "" si tout va bien.
+## Sur la carte d'essai, chaque commande en juge.
+static func empechement(arbre: SceneTree) -> String:
+	return _refus(arbre, true) if a_la_demande() else ""
 
 
 ## À appeler une fois l'arbre prêt ; recommencer ne change rien.
@@ -95,7 +124,8 @@ static func declarer(arbre: SceneTree) -> void:
 		"facteur": _regle("nombre", "combien de fois la valeur d'origine ; 1 : comme avant ; bornes dans valeurs_en_direct.json", {"min": -1000, "max": 1000}, 0.0),
 		"qui": texte.call("une sorte (squelettes, golem, tous) ; vide : l'ennemi choisi", "")}, {"lire": _lire_ennemi})
 	_ajouter(arbre, "lumiere", "éclaircit ou assombrit la carte : /lumiere 0.5 ; 1 : comme avant", _lumiere, {
-		"facteur": _regle("nombre", "combien de fois la lumière d'origine ; bornes dans valeurs_en_direct.json", {"min": -1000, "max": 1000}, 1.0)}, {"lire": _lire_ennemi})
+		"facteur": _regle("nombre", "combien de fois la lumière d'origine ; bornes dans valeurs_en_direct.json", {"min": -1000, "max": 1000}, 1.0)},
+		{"lire": _lire_ennemi, "hors_partie": true})  # le record compte toujours
 	_ajouter(arbre, "poser", "pose un décor sur la carte, gardé d'une partie à l'autre", _poser, {
 		"modele": texte.call("nom dans maquette.json : maison"),
 		"largeur": _regle("nombre", "d'une maison, de façade, en mètres ; 0 : la petite", {"min": 0, "max": 24}, 0.0),
@@ -171,14 +201,23 @@ static func _ajouter(arbre: SceneTree, nom: String, description: String, fonctio
 		parametres := {}, nature := {}) -> void:
 	var fiche := {"parametres": parametres}
 	fiche.merge(nature)
+	var change: bool = not nature.get("lecture", false) and not nature.get("hors_partie", false)
 	Commandes.ajouter(nom, description, func(recus: Dictionary) -> Dictionary:
-		var refus := _refus(arbre, not nature.get("lecture", false) and not nature.get("hors_partie", false))
-		return _non(refus) if refus != "" else fonction.call(arbre, recus), fiche)
+		var refus := _refus(arbre, change)
+		if refus != "":
+			return _non(refus)
+		var assaut: Assaut = _joueur(arbre).assaut
+		var essai := assaut.essai
+		assaut.essai = essai or change and a_la_demande()  # avant : « reglage » écrit la partie
+		var reponse: Dictionary = fonction.call(arbre, recus)
+		if not reponse["ok"]:
+			assaut.essai = essai
+		return reponse, fiche)
 
 
 # Pourquoi rien n'est possible en ce moment, "" si tout va bien.
 static func _refus(arbre: SceneTree, change_la_partie: bool) -> String:
-	if not Catalogue.systeme_actif(SYSTEME):
+	if not actif():
 		return "Les actions d'essai sont éteintes sur cette carte"
 	if _corps(arbre) == null or arbre.root.get_node("Sauvegarde").rechargement:
 		return "Aucune partie ouverte, ou la carte se recharge"
@@ -231,7 +270,7 @@ static func _etat(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
 	for emplacement: String in p.equipement.portes():
 		porte[emplacement] = _montrer(p.equipement.obtenir(emplacement))
 	var images := roundi(Engine.get_frames_per_second())
-	return _oui("Niveau %d, vie %d / %d, %d ennemis à moins de %d m, %d images par seconde" % [
+	var reponse := _oui("Niveau %d, vie %d / %d, %d ennemis à moins de %d m, %d images par seconde" % [
 		p.obtenir_niveau(), p.obtenir_pv(), p.obtenir_pv_max(), ennemis.size(), int(PRES), images], {
 		"carte": arbre.current_scene.get("carte"),
 		"en_pause": arbre.paused,
@@ -250,6 +289,12 @@ static func _etat(arbre: SceneTree, _recus: Dictionary) -> Dictionary:
 		"cible": null if cible == null else _decrire(cible, corps),
 		"ennemis_proches": ennemis.slice(0, MONTRES).map(_decrire.bind(corps)),
 	})
+	if Assaut.actif():
+		var vagues := arbre.get_first_node_in_group("vagues")
+		var assaut: Assaut = joueur.assaut
+		reponse["donnees"]["assaut"] = {"vague": assaut.prochaine, "en_cours": vagues != null and vagues.en_cours(),
+			"chateau": roundi(assaut.vie * 100.0), "coin": int(assaut.epreuve.get("rang", 0)), "essai": assaut.essai}
+	return reponse
 
 
 static func _ranges(inventaire: Inventaire) -> Array:
@@ -299,6 +344,8 @@ static func _objet_donner(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _inconnu("Objet", recus["objet"], Catalogue.lister_objets().map(func(o): return o["id"]))
 	if not _se_donne(recus["rarete"]):
 		return _inconnu("Rareté", recus["rarete"], Catalogue.lister_raretes().map(func(r): return r["id"]))
+	if _niveau_de_trop(recus["niveau"]):
+		return _non(SANS_NIVEAU)
 	var cle: String = recus["objet"]
 	if Butin.a_un_niveau(cle):
 		cle = Butin.cle(cle, recus["rarete"], recus["niveau"], Butin.tendance_utile(joueur, cle)) if recus["niveau"] > 0 \
@@ -316,6 +363,11 @@ static func _se_donne(rarete: String) -> bool:
 	return Catalogue.lister_raretes().any(func(r: Dictionary) -> bool: return r["id"] == rarete)
 
 
+# Un niveau rendrait l'objet plus fort que tout ce que la carte peut donner.
+static func _niveau_de_trop(niveau: int) -> bool:
+	return niveau > 0 and a_la_demande() and not Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU)
+
+
 static func _objet_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var sac: Inventaire = _joueur(arbre).inventaire
 	if not sac.retirer(recus["cle"], recus["quantite"]):
@@ -328,6 +380,8 @@ static func _objet_changer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var avant := Catalogue.obtenir_objet(recus["cle"])
 	if not Butin.a_un_niveau(recus["cle"]):
 		return _non("Seul un équipement a un niveau et une rareté : %s" % recus["cle"])
+	if _niveau_de_trop(recus["niveau"]):
+		return _non(SANS_NIVEAU)
 	if recus["rarete"] != "" and not _se_donne(recus["rarete"]):
 		return _inconnu("Rareté", recus["rarete"], Catalogue.lister_raretes().map(func(r): return r["id"]))
 	var apres := Butin.cle(recus["cle"].get_slice(":", 0), recus["rarete"] if recus["rarete"] != "" else avant["rarete"],
@@ -422,6 +476,7 @@ static func _heros(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		# Comme une mort puis des niveaux gagnés : les gains de chaque palier suivent.
 		if recus["niveau"] < p.obtenir_niveau():
 			p.perdre_les_niveaux()
+			joueur.ameliorations.oublier_les_choix()  # ceux des niveaux perdus
 		p.gagner_niveaux(recus["niveau"] - p.obtenir_niveau())
 		dits.append("niveau %d" % p.obtenir_niveau())
 	if recus["vie"] > 0:

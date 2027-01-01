@@ -17,6 +17,7 @@ const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Enchantements := preload("res://scripts/enchantements.gd")
 const Titres := preload("res://scripts/titres/titres.gd")
+const QuatreCoups := preload("res://scripts/quatre_coups.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -304,6 +305,8 @@ func _detail_du_sort(id: String) -> String:
 			lignes.append("%s : %s" % [champ[1], _en_part_de_l_attaque(degats, int(capacite.get("nombre", 1)))])
 	if Styles.actif():
 		lignes.append_array(_prix_du_sort(capacite))
+		if QuatreCoups.explication(_joueur, capacite) != "":
+			lignes.append(QuatreCoups.explication(_joueur, capacite))
 	return "\n".join(lignes)
 
 

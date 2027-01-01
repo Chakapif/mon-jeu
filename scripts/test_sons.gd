@@ -117,7 +117,7 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 		_sons._joues.clear()
 		var lance: bool = _combat.lancer(id)
 		var entendus := {}  # noms des fichiers joués
-		for i in 120:
+		for i in 120 + roundi(60.0 * float(capacite.get("incantation_s", 0.0))):
 			# Les lecteurs fixes, et ceux accrochés aux projectiles en vol.
 			for lecteur in _lecteurs() + root.find_children("*", "AudioStreamPlayer3D", true, false):
 				if lecteur.playing:
@@ -148,7 +148,7 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 			id, attendus, muets])
 		_entendus()
 		await _attendre(0.5)
-	for evenement in ["arbalete", "arbalete_impact", "refus", "refus_mana"]:
+	for evenement in ["arbalete", "arbalete_impact", "refus", "refus_mana", "rocher_de_feu_prepare", "rocher_de_feu_choc", "rocher_de_feu_pierres"]:
 		var fiche: Dictionary = _sons.evenements[evenement]
 		_verifier(_audible(load(fiche["fichiers"][0]), fiche["volume_db"]), "%s audible" % evenement)
 	# Les refus : pas encore prête.

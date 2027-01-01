@@ -174,7 +174,7 @@ func _l_armure() -> void:
 		_joueur.personnage.equipement.equiper_objet("casque", "casque:" + couleur)
 		_joueur.personnage.equipement.equiper_objet("bouclier", "ecu:" + couleur)
 		recus.append(_coup_recu())
-	_verifier(recus == [330, 300, 270, 250, 250], "équipement complet et cartes pleines, du blanc à l'orange : jamais plus de 75 %% arrêtés %s" % [recus])
+	_verifier(recus == [357, 330, 303, 276, 250], "équipement complet et cartes pleines, du blanc à l'orange : jamais plus de 75 %% arrêtés %s" % [recus])
 	_joueur.reinitialiser()
 
 
@@ -268,7 +268,7 @@ func _le_tirage() -> void:
 	_neuf()
 	_porter("dague_rouillee", "")
 	var lu := _compter(4000, 1)
-	_verifier(lu["classes"].is_empty() and lu["ids"].size() == 13, "à la dague rouillée, trois cartes de personnage parmi treize %s" % [lu["ids"].keys()])
+	_verifier(lu["classes"].is_empty() and lu["ids"].size() == 14, "à la dague rouillée, trois cartes de personnage parmi quatorze %s" % [lu["ids"].keys()])
 	_verifier(absf(lu["ids"].get("double_saut", 0) / 40.0 - 20.0) < _ecart(20.0, 4000), "double saut : %.1f %% des premiers choix" % (lu["ids"].get("double_saut", 0) / 40.0))
 	_porter("epee", "")
 	lu = _compter(500, 1)

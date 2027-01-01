@@ -1083,6 +1083,33 @@ l'arme au dos, le bouclier au bras (`butin_joueur.gd`) ; le chevalier ne bouge r
 `styles` seulement. `{distance}`, `{duree}` ou un autre champ y est remplacé par la
 valeur de la capacité.
 
+## Une fiche de sort qui change (système `quatre_coups`)
+
+`si_systeme` (`capacites.json`) : `{"nom_du_systeme": {"champ": valeur}}`, les champs qui
+remplacent ceux de la fiche quand ce système est allumé ; `null` efface un champ. Pour une
+carte qui prend les fiches d'une autre sans allumer ce système : elle garde les siennes.
+
+`allumee` : les champs qui remplacent ceux de la fiche quand quatre coups de la touche 1 ont
+allumé le sort. Les dégâts doublés et l'étourdissement réduit viennent en plus, de
+`quatre_coups` dans `styles.json`. `explication_allumee` : la fin de la ligne « Allumée » de
+l'info-bulle, avec les mêmes `{champ}` que `explication`. `compte` : ce que vaut un coup de
+la touche 1 qui touche, 1 s'il manque.
+
+`recul_par_couleur` : `{"commun": 0.0, ..., "legendaire": 1.5}`, en mètres. Il prend la place de
+`recul` pour les coups de mêlée des styles, selon la couleur de l'arme en main.
+
+Une fiche allumée porte `lancer`, le compte de cet appui : la vie déjà rendue, et à qui. Un
+sort qui blesse le donne à `Debug.annoncer_coup(sort, lancer)` juste avant de frapper, sinon
+les cartes « Soin » et « Soif de sang » ne reconnaissent pas ses coups. Ce qui vole le garde
+avec lui : deux haches peuvent être en l'air à la fois.
+
+`a_la_place` (`quatre_coups` dans `styles.json`) : `{"ancien": "nouveau"}`, un sort des styles
+qui en remplace un autre quand le système est allumé. Le nouveau prend sa touche, son niveau et
+ce que la tenue lui donne.
+
+`systeme` (`ameliorations.json`) : la carte n'est proposée que si ce système est allumé.
+`si_systeme` marche aussi pour une carte. `{max}` dans son `effet` : `soin_max_par_lancer`.
+
 ## Un numéro par objet (système `numeros_d_objets`)
 
 Le jeu compte des objets : « 2 × `epee:rare:25` ». `exemplaires.gd` (autoload
@@ -1475,6 +1502,8 @@ Une ligne par carte. `agit_sur` dit ce qu'elle change (les noms sont en tête de
 - `rarete_fixe` : toujours cette couleur, avec l'effet de base. `poids` : 1 par défaut.
 - `chance` : sa propre chance de sortir, un nombre ou `"orange"`.
 - `style` et `sorts` : sa classe, et les sorts sans lesquels elle dort.
+- `seulement_eveillee` : jamais tirée tant qu'elle dort. Déjà dans un choix en attente,
+  elle y reste, comme les autres.
 
 Les chances de couleur et le prix de la relance sont dans `styles.json` (`cartes`).
 

@@ -263,7 +263,7 @@ static func baiser_de_dragon(heros: Node3D, devant: Vector3, portee: float, demi
 	var feu := CPUParticles3D.new()
 	feu.name = "Langues"
 	feu.mesh = _langue_de_feu()
-	feu.amount = 110
+	feu.amount = roundi(110.0 * maxf(demi_angle / 30.0, 1.0))  # deux fois plus large, pas deux fois plus clairsemé
 	feu.lifetime = 0.35
 	feu.local_coords = false
 	feu.particle_flag_align_y = true  # chaque langue s'étire dans le sens où elle file

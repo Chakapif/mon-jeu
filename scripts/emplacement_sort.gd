@@ -28,6 +28,7 @@ signal vidage_demande(emplacement: EmplacementSort)
 ## Émis quand le sort de cette case a été lâché ailleurs que dans la barre.
 signal glissement_rate(id_sort: String)
 
+const CercleDuTemps := preload("res://scripts/cercle_du_temps.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 ## Opacité de la case dont le sort est au bout de la souris.
 const PALE := 0.35
@@ -45,6 +46,7 @@ var sort_actuel: Dictionary = {}
 ## script les a, sans rien ajouter dans la scène.
 var voile: VoileRecharge
 var etiquette_recharge: Label
+var cercle: CercleDuTemps  # null tant qu'elle n'a jamais été allumée
 var _motifs := {}  # pourquoi la case brille
 var _glisse := ""  # le sort de cette case, au bout de la souris
 var _eclat: Tween
@@ -118,6 +120,21 @@ func briller(oui: bool, motif := "pret", teinte := LISERE) -> void:
 	lisere.visible = oui
 	if oui:
 		(lisere.get_theme_stylebox("panel") as StyleBoxFlat).border_color = _motifs.values()[-1]
+
+## Allumée pour un temps (quatre_coups.gd) : elle brille, et un cercle montre la
+## [param part] qu'il en reste, de 1 à 0. 0 : éteinte.
+func montrer_le_temps(part: float) -> void:
+	if cercle == null:
+		if part <= 0.0:
+			return
+		cercle = CercleDuTemps.new()
+		add_child(cercle)
+		cercle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cercle.offset_bottom = image_icone.offset_bottom  # le coût reste lisible dessous
+	if cercle.visible != (part > 0.0):
+		briller(part > 0.0, "quatre_coups")
+	cercle.part = part
+
 
 ## Brille un instant, pour qu'on voie sa recharge avancer d'un coup.
 func eclairer() -> void:

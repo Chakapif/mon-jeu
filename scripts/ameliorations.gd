@@ -323,10 +323,12 @@ func _niveaux_par_choix() -> int:
 
 # --- Le tirage -------------------------------------------------------------------
 
-## Celles qu'on peut encore proposer, éveillées ou non.
+## Celles qu'on peut encore proposer, éveillées ou non. Celles qui ne se proposent
+## qu'éveillées restent pourtant dans un choix déjà tiré : le perdre ferait perdre les autres.
 func possibles() -> Array:
 	return Catalogue.lister_ameliorations().filter(func(a: Dictionary) -> bool:
-		return not est_pleine(a) and not (a["agit_sur"] == "armure" and Styles.armure_au_plus_haut(_joueur)))
+		return (a["systeme"] == "" or Catalogue.systeme_actif(a["systeme"])) and not est_pleine(a) \
+			and (not a["seulement_eveillee"] or eveillee(a)) and not (a["agit_sur"] == "armure" and Styles.armure_au_plus_haut(_joueur)))
 
 
 ## Les chances de chaque couleur à cette vague, en pour cent : {"commun": 25, ...}.
@@ -472,7 +474,8 @@ static func _chiffrer(definition: Dictionary, quantite: float) -> String:
 	var chiffre := absf(quantite)
 	if not ajoute(definition) or chiffre < 1.0:  # 0,15 s'écrit 15 %
 		chiffre *= 100.0
-	return definition["effet"].replace("{n}", Styles.nombre(chiffre))
+	return definition["effet"].replace("{n}", Styles.nombre(chiffre)) \
+		.replace("{max}", Styles.nombre(Styles.reglages()["quatre_coups"]["soin_max_par_lancer"] * 100.0))
 
 
 ## À qui sert la carte : « Personnage », ou le nom de sa classe.

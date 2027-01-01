@@ -11,7 +11,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN := "user://test_dragon_ile.json"
 const NIVEAU := 14
-const VIE := 138000  # 60 000 au niveau 1
+const VIE := 276000  # 120 000 au niveau 1
 
 
 # Ce que le moteur signale quand un corps s'en va après sa matière.

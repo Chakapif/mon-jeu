@@ -95,7 +95,7 @@ func _les_cartes_eveillees() -> void:
 	for cas in [["cape_elfe", "epee", ["degats_brutal", "degats_melee", "duree_geant", "vie"], ["duree_fleches", "degats_arc", "recharge_charge"]],
 			["cuirasse", "arc", ["duree_fleches", "cone_elfe", "degats_arc", "recharge_charge"], ["degats_brutal", "duree_geant"]],
 			["cape_elfe", "arbalete", ["degats_arc", "cadence_arc", "cone_elfe"], ["degats_magie"]],
-			["robe_magicien", "epee", ["duree_geant", "recharge_teleportation"], ["rayon_magie", "nombre_meteores", "degats_magie", "incantation"]],
+			["robe_magicien", "epee", ["duree_geant", "recharge_teleportation", "rayon_magie", "degats_magie", "incantation"], ["nombre_meteores"]],
 			["", "epee", ["degats_melee", "duree_geant", "vitesse"], ["recharge_charge", "rayon_magie"]]]:
 		if cas[0] == "":
 			_donnees.desequiper("torse")
@@ -114,7 +114,7 @@ func _les_cartes_eveillees() -> void:
 	var textes := {}
 	for id in ["degats_melee", "degats_arc", "degats_magie", "recharge_charge", "cone_elfe", "nombre_meteores", "vie"]:
 		textes[id] = Ameliorations.texte_style(Catalogue.obtenir_amelioration(id))
-	_verifier(textes == {"degats_melee": "Épée, hache, dague", "degats_arc": "Arc, arbalète", "degats_magie": "Bâton", "recharge_charge": "Cuirasse",
+	_verifier(textes == {"degats_melee": "Épée, hache, dague", "degats_arc": "Arc, arbalète", "degats_magie": "Bâton, robe de magicien", "recharge_charge": "Cuirasse",
 		"cone_elfe": "Arc, arbalète", "nombre_meteores": "Bâton", "vie": ""}, "elle dit avec quoi elle se réveille %s" % [textes])
 
 
@@ -303,7 +303,7 @@ func _les_annonces() -> void:
 	_verifier(recus.is_empty(), "après la mort, la dague a déjà ses deux sorts, rien à annoncer %s" % [recus])
 	var jauge: Control = hud.get_node("Racine/JaugeUltime")
 	await process_frame
-	_verifier(jauge.visible and jauge._brutal.visible and not jauge._barre.visible, "au niveau 2, les points du coup brutal, pas la barre du coup ultime")
+	_verifier(jauge.visible and jauge._points.visible and not jauge._barre.visible, "au niveau 2, les points des quatre coups, pas la barre du coup ultime")
 	_donnees.desequiper("bouclier")
 	annonce._file.clear()
 	annonce._reste = 0.0
@@ -357,7 +357,8 @@ func _fleche_doree() -> void:
 		_joueur.get_node("Ciblage").choisir(cible if i % 2 == 0 else autre)
 		_combat.lancer("tir_rapide")
 		await _temps(0.7)
-		if i == 2:  # au milieu du compte
+		if i == 2:  # au milieu du compte ; éteinte, sinon elle fait double (test_quatre_coups.gd)
+			_pouvoirs.quatre_coups.remettre_a_zero()
 			_combat._recharges.clear()
 			_combat.lancer("fleche_explosive")
 			await _temps(0.8)
@@ -611,12 +612,11 @@ func _pique() -> void:
 	await _preparer()
 	var cible := await _poser(Vector3(0.0, 0.0, 2.0), 50000)
 	var place := cible.global_position
-	_combat._charges = 0
 	_joueur.get_node("Ciblage").choisir(cible)
 	_combat.lancer("pique")
 	await _temps(0.6)
 	var apres := _perdu(cible)
-	_verifier(apres > 0 and cible.global_position.distance_to(place) < 0.5 and _combat._charges == 0, "%d dégâts, sans le pousser (%.1f m) ni charger le coup brutal" % [apres, cible.global_position.distance_to(place)])
+	_verifier(apres > 0 and cible.global_position.distance_to(place) < 0.5 and _pouvoirs.quatre_coups.faits == 0, "%d dégâts, sans le pousser (%.1f m) ni compter comme un coup de la touche 1" % [apres, cible.global_position.distance_to(place)])
 	_combat.lancer_case(0)
 	await _temps(1.0)
 	_verifier(_perdu(cible) > apres, "et l'arc tire de nouveau (%d)" % (_perdu(cible) - apres))
@@ -757,7 +757,11 @@ func _mage_au_tourbillon() -> void:
 func _tourbillon() -> void:
 	print("\n-- Le tourbillon --")
 	await _mage_au_tourbillon()
-	_verifier(_barre()[3] == "tourbillon" and Styles.niveau_du_sort("tourbillon") == 1, "dès le niveau 1, touche 4 %s" % [_barre()])
+	Catalogue.forcer_systeme("quatre_coups", false)
+	_donnees.actualiser_le_style()
+	_verifier(_barre()[3] == "tourbillon" and Styles.niveau_du_sort("tourbillon") == 1, "sans les quatre coups, dès le niveau 1, touche 4 %s" % [_barre()])
+	Catalogue.forcer_systeme("quatre_coups", true)
+	_donnees.actualiser_le_style()
 	var pris := []
 	for i in 12:
 		pris.append(await _poser(Vector3(3.0 + i * 6.5 / 11.0, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 12.0)))
@@ -915,7 +919,7 @@ func _enchainer(premier: String, second: String, apres: float, coupure := Callab
 
 func _aucun_appui_perdu() -> void:
 	print("\n-- Aucun appui perdu : bouger ou se défendre pendant un autre sort --")
-	const URGENTS := ["charge", "blocage", "bond", "pique", "esquive", "teleportation", "bouclier_magique", "tourbillon", "baiser_dragon"]
+	const URGENTS := ["charge", "blocage", "bond", "pique", "esquive", "teleportation", "bouclier_magique", "baiser_dragon"]
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")
@@ -1122,13 +1126,13 @@ func _armure() -> void:
 		for piece in [["torse", "cuirasse"], ["casque", "casque"], ["bouclier", "ecu"]]:
 			await _porter(piece[0], Butin.cle(piece[1], rarete))
 		completes.append(recu.call())
-	_verifier(completes == [550, 500, 450, 400, 350], "équipement complet, un coup de 1000 enlève %s" % [completes])
+	_verifier(completes == [595, 550, 505, 460, 415], "équipement complet, un coup de 1000 enlève %s" % [completes])
 	await _porter("torse", "cuirasse:legendaire")
 	await _porter("casque", "casque")
 	await _porter("bouclier", "ecu:rare")
-	_verifier(recu.call() == 1000 - 390 - 90 - 110, "couleurs mélangées : la somme des parts (%d)" % recu.call())
+	_verifier(recu.call() == 1000 - 390 - 90 - 55, "couleurs mélangées : la somme des parts (%d)" % recu.call())
 	var totaux: Dictionary = current_scene.get_node("Hud").fournisseur_donnees.obtenir_totaux()
-	_verifier(is_equal_approx(totaux["reduction"], 0.59) and "Armure : 59 % des coups arrêtés" in current_scene.get_node("Hud")._texte_totaux(totaux, "  "), "le profil dit la vraie part")
+	_verifier(is_equal_approx(totaux["reduction"], 0.535) and "Armure : 54 % des coups arrêtés" in current_scene.get_node("Hud")._texte_totaux(totaux, "  "), "le profil dit la vraie part")
 	await _porter("casque", "")
 	await _porter("bouclier", "")
 	await _porter("torse", "cuirasse")
@@ -1136,7 +1140,7 @@ func _armure() -> void:
 	var dits := {}
 	for cle in ["cuirasse", "cuirasse:legendaire", "casque:rare", "ecu"]:
 		dits[cle] = current_scene.get_node("Hud").fournisseur_donnees._effets(Catalogue.obtenir_objet(cle)).filter(func(l: String) -> bool: return l.begins_with("Arrête") or l.begins_with("Armure"))
-	_verifier(dits == {"cuirasse": ["Arrête 27 % des coups"], "cuirasse:legendaire": ["Arrête 39 % des coups"], "casque:rare": ["Arrête 11 % des coups"], "ecu": ["Arrête 9 % des coups"]}, "chaque pièce dit la sienne %s" % [dits])
+	_verifier(dits == {"cuirasse": ["Arrête 27 % des coups"], "cuirasse:legendaire": ["Arrête 39 % des coups"], "casque:rare": ["Arrête 11 % des coups"], "ecu": ["Arrête 4,5 % des coups"]}, "chaque pièce dit la sienne %s" % [dits])
 	_verifier(not "moitié" in str(Catalogue.obtenir_objet("cuirasse")["description"]), "la cuirasse ne parle plus de moitié : %s" % Catalogue.obtenir_objet("cuirasse")["description"])
 
 	print("  avec les cartes, 75 % au plus")
@@ -1146,7 +1150,7 @@ func _armure() -> void:
 		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2, "acquises": {"armure": 12}})
 		await _temps(0.1)
 		var cartes: float = Styles.valeur(_donnees, "armure", 1.0)
-		var attendu := maxi(roundi(1000.0 * maxf(0.25, (0.35 if cas[0] != "" else 1.0) * cartes)), 1)
+		var attendu := maxi(roundi(1000.0 * maxf(0.25, (0.415 if cas[0] != "" else 1.0) * cartes)), 1)
 		_verifier(recu.call() == attendu, "%s : %d, cartes %.2f" % ["tout en orange" if cas[0] != "" else "sans armure", recu.call(), cartes])
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	var sans_part := Catalogue.lister_objets().filter(func(o: Dictionary) -> bool:

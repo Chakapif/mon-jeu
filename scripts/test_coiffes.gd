@@ -19,12 +19,12 @@ const ARMES := ["dague_rouillee", "dague", "epee", "hache", "arc", "arbalete", "
 const COURSE := 10.0  # m/s, sans rien
 const COUR_DU_CHATEAU := Vector3(90.0, 0.0, 0.0)  # ses murs sont à 30 m tout autour
 const TENUES := ["", "cuirasse", "cape_elfe", "robe_magicien"]
-## Tenue, arme, sorts qui blessent (le bond et le tourbillon ne font que déplacer).
+## Tenue, arme, sorts qui blessent (le bond ne fait que déplacer).
 const COUPS := [
 	["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"]],
 	["cape_elfe", "arc", ["tir_puissant", "fleche_explosive", "pique", "pluie_fleches"]],
 	["cape_elfe", "arbalete", ["tir_rapide"]],
-	["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "pluie_meteores"]]]
+	["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "rocher_de_feu", "pluie_meteores"]]]
 
 var _portes := []  # [cible, sort, voulu, pris, critique]
 

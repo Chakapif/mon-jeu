@@ -33,7 +33,8 @@ extends Node
 ##                            les cartes ; sans lui, seules les cartes au
 ##                            système "terminal" l'ont (voir regler_terminal).
 ##                            Ouvre aussi la porte de l'assistant (porte_mcp.gd)
-##                            sur les cartes au système "actions_essai"
+##                            sur les cartes au système "actions_essai", et sur
+##                            Jeanzantest avec --porte-d-essai (actions_essai.gd)
 ##   --dossier-de-test       fait comme la version des testeurs : le chat pour écrire, et en se
 ##                            fermant le jeu prépare l'archive à envoyer (dossier_de_test.gd)
 ##   --bench                 instancie scripts/bench.gd
@@ -76,6 +77,7 @@ var _modules: Dictionary = {}
 var _dernier_numero := 0
 var _dernieres := {}  # sujet -> image de sa dernière ligne (une_par_seconde)
 var _coup := ""
+var _lancer := {}
 var _image_du_coup := -1
 
 
@@ -149,7 +151,7 @@ func _poser_le_dossier_de_test() -> void:
 
 
 ## La porte de l'assistant (porte_mcp.gd), aux mêmes moments. [param voulu] est le
-## système "actions_essai" de la carte ; il faut en plus --terminal, et un jeu lancé
+## ActionsEssai.actif() ; il faut en plus --terminal, et un jeu lancé
 ## depuis ses sources : une version publiée ne l'ouvre jamais.
 func regler_porte(voulu: bool) -> void:
 	voulu = porte_permise(voulu, OS.get_cmdline_user_args(), OS.has_feature("template"))
@@ -251,15 +253,22 @@ func lieu(point: Vector3) -> String:
 	return "(%.1f, %.1f, %.1f)" % [p.x, p.y, p.z]
 
 
-## À appeler juste avant de blesser : ce qui frappe, pour dire ce qui a tué.
-func annoncer_coup(nom: String) -> void:
+## À appeler juste avant de blesser : ce qui frappe, pour dire ce qui a tué. [param lancer] :
+## le compte que se partagent les coups d'une même touche allumée (quatre_coups.gd).
+func annoncer_coup(nom: String, lancer := {}) -> void:
 	_coup = nom
+	_lancer = lancer
 	_image_du_coup = Engine.get_physics_frames()
 
 
 ## Le coup porté en ce moment, "?" s'il n'y en a pas.
 func coup_en_cours() -> String:
 	return _coup if _image_du_coup == Engine.get_physics_frames() else "?"
+
+
+## Celui du coup porté en ce moment, {} pour un coup ordinaire.
+func lancer_en_cours() -> Dictionary:
+	return _lancer if _image_du_coup == Engine.get_physics_frames() else {}
 
 
 ## À appeler juste avant qu'un ennemi blesse le joueur. [param qui] : le nœud, ou

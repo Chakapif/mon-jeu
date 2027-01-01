@@ -723,6 +723,12 @@ func faire_briller(index: int, oui: bool, motif := "pret", teinte := Emplacement
 		emplacements_sorts[index].briller(oui, motif, teinte)
 
 
+## Le temps qu'il reste à la case [param index] allumée, de 1 à 0. 0 : éteinte.
+func montrer_le_temps(index: int, part: float) -> void:
+	if index >= 0 and index < emplacements_sorts.size():
+		emplacements_sorts[index].montrer_le_temps(part)
+
+
 func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 	sort_demande.emit(emplacement.index_emplacement)
 

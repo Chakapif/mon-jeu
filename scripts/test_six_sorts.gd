@@ -19,7 +19,7 @@ const DE_L_ARME := {"dague_rouillee": MELEE, "dague": MELEE, "epee": MELEE, "hac
 	"baton": ["boule_de_feu", "baiser_dragon", "pluie_meteores"]}
 ## Trois au niveau 1 : touches 3, 4 et 5.
 const DE_LA_TENUE := {"cuirasse": ["charge", "lancer_hache", "blocage"], "cape_elfe": ["bond", "pique", "esquive"],
-	"robe_magicien": ["teleportation", "tourbillon", "bouclier_magique"]}
+	"robe_magicien": ["teleportation", "rocher_de_feu", "bouclier_magique"]}
 const BOUCLIERS := ["bouclier_rond", "ecu"]
 const PARADE := "parade"
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
@@ -145,10 +145,10 @@ func _a_chaque_niveau() -> void:
 						fautes.append("niveau %d, %s, %s, %s : %d" % [niveau, arme, tenue, gauche, appris])
 	_verifier(fautes.is_empty(), "autant de sorts pour tous, à chaque niveau %s" % [fautes.slice(0, 4)])
 	var niveaux := {}
-	for id in ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", PARADE, "geant", "pluie_fleches", "pluie_meteores", "pique", "tourbillon"]:
+	for id in ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", PARADE, "geant", "pluie_fleches", "pluie_meteores", "pique", "rocher_de_feu"]:
 		niveaux[id] = Styles.niveau_du_sort(id)
 	_verifier(niveaux == {"coup_simple": 1, "coup_brutal": 1, "charge": 1, "lancer_hache": 1, "blocage": 1, PARADE: 1, "geant": 10,
-		"pluie_fleches": 10, "pluie_meteores": 10, "pique": 1, "tourbillon": 1}, "le niveau de chacun %s" % [niveaux])
+		"pluie_fleches": 10, "pluie_meteores": 10, "pique": 1, "rocher_de_feu": 1}, "le niveau de chacun %s" % [niveaux])
 	await _au_niveau(1)
 	_donnees.ameliorations.reinitialiser()
 	_donnees.personnage.gagner_niveaux(3)
@@ -211,7 +211,7 @@ func _essayer(case: int) -> String:
 	var depart := _joueur.global_position
 	if not _combat.lancer_case(case):
 		return "%s refusé" % id
-	for i in 150:
+	for i in 200:  # le Rocher de feu se prépare trois secondes
 		if id in _appliques or _combat.bouclier_leve():
 			break
 		await physics_frame
@@ -228,9 +228,6 @@ func _essayer(case: int) -> String:
 			fait = _joueur.global_position.distance_to(depart) > 5.0
 		"esquive", "bulle":
 			fait = _pouvoirs.protege()
-		"tourbillon":
-			await _temps(1.5)
-			fait = cibles[1].global_position.distance_to(_joueur.global_position) < 4.0
 		"geant":
 			await _temps(0.6)
 			fait = _joueur.get_node("Knight").scale.x > 1.7
@@ -613,14 +610,13 @@ func _seul_face_a_un_dragon() -> void:
 			print("    %s : %s" % [tenue if tenue != "" else "sans tenue", ", ".join(lus)])
 	_verifier(jamais.is_empty(), "les 28 couples d'arme et de tenue ; jamais : %s" % [jamais])
 	# Classes complètes, avec tous leurs sorts : chevalier, elfe à l'arc, à l'arbalète, magicien.
-	# « ile » : le dragon vert posé sur l'île aura 60 000 points de vie au niveau 1.
-	# L'elfe, arme blanche : la flèche explosive et le piqué, faits pour la foule, valent un peu
-	# moins sur un dragon seul que le tir multiple et le coup de dague (62 et 58 s contre
-	# Cethiel). C'est voulu.
+	# « ile » : le dragon vert posé sur l'île a 120 000 points de vie au niveau 1.
+	# Avec les quatre coups, les touches allumées remplissent plus vite : contre Cethiel, l'elfe
+	# est maintenant tenu par « secondes_min ».
 	var orange := "anneau_elfique:legendaire"
-	for cas in [["cethiel", "commun", "", [31.0, 72.0, 71.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
-			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 18.5, 19.0, 16.5]]]:
-		var vie: int = _donnees.personnage.degats_au_niveau(60000) if cas[0] == "ile" else VieSelonNiveau.vie_du_final(_joueur, cas[0])
+	for cas in [["cethiel", "commun", "", [31.0, 55.0, 55.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
+			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 20.0, 15.0, 24.5]]]:
+		var vie: int = _donnees.personnage.degats_au_niveau(120000) if cas[0] == "ile" else VieSelonNiveau.vie_du_final(_joueur, cas[0])
 		boss.pv_max = vie
 		boss.personnage.definir_pv_max(vie)
 		var lus := []

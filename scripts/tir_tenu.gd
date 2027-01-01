@@ -4,14 +4,15 @@ extends Node
 ## =============================================================================
 ## Posé par combat_joueur.gd quand le système « styles » est allumé. Il ne s'occupe que des
 ## capacités « tant_que_tenue » (capacites.json) : un appui donne une flèche, la touche
-## gardée en donne une à chaque fin de recharge.
+## gardée en donne une à chaque fin de recharge. La boule de feu aussi, après sa préparation.
 ##
 ## Relâcher, mourir, changer d'arme, ouvrir une fenêtre ou le chat l'arrêtent net : il faut
-## un nouvel appui. Étourdi, sans mana, bouclier levé ou cible hors d'atteinte, il attend en
-## silence. Il ne coupe aucun autre sort, et chacun d'eux passe devant lui
-## (combat_joueur.gd, suit_un_tir_tenu()).
+## un nouvel appui. Étourdi, sans mana ou cible hors d'atteinte, il attend en silence ; bouclier
+## levé aussi, sauf avec le système « coups_en_garde ». Il ne coupe aucun autre sort, et chacun
+## d'eux passe devant lui (combat_joueur.gd, suit_un_tir_tenu()).
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Viseur := preload("res://scripts/viseur.gd")
 ## Tapée jusqu'à tant de secondes trop tôt, la flèche part quand même.
 const TROP_TOT_S := 0.35
 
@@ -72,7 +73,7 @@ func _tenue() -> bool:
 # Secondes avant que la prochaine flèche puisse partir : sa recharge, et le geste d'un autre
 # sort.
 func _attente() -> float:
-	return maxf(_combat.recharge_restante(_id), 0.0 if _combat.suit_un_tir_tenu() else _combat.reste_du_geste())
+	return maxf(_combat.recharge_restante(_id), 0.0 if _combat.suit_un_tir_tenu() else _combat.reste_du_geste(_id))
 
 
 func _doit_cesser() -> bool:
@@ -92,4 +93,4 @@ func _empeche() -> bool:
 	var cible: Node3D = _combat._cible_du_clic()
 	return Etourdissement.est_etourdi(_joueur) or _combat._vol_interdit(fiche) \
 		or _combat.stats.mana_courante < int(fiche["cout_mana"]) \
-		or cible != null and _combat._refus_de_visee(cible, fiche) != ""
+		or cible != null and fiche.get("visee", "") != Viseur.VISEE and _combat._refus_de_visee(cible, fiche) != ""

@@ -29,6 +29,7 @@ systèmes allumés), après l'avoir copiée. On peut refuser sans rien perdre : 
 1. Ouvrir Claude Code dans le dossier du dépôt (Linux, macOS ou WSL, avec git et Python 3.10 au moins). Il demande
    une fois si le serveur « mon-jeu » peut servir : accepter.
 2. Lancer le jeu avec `--terminal`, sur la carte d'essai. Les outils apparaissent d'eux-mêmes.
+   Sur Jeanzantest, il faut une option de plus : voir plus bas.
 
 La toute première fois, l'installation prend une minute, et Claude Code peut se lasser avant la fin : elle
 finit quand même, et `/mcp` reconnecte. Pour la faire d'avance :
@@ -43,11 +44,34 @@ Windows vu de WSL ; sinon, la variable `MON_JEU_MESSAGES`, ou `--dossier <chemin
 
 Sans Claude Code, `.mcp.json` ne sert à rien et ne gêne rien : ni Godot ni le jeu ne le lisent.
 
+## Sur Jeanzantest, dans les essais seulement
+
+```
+<godot> --path <dossier du jeu> -- --carte=jeanzantest --terminal --porte-d-essai
+```
+
+Sans `--porte-d-essai`, une partie de Jeanzantest n'a ni porte, ni fichier, ni action, même avec `--terminal`.
+Un jeu exporté ne l'écoute pas.
+
+| Pour | Action | Paramètres |
+|---|---|---|
+| lire l'état | `etat` | aucun ; `assaut` dit la vague, le château, le coin ouvert, et si la partie est un essai |
+| niveau, vie, pièces | `heros` | `{"niveau": 10, "vie": 500, "pieces": 12345}`, un seul suffit ; les pièces en cuivre |
+| donner un objet | `objet_donner` | `{"objet": "arc", "rarete": "legendaire"}` ; pas de `niveau` sur cette carte |
+| toute une classe, d'une couleur | `style` | `{"mots": "elfe violet"}` : guerrier, elfe ou mage, du blanc à l'orange |
+| lancer une vague | `vague` | `{"mots": "5"}` |
+| l'arrêter, et fermer le coin ouvert | `vague` | `{"mots": "stop"}` |
+| ouvrir une épreuve | `epreuve` | `{"mots": "1"}`, de 1 à 4 |
+
+- Ce sont les commandes du chat, et les autres y sont aussi (`carte`, `ulti`, `kill`...).
+- Une action refusée dit pourquoi, et rien n'a changé. Tant que le héros est mort, tout est refusé, sauf lire.
+- Dès qu'une action a changé la partie, elle ne compte plus pour le record. La partie suivante, si.
+
 ## Ce qui protège la partie
 
 - Fermée par défaut : il faut `--terminal`, une carte au système `actions_essai` (la carte
-  d'essai) et un jeu lancé depuis ses sources. Jamais sur la carte de jeu ni dans une
-  version publiée.
+  d'essai) et un jeu lancé depuis ses sources. Jeanzantest demande en plus `--porte-d-essai`.
+  Jamais sur la carte de jeu ni dans une version publiée.
 - Rien n'écoute sur le réseau. Chaque demande porte un secret tiré à chaque lancement : une
   vieille demande ne peut pas agir sur une autre partie. Il est écrit dans le dossier du
   joueur : il ne protège pas d'un programme qui lit déjà ses fichiers.
@@ -57,6 +81,7 @@ Sans Claude Code, `.mcp.json` ne sert à rien et ne gêne rien : ni Godot ni le 
   la bibliothèque et démarrer le serveur.
 - Avant le premier changement, la partie est écrite puis copiée à côté d'elle-même
   (`sauvegarde.json.avant-assistant-<heure>`, les 10 dernières). Sans copie, rien ne change.
+  Une partie commencée après une mort a la sienne.
   Pour revenir en arrière : fermer le jeu, puis remettre la copie à la place.
   Prise en plein combat final, la copie compte comme une mort quand on la relit, comme si on
   avait quitté le combat.
@@ -73,4 +98,5 @@ Sans Claude Code, `.mcp.json` ne sert à rien et ne gêne rien : ni Godot ni le 
 ~/.venvs/porte-mcp/bin/python outils/porte_mcp/test_serveur.py          # avec un faux jeu
 GODOT=<godot> ~/.venvs/porte-mcp/bin/python outils/porte_mcp/test_bout_en_bout.py  # avec le vrai, sans fenêtre
 godot --headless --path . -s res://scripts/test_porte_mcp.gd            # le côté du jeu
+godot --headless --path . -s res://scripts/test_porte_jeanzantest.gd -- --terminal --porte-d-essai  # sur Jeanzantest
 ```

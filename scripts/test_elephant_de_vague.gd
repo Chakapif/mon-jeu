@@ -181,7 +181,6 @@ func _ses_archers() -> void:
 	_verifier(_vagues.numero != 9, "eux morts, elle finit")
 
 
-# Un gros coup ne suffit pas toujours (assauts.json, « os_ensorceles »).
 func _tuer(ennemi: Node3D) -> void:
 	for i in 10:
 		if not ennemi.est_vivant():

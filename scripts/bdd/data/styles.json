@@ -53,6 +53,25 @@
 	},
 	"_niveaux_au_reveil": "Avec le système « reveil_blanc » : cinq sorts dès le niveau 1, le coup ultime au niveau 10. À part de « sorts », où toute autre clé est une liste de sorts.",
 	"niveaux_au_reveil": {"arme": [1, 1, 10], "tenue": [1, 1, 1]},
+	"_quatre_coups": "Système « quatre_coups » : tant de « coups » de la touche 1 qui touchent allument les touches de « cases » (à partir de 0) pendant duree_s. degats_en_plus : 1 double les dégâts ; un autre bonus s'y ajouterait. part_d_etourdissement : ce qu'il reste de l'étourdissement d'une touche allumée. explication_allumee : la phrase de l'info-bulle, pour un sort qui n'a pas la sienne dans capacites.json. boucliers : ceux dont l'armure est multipliée par part_d_armure et qui, une touche allumée lancée, ont reste_allumee (selon leur couleur) chances que l'autre le reste. compte_instantanee : ce que vaut la boule de feu instantanée de la robe ; ailleurs, c'est « compte » dans capacites.json, 1 sinon.",
+	"quatre_coups": {
+		"cases": [1, 3],
+		"coups": 4,
+		"duree_s": 6.0,
+		"degats_en_plus": 1.0,
+		"explication_allumee": "deux fois plus de dégâts.",
+		"_a_la_place": "sur une carte où les quatre coups sont allumés, ce sort en remplace un autre dans la liste « sorts »",
+		"a_la_place": {"tourbillon": "rocher_de_feu"},
+		"ses_sorts": " Téléportation, Rocher de feu et bouclier magique : {n} % d'attente en moins.",
+		"part_d_etourdissement": 0.5,
+		"compte_instantanee": 2,
+		"boucliers": ["ecu", "bouclier_rond"],
+		"part_d_armure": 0.5,
+		"_soin_max_par_lancer": "part de la vie, « Soin » et « Soif de sang » ensemble, pour une touche allumée",
+		"soin_max_par_lancer": 0.15,
+		"reste_allumee": {"commun": 0.25, "peu_commun": 0.29, "rare": 0.33, "epique": 0.36, "legendaire": 0.4},
+		"precision_du_bouclier": "Touche 2 ou 4 allumée, puis lancée :\n{reste} % de chances que l'autre reste allumée"
+	},
 	"_sans_bouclier": "Sans vrai bouclier en main gauche, un sort devient celui-ci : même touche, même niveau, et une seule recharge pour les deux.",
 	"sans_bouclier": {
 		"blocage": "parade"

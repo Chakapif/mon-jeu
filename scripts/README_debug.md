@@ -824,8 +824,12 @@ cette liste, par un serveur MCP : `outils/porte_mcp/LISEZMOI.md`. Les commandes 
 changent la partie sont dans `scripts/actions_essai.gd` (système `actions_essai`) et
 marchent aussi au chat : `/objets_plafonner 60`, `/heros niveau=12`.
 
+Sur Jeanzantest, il faut `-- --terminal --porte-d-essai`, et la partie touchée ne donne plus de record.
+Une commande sans fiche qui ne fait rien rend sa phrase par `Commandes.refuser("...")` :
+l'assistant sait alors que c'est un refus.
+
 Trois fichiers de plus dans `user://messages/` : `porte.json` (ouverte ou non, secret du
 lancement, actions), `porte_demandes.jsonl` et `porte_reponses.jsonl`, vidés à chaque
 ouverture.
 
-Tests : `scripts/test_porte_mcp.gd`, et les deux du dossier `outils/porte_mcp/`.
+Tests : `scripts/test_porte_mcp.gd`, `scripts/test_porte_jeanzantest.gd`, et les deux du dossier `outils/porte_mcp/`.

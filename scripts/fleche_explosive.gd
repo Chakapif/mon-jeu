@@ -11,6 +11,9 @@ extends "res://scripts/projectile.gd"
 ##
 ## « touches_max » (projectile.gd) : son explosion blesse les plus proches d'abord, parmi
 ## "atteignables". 0 : tous ceux du groupe.
+##
+## Allumée (quatre_coups.gd), elle part en éventail. Les flèches d'un même appui partagent
+## leur compte : un ennemi n'est soufflé que par une seule.
 
 ## Elle vient de se planter.
 signal plantee
@@ -44,6 +47,11 @@ func est_plantee() -> bool:
 	return _plantee
 
 
+## Vrai si [param autre] est partie du même appui.
+func du_meme_tir(autre: Node3D) -> bool:
+	return fiche.has("lancer") and is_same(fiche["lancer"], autre.fiche.get("lancer"))
+
+
 func _physics_process(delta: float) -> void:
 	if not _plantee:
 		super(delta)
@@ -63,16 +71,19 @@ func sauter() -> void:
 	if is_queued_for_deletion():
 		return
 	queue_free()
-	get_node("/root/Debug").annoncer_coup(sort)
+	var lancer: Dictionary = fiche.get("lancer", {})
+	var souffles: Dictionary = lancer.get("souffles", {})
+	get_node("/root/Debug").annoncer_coup(sort, lancer)
 	# Avant les blessures : leurs bruits prendraient toute la place (« sons_par_image »).
 	sautee.emit(global_position)
 	var touches: Array = []
 	var blesses := Explosion.blesser_autour(get_parent(), global_position, rayon_explosion,
 		degats_explosion, groupe_explosion, null, contre) if touches_max == 0 \
 		else Explosion.blesser_les_plus_proches(get_parent(), global_position, rayon_explosion,
-		degats_explosion, atteignables.call(), touches_max, contre)
+		degats_explosion, atteignables.call().filter(func(e: Node3D) -> bool: return not souffles.has(e.get_instance_id())), touches_max, contre)
 	for blesse: Array in blesses:
 		var ennemi: Node3D = blesse[0]
+		souffles[ennemi.get_instance_id()] = true
 		touches.append([ennemi, blesse[2], blesse[1]])
 		coup_porte.emit(ennemi, blesse[2])
 		var controles := Controles.de(ennemi)

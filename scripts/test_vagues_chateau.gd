@@ -82,6 +82,7 @@ func _lancer() -> void:
 	for numero in [1, 2, 3]:
 		await _une_vague(numero)
 	await _les_paquets()
+	await _un_coup_sans_limite()
 	await _le_butin()
 	await _le_chateau()
 	await _luthien_atteinte()
@@ -264,6 +265,25 @@ func _les_paquets() -> void:
 		_vagues.commande(PackedStringArray(["stop"]))
 		await _secondes(0.2)
 		_verifier(_vagues.ennemis_vivants().is_empty() and _joueur.quetes.situation("quete_vagues") == "a_donner", "/vague stop : plus personne, elle la repropose")
+
+
+func _un_coup_sans_limite() -> void:
+	print("\n-- Un gros coup enlève tout ce qu'il vaut --")
+	_poser(LOIN)
+	await _lancer_la(6)
+	await _secondes(4.0)
+	var ordinaires: Array = _vagues.ennemis_vivants().filter(func(e: Node) -> bool:
+		return not e.get_meta("special") and str(e.get_meta("sorte")) != "elephant_guerre")
+	for ennemi in ordinaires.slice(0, 5):
+		ennemi.subir_degats(ennemi.personnage.obtenir_pv())
+	_verifier(ordinaires.size() >= 5 and ordinaires.slice(0, 5).all(func(e: Node) -> bool: return not e.est_vivant()), "vague 6, un coup de toute sa vie : chacun des cinq tombe")
+	_vagues.commande(PackedStringArray(["stop"]))
+	await _secondes(0.2)
+	var prochaine: int = _vagues._assaut.prochaine
+	_vagues._assaut.prochaine = 4
+	var dite: String = _vagues.phrase_pour("a_donner")
+	_vagues._assaut.prochaine = prochaine
+	_verifier(dite.length() > 20 and not "ensorcel" in dite, "avant la vague 4, Luthien ne parle plus d'os ensorcelés : « %s »" % dite)
 
 
 func _le_butin() -> void:

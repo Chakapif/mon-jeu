@@ -45,7 +45,7 @@ func _retire(brut: float, reduction: float, vie: int, special := false) -> float
 
 func _la_force_des_coups() -> void:
 	print("\n-- Encerclé, immobile, sans défense --")
-	for cas in [[1, 8.4], [5, 4.6], [6, 4.15], [7, 3.7], [8, 2.91], [9, 2.61]]:
+	for cas in [[1, 8.0], [2, 5.5], [3, 3.43], [4, 1.93], [6, 2.1], [9, 2.32]]:
 		var n: int = cas[0]
 		var vie := roundi(_vie(n))
 		var coup := Danger.coup(n, NIVEAUX[n - 1], 40)
@@ -55,16 +55,16 @@ func _la_force_des_coups() -> void:
 		var violet := vie / (_retire(coup, 0.6, vie) * par_seconde)
 		_verifier(absf(sans - cas[1]) <= cas[1] * 0.03 and absf(bleu - sans / 0.45) < 0.3 and violet > bleu,
 			"vague %d : %.1f s sans armure, %.1f s au chevalier en bleu, %.1f s en violet" % [n, sans, bleu, violet])
-	for cas in [[1, 2.4], [7, 5.4], [9, 7.7]]:
+	for cas in [[1, 2.5], [3, 5.8], [4, 10.4], [9, 8.6]]:
 		var part: float = 100.0 * Danger.coup(cas[0], NIVEAUX[cas[0] - 1], 40) / _vie(cas[0])
 		_verifier(absf(part - cas[1]) <= 0.1, "vague %d : un coup prend %.1f %% de la vie" % [cas[0], part])
 	var montent := true
 	for n in range(2, 100):
-		montent = montent and (Danger.coup(n, 12, 40) > Danger.coup(n - 1, 12, 40) or n in [10, 11])
+		montent = montent and Danger.coup(n, 12, 40) > Danger.coup(n - 1, 12, 40)
 	_verifier(montent, "chaque vague frappe plus fort que la précédente, jusqu'à la 99")
-	var neuf := Danger.coup(9, 14, 40)
-	var hausses := [10, 11, 12, 13, 19].map(func(n: int) -> float: return snappedf(Danger.coup(n, 14, 40) / neuf, 0.01))
-	_verifier(hausses == [1.0, 1.0, 1.06, 1.12, 1.59], "la 11 frappe comme la 9, puis 6 %% de plus par vague %s" % [hausses])
+	var onze := Danger.coup(11, 14, 40)
+	var hausses := [12, 15, 16, 17, 21].map(func(n: int) -> int: return roundi(100.0 * Danger.coup(n, 14, 40) / onze))
+	_verifier(hausses == [103, 113, 135, 139, 182], "après la 11, 3 %% de plus par vague et 20 %% aux sauts %s" % [hausses])
 	_verifier(is_equal_approx(Danger.coup(5, 7, 50), Danger.coup(5, 7, 40) * 1.25), "la hache garde ses 25 % de plus")
 
 
@@ -84,6 +84,9 @@ func _l_armure_et_le_plafond() -> void:
 		plus_gros = maxf(plus_gros, _retire(Danger.coup(n, 60, 50), 0.0, vie) / vie)
 	var brute := float(Assaut.reglages()["speciaux"]["brute"]["coup"]["part_de_vie"])
 	_verifier(brute + plus_gros < 0.99, "à pleine vie, le coup de la Brute puis un coup ordinaire ne tuent pas (%.0f %% et %.0f %% au plus)" % [brute * 100.0, plus_gros * 100.0])
+	var plafonds := [1, 23, 24, 30, 40].map(func(n: int) -> int: return Danger.coup_recu(1000000.0, 0.0, 1000, false, n))
+	_verifier(plafonds == [180, 180, 185, 215, 265], "un coup : 18 %% de la vie au plus, puis un demi de plus par vague dès la 24 %s" % [plafonds])
+	_verifier(Danger.coup_recu(1000000.0, 0.0, 1000, true, 40) == 335, "celui d'un spécial monte d'autant")
 	_verifier(Danger.coup_recu(0.2, 0.0, 1000, false) == 1, "un coup retire toujours au moins un point")
 
 
@@ -114,7 +117,7 @@ func _encercle() -> void:
 	var choix: Node = current_scene.get_node("EcranChoix")
 	# Du moment où ils l'entourent jusqu'à sa mort, moyenne de trois essais : les « secondes »
 	# du réglage, plus 0,6 s avant le premier coup.
-	for cas in [[3, 7.3], [7, 4.3], [8, 3.5], [9, 3.2]]:
+	for cas in [[3, 4.0], [7, 2.8], [8, 2.9], [9, 2.9]]:
 		var durees := []
 		for essai in 3:
 			durees.append(await _mourir_encercle(cas[0], joueur, corps, vagues, choix))

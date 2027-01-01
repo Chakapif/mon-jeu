@@ -160,6 +160,8 @@
 	"fenetre_equipement": ["jeanzantest"],
 	"reveil_blanc": ["jeanzantest"],
 	"epreuves": ["jeanzantest"],
+	"quatre_coups": ["jeanzantest"],
+	"coups_en_garde": ["jeanzantest"],
 	"coup_mortel_entier": ["essai"],
 	"murs_arretent_les_coups": ["essai"],
 	"corps_au_sol": ["essai"],

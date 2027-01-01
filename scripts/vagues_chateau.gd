@@ -687,7 +687,8 @@ func _meler_a_la_foule(tireur: CharacterBody3D) -> void:
 
 func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
 	ennemi.personnage.definir_nom(special["nom"])
-	ennemi.renforcer(float(special["vie"]) * (1.0 + float(special["vie_par_vague"]) * (numero - 1)), 1.0)
+	ennemi.renforcer(float(special["vie"]) * (1.0 + float(special["vie_par_vague"]) * (numero - 1))
+		* pow(float(special.get("vie_x_au_saut", 1.0)), Assaut.paliers(numero)), 1.0)
 	ennemi.inebranlable = special.get("inebranlable", false)
 	ennemi.portee_attaque = float(special["portee"])
 	ennemi.marche.pas_a_lui = float(special["allure"])
@@ -729,13 +730,14 @@ func _halo(couleur: Color, echelle: float) -> MeshInstance3D:
 ## Son coup, au moment de l'impact : jamais plus qu'une part de la vie du héros.
 func _coup_final(ennemi: CharacterBody3D) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
-	return Danger.coup_recu(ennemi.get_meta("coup"), heros.reduction_armure(), heros.obtenir_pv_max(), ennemi.get_meta("special"))
+	return Danger.coup_recu(ennemi.get_meta("coup"), heros.reduction_armure(), heros.obtenir_pv_max(), ennemi.get_meta("special"), numero)
 
 
-# Os ensorcelés : un gros coup ne suffit plus, sauf pendant un coup ultime.
+# Os ensorcelés, sur une carte qui les a (« os_ensorceles » dans ses assauts) : un gros coup
+# ne suffit plus, sauf pendant un coup ultime.
 func _coup_subi(ennemi: CharacterBody3D, montant: int) -> int:
-	var fiche: Dictionary = Assaut.reglages()["os_ensorceles"]
-	if numero < int(fiche["des_la_vague"]) or ennemi.get_meta("special") or _en_ultime():
+	var fiche: Dictionary = Assaut.reglages().get("os_ensorceles", {})
+	if fiche.is_empty() or numero < int(fiche["des_la_vague"]) or ennemi.get_meta("special") or _en_ultime():
 		return montant
 	return mini(montant, ceili(ennemi.pv_max * float(fiche["part_max_d_un_coup"])))
 
@@ -1166,7 +1168,9 @@ func phrase_pour(situation: String) -> String:
 	if _assaut.gagnee:
 		return Assaut.phrase("nouvelle_partie")
 	if n <= 10:
-		return Assaut.phrase_de_vague("avant.%d" % n, n, graine, valeurs)
+		var annonce := Assaut.phrase_de_vague("avant.%d" % n, n, graine, valeurs)
+		if annonce != "":
+			return annonce
 	var boss: String = Assaut.boss_de(n).get("genre", "")
 	for cle in ["sans_fin.%d" % n] if boss == "" else ["sans_fin.%s_%d" % [boss, n], "sans_fin." + boss]:
 		var dite := Assaut.phrase(cle, valeurs)
@@ -1256,7 +1260,7 @@ func _declarer_commandes() -> void:
 
 func _commande_chateau(arguments: PackedStringArray) -> String:
 	if arguments.is_empty() or not arguments[0].is_valid_int() or int(arguments[0]) < 1 or int(arguments[0]) > 100:
-		return "Usage : /chateau 10, de 1 à 100"
+		return load(Commandes).refuser("Usage : /chateau 10, de 1 à 100")
 	_assaut.essai = true
 	_assaut.vie = int(arguments[0]) / 100.0
 	_montrer_le_chateau()
@@ -1294,9 +1298,9 @@ func _commande_fin(arguments: PackedStringArray) -> String:
 	var causes := {"foule": "Squelette guerrier", "seul": "Squelette guerrier", "dragon": "souffle de Cethiel", "mur": "mur de feu du dragon vert",
 		"gardien": "Ogre des cimes", "mini_boss": "Ogre des cimes", "chute": "une chute", "chateau": CHUTE, "record": "Squelette guerrier", "victoire": ""}
 	if not causes.has(genre):
-		return "Usage : /fin foule, seul, dragon, mur, gardien, mini_boss, chute, chateau, record ou victoire"
+		return load(Commandes).refuser("Usage : /fin foule, seul, dragon, mur, gardien, mini_boss, chute, chateau, record ou victoire")
 	if _ecran != null or not _bilan.is_empty():
-		return "Un écran est déjà là."
+		return load(Commandes).refuser("Un écran est déjà là.")
 	var autour := 9 if genre in ["foule", "record"] else 1 if genre == "seul" else 0
 	var bilan := {"victoire": genre == "victoire", "vague": 10 if genre == "victoire" else 7, "tues": 84, "temps_s": 750.0,
 		"cause": causes[genre], "genre": genre if genre != "record" else "foule", "autour": autour, "essai": genre != "record",
@@ -1314,7 +1318,7 @@ func _commande_fin(arguments: PackedStringArray) -> String:
 # La foule en cours, posée devant la porte : pour essayer l'entrée dans la cour.
 func _mettre_a_la_porte() -> String:
 	if _vivants.is_empty():
-		return "Aucune foule en route : lance une vague, attends qu'elle parte."
+		return load(Commandes).refuser("Aucune foule en route : lance une vague, attends qu'elle parte.")
 	_assaut.essai = true
 	var porte: Array = Assaut.reglages()["porte"][0]
 	for i in _vivants.size():
@@ -1327,14 +1331,15 @@ func _mettre_a_la_porte() -> String:
 
 func commande(arguments: PackedStringArray) -> String:
 	if not arguments.is_empty() and arguments[0].to_lower() == "stop":
+		var rien := not en_cours() and (_epreuves == null or not _epreuves.ouverte())
 		_fermer_le_coin()
-		return super(arguments)
+		return load(Commandes).refuser(super(arguments)) if rien else super(arguments)
 	if not arguments.is_empty() and arguments[0].to_lower() == "porte":
 		return _mettre_a_la_porte()
 	var voulue := int(arguments[0]) if not arguments.is_empty() and arguments[0].is_valid_int() else _assaut.prochaine if arguments.is_empty() else 0
 	var derniere := Assaut.derniere() if Assaut.derniere() > 0 else 999
 	if voulue < 1 or voulue > derniere:
-		return "De 1 à %d" % derniere
+		return load(Commandes).refuser("De 1 à %d" % derniere)
 	_fermer_le_coin()
 	_assaut.essai = true
 	if en_cours():

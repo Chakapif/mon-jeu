@@ -1,6 +1,7 @@
 # Les nouvelles attaques de l'elfe : à vérifier avant la fusion
 
-Sur Jeanzantest : la flèche explosive en 2, que chaque tir qui touche rapproche, le piqué en 4.
+Sur Jeanzantest : la flèche explosive en 2, le piqué en 4.
+Ce qu'ils font de plus allumés : `TODO/quatre-coups-a-verifier.md`.
 Les tests tournent sans image : personne n'a encore vu le piqué à l'écran.
 
 ## À regarder en jeu, sur Jeanzantest

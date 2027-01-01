@@ -3,8 +3,9 @@ extends "res://scripts/test_six_sorts.gd"
 ## test_elfe.gd — L'elfe au milieu de la foule, avant son coup ultime
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elfe.gd
-## La flèche qui traverse les premiers de la file, la flèche explosive qu'elle fait revenir, le piqué sur la
-## foule, et le premier sort plus rapide en plein bond. La base vient de test_six_sorts.gd.
+## La flèche qui traverse les premiers de la file, la flèche explosive, le piqué sur la foule, et
+## le premier sort plus rapide en plein bond. Allumées : test_quatre_coups_elfe.gd. La base vient
+## de test_six_sorts.gd.
 
 const Projectile := preload("res://scripts/projectile.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -139,8 +140,10 @@ func _elle_compte_un_seul_tir() -> void:
 			"%s : la dorée l'est pour toute la file %s, puis le compte repart (%d)" % [arme, pris[toutes_les - 1], comptes[toutes_les - 1]])
 
 
+# La règle d'avant les quatre coups, que garde une carte qui prend ces fiches sans ce système.
 func _elle_fait_revenir_la_fleche_explosive() -> void:
-	print("\n-- Chaque tir qui touche rapproche la flèche explosive --")
+	print("\n-- Sans les quatre coups, chaque tir qui touche rapproche la flèche explosive --")
+	Catalogue.forcer_systeme("quatre_coups", false)
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	for arme: String in TIRS:
 		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
@@ -179,6 +182,7 @@ func _elle_fait_revenir_la_fleche_explosive() -> void:
 	await _temps(4.5)
 	_verifier(partie and _ennemis.map(_perdu).min() > 0 and is_equal_approx(_combat.recharge_restante("bond"), _combat.recharge_restante(EXPLOSIVE)),
 		"son explosion ne la fait pas revenir (%.2f s)" % _combat.recharge_restante(EXPLOSIVE))
+	Catalogue.forcer_systeme("quatre_coups", true)
 
 
 # Tire la touche 2 et attend que la flèche soit plantée ; null si elle ne l'est jamais.
@@ -199,16 +203,16 @@ func _la_fleche_explosive() -> void:
 		await _preparer()
 		var fiche: Dictionary = _pouvoirs.adapter(Catalogue.obtenir_capacite(EXPLOSIVE))
 		_verifier(_barre()[1] == EXPLOSIVE and [fiche.get("degats_explosion"), fiche.get("rayon_explosion"), fiche.get("delai_recharge"), fiche.get("cout_mana"), fiche.get("touches_max")].map(func(n: Variant) -> float: return float(n if n != null else -1))
-			== [200.0, 4.0, 15.0, 0.0, 50.0], "%s : %s sur la touche 2, 200 de dégâts, 4 m, toutes les 15 s, 50 ennemis au plus" % [arme, _barre()[1]])
+			== [250.0, 4.0, 15.0, 0.0, 60.0], "%s : %s sur la touche 2, 250 de dégâts, 4 m, toutes les 15 s, 60 ennemis au plus" % [arme, _barre()[1]])
 		if _barre()[1] != EXPLOSIVE:
 			continue
-		await _cinquante_au_plus(arme, fiche)
+		await _soixante_au_plus(arme, fiche)
 		await _elle_saute_seule(arme)
 	await _un_mur_et_un_dormeur()
 	await _ce_que_la_touche_2_dit()
 
 
-func _cinquante_au_plus(arme: String, fiche: Dictionary) -> void:
+func _soixante_au_plus(arme: String, fiche: Dictionary) -> void:
 	var centre := Vector3(0.0, 0.0, 12.0)
 	var foule := [await _poser(centre)]
 	for i in 64:
@@ -235,7 +239,7 @@ func _cinquante_au_plus(arme: String, fiche: Dictionary) -> void:
 	await physics_frame
 	var touches := vivants.filter(func(e: Node3D) -> bool: return _perdu(e) > 0)
 	var epargnes := vivants.filter(func(e: Node3D) -> bool: return _perdu(e) == 0)
-	_verifier(sautee and touches.size() == 50 and epargnes.size() == 12, "%s : la touche 2 la fait sauter, 50 vivants touchés sur %d (%d)" % [arme, vivants.size(), touches.size()])
+	_verifier(sautee and touches.size() == 60 and epargnes.size() == 2, "%s : la touche 2 la fait sauter, 60 vivants touchés sur %d (%d)" % [arme, vivants.size(), touches.size()])
 	_verifier(entendue, "%s : son explosion s'entend au milieu d'eux" % arme)
 	_verifier(touches.map(eloignes).max() <= epargnes.map(eloignes).min() + 0.01, "%s : les plus proches d'abord (%.1f m au plus, les autres à %.1f m au moins)" % [arme, touches.map(eloignes).max(), epargnes.map(eloignes).min()])
 	var force: int = _pouvoirs.degats(int(fiche["degats_explosion"]), fiche)
@@ -275,8 +279,9 @@ func _un_mur_et_un_dormeur() -> void:
 func _ce_que_la_touche_2_dit() -> void:
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
 	var lignes: PackedStringArray = case._get_tooltip(Vector2.ZERO).split("\n")
-	_verifier(lignes[0] == "Flèche explosive" and "50 ennemis au plus" in lignes[1] and "4 m" in lignes[1] and "3 s" in lignes[1] and not "repousse" in lignes[1] and not "renverse" in lignes[1]
-		and lignes.slice(2) == PackedStringArray(["Explosion : %d" % _pouvoirs.degats(200, Catalogue.obtenir_capacite(EXPLOSIVE)), "Coût : gratuit", "Recharge : 15 s"]), "son info-bulle %s" % [lignes])
+	_verifier(lignes[0] == "Flèche explosive" and "60 ennemis au plus" in lignes[1] and "4 m" in lignes[1] and "3 s" in lignes[1] and not "repousse" in lignes[1] and not "renverse" in lignes[1]
+		and lignes.slice(2) == PackedStringArray(["Explosion : %d" % _pouvoirs.degats(250, Catalogue.obtenir_capacite(EXPLOSIVE)), "Coût : gratuit", "Recharge : 15 s",
+			"Allumée (4 coups de la touche 1 qui touchent) : 3 flèches en éventail, deux fois plus fortes. Un ennemi pris dans plusieurs explosions n'en subit qu'une seule."]), "son info-bulle %s" % [lignes])
 	_donnees.ameliorations.charger_dictionnaire({"acquises": {"cadence_arc": 2}, "paliers_choisis": 2})
 	var tir: String = _barre()[0]
 	var presse := Styles.recharge(_donnees, Catalogue.obtenir_capacite(tir))
@@ -533,7 +538,7 @@ func _ce_que_la_touche_4_dit(fiche: Dictionary) -> void:
 	var case: Node = current_scene.get_node("Hud").emplacements_sorts[3]
 	var lignes: PackedStringArray = case._get_tooltip(Vector2.ZERO).split("\n")
 	_verifier(lignes[0] == "Piqué" and not "{" in lignes[1] and lignes.slice(2) == PackedStringArray(["Dégâts : %d à %d" % [_pouvoirs.degats(int(fiche["degats"]), fiche), _pouvoirs.degats(int(fiche["degats_max"]), fiche)],
-		"Coût : gratuit", "Recharge : 8 s"]), "son info-bulle %s" % [lignes])
+		"Coût : gratuit", "Recharge : 8 s", "Allumée (4 coups de la touche 1 qui touchent) : frappe comme du haut du bond de géant, même depuis le sol, et deux fois plus fort."]), "son info-bulle %s" % [lignes])
 	_verifier(ResourceLoader.exists(fiche["icone"]) and load(fiche["icone"]) is Texture2D, "son icône existe")
 
 

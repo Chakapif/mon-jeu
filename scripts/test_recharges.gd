@@ -74,7 +74,6 @@ func _entre_deux(id: String) -> float:
 	var departs := []
 	for image in 2400:
 		_ennemis[0].deplacer_poste(_joueur.global_position + Vector3(0.0, 0.0, 6.0 if id in ["tir_puissant", "tir_rapide", "boule_de_feu"] else 2.0))
-		_combat._charges = 4
 		_donnees.personnage.restaurer_tout()
 		if _combat.lancer(id):
 			departs.append(image / 60.0)
@@ -86,9 +85,9 @@ func _entre_deux(id: String) -> float:
 
 func _chronometre() -> void:
 	print("\n-- Chronométré en jeu, la touche tenue --")
-	for cas in [["epee", "cuirasse", "coup_simple", 0.7], ["epee", "cuirasse", "coup_brutal", 1.0], ["dague", "cuirasse", "coup_simple", 0.42], ["hache", "cuirasse", "coup_simple", 1.12],
+	for cas in [["epee", "cuirasse", "coup_simple", 0.7], ["epee", "cuirasse", "coup_brutal", 6.0], ["dague", "cuirasse", "coup_simple", 0.42], ["hache", "cuirasse", "coup_simple", 1.12],
 			["epee", "cuirasse", "charge", 8.0], ["arc", "cuirasse", "tir_puissant", 1.0], ["arbalete", "cape_elfe", "tir_rapide", 2.0], ["arc", "cape_elfe", "bond", 10.0], ["baton", "robe_magicien", "baiser_dragon", 6.0],
-			["baton", "cuirasse", "boule_de_feu", 3.5]]:  # 1,5 s de préparation, puis 2 s
+			["baton", "cuirasse", "boule_de_feu", 1.0]]:  # 0,4 s de préparation, puis 0,6 s
 		_s_equiper({"arme": cas[0], "torse": cas[1], "bouclier": ""})
 		var sans := await _entre_deux(cas[2])
 		_s_equiper({"bouclier": ANNEAU})
@@ -191,15 +190,15 @@ func _le_bouclier_rond() -> void:
 			var cle: String = "%s:%s" % [id, rarete] if rarete != "commun" else id
 			_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": cle})
 			await _preparer()
-			parts[cle] = snappedf(Styles.armure_de(cle), 0.001)
+			parts[cle] = roundi(Styles.armure_de(cle) * 10000.0)
 			var garde := _adaptee(_barre()[4])
 			gardes[cle] = [garde["id"], garde["duree_blocage"], snappedf(garde["delai_recharge"], 0.001)]
 			dits[cle] = "\n".join(fournisseur._effets(Catalogue.obtenir_objet(cle)))
-	_verifier(parts == {"ecu": 0.09, "bouclier_rond": 0.045, "ecu:legendaire": 0.13, "bouclier_rond:legendaire": 0.065}, "coups arrêtés, blanc puis orange %s" % [parts])
+	_verifier(parts == {"ecu": 450, "bouclier_rond": 225, "ecu:legendaire": 650, "bouclier_rond:legendaire": 325}, "coups arrêtés, blanc puis orange %s" % [parts])
 	_verifier(gardes == {"ecu": ["blocage", 4.0, 36.0], "bouclier_rond": ["blocage", 4.0, 24.0], "ecu:legendaire": ["blocage", 4.0, 36.0], "bouclier_rond:legendaire": ["blocage", 4.0, 24.0]},
 		"4 s de garde chacun, puis 36 s ou 24 s %s" % [gardes])
-	_verifier("Arrête 4,5 % des coups" in dits["bouclier_rond"] and "protège 4 s au lieu de 2 s" in dits["bouclier_rond"] and "toutes les 28 s au lieu de 40 s avec un écu" in dits["bouclier_rond"]
-		and "Arrête 9 % des coups" in dits["ecu"] and "toutes les 40 s" in dits["ecu"] and "Deux fois plus solide qu'un bouclier rond" in dits["ecu"] and not "28" in dits["ecu"], "chacun dit ce qu'il donne %s" % [dits])
+	_verifier("Arrête 2,3 % des coups" in dits["bouclier_rond"] and "25 % de chances que l'autre reste allumée" in dits["bouclier_rond"] and "40 % de chances" in dits["ecu:legendaire"] and "protège 4 s au lieu de 2 s" in dits["bouclier_rond"] and "toutes les 28 s au lieu de 40 s avec un écu" in dits["bouclier_rond"]
+		and "Arrête 4,5 % des coups" in dits["ecu"] and "toutes les 40 s" in dits["ecu"] and "Deux fois plus solide qu'un bouclier rond" in dits["ecu"] and not "28" in dits["ecu"], "chacun dit ce qu'il donne %s" % [dits])
 	_verifier("Recharge : 28 s" in current_scene.get_node("Hud").emplacements_sorts[4]._get_tooltip(Vector2.ZERO), "la touche 5 dit 28 s avec le bouclier rond")
 
 	# En changer en pleine recharge ne compte que pour le temps où il est porté.
@@ -304,7 +303,7 @@ func _la_potion_rend_les_sorts() -> void:
 func _boire_en_jeu() -> void:
 	print("\n-- En jeu : lancer, boire, relancer --")
 	var suites := {}
-	for cas in [["epee", "cuirasse", [2, 3]], ["arc", "cape_elfe", [1, 2, 3]], ["baton", "robe_magicien", [1, 2, 3]]]:
+	for cas in [["epee", "cuirasse", [1, 2, 3]], ["arc", "cape_elfe", [1, 2, 3]], ["baton", "robe_magicien", [1, 2, 3]]]:
 		_s_equiper({"arme": cas[0], "torse": cas[1], "bouclier": ""})
 		for case: int in cas[2]:
 			await _preparer()
@@ -320,13 +319,24 @@ func _boire_en_jeu() -> void:
 			_ennemis[0].deplacer_poste(_joueur.global_position + Vector3(0.0, 0.0, 2.5))
 			essais.append(_combat.lancer_case(case))
 			suites[id] = essais
-	_verifier(suites.size() == 8 and suites.values().all(func(e: Array) -> bool: return e == [true, false, true, false, true]), "les 8 sorts partent, se refusent, reviennent et repartent %s" % [suites])
-	# Le coup brutal attend quatre coups simples, pas une recharge.
+	_verifier(suites.size() == 9 and suites.values().all(func(e: Array) -> bool: return e == [true, false, true, false, true]), "les 9 sorts partent, se refusent, reviennent et repartent %s" % [suites])
+	# Les touches 2 et 4 allumées mettent leur attente de côté : elle aussi est rendue.
 	_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": ""})
 	await _preparer()
-	_combat._charges = 2
-	_combat._recharges["charge"] = 5.0
-	_verifier(_boire() and _combat._charges == 2, "le coup brutal garde son compte de coups simples")
+	var quatre: Node = _pouvoirs.quatre_coups
+	quatre.faits = 2
+	_combat._recharges["coup_brutal"] = 5.0
+	quatre.allumer()
+	var bue := _boire()
+	quatre.eteindre()
+	_verifier(bue and _combat.recharge_restante("coup_brutal") == 0.0 and quatre.faits == 2, "bue pendant que c'est allumé : plus d'attente à la fin, et les coups déjà donnés restent")
+	await _preparer()
+	_combat._recharges["coup_brutal"] = 4.0
+	quatre.allumer()
+	_s_equiper({"bouclier": ANNEAU})
+	quatre.eteindre()
+	_verifier(is_equal_approx(_combat.recharge_restante("coup_brutal"), 3.0), "l'anneau orange mis pendant que c'est allumé raccourcit aussi cette attente (%.1f s)" % _combat.recharge_restante("coup_brutal"))
+	_s_equiper({"bouclier": ""})
 
 
 func _jamais_gaspillee() -> void:

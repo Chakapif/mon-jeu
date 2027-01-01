@@ -77,14 +77,14 @@ func _lancer() -> void:
 
 func _la_vie_ne_depend_que_du_niveau() -> void:
 	print("\n-- La vie du final --")
-	_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 170200 and VieSelonNiveau.vie_du_final(_corps, "dragon_ile") == 138000,
-		"niveau 14 : Cethiel 170 200, dragon vert 138 000")
+	_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 340400 and VieSelonNiveau.vie_du_final(_corps, "dragon_ile") == 276000,
+		"niveau 14 : Cethiel 340 400, dragon vert 276 000")
 	for style in ["guerrier legendaire", "elfe epique", "mage commun"]:
 		current_scene.get_node("CommandesStyles").style(PackedStringArray(style.split(" ")))
-		_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 170200, "la même en %s" % style)
+		_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 340400, "la même en %s" % style)
 	_joueur.assaut.essai = false
 	Catalogue.reglages_vagues()["vie_par_vague"] = 0.5
-	_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 170200, "une hausse de vague ne s'y ajoute pas")
+	_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 340400, "une hausse de vague ne s'y ajoute pas")
 	Catalogue.reglages_vagues()["vie_par_vague"] = 0.0
 	_verifier(VieSelonNiveau.part_relevee(1) == 0.6 and VieSelonNiveau.part_relevee(2) == 0.4 and VieSelonNiveau.part_relevee(7) == 0.4, "relevé à 60, puis 40 %")
 
@@ -118,7 +118,7 @@ func _le_combat(fois: int, numero := 10) -> void:
 	var combat: Node = _vagues._dragon_vert(_ev)
 	await _images(30)
 	var pleine: int = VieSelonNiveau.vie_du_final(_corps, "cethiel")
-	var attendue := roundi(_joueur.personnage.degats_au_niveau(74000) * (3.5 if numero == 30 else 1.0))
+	var attendue := roundi(_joueur.personnage.degats_au_niveau(148000) * (3.5 if numero == 30 else 1.0))
 	_verifier(absi(pleine - attendue) <= 3 and is_equal_approx(_ev._corps_du_boss().force, 1.3 if numero == 30 else 1.0),
 		"Cethiel : %d points de vie, frappe %.1f fois" % [pleine, _ev._corps_du_boss().force])
 	_verifier(combat.cible.personnage.obtenir_pv_max() == VieSelonNiveau.vie_du_final(_corps, "dragon_ile"), "dragon vert : %d points de vie" % combat.cible.personnage.obtenir_pv_max())

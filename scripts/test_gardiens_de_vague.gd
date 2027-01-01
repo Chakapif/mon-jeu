@@ -99,7 +99,7 @@ func _jusqu_au_chateau(paire: Array, routes: Array) -> void:
 			_vagues._assaut._graine = graine
 			break
 	# Avant : la garde abattue fait monter le héros de niveau.
-	var attendue: int = _joueur.personnage.degats_au_niveau(20790)
+	var attendue: int = _joueur.personnage.degats_au_niveau(41580)
 	var eux := await _lancer_avec(paire, true)
 	_verifier(eux.size() == 2, "deux gardiens au sol")
 	if eux.size() != 2:

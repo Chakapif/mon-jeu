@@ -236,5 +236,7 @@
 	"remplacements": false,
 	"dragon_sur_l_ile": false,
 	"reveil_blanc": false,
-	"epreuves": false
+	"epreuves": false,
+	"quatre_coups": false,
+	"coups_en_garde": false
 }

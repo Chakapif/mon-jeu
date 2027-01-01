@@ -67,9 +67,9 @@ func _preparer() -> void:
 		tir.free()
 	_joueur.get_node("Ciblage").choisir(null)
 	_combat.interrompre()
-	_combat._recharges.clear()
 	_combat._charges = 0
 	_pouvoirs.tout_arreter()
+	_combat._recharges.clear()  # après : une touche qui s'éteint reprend son attente
 	_joueur.global_position = PLAINE
 	_joueur.velocity = Vector3.ZERO
 	_joueur.cap = 0.0
@@ -181,20 +181,15 @@ func _coups_de_melee() -> void:
 	await _temps(0.6)
 	_verifier(_perdu(devant) == 65 and _perdu(a_cote) == 65 and _perdu(derriere) == 0,
 		"il touche tous ceux de devant, pas derrière (%d, %d, %d)" % [_perdu(devant), _perdu(a_cote), _perdu(derriere)])
-	_verifier(devant.global_position.distance_to(avant) > 1.0, "il les repousse (%.1f m)" % devant.global_position.distance_to(avant))
-	_verifier(not _combat.lancer("coup_brutal"), "coup brutal pas encore chargé")
-	for i in 3:
-		devant.global_position = avant
-		_combat._recharges.clear()
-		_combat.lancer("coup_simple")
-		await _temps(0.6)
+	_verifier(devant.global_position.distance_to(avant) < 0.05, "une épée blanche ne les repousse pas (%.1f m) ; les autres couleurs sont dans test_quatre_coups.gd" % devant.global_position.distance_to(avant))
 	devant.global_position = avant
 	a_cote.global_position = _joueur.global_position + Vector3(2.0, 0.0, 3.0)
 	var coups := _perdu(devant)
-	_verifier(_combat.lancer("coup_brutal"), "chargé par 4 coups qui touchent")
+	_verifier(_combat.lancer("coup_brutal"), "le coup brutal part sans rien charger ; allumé, il est dans test_quatre_coups.gd")
 	await _temps(0.6)
 	_verifier(_perdu(devant) - coups == 240, "énorme frappe (%d)" % (_perdu(devant) - coups))
 	_verifier(devant.etat == devant.Etat.TOUCHE and devant._reaction > 0.5, "l'ennemi est sonné")
+	_verifier(not _combat.lancer("coup_brutal") and _combat.recharge_restante("coup_brutal") > 5.0, "puis il attend 6 s (%.1f s encore)" % _combat.recharge_restante("coup_brutal"))
 
 	await _preparer()
 	var vivant := await _poser(Vector3(0.0, 0.0, 1.2), 5000, false)
@@ -501,7 +496,7 @@ func _magicien() -> void:
 	_combat._recharges.clear()
 	_combat.lancer("boule_de_feu")
 	_verifier(_combat.incante(), "la suivante se prépare")
-	_verifier(is_equal_approx(_combat._incantation["incantation_s"], 1.5 * 0.85), "15 %% plus vite (%.2f s)" % _combat._incantation["incantation_s"])
+	_verifier(is_equal_approx(_combat._incantation["incantation_s"], float(Catalogue.obtenir_capacite("boule_de_feu")["incantation_s"]) * 0.85), "15 %% plus vite (%.2f s)" % _combat._incantation["incantation_s"])
 	_combat.interrompre()
 	await _temps(8.6)
 	_verifier(_pouvoirs.instantanee_prete(), "de nouveau instantanée après 10 s")

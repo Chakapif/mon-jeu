@@ -7,7 +7,8 @@ extends Node
 ## Il monte d'abord s'il est à moins de « elan_m » du sol : le piqué sert donc aussi depuis
 ## la terre ferme. Puis il fond en ligne droite, à travers la foule, et le choc blesse tous
 ## ceux qui l'entourent. La hauteur tombée fait la force : « degats » et « rayon » tombé de
-## « elan_m », « degats_max » et « rayon_max » de « hauteur_pleine_m » et plus.
+## « elan_m », « degats_max » et « rayon_max » de « hauteur_pleine_m » et plus. Allumé
+## (quatre_coups.gd), il frappe comme tombé de « comme_de_m » au moins, même parti du sol.
 ##
 ## Il blesse « touches_max » ennemis au plus, les plus proches d'abord.
 ##
@@ -16,6 +17,10 @@ extends Node
 ##
 ## Le choc le renvoie aussitôt en l'air, à « rebond_m » : c'est un saut ordinaire, que les
 ## touches de déplacement dirigent (Pouvoirs.rebondir()).
+##
+## Allumé, avec la carte « Trois plongeons » : au sommet de ce rebond il replonge tout seul, et
+## encore une fois après (« plongeons »), sauf au-dessus du vide. Ce qui arrête le piqué arrête
+## aussi la suite.
 ##
 ## Il ressemble au plongeon de la carte d'essai (plongeon.gd), sans vol plané, sans chute à
 ## payer, et sans rester planté dans le sol.
@@ -37,8 +42,11 @@ const DEVANT_LUI_M := 0.5
 const SAUT_DE_POSITION := 3.0
 ## Sans rien toucher, il s'arrête là.
 const DUREE_MAX_S := 4.0
+## Le rebond part à l'image suivante : avant ce délai, il n'est pas encore au sommet.
+const REMONTE_AU_MOINS_S := 0.1
 
-enum Etat { REPOS, MONTE, FOND }
+## REMONTE : en plein rebond, avant un autre plongeon. C'est le joueur qui le dirige.
+enum Etat { REPOS, MONTE, FOND, REMONTE }
 
 var etat := Etat.REPOS
 
@@ -51,6 +59,7 @@ var _elan_s := 0.0         # ce que dure sa montée, 0 s'il est déjà assez hau
 var _allure := Vector3.ZERO
 var _haut := 0.0           # le plus haut où il soit monté
 var _avant := Vector3.ZERO
+var _encore := 0           # plongeons à faire après celui-ci
 
 
 func _ready() -> void:
@@ -61,10 +70,15 @@ func _ready() -> void:
 
 
 func en_cours() -> bool:
-	return etat != Etat.REPOS
+	return etat in [Etat.MONTE, Etat.FOND]
 
 
 func partir(fiche: Dictionary) -> void:
+	_encore = int(fiche.get("plongeons", 1)) - 1
+	_plonger(fiche)
+
+
+func _plonger(fiche: Dictionary) -> void:
 	_fiche = fiche
 	_temps = 0.0
 	_haut = _joueur.global_position.y
@@ -87,10 +101,12 @@ func partir(fiche: Dictionary) -> void:
 
 ## Fini, étourdi, mort ou emmené ailleurs : il retombe comme tout le monde.
 func arreter() -> void:
-	if not en_cours():
-		return
+	var plongeait := en_cours()
 	etat = Etat.REPOS
+	_encore = 0
 	set_physics_process(false)
+	if not plongeait:
+		return
 	_joueur.velocity = Vector3.ZERO
 	_joueur.set_physics_process(true)
 	_joueur.reprendre_animation()
@@ -104,6 +120,15 @@ func _physics_process(delta: float) -> void:
 			or _joueur.get_node("VolPlane").actif():
 		arreter()
 		return
+	if etat == Etat.REMONTE:
+		_avant = _joueur.global_position
+		# Un coup déjà payé porte d'abord.
+		if _temps > REMONTE_AU_MOINS_S and _joueur.velocity.y <= 0.0 and _combat._effet_dans < 0.0:
+			if _pouvoirs._hauteur_sous_les_pieds() == INF:  # le vide : il garde la main pour revenir
+				arreter()
+			else:
+				_plonger(_fiche)
+		return
 	_combat._occupe = maxf(_combat._occupe, 2.0 * delta)  # aucun autre geste d'ici là
 	_pouvoirs._traverser_la_foule()  # ceux qui arrivent en route aussi
 	match etat:
@@ -114,8 +139,7 @@ func _physics_process(delta: float) -> void:
 		Etat.FOND:
 			_avancer()
 			if _joueur.is_on_floor() or _contre_un_colosse():
-				_planter()
-				_rebondir()
+				_rebondir(_planter())
 	_avant = _joueur.global_position
 
 
@@ -175,13 +199,23 @@ func _contre_un_colosse() -> bool:
 	return false
 
 
-func _rebondir() -> void:
+# [param tombe] : la hauteur qui a fait la force de ce choc, la même pour les suivants.
+func _rebondir(tombe: float) -> void:
+	var encore := _encore
 	_pouvoirs.rebondir(float(_fiche["rebond_m"]))
 	arreter()
+	if encore <= 0:
+		return
+	_encore = encore - 1
+	_fiche = _fiche.merged({"comme_de_m": tombe, "fois": float(_fiche["fois"]) * float(_fiche["part_des_suivants"]), "part_des_suivants": 1.0}, true)
+	_temps = 0.0
+	etat = Etat.REMONTE
+	set_physics_process(true)
 
 
-func _planter() -> void:
-	var tombe := _haut - _joueur.global_position.y
+# Renvoie la hauteur qui a fait sa force.
+func _planter() -> float:
+	var tombe := maxf(_haut - _joueur.global_position.y, float(_fiche.get("comme_de_m", 0.0)))
 	var force := clampf(inverse_lerp(float(_fiche["elan_m"]), float(_fiche["hauteur_pleine_m"]), tombe), 0.0, 1.0)
 	var rayon := lerpf(_fiche["rayon"], _fiche["rayon_max"], force)
 	var coup: int = _pouvoirs.degats(roundi(lerpf(_fiche["degats"], _fiche["degats_max"], force)), _fiche)
@@ -202,6 +236,7 @@ func _planter() -> void:
 	get_node("/root/Debug").noter("combat", "piqué : tombé de %.1f m, %d touché(s) à %.1f m" % [tombe, touches.size(), rayon])
 	_montrer_le_choc(force, rayon)
 	choc.emit(_joueur.global_position, force)
+	return tombe
 
 
 # --- Ce qu'on voit --------------------------------------------------------------------

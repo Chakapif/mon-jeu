@@ -83,15 +83,12 @@ func _controler_valeurs(carte: String, ou: String) -> void:
 		if table == "capacites":
 			# Toute valeur différente sur une carte, vérifiée sur chacune.
 			for difference in _somme("+".join(Cartes.CARTES.values().map(func(c) -> String: return c["reglages"])), table):
-				for cle in difference:
-					if cle == "id":
-						continue
-					var attendu = commun.filter(func(e) -> bool: return e.get("id") == difference["id"])[0].get(cle)
-					if ici != null:
-						for e in ici:
-							if e.get("id") == difference["id"]:
-								attendu = e.get(cle, attendu)
-					if Catalogue.obtenir_capacite(difference["id"]).get(cle) != attendu:
+				var attendue := _fiche_attendue(difference["id"], commun, ici)
+				var cles: Array = difference.keys()
+				for change: Dictionary in difference.get("si_systeme", {}).values():
+					cles.append_array(change.keys())
+				for cle in cles:
+					if cle != "id" and Catalogue.obtenir_capacite(difference["id"]).get(cle) != attendue.get(cle):
 						faux.append("%s.%s" % [difference["id"], cle])
 			continue
 		var attendus: Dictionary = commun.duplicate()
@@ -113,6 +110,20 @@ func _controler_valeurs(carte: String, ou: String) -> void:
 			if lu != (attendus[nom] if table == "systemes" else float(attendus[nom])):
 				faux.append(nom)
 	_verifier(faux.is_empty(), "%s : systèmes, réglages et capacités comme les données %s" % [ou, faux])
+
+
+# La fiche commune, celle de la carte par-dessus, puis ce que ses systèmes y changent.
+func _fiche_attendue(id: String, commun: Array, ici) -> Dictionary:
+	var fiche: Dictionary = commun.filter(func(e) -> bool: return e.get("id") == id)[0].duplicate()
+	for e in ici if ici != null else []:
+		if e.get("id") == id:
+			fiche.merge(e, true)
+	var selon: Dictionary = fiche.get("si_systeme", {})
+	fiche.erase("si_systeme")
+	for nom: String in selon:
+		if Catalogue.systeme_actif(nom):
+			fiche.merge(selon[nom], true)
+	return fiche
 
 
 # Nos vitesses et nos coups pour ces trois-là ne valent que sur la carte d'essai. Ailleurs :
@@ -286,7 +297,7 @@ func _controler_une_fiche_reservee(copie: String) -> void:
 # Cochés dans F1 sur la carte d'essai, ils y casseraient la barre de sorts et les vagues.
 func _controler_ceux_de_jeanzantest() -> void:
 	var siens := ["styles", "ameliorations", "blancs_en_or", "assauts", "touche_5_etourdi", "vendre_les_blancs", "alerte_de_vie", "herse", "commande_restart",
-		"dragon_sur_l_ile", "fenetre_equipement", "reveil_blanc", "epreuves"]
+		"dragon_sur_l_ile", "fenetre_equipement", "reveil_blanc", "epreuves", "quatre_coups", "coups_en_garde"]
 	for reglages in ["", "essai"]:
 		Catalogue.choisir_reglages(reglages)
 		for nom in siens:

@@ -25,6 +25,7 @@ func _lancer() -> void:
 	await _ouvrir()
 	await _au_niveau(10)
 	await _chaque_classe()
+	await _touches_allumees()
 	await _la_garde_levee()
 	await _la_jauge_pleine()
 	await _les_vieilles_parties()
@@ -101,7 +102,7 @@ func _chaque_classe() -> void:
 			_joueur.get_node("Ciblage").choisir(_ennemis[-1])
 			_combat.lancer_case(case)
 			await _temps(0.9)
-		_combat._charges = 3
+		_pouvoirs.quatre_coups.faits = 3
 		_combat.lancer_case(4)
 		await _temps(4.5 if classe == "chevalier" else 0.5)  # la garde finie, sa recharge court
 		_pouvoirs._vider_la_jauge()
@@ -117,7 +118,8 @@ func _chaque_classe() -> void:
 		var jauge: float = _pouvoirs.jauge
 		var barre := _barre()
 		_verifier(avant.size() >= 3 and avant.get(barre[4], 0.0) > 15.0 and _memes(avant, apres), "%s : %s, puis %s" % [classe, avant, apres])
-		_verifier(jauge >= 0.4 and jauge < 0.42 and _combat._charges == 3 and absf(boule - (5.8 if classe == "magicien" else 0.0)) < 0.5, "la jauge à %.2f, le coup brutal à %d coups sur 4, la boule instantanée dans %.1f s" % [jauge, _combat._charges, boule])
+		var faits: int = _pouvoirs.quatre_coups.faits
+		_verifier(jauge >= 0.4 and jauge < 0.42 and faits == 3 and absf(boule - (5.8 if classe == "magicien" else 0.0)) < 0.5, "la jauge à %.2f, %d coups sur 4, la boule instantanée dans %.1f s" % [jauge, faits, boule])
 		await _temps(0.3)
 		var hud: Node = current_scene.get_node("Hud")
 		var caches := range(1, 5).filter(func(i: int) -> bool: return apres.has(barre[i])).map(func(i: int) -> bool: return hud.emplacements_sorts[i].voile.visible and not _combat.lancer_case(i))
@@ -125,6 +127,38 @@ func _chaque_classe() -> void:
 		await _temps(1.0)
 		var plus_tard := _attentes()
 		_verifier(plus_tard.get(barre[4], 99.0) < apres[barre[4]] - 0.9, "elles reprennent leur cours : %s" % [plus_tard])
+
+
+func _touches_allumees() -> void:
+	print("\n-- Quitter pendant que les touches 2 et 4 sont allumées --")
+	_s_equiper(CLASSES["chevalier"])
+	await _preparer()
+	_combat._recharges["coup_brutal"] = 4.0
+	_combat._recharges["lancer_hache"] = 3.0
+	_pouvoirs.quatre_coups.faits = 1
+	_pouvoirs.quatre_coups.allumer(2.5)
+	await _quitter_et_reprendre()
+	var quatre: Node = _pouvoirs.quatre_coups
+	var reste: float = quatre.temps().x
+	_verifier(quatre.allumees() == ["coup_brutal", "lancer_hache"] and quatre.faits == 1 and reste <= 2.5 and reste > 2.0 and _attentes().is_empty(),
+		"encore allumées pour %.1f s, prêtes, un point d'avance (%d)" % [reste, quatre.faits])
+	var case: Control = current_scene.get_node("Hud").emplacements_sorts[1]
+	await _temps(0.1)
+	_verifier(case.cercle != null and case.cercle.visible, "et leur cercle est là dès le retour")
+	await _temps(reste - 0.05)
+	_verifier(quatre.allumees() == [] and _memes({"coup_brutal": 4.0, "lancer_hache": 3.0}, _attentes()), "puis éteintes : l'attente d'avant, pas offerte %s" % [_attentes()])
+	await _temps(0.5)
+	# Le bouclier a gardé la touche 4 allumée : la 2, déjà lancée, ne se rallume pas.
+	await _preparer()
+	_pouvoirs.quatre_coups.hasard = func() -> float: return 0.0
+	_pouvoirs.quatre_coups.allumer(4.0)
+	_combat.lancer("coup_brutal")
+	await _temps(1.0)
+	await _quitter_et_reprendre()
+	quatre = _pouvoirs.quatre_coups
+	_verifier(quatre.allumees() == ["lancer_hache"] and quatre.temps().x > 2.0 and _attentes().get("coup_brutal", 0.0) > 4.0,
+		"la touche 2 lancée avant de quitter : la 4 seule est allumée %s, la 2 attend %s" % [quatre.allumees(), _attentes()])
+	await _temps(0.5)
 
 
 func _la_garde_levee() -> void:
@@ -171,15 +205,20 @@ func _les_vieilles_parties() -> void:
 		and _donnees.personnage.equipement.obtenir("bouclier") == "ecu", "sans ces nombres : elle s'ouvre, tous les sorts prêts %s" % [_attentes()])
 	await _temps(0.5)
 	await _quitter_et_reprendre(func(joueur: Dictionary) -> void:
-		joueur["combat"] = {"recharges": {"charge": 1e9, "lancer_hache": -4.0, "inconnu": 5.0, "blocage": "x"}, "jauge": 7.0, "boule": -2.0, "coups": 1e9})
+		joueur["combat"] = {"recharges": {"charge": 1e9, "lancer_hache": -4.0, "inconnu": 5.0, "blocage": "x"}, "jauge": 7.0, "boule": -2.0, "coups": 1e9, "allume": 1e9, "allumees": ["coup_brutal", "charge", "inconnu", 3.0]})
+	var quatre: Node = _pouvoirs.quatre_coups
+	_verifier(quatre.faits == 3 and quatre.temps().x <= 6.0 and quatre.allumees() == ["coup_brutal"], "trois points et six secondes au plus (%d, %.1f s)" % [quatre.faits, quatre.temps().x])
 	_verifier(_memes({"charge": 60.0}, _attentes()) and _pouvoirs.jauge == 1.0 and _pouvoirs._instantanee_dans == 0.0, "nombres fous : ramenés à une minute au plus %s" % [_attentes()])
+	await _temps(0.5)
+	await _quitter_et_reprendre(func(joueur: Dictionary) -> void: joueur["combat"] = {"recharges": {}, "jauge": 0.0, "boule": 0.0, "coups": 2.0})
+	_verifier(_pouvoirs.quatre_coups.faits == 2 and _pouvoirs.quatre_coups.allumees() == [], "une partie d'avant les touches allumées : ses points, rien d'allumé")
 	await _temps(0.5)
 	await _quitter_et_reprendre(func(joueur: Dictionary) -> void: joueur["combat"] = "rien")
 	_verifier(_attentes().is_empty() and _pouvoirs.jauge == 0.0 and _donnees.personnage.obtenir_niveau() == 10, "tout à fait abîmé : la partie s'ouvre quand même")
 	await _temps(0.5)
 	_combat._recharges.clear()
 	_pouvoirs._vider_la_jauge()
-	_combat._charges = 0
+	_pouvoirs.quatre_coups.remettre_a_zero()
 	await _quitter_et_reprendre(func(joueur: Dictionary) -> void: ecrite[0] = joueur.has("combat"))
 	_verifier(not ecrite[0], "rien en attente : rien de plus dans le fichier")
 	await _temps(0.5)

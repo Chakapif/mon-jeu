@@ -14,7 +14,7 @@ extends "res://scripts/test_dragon_machoire.gd"
 ## perdu. N'écrit rien, ne juge rien : les règles sont dans test_dragon_machoire.gd et
 ## test_dragon_feu.gd.
 
-const TOUCHES := {"guerrier": [5, 1, 0, 3], "elfe": [5, 0, 1], "mage": [5, 1, 0]}
+const TOUCHES := {"guerrier": [5, 1, 0, 3], "elfe": [5, 0, 1], "mage": [5, 1, 3, 0]}
 const APPUI := 12       # images entre deux touches
 const AU_LARGE := 15.0  # m du milieu du dragon : l'elfe et le magicien
 const AU_PLUS_S := 400

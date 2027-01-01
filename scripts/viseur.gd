@@ -5,7 +5,7 @@ extends Node
 ## Pour les sorts dont "visee" vaut "camera" (la boule de feu de Jeanzantest). Créé par
 ## pouvoirs.gd. combat_joueur.gd lui demande la direction au départ du sort. Pendant la
 ## préparation, un rond orange au sol montre où il éclatera : même calcul, donc jamais
-## l'un sans l'autre.
+## l'un sans l'autre. Tant qu'une touche gardée la relance, il reste là entre deux boules.
 ##
 ## Un ennemi cliqué, à portée et en vue, passe avant le regard : le sort le suit, et le
 ## rond est sur lui. Mort ou parti trop loin, il ne compte plus.
@@ -26,6 +26,9 @@ const TRAIT_MIN := 0.04
 const TRAIT_MAX := 0.12
 const REDESSIN_S := 0.05
 const SOL_M := 8.0         # hauteur où chercher le sol, au-dessus et au-dessous
+const ROCHER := "rocher"   # l'effet qui tombe du ciel (rocher_de_feu.gd)
+const EN_L_AIR_M := 3.0    # plus haut au-dessus du sol, celui qu'on vise vole
+const DEVANT_LE_MUR_M := 0.8  # il tombe au pied du mur, pas dedans
 
 var _combat: Node
 var _pouvoirs: Node
@@ -34,6 +37,7 @@ var _ancre: Node3D
 var _depuis_dessin := 0.0
 var _de_dos := false
 var _retenu: Node3D  # l'ennemi cliqué que suit la préparation en cours
+var _derniere := {}  # la fiche dont on montre le rond
 
 
 func _ready() -> void:
@@ -48,8 +52,14 @@ func _exit_tree() -> void:
 
 
 ## Où part [param capacite] : {"direction": Vector3, "point": où elle éclate, Vector3.INF
-## si c'est nulle part, "cible": l'ennemi cliqué qu'elle suit, ou null}.
+## si c'est nulle part, "cible": l'ennemi cliqué qu'elle suit, ou null}. Pour un rocher, le
+## point est toujours quelque part, et "en_l_air" dit s'il éclate sur quelqu'un qui vole.
 func viser(capacite: Dictionary) -> Dictionary:
+	var vise := _viser_tout_droit(capacite)
+	return _du_ciel(vise, capacite) if capacite.get("effet", "") == ROCHER else vise
+
+
+func _viser_tout_droit(capacite: Dictionary) -> Dictionary:
 	var depart: Vector3 = _joueur.global_position + _combat.HAUTEUR_TIR
 	var clique := _clique(capacite)
 	if clique != null:
@@ -67,7 +77,24 @@ func viser(capacite: Dictionary) -> Dictionary:
 			but = sol.position
 	var direction := depart.direction_to(but)
 	var mur := Explosion.obstacle(_monde(), depart, but + direction)
-	return {"direction": direction, "point": Vector3.INF if mur.is_empty() else mur.position, "cible": null}
+	return {"direction": direction, "point": Vector3.INF if mur.is_empty() else mur.position, "cible": null, "decor": true}
+
+
+# Un rocher tombe au sol, sous ce qu'on vise, et jamais plus loin que sa portée. Un dragon en
+# plein vol le prend sur le dos.
+func _du_ciel(vise: Dictionary, capacite: Dictionary) -> Dictionary:
+	var pieds := _joueur.global_position
+	var portee := float(capacite["portee"])
+	var point: Vector3 = vise["point"] if vise["point"] != Vector3.INF else pieds + Vector3(vise["direction"]) * portee
+	var ecart := point - pieds
+	var loin := Vector2(ecart.x, ecart.z).length()
+	if vise.has("decor"):
+		loin = maxf(loin - DEVANT_LE_MUR_M, 0.0)
+	var a_plat := Vector3(ecart.x, 0.0, ecart.z).normalized() * minf(loin, portee)
+	point = Vector3(pieds.x + a_plat.x, point.y, pieds.z + a_plat.z)
+	var sol := Explosion.obstacle(_monde(), point + Vector3.UP, point + Vector3.DOWN * SOL_M)
+	var en_l_air: bool = sol.is_empty() or point.y - sol.position.y > EN_L_AIR_M
+	return vise.merged({"point": point if en_l_air else sol.position, "en_l_air": en_l_air}, true)
 
 
 # L'ennemi cliqué, si le sort peut l'atteindre. Le dragon vert en vol s'éloigne plus vite
@@ -137,30 +164,42 @@ func _prepare() -> bool:
 	return _combat.incante() and _combat._incantation.get("visee", "") == VISEE
 
 
-# Il regarde où il va tirer, sauf s'il court dans l'autre sens.
+# Ce qui se prépare, ou ce qu'une touche gardée va relancer dès la fin de sa recharge ; {} : rien.
+func _en_vue() -> Dictionary:
+	if _prepare():
+		_derniere = _combat._incantation
+	elif not _derniere.is_empty() and (not _combat._tir_tenu.en_cours() or _combat.recharge_restante(_derniere["id"]) <= 0.0):
+		_derniere = {}
+	return _derniere
+
+
+# Il regarde où il va tirer, sauf s'il court dans l'autre sens : il ne se retourne alors que
+# le temps de lancer.
 func _physics_process(_delta: float) -> void:
-	if not _prepare():
+	if _en_vue().is_empty():
 		_de_dos = false
 		_retenu = null
 		return
-	_retenu = _clique(_combat._incantation)
+	if not _prepare() and _combat.en_action():
+		return
+	_retenu = _clique(_derniere)
 	var regard := _regard() if _retenu == null else _joueur.global_position.direction_to(_retenu.global_position)
 	_de_dos = _joueur.en_deplacement and regard.dot(_joueur.devant()) < (0.0 if _de_dos else -0.3)
 	_combat._regard = Vector3.ZERO if _de_dos else regard
 
 
 func _process(delta: float) -> void:
-	if not _prepare():
+	if _en_vue().is_empty():
 		_effacer()
 		return
 	_depuis_dessin += delta
 	if is_instance_valid(_ancre) and _depuis_dessin < REDESSIN_S:
 		return
-	var point: Vector3 = viser(_combat._incantation)["point"]
+	var point: Vector3 = viser(_derniere)["point"]
 	if point == Vector3.INF:
 		_effacer()
 	elif not is_instance_valid(_ancre) or _ancre.global_position.distance_to(point) > 0.03:
-		_dessiner(point, float(_combat._incantation["rayon_explosion"]))
+		_dessiner(point, float(_derniere["rayon_explosion"]))
 
 
 func _dessiner(point: Vector3, rayon: float) -> void:

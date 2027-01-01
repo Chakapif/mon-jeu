@@ -37,11 +37,11 @@ func style(arguments: PackedStringArray) -> String:
 			_joueur.desequiper(emplacement)
 		return "Tenue retirée."
 	if not reglages["arme_du_style"].has(voulu):
-		return "Usage : /style guerrier, /style elfe, /style mage ou /style rien"
+		return Commandes.refuser("Usage : /style guerrier, /style elfe, /style mage ou /style rien")
 	var rarete := arguments[1].to_lower() if arguments.size() > 1 else Butin.RARETE_COMMUNE
 	rarete = COULEURS.get(rarete, AUTRES_RARETES.get(rarete, rarete))
 	if not Catalogue.lister_raretes().any(func(r: Dictionary) -> bool: return r["id"] == rarete):
-		return "Couleur inconnue : blanc, vert, bleu, violet ou orange"
+		return Commandes.refuser("Couleur inconnue : blanc, vert, bleu, violet ou orange")
 	_joueur.assaut.essai = true  # pas de record avec un équipement offert
 	var tenue: String = reglages["tenues"].find_key(voulu)
 	for piece in [["torse", tenue], ["casque", reglages["tete_du_style"][voulu]], ["arme", reglages["arme_du_style"][voulu]],
@@ -57,7 +57,7 @@ func style(arguments: PackedStringArray) -> String:
 func niveau(arguments: PackedStringArray) -> String:
 	var voulu := arguments[0].to_int() if arguments.size() == 1 and arguments[0].is_valid_int() else 0
 	if voulu < 1 or voulu > Catalogue.niveau_max():
-		return "Usage : /niveau suivi d'un nombre de 1 à %d" % Catalogue.niveau_max()
+		return Commandes.refuser("Usage : /niveau suivi d'un nombre de 1 à %d" % Catalogue.niveau_max())
 	var personnage: Personnage = _joueur.personnage
 	personnage.perdre_les_niveaux()
 	_joueur.oublier_les_sorts_vus()
@@ -71,10 +71,10 @@ func carte(arguments: PackedStringArray) -> String:
 	var definition := Catalogue.obtenir_amelioration(arguments[0].to_lower()) if not arguments.is_empty() else {}
 	var couleur := arguments[1].to_lower() if arguments.size() > 1 else "blanc"
 	if definition.is_empty() or not COULEURS.has(couleur):
-		return "Usage : /carte puis un nom, et une couleur si tu veux (blanc, vert, bleu, violet, orange). Les noms : %s" % \
-			", ".join(PackedStringArray(Catalogue.lister_ameliorations().map(func(a: Dictionary) -> String: return a["id"])))
+		return Commandes.refuser("Usage : /carte puis un nom, et une couleur si tu veux (blanc, vert, bleu, violet, orange). Les noms : %s" % \
+			", ".join(PackedStringArray(Catalogue.lister_ameliorations().map(func(a: Dictionary) -> String: return a["id"]))))
 	if not _joueur.ameliorations.donner(definition["id"], COULEURS[couleur]):
-		return "%s : tu l'as déjà au plus haut." % definition["nom"]
+		return Commandes.refuser("%s : tu l'as déjà au plus haut." % definition["nom"])
 	_joueur.assaut.essai = true
 	return "%s. %s" % [definition["nom"], Ameliorations.texte_effet(Ameliorations.a_la_rarete(definition, COULEURS[couleur]))]
 
@@ -82,7 +82,7 @@ func carte(arguments: PackedStringArray) -> String:
 func ulti(_arguments: PackedStringArray) -> String:
 	var palier := Styles.niveau_du_sort(Styles.ultime_de(_joueur.personnage.equipement))
 	if _joueur.personnage.obtenir_niveau() < palier:
-		return "Ton coup ultime arrive au niveau %d : /niveau %d" % [palier, palier]
+		return Commandes.refuser("Ton coup ultime arrive au niveau %d : /niveau %d" % [palier, palier])
 	_joueur.assaut.essai = true
 	_combat.pouvoirs.remplir_la_jauge()
 	return "Jauge pleine : touche %s." % NomsDeTouches.des_actions(["sort_6"])

@@ -7,8 +7,10 @@ extends Node
 ##   - adapter() plie chaque capacité à l'arme, à la tenue et aux cartes ;
 ##   - appliquer() fait les effets propres aux styles : "eventail" (coup simple et
 ##     coup brutal), "hache_lancee", "charge", "teleportation", "bulle", "souffle",
-##     "bond", "pique" (pique_de_l_elfe.gd), "esquive", et les coups ultimes (ultimes.gd) ;
-##   - la jauge de coup ultime se remplit.
+##     "bond", "pique" (pique_de_l_elfe.gd), "esquive", "rocher" (rocher_de_feu.gd), et les
+##     coups ultimes (ultimes.gd) ;
+##   - la jauge de coup ultime se remplit ;
+##   - quatre_coups.gd, avec son système, compte les coups de la touche 1.
 ## Le chevalier encaisse une attaque mortelle de dragon : voir encaisse.gd.
 ##
 ## On vise en se tournant, jamais avec un curseur : tout part là où regarde la
@@ -22,6 +24,7 @@ signal jauge_change(part: float)
 signal instantanee_change(prete: bool)
 
 const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
+const Brulure := preload("res://scripts/brulure.gd")
 const Calques := preload("res://scripts/calques.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
@@ -36,6 +39,9 @@ const HacheVolante := preload("res://scripts/hache_volante.gd")
 const PiqueDeLElfe := preload("res://scripts/pique_de_l_elfe.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
+const QuatreCoups := preload("res://scripts/quatre_coups.gd")
+const RocherDeFeu := preload("res://scripts/rocher_de_feu.gd")
+const RocherSuspendu := preload("res://scripts/rocher_suspendu.gd")
 const Tourbillon := preload("res://scripts/tourbillon.gd")
 const Ultimes := preload("res://scripts/ultimes.gd")
 const ViseeDeZone := preload("res://scripts/visee_de_zone.gd")
@@ -62,6 +68,10 @@ var frappes: Node
 var pique: Node
 var viseur: Node
 var encaisse: Node
+## Ce qui allume les touches 2 et 4, ou null si le système est éteint.
+var quatre_coups: Node
+## Le Rocher de feu pendant sa préparation, ou null de même.
+var suspendu: Node
 
 var _combat: Node
 var _joueur: CharacterBody3D
@@ -116,6 +126,11 @@ func _ready() -> void:
 	encaisse = Encaisse.new()
 	add_child(encaisse)
 	add_child(EffetsPersonnage.new())
+	if QuatreCoups.actif():
+		quatre_coups = QuatreCoups.new()
+		add_child(quatre_coups)
+		suspendu = RocherSuspendu.new()
+		add_child(suspendu)
 	_reprendre_la_partie()
 	get_tree().node_added.connect(_sur_noeud_ajoute)
 	_observer_les_ennemis.call_deferred()
@@ -127,7 +142,11 @@ func _ready() -> void:
 func _ce_qu_il_attend() -> Dictionary:
 	var attentes := {"recharges": _combat.recharges_en_cours(), "jauge": jauge,
 		"boule": maxf(_instantanee_dans, 0.0), "coups": _combat._charges}
-	return {} if attentes == {"recharges": {}, "jauge": 0.0, "boule": 0.0, "coups": 0} else attentes
+	if quatre_coups != null:
+		attentes["coups"] = quatre_coups.faits
+		attentes["allume"] = quatre_coups.temps().x
+		attentes["allumees"] = quatre_coups.allumees()
+	return attentes if attentes.values().any(func(valeur: Variant) -> bool: return true if valeur else false) else {}
 
 
 func _reprendre_la_partie() -> void:
@@ -135,7 +154,10 @@ func _reprendre_la_partie() -> void:
 	_donnees.combat_a_reprendre = {}
 	_donnees.lire_le_combat = _ce_qu_il_attend
 	_combat.reprendre_les_recharges(quittee.get("recharges", {}))
-	_combat._charges = maxi(int(quittee.get("coups", 0)), 0)
+	if quatre_coups != null:
+		quatre_coups.reprendre(int(quittee.get("coups", 0)), quittee.get("allume", 0.0), quittee.get("allumees", []))
+	else:
+		_combat._charges = maxi(int(quittee.get("coups", 0)), 0)
 	jauge = clampf(quittee.get("jauge", 0.0), 0.0, 1.0)
 	_instantanee_dans = clampf(quittee.get("boule", 0.0), 0.0, _combat.ATTENTE_MAX_S)
 
@@ -144,6 +166,8 @@ func _reprendre_la_partie() -> void:
 
 ## La capacité telle que ce héros la lance.
 func adapter(capacite: Dictionary) -> Dictionary:
+	if quatre_coups != null:
+		capacite = quatre_coups.transformer(capacite)
 	var c := capacite.duplicate()
 	var arme: String = _donnees.personnage.equipement.obtenir("arme")
 	c["delai_recharge"] = recharge(capacite)
@@ -155,6 +179,8 @@ func adapter(capacite: Dictionary) -> Dictionary:
 				c["duree_action"] = float(c["duree_action"]) * rythme
 			if c.has("portee"):
 				c["portee"] = _valeur("portee_melee", c["portee"]) * ultimes.portee()
+			if c.has("recul_par_couleur"):  # à mains nues, comme en blanc
+				c["recul"] = float(c["recul_par_couleur"][Catalogue.obtenir_objet(arme).get("rarete", "commun")])
 		"projectile", "eclair":
 			if Styles.famille_de_capacite(c) == "arc":
 				# Chaque arme a son geste de tir.
@@ -167,6 +193,14 @@ func adapter(capacite: Dictionary) -> Dictionary:
 					c["incantation_s"] = _valeur("incantation", c["incantation_s"])
 				if c.has("rayon_explosion"):
 					c["rayon_explosion"] = _valeur("rayon_magie", c["rayon_explosion"])
+		"pique":
+			if c.has("plongeons"):
+				c["plongeons"] = roundi(_valeur("plongeons", c["plongeons"]))
+		"rocher":  # la robe et l'anneau ne pressent que la boule de feu, la carte tous les sorts
+			c["incantation_s"] = _donnees.ameliorations.valeur("incantation", c["incantation_s"])
+			c["rayon_explosion"] = _valeur("rayon_magie", c["rayon_explosion"])
+			if _valeur("aspiration_du_rocher", 0.0) < 1.0:  # sans la carte, il n'attire personne
+				c.erase("aspiration")
 	if c.get("id", "") == BOULE and instantanee_prete():
 		c["incantation_s"] = 0.0
 		c["annulee_en_bougeant"] = false
@@ -238,6 +272,8 @@ func appliquer(capacite: Dictionary) -> bool:
 			tourbillon.capacite = capacite
 			tourbillon.position = _joueur.global_position
 			_joueur.get_parent().add_child(tourbillon)
+		"rocher":
+			_faire_tomber_le_rocher(capacite)
 		"geant", "pluie_fleches", "pluie_meteores":
 			_vider_la_jauge()
 			ultimes.commencer(capacite)
@@ -246,8 +282,9 @@ func appliquer(capacite: Dictionary) -> bool:
 	return true
 
 
+## « fois » : une touche allumée (quatre_coups.gd).
 func degats(base: int, capacite: Dictionary) -> int:
-	return maxi(roundi(Styles.degats(_donnees, base, capacite) * ultimes.facteur_degats()), 1)
+	return maxi(roundi(Styles.degats(_donnees, base, capacite) * ultimes.facteur_degats() * float(capacite.get("fois", 1.0))), 1)
 
 
 ## Part des dégâts qui passe encore, armure déjà comptée.
@@ -270,9 +307,9 @@ func en_esquive() -> bool:
 	return _esquive > 0.0
 
 
-## Par combien il court plus vite, cartes déjà comptées.
+## Par combien il court plus vite, cartes déjà comptées, ou moins vite s'il prépare un sort lourd.
 func facteur_vitesse() -> float:
-	return float(_fiche_esquive["facteur_vitesse"]) if en_esquive() else 1.0
+	return float(_fiche_esquive["facteur_vitesse"]) if en_esquive() else float(_combat._incantation.get("facteur_vitesse", 1.0))
 
 
 func en_bond() -> bool:
@@ -313,6 +350,8 @@ func tout_arreter() -> void:
 	encaisse.finir()
 	ultimes.arreter()
 	_vider_la_jauge()
+	if quatre_coups != null:
+		quatre_coups.remettre_a_zero()
 
 
 # --- Viser -------------------------------------------------------------------
@@ -359,6 +398,8 @@ func _frapper_en_eventail(capacite: Dictionary) -> void:
 		EffetsDanger.poussiere_ronde(_joueur, 0.8, float(capacite["portee"]), 1.2)
 	elif not touches.is_empty():
 		_combat._charges += 1
+		if quatre_coups != null:
+			quatre_coups.compter(capacite, quatre_coups.serie())
 		if _style_de_jauge == "guerrier":
 			_remplir(float(Styles.reglages()["jauge"]["par_coup"]) * touches.size())
 
@@ -370,7 +411,7 @@ func _depuis_le_heros(ennemi: Node3D, sinon: Vector3) -> Vector3:
 
 
 func _toucher(ennemi: Node3D, capacite: Dictionary, force: int, direction: Vector3) -> void:
-	get_node("/root/Debug").annoncer_coup(capacite["id"])
+	get_node("/root/Debug").annoncer_coup(capacite["id"], capacite.get("lancer", {}))
 	CoupDonne.porter(ennemi, roundi(force * Styles.facteur_contre(_donnees, ennemi)))
 	if ennemi.has_method("repousser") and ennemi.est_vivant():
 		ennemi.repousser(direction, capacite["recul"])
@@ -387,7 +428,11 @@ func _lancer_la_hache(capacite: Dictionary) -> void:
 	hache.rayon = capacite["rayon"]
 	hache.degats = degats(int(capacite["degats"]), capacite)
 	hache.sort = capacite["id"]
+	hache.lancer = capacite.get("lancer", {})
 	hache.chemin_modele = capacite["modele"]
+	hache.rebonds = capacite.get("rebonds", 0)
+	hache.portee_rebond = capacite.get("portee_rebond_m", 0.0)
+	hache.passages = capacite.get("passages", 0)
 	hache.heros = _joueur
 	hache.ennemis = ennemis_atteignables
 	hache.position = _joueur.global_position + HAUTEUR
@@ -443,6 +488,9 @@ func _souffler(capacite: Dictionary) -> void:
 	var touches := ennemis_dans_le_souffle(capacite, direction)
 	for ennemi: Node3D in touches:
 		_toucher(ennemi, capacite, force, direction)
+		if capacite.has("brule_s"):
+			Brulure.poser(ennemi, roundi(force * Styles.facteur_contre(_donnees, ennemi) * float(capacite["brule_part"])), capacite["brule_s"],
+				capacite["brule_pas_s"], Color(capacite["couleur"]), capacite["id"], capacite.get("lancer", {}))
 	EffetsDanger.baiser_de_dragon(_joueur, direction, capacite["portee"], capacite["demi_angle"], capacite["largeur_pres"], Color(capacite["couleur"]))
 	Projectile.journaliser(get_tree(), capacite["id"], null, touches.map(func(e: Node3D) -> Array:
 		return [e, roundi(force * Styles.facteur_contre(_donnees, e)), _combat._distance(e)]))
@@ -464,6 +512,24 @@ func ennemis_dans_le_souffle(capacite: Dictionary, direction: Vector3) -> Array:
 func _expose(ennemi: Node3D) -> bool:
 	return _combat._en_vue(ennemi) or Explosion.voit(_joueur.get_parent(), _joueur.global_position + Explosion.HAUTEUR_TETE,
 		ennemi.global_position + Explosion.HAUTEUR_TETE, ennemi)
+
+
+# --- Rocher de feu ------------------------------------------------------------
+
+func _faire_tomber_le_rocher(capacite: Dictionary) -> void:
+	var vise: Dictionary = viseur.viser(capacite)
+	_combat.regarder(vise["direction"])
+	var rocher := RocherDeFeu.new()
+	rocher.fiche = capacite
+	rocher.force = degats(int(capacite["degats"]), capacite)
+	rocher.part_de = func(ennemi: Node3D) -> float: return Styles.facteur_contre(_donnees, ennemi)
+	rocher.cibles = ennemis_atteignables
+	if suspendu != null:
+		rocher.depart = suspendu.lacher()
+	rocher.en_l_air = vise["en_l_air"]
+	# Il éclate un mètre au-dessus de son point : au milieu du corps de celui qui vole.
+	rocher.position = vise["point"] - (Vector3.UP if vise["en_l_air"] else Vector3.ZERO)
+	_joueur.get_parent().add_child(rocher)
 
 
 # --- Téléportation ------------------------------------------------------------
@@ -902,6 +968,8 @@ func _physics_process(delta: float) -> void:
 
 func _sur_style_change() -> void:
 	_suivre_l_equipement()
+	if quatre_coups != null:
+		quatre_coups.suivre_l_equipement()
 	var nouveau := Styles.style_de(_donnees.personnage.equipement)
 	if nouveau != _style:
 		_style = nouveau

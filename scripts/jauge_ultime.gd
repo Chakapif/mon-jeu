@@ -1,22 +1,25 @@
 extends VBoxContainer
 ## =============================================================================
-## jauge_ultime.gd — Au-dessus des touches : coup ultime et coup brutal (#239)
+## jauge_ultime.gd — Au-dessus des touches : coup ultime et coups de la touche 1 (#239)
 ## =============================================================================
 ## Créée par main.gd avec le système « styles », dans l'interface. Une barre dorée
 ## qui se remplit, puis dit quelle touche presser ; pendant le coup ultime, le temps
-## qui reste. Avec une arme de mêlée, les points du coup brutal. Cachée tant qu'il n'a
-## ni l'un ni l'autre, et quand un panneau ouvert (groupe « panneaux ») passerait dessous.
+## qui reste. Au-dessus, les points des coups déjà donnés (quatre_coups.gd), dorés quand les
+## touches 2 et 4 sont allumées ; sans ce système, ceux du coup brutal, en mêlée. Cachée tant
+## qu'il n'a ni l'un ni l'autre, et quand un panneau ouvert (groupe « panneaux ») passerait
+## dessous.
 
 const LARGEUR := 300.0
 const OR := Color(1.0, 0.78, 0.2)
 const ROUGE := Color(1.0, 0.3, 0.15)
 const TOUCHE := 6
+const TAILLE_DES_POINTS := 26
 
 var _hud: CanvasLayer
 var _combat: Node
 var _barre: ProgressBar
 var _texte: Label
-var _brutal: Label
+var _points: Label
 var _remplissage: StyleBoxFlat
 var _temps := 0.0
 
@@ -33,8 +36,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size.x = LARGEUR
 	add_theme_constant_override("separation", 2)
-	_brutal = _etiquette(18)
-	add_child(_brutal)
+	_points = _etiquette(TAILLE_DES_POINTS if _combat.pouvoirs != null and _combat.pouvoirs.quatre_coups != null else 18)
+	add_child(_points)
 	_barre = ProgressBar.new()
 	_barre.custom_minimum_size = Vector2(LARGEUR, 24)
 	_barre.show_percentage = false
@@ -70,13 +73,20 @@ func _etiquette(taille: int) -> Label:
 func _process(delta: float) -> void:
 	var pouvoirs: Node = _combat.pouvoirs
 	var barre: Array = _joueur.personnage.sorts.obtenir_barre()
-	# Les points du coup brutal arrivent bien avant le coup ultime.
+	var quatre: Node = pouvoirs.quatre_coups if pouvoirs != null else null
+	if quatre != null:
+		_montrer_les_touches_allumees(quatre, barre)
+	# Les points arrivent bien avant le coup ultime.
 	var ultime: bool = barre.size() >= TOUCHE and barre[TOUCHE - 1] != ""
-	visible = pouvoirs != null and (ultime or "coup_brutal" in barre) and not _hud.un_panneau_est_ouvert()
+	_points.visible = not quatre.touches().is_empty() if quatre != null else "coup_brutal" in barre
+	visible = pouvoirs != null and (ultime or _points.visible) and not _hud.un_panneau_est_ouvert()
 	if not visible:
 		return
 	_temps += delta
-	_montrer_le_coup_brutal(barre)
+	if quatre != null:
+		_montrer_les_points(quatre)
+	elif _points.visible:
+		_montrer_le_coup_brutal()
 	_barre.visible = ultime
 	_placer()
 	if not ultime:
@@ -97,15 +107,26 @@ func _process(delta: float) -> void:
 		_texte.text = "%s  %d %%" % [nom, floori(pouvoirs.jauge * 100.0)]
 
 
+# Même quand la jauge est cachée : la barre de sorts, elle, reste à l'écran.
+func _montrer_les_touches_allumees(quatre: Node, barre: Array) -> void:
+	var temps: Vector2 = quatre.temps()
+	for case in barre.size():
+		_hud.montrer_le_temps(case, temps.x / temps.y if quatre.est_allumee(barre[case]) else 0.0)
 
-func _montrer_le_coup_brutal(barre: Array) -> void:
-	_brutal.visible = "coup_brutal" in barre
-	if not _brutal.visible:
-		return
+
+func _montrer_les_points(quatre: Node) -> void:
+	var allumees: bool = not quatre.allumees().is_empty()
+	var requis: int = quatre.requis()
+	var faits: int = requis if allumees else mini(quatre.faits, requis)
+	_points.text = "●".repeat(faits) + "○".repeat(requis - faits)
+	_points.modulate = OR if allumees else Color.WHITE
+
+
+func _montrer_le_coup_brutal() -> void:
 	var requises := int(Catalogue.obtenir_capacite("coup_brutal")["charges_requises"])
 	var faites := mini(_combat._charges, requises)
-	_brutal.text = "Coup brutal  " + "●".repeat(faites) + "○".repeat(requises - faites)
-	_brutal.modulate = OR if faites >= requises else Color.WHITE
+	_points.text = "Coup brutal  " + "●".repeat(faites) + "○".repeat(requises - faites)
+	_points.modulate = OR if faites >= requises else Color.WHITE
 
 
 # Juste au-dessus de la barre d'objets.
