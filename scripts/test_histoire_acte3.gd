@@ -289,6 +289,9 @@ var _pret := true
 var oeuf: Node3D
 var dragon: Node3D
 var _prise: Node3D
+var _au_nid := false
+func a_un_nid() -> bool:
+	return false
 func laisser(ou: Vector3) -> void:
 	oeuf = Node3D.new()
 	_prise = oeuf

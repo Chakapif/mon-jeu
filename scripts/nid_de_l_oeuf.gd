@@ -9,6 +9,8 @@ extends Node3D
 ## l'île : le portail noir et son coffre y sont (boss_final/ossature/place_du_portail.gd).
 ## De près, le modèle entier ; au-delà de « loin_m », sa version allégée, sans ombre. Ce que l'on
 ## touche est la forme de la version allégée : une pente sans les petites bosses.
+## Sur la carte d'essai, les îles sont là dès l'ouverture, cachées sous la carte jusqu'à ce que
+## l'évènement du lac les monte : le nid est caché et monte avec elles.
 ## Sans îles sur la carte, il ne se pose jamais (« pret » reste faux) : l'œuf est alors laissé
 ## là où le dragon s'écrase, comme avant.
 ## Le modèle : assets/dragons/nid (non commercial, License.txt), fait par outils/nid/fabriquer.py.

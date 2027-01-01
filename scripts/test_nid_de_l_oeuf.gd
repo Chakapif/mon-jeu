@@ -3,7 +3,7 @@ extends "res://scripts/test_oeuf_dragon.gd"
 ## test_nid_de_l_oeuf.gd — L'œuf attend dans son nid, au sommet des îles volantes
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_nid_de_l_oeuf.gd
-## Sur la carte d'essai : le nid se pose avec les îles, loin du tremplin, du portail noir et des
+## Sur la carte d'essai : le nid monte avec les îles, loin du tremplin, du portail noir et des
 ## arbres ; l'œuf y est, on y monte à pied ; avant la quête dite il y reste, et le clic droit le
 ## dit ; le dragon abattu n'en laisse pas un second ; la quête venue, on l'emporte ; perdu, il y
 ## revient. Un œuf déjà porté se couve comme avant. Sans l'histoire, il se prend tout de suite ;
@@ -15,7 +15,7 @@ const Recit := preload("res://scripts/histoire/recit.gd")
 const PlaceDuPortail := preload("res://scripts/boss_final/ossature/place_du_portail.gd")
 const OeufVu := preload("res://scripts/oeuf_dragon.gd")
 const QUETE := "15_celle_qui_attendait"
-const VERIFIEES := 44
+const VERIFIEES := 56
 
 var _iles: Node3D
 var _nid: Node3D
@@ -74,7 +74,7 @@ func _ouvrir_l_essai(avec_les_iles := true) -> void:
 	await _lever_les_iles()
 
 
-# Les îles surgissent sous la carte, puis l'évènement du lac les monte à leur place.
+# Les îles sont sous la carte, cachées : l'évènement du lac les monte à leur place.
 func _lever_les_iles() -> void:
 	_iles.faire_surgir()
 	for i in 1800:
@@ -91,9 +91,10 @@ func _oeufs() -> int:
 
 
 func _sur_le_bord() -> void:
-	var cote := (_nid.global_position - _nid.oeuf_ou()).slide(Vector3.UP)
+	var place: Vector3 = _nid.oeuf_ou()
+	var cote: Vector3 = (_nid.global_position - place).slide(Vector3.UP)
 	cote = cote.normalized() if cote.length() > 0.05 else Vector3.RIGHT
-	_corps.global_position = _nid.oeuf_ou() + cote * 1.2 + Vector3.UP * 1.0
+	_corps.global_position = place + cote * 1.2 + Vector3.UP * 1.0
 	_corps.velocity = Vector3.ZERO
 	await _pas(40)
 
@@ -101,10 +102,16 @@ func _sur_le_bord() -> void:
 # --- 1. Le nid ------------------------------------------------------------------
 
 func _le_nid_se_pose() -> void:
-	print("\n-- 1. Le nid se pose avec les îles --")
+	print("\n-- 1. Le nid monte avec les îles --")
 	await _ouvrir_l_essai(false)
-	_verifier(_nid != null and not _nid.pret and not _carte.a_un_nid() and _carte.oeuf == null,
-		"sans les îles : le nid attend, et il n'y a pas d'œuf")
+	await _pas(120)
+	_verifier(_nid != null and not _nid.is_visible_in_tree() and not _carte.a_un_nid() and _oeufs() == 0,
+		"les îles pas encore montées : le nid est caché avec elles, et il n'y a pas d'œuf")
+	var tombe: Array = get_nodes_in_group("dragon_combat")
+	tombe[0]._sol_chute = _carte._au_sol(current_scene.get_node("SpawnPoint").global_position + Vector3(12, 0, 0))
+	_carte._sur_dragon_tue(tombe[0])
+	await _pas(int(float(tombe[0].reglages["chute_s"]) * 60.0) + 40)
+	_verifier(_oeufs() == 0 and _moi.dragon.is_empty(), "le dragon abattu avant qu'elles montent : pas d'œuf où il tombe non plus")
 	await _lever_les_iles()
 	var sommet: int = _iles.positions.size() - 1
 	var milieu: Vector3 = _iles.to_global(_iles.centre(sommet))
@@ -130,7 +137,9 @@ func _le_nid_se_pose() -> void:
 	_verifier(pres > 0.5, "rien ne pousse dedans : l'arbre ou le rocher le plus proche est à %.1f m de son pied" % pres)
 	var de_pres: MeshInstance3D = _nid.get_node("Pres")
 	var de_loin: MeshInstance3D = _nid.get_node("Loin")
+	@warning_ignore("integer_division")
 	var t_pres := de_pres.mesh.get_faces().size() / 3
+	@warning_ignore("integer_division")
 	var t_loin := de_loin.mesh.get_faces().size() / 3
 	_verifier(t_pres > 8000 and t_pres <= 16000 and t_loin <= 2000, "%d triangles de près, %d de loin" % [t_pres, t_loin])
 	_verifier(de_pres.visibility_range_end == float(regle["loin_m"]) and de_loin.visibility_range_begin == float(regle["loin_m"])
@@ -321,7 +330,8 @@ func _le_journal() -> void:
 	var texte := FileAccess.get_file_as_string(_journal._chemin_fichier)
 	for attendu: String in ["[œuf de dragon] nid posé au sommet des îles, à", "[œuf de dragon] œuf dans son nid, en",
 			"il y reste jusqu'à la quête " + QUETE, "[œuf de dragon] refusé : l'œuf reste dans son nid",
-			"[œuf de dragon] pas d'œuf où il tombe : il attend dans son nid", ": il se prend", "[œuf de dragon] étape : porte",
+			"[œuf de dragon] pas d'œuf où il tombe : il attend dans son nid, les îles pas encore montées",
+			"[œuf de dragon] pas d'œuf où il tombe : il attend dans son nid\n", ": il se prend", "[œuf de dragon] étape : porte",
 			"[œuf de dragon] œuf laissé en"]:
 		_verifier(attendu in texte, "écrit : « %s »" % attendu)
 	# Le nid est lu à l'ouverture de la carte : le poser, quand les îles arrivent, ne coûte presque rien.

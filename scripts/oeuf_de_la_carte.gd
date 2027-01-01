@@ -6,10 +6,11 @@ extends Node3D
 ## un œuf là où il s'écrase, si le héros n'en a pas déjà un ni de dragon. Clic droit pour
 ## le prendre, puis pour le poser devant un feu de camp : il chauffe, et il éclot. Le petit
 ## suit le héros, grandit, puis se laisse monter (dragon_allie.gd).
-## Avec « nid » dans les réglages, et les îles volantes sur la carte : l'œuf n'est plus laissé
+## Avec « nid » dans les réglages, et des îles volantes sur la carte : l'œuf n'est plus laissé
 ## où le dragon tombe, il attend dans son nid au sommet des îles (nid_de_l_oeuf.gd) tant que le
-## héros n'a ni œuf ni dragon. Avant la quête « se_prend_des », il y reste : le clic droit dit
-## pourquoi. Sans l'histoire, il se prend tout de suite.
+## héros n'a ni œuf ni dragon. On ne le voit qu'une fois les îles montées. Avant la quête
+## « se_prend_des », il y reste : le clic droit dit pourquoi. Sans l'histoire, il se prend tout de
+## suite.
 ##
 ## Où il en est est dans la partie (joueur.gd, « dragon ») : on le retrouve en rouvrant le
 ## jeu. La mort du héros l'efface avec tout le reste.
@@ -102,9 +103,9 @@ func _sur_dragon_tue(combat: Node) -> void:
 	await get_tree().create_timer(float(combat.reglages["chute_s"]) + 0.3, false).timeout
 	if not is_instance_valid(combat):
 		return
-	if a_un_nid():
-		_noter("pas d'œuf où il tombe : il attend dans son nid")
-		if _etat().is_empty():
+	if nid != null and get_tree().get_first_node_in_group("iles_volantes") != null:
+		_noter("pas d'œuf où il tombe : il attend dans son nid%s" % ("" if a_un_nid() else ", les îles pas encore montées"))
+		if _etat().is_empty() and a_un_nid():
 			_dire(str(Allie.reglages()["nid"].get("dit_a_sa_mort", "")))
 		return
 	if not _etat().is_empty() or is_instance_valid(oeuf):
@@ -132,9 +133,9 @@ func _prendre() -> void:
 
 # --- Son nid ------------------------------------------------------------------
 
-## Vrai si l'œuf attend dans un nid posé sur son île : il n'est plus laissé où le dragon tombe.
+## Vrai si le nid est là, sur son île montée : c'est là que l'œuf attend.
 func a_un_nid() -> bool:
-	return nid != null and nid.pret
+	return nid != null and nid.pret and nid.is_visible_in_tree()
 
 
 # Ni œuf ni dragon : l'œuf est dans son nid. Un œuf à prendre ailleurs y reste ; un œuf que rien ne
@@ -150,8 +151,6 @@ func _tenir_le_nid() -> void:
 		return
 	var ouvert := _le_nid_est_ouvert()
 	if is_instance_valid(oeuf) and is_instance_valid(_prise) and (not _au_nid or ouvert == _nid_ouvert):
-		if _au_nid:
-			oeuf.global_position = nid.oeuf_ou()  # les îles ont pu monter depuis
 		return
 	_montrer_l_oeuf(nid.oeuf_ou(), 0.0)
 	_au_nid = true
@@ -181,7 +180,7 @@ func _refuser() -> void:
 func _le_nid_est_ouvert() -> bool:
 	var des := str(Allie.reglages()["nid"].get("se_prend_des", ""))
 	var histoire := Histoire.ici(self)
-	if des == "" or histoire == null or histoire.deroulement == null:
+	if des == "" or not Histoire.actif() or histoire == null or histoire.deroulement == null:
 		return true
 	var fiche: Dictionary = Recit.quete(des, histoire.deroulement.dossier)
 	return fiche.is_empty() or histoire.deroulement.situation(fiche) != "a_venir"
@@ -297,6 +296,8 @@ func _process(delta: float) -> void:
 				_eclore()
 			else:
 				_finir_de_grandir()
+	if _au_nid and is_instance_valid(oeuf) and a_un_nid():
+		oeuf.global_position = nid.oeuf_ou()  # les îles montent : il monte avec elles
 	_veille_du_nid -= delta
 	if _veille_du_nid <= 0.0:
 		_veille_du_nid = VEILLE_DU_NID_S

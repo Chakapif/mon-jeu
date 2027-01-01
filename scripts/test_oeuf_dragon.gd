@@ -150,9 +150,9 @@ func _tester_l_oeuf_trouve() -> void:
 	combats[0]._sol_chute = _carte._au_sol(depart + Vector3(12, 0, 0))
 	_carte._sur_dragon_tue(combats[0])
 	await _pas(int(float(combats[0].reglages["chute_s"]) * 60.0) + 40)
-	_verifier(is_instance_valid(_carte.oeuf), "le dragon vaincu laisse un œuf")
-	if not is_instance_valid(_carte.oeuf):
-		_carte.laisser(depart)
+	# Il a son nid au sommet des îles (test_nid_de_l_oeuf.gd) : celui-ci est posé pour la suite de l'essai.
+	_verifier(not is_instance_valid(_carte.oeuf), "le dragon vaincu ne laisse pas d'œuf où il tombe : il a son nid")
+	_carte.laisser(combats[0]._sol_chute)
 	_verifier(_carte._navigation.mene_a(depart, _carte.oeuf.global_position), "on peut l'atteindre à pied")
 	await _aller(_carte.oeuf.global_position + Vector3(0, 0, 20))
 	_verifier(not _cliquer() and _moi.dragon.is_empty(), "de loin, on ne le prend pas")
