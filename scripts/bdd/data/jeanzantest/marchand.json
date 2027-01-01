@@ -1,5 +1,5 @@
 {
-	"edition": 3,
+	"edition": 4,
 	"toujours": {},
 	"rayons": {},
 	"qualites_par_piece": {},
@@ -16,63 +16,63 @@
 	},
 	"_legendaires": "Aucun pour l'instant, à la demande du game designer (28/12). Pour en remettre un par stock, ajouter ici : \"legendaires\": [\"epee\", \"hache\", \"dague\", \"arc\", \"baton\"], et augmenter edition.",
 	"niveau_des_tenues": 10,
-	"_note": "Le stock : trente pour chaque classe, chevalier, elfe et magicien, comme le butin des squelettes : 12 les armes, 12 la coiffe, 6 la main gauche. Les potions : 30 en tout, un article sur quatre. En changeant un poids, garder trente par classe et augmenter edition.",
+	"_note": "Le stock : soixante pour chaque classe, et une arme sur deux au corps à corps, comme le butin des squelettes (_note de butin.json), dague comprise. Les potions : 60 en tout, un article sur quatre. En changeant un poids, garder ces parts et augmenter edition.",
 	"stock": [
 		{
 			"objet": "epee",
-			"poids": 4
+			"poids": 12
 		},
 		{
 			"objet": "hache",
-			"poids": 4
+			"poids": 12
 		},
 		{
 			"objet": "dague",
-			"poids": 4
+			"poids": 12
 		},
 		{
 			"objet": "arbalete",
-			"poids": 6
+			"poids": 9
 		},
 		{
 			"objet": "arc",
-			"poids": 6
+			"poids": 9
 		},
 		{
 			"objet": "baton",
-			"poids": 12
+			"poids": 18
 		},
 		{
 			"objet": "bouclier_rond",
-			"poids": 3
+			"poids": 4
 		},
 		{
 			"objet": "ecu",
-			"poids": 3
+			"poids": 4
 		},
 		{
 			"objet": "casque",
-			"poids": 12
+			"poids": 16
 		},
 		{
 			"objet": "chapeau_magicien",
-			"poids": 12
+			"poids": 28
 		},
 		{
 			"objet": "couronne_elfe",
-			"poids": 12
+			"poids": 28
 		},
 		{
 			"objet": "livre_magicien",
-			"poids": 6
+			"poids": 14
 		},
 		{
 			"objet": "anneau_elfique",
-			"poids": 6
+			"poids": 14
 		},
 		{
 			"objet": "potion_vie",
-			"poids": 20,
+			"poids": 40,
 			"quantite": [
 				2,
 				5
@@ -80,7 +80,7 @@
 		},
 		{
 			"objet": "potion_mana",
-			"poids": 10,
+			"poids": 20,
 			"quantite": [
 				2,
 				5

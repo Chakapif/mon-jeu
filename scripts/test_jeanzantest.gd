@@ -189,8 +189,8 @@ func _controler_ses_regles() -> void:
 		"les vagues ne deviennent pas plus fortes : c'est le niveau du héros qui compte")
 	var gaspard := Catalogue.reglages_marchand()
 	_verifier(gaspard["taille_stock"] == 8 and gaspard["raretes_par_reputation"].is_empty() and gaspard["legendaires"].is_empty()
-		and Catalogue.reglages_coffres()["liste_legendaire"] == "" and not Catalogue.reglages_coffres()["jamais_deux_sans_equipement"],
-		"Gaspard sans légendaire, et les coffres comme avant")
+		and Catalogue.reglages_coffres()["liste_legendaire"] == "legendaires" and not Catalogue.reglages_coffres()["jamais_deux_sans_equipement"],
+		"Gaspard sans légendaire, et rien d'obligé dans les coffres")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var armes := {}
@@ -389,7 +389,8 @@ func _controler_les_coffres() -> void:
 	_verifier(absf(parts["legendaire"] - 2.0) < 0.4 and absf(parts[Butin.LINGOT] - 28.0) < 1.5
 		and absf(parts[Butin.MONNAIE] - 40.0) < 1.5 and absf(potions - 30.0) < 1.5,
 		"légendaire 2 %%, lingot 28 %%, pièces 40 %%, potion 30 %% (%s)" % [parts])
-	_verifier(armes.has("arc") and armes.has("baton") and armes.size() == 5, "l'arc et le bâton en font partie %s" % [armes.keys()])
+	_verifier(armes.has_all(["epee", "hache", "dague", "arc", "arbalete", "baton"]) and armes.size() == Butin.lignes("legendaires").size(),
+		"les six armes en font partie, et tout ce que dit la liste %s" % [armes.keys()])
 	_verifier(Catalogue.reglages_coffres()["remplissage_s"] == 180, "ils se remplissent en 3 minutes")
 
 
