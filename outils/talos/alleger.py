@@ -1,14 +1,14 @@
 """alleger.py : Talos allégé, d'un seul bloc, dépliage neuf, et les images de l'original recuites dessus.
 
-    python3 outils/talos/alleger.py <dossier de sortie> [triangles 56000] [image 2048] [forme.npz d'essai]
+    python3 outils/talos/alleger.py <dossier de sortie> [triangles 56000] [image 4096] [forme.npz d'essai]
 
 L'original a deux millions de triangles et un dépliage en miettes : on réduit le maillage (l'œil et la grande
 roue de la poitrine gardent deux fois plus de matière que le reste), on le déplie à neuf, puis on recuit
 depuis l'original la couleur, le relief, le métal et la rugosité, et l'ombre des creux. Les rivets passent
 dans le relief. Un coin de l'image reste libre pour la matière sombre des articulations (decouper.py).
 
-Écrit leger.glb (sans image), couleur.webp, relief.webp, orm.webp (ombre, rugosité, métal), touche.webp
-(blanc là où l'original a été retrouvé), et leger-face.jpg, -trois-quarts, -profil, -dos, -buste aux mêmes
+Écrit leger.glb (sans image), couleur.webp et relief.webp (4096), orm.webp (ombre, rugosité, métal) et touche.webp (2048 ;
+blanc là où l'original a été retrouvé), et leger-face.jpg, -trois-quarts, -profil, -dos, -buste aux mêmes
 cadrages que regarder.py. Le dernier argument remplace l'original par une forme d'essai sans image.
 """
 import os
@@ -24,7 +24,7 @@ import commun  # noqa: E402
 mots = sys.argv[1:]
 sortie = mots[0]
 voulus = int(mots[1]) if len(mots) > 1 else 56000
-cote = int(mots[2]) if len(mots) > 2 else 2048
+cote = int(mots[2]) if len(mots) > 2 else 4096
 essai = mots[3] if len(mots) > 3 else ""
 os.makedirs(sortie, exist_ok=True)
 ## La part de l'image gardée pour le dépliage ; le reste est pour les articulations.
@@ -91,18 +91,21 @@ commun.dire("réduit : %d -> %d triangles, dont %d au devant du coffre" % (avant
 # --- Déplier ---------------------------------------------------------------------------
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=np.radians(66), island_margin=0.0015, area_weight=0.2)
+bpy.ops.uv.smart_project(angle_limit=np.radians(89), island_margin=0.0, area_weight=0.0)
 bpy.ops.uv.select_all(action="SELECT")
 bpy.ops.uv.average_islands_scale()
-bpy.ops.uv.pack_islands(margin=0.002)
+# Les îlots sont des milliers : rangés au plus serré, selon leur vraie forme, ils remplissent 42 % de l'image au lieu de 24.
+bpy.ops.uv.pack_islands(margin=0.0008, shape_method="CONCAVE", rotate=True, margin_method="FRACTION")
 bpy.ops.object.mode_set(mode="OBJECT")
 uv = np.empty(len(leger.data.loops) * 2, "f")
 leger.data.uv_layers[0].data.foreach_get("uv", uv)
 uv *= PART_DEPLIEE
 leger.data.uv_layers[0].data.foreach_set("uv", uv)
+coins = uv.reshape(-1, 3, 2)
+aire = np.abs((coins[:, 1, 0] - coins[:, 0, 0]) * (coins[:, 2, 1] - coins[:, 0, 1]) - (coins[:, 1, 1] - coins[:, 0, 1]) * (coins[:, 2, 0] - coins[:, 0, 0])).sum() / 2
 for p in leger.data.polygons:
 	p.use_smooth = True
-commun.dire("déplié : uv de %.3f à %.3f" % (uv.min(), uv.max()))
+commun.dire("déplié : uv de %.3f à %.3f, %.0f %% de l'image remplis" % (uv.min(), uv.max(), 100.0 * aire))
 
 # --- Recuire ---------------------------------------------------------------------------
 scene = bpy.context.scene
@@ -121,8 +124,9 @@ bsdf = noeuds["Principled BSDF"]
 leger.data.materials.append(matiere)
 
 
-def image(nom, couleur):
-	i = bpy.data.images.new("talos_" + nom, cote, cote, alpha=False)
+def image(nom, couleur, taille=0):
+	taille = taille or cote
+	i = bpy.data.images.new("talos_" + nom, taille, taille, alpha=False)
 	i.colorspace_settings.name = "sRGB" if couleur else "Non-Color"
 	noeud = noeuds.new("ShaderNodeTexImage")
 	noeud.image = i
@@ -144,9 +148,10 @@ def cuire(noeud, genre, prises, **plus):
 
 
 def pixels(noeud):
-	px = np.empty(cote * cote * 4, "f")
+	taille = noeud.image.size[0]
+	px = np.empty(taille * taille * 4, "f")
 	noeud.image.pixels.foreach_get(px)
-	return px.reshape(cote, cote, 4)[::-1, :, :3]
+	return px.reshape(taille, taille, 4)[::-1, :, :3]
 
 
 # L'original montre tour à tour, comme une lumière propre : sa couleur, son métal et sa rugosité, puis du blanc.
@@ -177,20 +182,20 @@ def montrer(mot):
 couleur = image("couleur", True)
 montrer("basecolor")
 cuire(couleur, "EMIT", 2)
-metal = image("metal", False)
+metal = image("metal", False, cote // 2)
 montrer("metallicroughness")
 cuire(metal, "EMIT", 2)
-touche = image("touche", False)
+touche = image("touche", False, cote // 2)
 montrer("")
 cuire(touche, "EMIT", 1)
 source.links.new(surface, sortie_matiere.inputs["Surface"])
 relief = image("relief", False)
 cuire(relief, "NORMAL", 2, normal_space="TANGENT")
-ombre = image("ombre", False)
+ombre = image("ombre", False, cote // 2)
 if scene.world is None:
 	scene.world = bpy.data.worlds.new("monde")
 scene.world.light_settings.distance = 0.7
-cuire(ombre, "AO", 24)
+cuire(ombre, "AO", 16)
 
 T = pixels(touche)[:, :, 0]
 commun.dire("l'original est retrouvé sur %.1f %% de l'image" % (100.0 * float((T > 0.5).mean())))
@@ -229,9 +234,10 @@ liens.new(bosse.outputs[0], bsdf.inputs["Normal"])
 
 commun.lumiere()
 centre = (0.0, 0.0, commun.HAUTEUR_M / 2)
-for nom, angle in (("face", 0), ("trois-quarts", 35), ("profil", 90), ("dos", 180)):
+for nom, angle in (("face", 0),) if essai else (("face", 0), ("trois-quarts", 35), ("profil", 90), ("dos", 180)):
 	commun.photographier(os.path.join(sortie, "leger-%s.jpg" % nom), angle, centre, 12.0)
-commun.photographier(os.path.join(sortie, "leger-buste.jpg"), 0, (0.0, 0.0, 8.0), 6.0, 1400, 1400, prises=32)
+if not essai:
+	commun.photographier(os.path.join(sortie, "leger-buste.jpg"), 0, (0.0, 0.0, 8.0), 6.0, 1400, 1400, prises=32)
 
 leger.data.materials.clear()
 actif(leger)
