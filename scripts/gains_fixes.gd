@@ -316,6 +316,7 @@ static func couleurs_du_marchand(reputation: int) -> Dictionary:
 ## des couleurs de « marchand »/« se_gagne » : {emplacement: le rang de la moins belle}. Aucun
 ## marchand n'y vend cette couleur.
 static func emplacements_gagnes() -> Dictionary:
+	const Recit := preload("res://scripts/histoire/recit.gd")
 	var belles: Array = reglages().get("marchand", {}).get("se_gagne", [])
 	var gagnes := {}
 	if belles.is_empty():
@@ -329,7 +330,7 @@ static func emplacements_gagnes() -> Dictionary:
 			var id := str(ecrit["objet"])
 			noter.call(ARME if id == ARME else str(Catalogue.obtenir_objet(id).get("emplacement", "")), str(ecrit.get("rarete", "")))
 	if Catalogue.systeme_actif("histoire"):
-		for fiche: Dictionary in load("res://scripts/histoire/recit.gd").quetes():
+		for fiche: Dictionary in Recit.quetes():
 			var dons: Variant = fiche.get("donne", {})
 			for don: Variant in (dons if dons is Array else [dons]):
 				if don is Dictionary:

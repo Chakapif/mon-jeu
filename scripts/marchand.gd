@@ -148,7 +148,7 @@ static func a_venir(id_pnj: String, reputation: int) -> Array:
 	var suite: Array = []
 	if not GainsFixes.actif():
 		return suite
-	var tous := not Catalogue.systeme_actif(SYSTEME_TROIS) or not Catalogue.reglages_marchand().get("rayons", {}).has(id_pnj)
+	var tous: bool = not Catalogue.systeme_actif(SYSTEME_TROIS) or not Catalogue.reglages_marchand().get("rayons", {}).has(id_pnj)
 	var couleurs := GainsFixes.couleurs_du_marchand(reputation)
 	var outils := GainsFixes.outils_du_marchand(reputation)
 	var annonces := {}  # ce dont la suite est déjà dite

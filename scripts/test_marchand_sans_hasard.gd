@@ -11,6 +11,8 @@ extends SceneTree
 ##   même écrit dans les données ;
 ## - ce qu'un boss ou une quête donne en violet ne se vend qu'en bleu : sa pièce reste meilleure ;
 ## - ce qui s'ouvrira, et à quelle réputation, se lit d'avance (équipement et outils) ;
+## - le calcul avant et après : ce que vaut un héros habillé chez les marchands, à chaque palier,
+##   et ce que cela coûte (les prix ne changent pas) ; habillé par les boss, il vaut plus ;
 ## - sa tendance : celle utile à l'arme tenue ;
 ## - pas de tenue d'un autre style ; le stock refait est écrit au journal ;
 ## - sur la carte de jeu, le marchand d'avant (rien d'écrit au journal).
@@ -55,6 +57,7 @@ func _lancer() -> void:
 	_tester_les_couleurs()
 	_tester_les_boss()
 	_tester_ce_qui_s_ouvrira()
+	_tester_le_calcul()
 	_tester_la_tendance()
 	_tester_la_carte_de_jeu()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -219,6 +222,74 @@ func _tester_ce_qui_s_ouvrira() -> void:
 	var tenus := promis.keys().filter(func(cle: String) -> bool:
 		return promis[cle] != 5 or etal.stock.keys().any(func(vendue: String) -> bool: return vendue == cle or vendue.begins_with(cle + ":")))
 	_verifier(not promis.is_empty() and tenus.size() == promis.size(), "annoncé à 4 pour 5 : en vente à 5 (%d sur %d)" % [tenus.size(), promis.size()])
+
+
+# Un héros habillé de ces couleurs ({id: rareté}), une pièce par place, la plus forte, épée en main.
+func _panoplie(couleurs: Dictionary, niveau: int) -> Array:
+	var portes: Array = []
+	for place: Dictionary in Catalogue.lister_emplacements():
+		var mieux := ""
+		for id: String in couleurs:
+			if Catalogue.obtenir_objet(id)["emplacement"] != place["accepte"] or place["accepte"] == "arme" and id != "epee":
+				continue
+			var cle := Butin.cle(id, couleurs[id], niveau, "force")
+			if mieux == "" or Butin.force(cle) > Butin.force(mieux):
+				mieux = cle
+		if mieux != "":
+			portes.append(mieux)
+	return portes
+
+
+func _tester_le_calcul() -> void:
+	print("\n-- Le calcul avant et après (héros de niveau 10, épée, tout acheté chez les marchands)")
+	if not Caracteristiques.actif():
+		_verifier(true, "pas de caractéristiques sur cette carte : rien à calculer")
+		return
+	var heros: Personnage = root.get_node("Joueur").personnage
+	heros.definir_niveau(10)
+	var gagnes := GainsFixes.emplacements_gagnes()
+	var tout := func(rarete: String) -> Dictionary:
+		var couleurs := {}
+		for id: String in GainsFixes.couleurs_du_marchand(0):
+			couleurs[id] = rarete
+		return couleurs
+	var des_boss: Dictionary = GainsFixes.couleurs_du_marchand(10)
+	for id: String in des_boss:
+		if gagnes.has(Catalogue.obtenir_objet(id)["emplacement"]):
+			des_boss[id] = "epique"
+	var cas := [
+		["avant, aucune quête rendue : blanc", tout.call("commun")],
+		["avant, deux quêtes rendues et jusqu'à la fin : vert", tout.call("peu_commun")],
+		["après, réputation 0 : vert", GainsFixes.couleurs_du_marchand(0)],
+		["après, réputation 5 : bleu", GainsFixes.couleurs_du_marchand(5)],
+		["après, réputation 9 : violet, bleu là où cela se gagne", GainsFixes.couleurs_du_marchand(9)],
+		["les pièces violettes des boss et des quêtes à la place des bleues", des_boss],
+	]
+	var bilans: Array = []
+	for un: Array in cas:
+		var portes := _panoplie(un[1], 10)
+		var bilan: Dictionary = heros.caracteristiques.bilan(heros, portes)
+		var prix := 0
+		for cle: String in portes:
+			prix += Marchand.prix_achat(cle)
+		bilan["arrete"] = minf(bilan["armure"] / Catalogue.facteur_de_niveau(10) * float(Catalogue.reglages_butin()["reduction_par_point_armure"]),
+			float(Catalogue.reglages_butin()["reduction_armure_max"]))
+		bilans.append(bilan)
+		print("        %s : %d pièces, coups ×%.2f, sorts ×%.2f, vie %d, mana %d, armure %d (arrête %.1f %% des coups), le tout pour %s"
+			% [un[0], portes.size(), bilan["arme"], bilan["sorts"], bilan["vie"], bilan["mana"], bilan["armure"], bilan["arrete"] * 100.0, Butin.texte_monnaie(prix)])
+	heros.definir_niveau(1)
+	_verifier(bilans[2] == bilans[1], "réputation 0 : exactement le vert d'avant")
+	var monte := func(avant: Dictionary, apres: Dictionary) -> bool:
+		return apres["arme"] >= avant["arme"] and apres["vie"] >= avant["vie"] and apres["arrete"] >= avant["arrete"]
+	_verifier(monte.call(bilans[2], bilans[3]) and bilans[3]["arrete"] > bilans[2]["arrete"], "à 5, le héros habillé chez eux vaut plus qu'à 0")
+	_verifier(monte.call(bilans[3], bilans[4]) and bilans[4]["arrete"] > bilans[3]["arrete"], "à 9, plus qu'à 5")
+	_verifier(bilans[5]["arme"] > bilans[4]["arme"] and bilans[5]["arrete"] > bilans[4]["arrete"] and bilans[5]["vie"] >= bilans[4]["vie"],
+		"habillé par les boss et les quêtes, il frappe plus fort et encaisse mieux qu'habillé chez les marchands")
+	for id: String in ["epee", "cuirasse", "bottes"]:
+		print("        %s, niveau 10 : %s" % [id, ", ".join(["commun", "peu_commun", "rare", "epique"].map(func(rarete: String) -> String:
+			return "%s %s" % [rarete, Butin.texte_monnaie(Marchand.prix_achat(Butin.cle(id, rarete, 10)))]))])
+	_verifier(Marchand.prix_achat("epee:rare:10") == roundi(Butin.prix("epee:rare") * (1.0 + float(Catalogue.reglages_marchand()["prix_par_niveau"]) * 9.0)),
+		"les prix sont ceux d'avant : la valeur de l'objet, sa couleur, et son niveau")
 
 
 func _tester_la_tendance() -> void:
