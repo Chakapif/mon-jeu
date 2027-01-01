@@ -936,7 +936,7 @@ func _carte_d_essai() -> void:
 			fichier_coupe.store_string(pendant)
 			fichier_coupe.close()
 		var nom := "coupure" if coupure else "jeu quitté"
-		_verifier(_partie_ecrite().get("quitter_tue") == true and Accueil.etat_sauvegarde(SAUVEGARDE).contains("mort") != coupure,
+		_verifier(_partie_ecrite().get("quitter_tue") == true and Accueil.etat_sauvegarde(SAUVEGARDE).contains("Quitté en plein combat") != coupure,
 			"%s : la marque reste, l'accueil dit « %s »" % [nom, Accueil.etat_sauvegarde(SAUVEGARDE)])
 		var manche: int = auto._carnet().get_value("manches", "essai", 1)
 		await _ouvrir_la_carte(false)

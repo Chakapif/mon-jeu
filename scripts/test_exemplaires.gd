@@ -15,6 +15,7 @@ const EPEE := "epee:rare:7:force"
 const HACHE := "hache:rare:7:force"
 
 var _nb := 0
+var _tout_perdre := false  # la règle de Jeanzantest, allumée avant chaque ouverture
 var _echecs := 0
 var _auto: Node
 var _joueur: Node
@@ -87,6 +88,9 @@ func _attendre_la_carte() -> void:
 
 
 func _ouvrir(carte: String) -> void:
+	if _tout_perdre:  # lu dès l'ouverture, quand la partie porte la marque d'un combat quitté
+		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
 	await _attendre_la_carte()
 
@@ -534,9 +538,10 @@ func _tester_une_cle_refaite() -> void:
 	_verifier(suivis.call(), "rouverte : dit une seule fois")
 
 
-# La mort de la carte d'essai : partie neuve, il ne reste que le coffre.
+# La mort qui fait tout perdre (Jeanzantest) : partie neuve, il ne reste que le coffre.
 func _tester_tout_perdre() -> void:
 	print("\n-- Mort qui fait tout perdre --")
+	_tout_perdre = true
 	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	for quand: String in ["partie recommencée", "jeu fermé pendant la mort", "combat final quitté"]:
@@ -579,6 +584,7 @@ func _tester_tout_perdre() -> void:
 		_verifier(_registre.numeros().all(func(n: int) -> bool: return n in au_coffre or n > plus_grand),
 			"ce que donne la partie neuve a de nouveaux numéros : %s" % [_registre.numeros()])
 		_d_accord(quand)
+	_tout_perdre = false
 
 
 func _mesurer() -> void:

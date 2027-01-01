@@ -70,12 +70,14 @@ func _le_siege(coupe: bool) -> void:
 		_verifier(await _jusqu_a(func() -> bool: return _auto.carte == "grand_siege" and _heros() != null, 90.0), "la nuit n'est pas finie : il y repart de lui-même")
 		await _secondes(3.0)
 		_a_l_abri()
+		await _chemins_prets()
 		await _graver_le_nom()
 	else:
 		await _finir_la_quete(id)
 	if _auto.en_visite():
 		_verifier(await _jusqu_a(func() -> bool: return _auto.carte == "essai" and _heros() != null, 260.0), "puis rentré sur la grande carte")
 		await _secondes(2.0)
+		await _chemins_prets()
 
 
 func _apres(coupe: bool, id: String, faits: Dictionary) -> void:

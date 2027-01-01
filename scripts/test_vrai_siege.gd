@@ -66,6 +66,12 @@ func _partie() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(FICHIER)).get("partie", {})
 
 
+func _au_chateau() -> void:
+	var place: Array = load("res://scripts/retour_au_spawn.gd").regles()["chateau"]["essai"]
+	var ici: Vector3 = current_scene.get_node("Player").global_position
+	_verifier(Vector2(ici.x - place[0], ici.z - place[2]).length() < 4.0, "au château, en %s" % ici.snappedf(0.1))
+
+
 # Une partie connue sur la carte d'essai : niveau 7, 123 pièces, une hache au sol, un lieu avancé.
 func _commencer() -> void:
 	_auto.visite = {}
@@ -184,8 +190,10 @@ func _lancer() -> void:
 	_joueur.personnage.modifier_pv(-_joueur.personnage.obtenir_pv())
 	await _attendre("essai")
 	await _pas(120)
-	_verifier(pertes[0] == 1 and not _auto.en_visite() and _joueur.personnage.obtenir_niveau() == 1 and _joueur.inventaire.pieces != 123,
-		"une vraie mort, une seule : un héros neuf, sur la carte d'essai (niveau %d)" % _joueur.personnage.obtenir_niveau())
+	_verifier(pertes[0] == 0 and not _auto.en_visite() and _joueur.personnage.obtenir_niveau() == 7 and _joueur.inventaire.pieces == 123,
+		"une vraie mort : le même héros, rien de perdu, sur la carte d'essai (niveau %d, %d pièces)" % [_joueur.personnage.obtenir_niveau(), _joueur.inventaire.pieces])
+	_verifier(int(_joueur.histoire.depart.get("fois", 0)) == 1, "la quête en cours est à refaire, une fois")
+	_au_chateau()
 	_verifier(_joueur.personnage.est_vivant() and not _auto.quitter_tue and not _partie().has("quitter_tue"), "debout, et rien à payer de plus")
 
 	for coupure: bool in [false, true]:
@@ -206,8 +214,9 @@ func _lancer() -> void:
 			fichier.store_string(comme_avant)
 			fichier.close()
 		await _ouvrir("essai")
-		_verifier((_joueur.inventaire.pieces == 123) == coupure and _joueur.personnage.est_vivant(),
-			"rouvert : %s (%d pièces)" % ["rien n'est perdu" if coupure else "il est mort", _joueur.inventaire.pieces])
+		_verifier(_joueur.inventaire.pieces == 123 and _joueur.personnage.est_vivant(), "rouvert : rien n'est perdu (%d pièces)" % _joueur.inventaire.pieces)
+		_verifier(int(_joueur.histoire.depart.get("fois", 0)) == (0 if coupure else 1), "la quête est à refaire s'il a fui, pas après une panne")
+		_au_chateau()
 
 	_verifier(FileAccess.get_md5(du_menu) == empreinte, "le siège d'essai n'a pas bougé, octet pour octet")
 

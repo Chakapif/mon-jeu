@@ -54,6 +54,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	await _ouvrir_le_jeu()
+	_aucune_etape_ne_se_finit_seule()
 	await _rien_d_autre_n_est_perdu()
 	await _deux_morts_de_suite()
 	await _ferme_pendant_le_noir()
@@ -267,7 +268,7 @@ func _refaite(id: String, faits_d_avant: Dictionary, fois := 1) -> void:
 	var memoire = _joueur.histoire
 	_verifier(int(memoire.depart.get("fois", 0)) == fois, "refaite %d fois" % fois)
 	var restes: Array = memoire.depart["faits"].keys().filter(func(c: String) -> bool: return not faits_d_avant.has(c) and not c.begins_with(Refaire.RECU))
-	var perdus: Array = faits_d_avant.keys().filter(func(c: String) -> bool: return not ":%s/" % id in c and not memoire.sait(c) and memoire.valeur(c) != faits_d_avant[c])
+	var perdus: Array = faits_d_avant.keys().filter(func(c: String) -> bool: return Refaire.sans_la_quete(Recit.quete(id), {c: true}).has(c) and not memoire.sait(c) and memoire.valeur(c) != faits_d_avant[c])
 	_verifier(restes.is_empty() and perdus.is_empty(), "la mémoire du monde est celle du début : rien de la quête n'y reste %s, rien d'avant ne manque %s" % [restes, perdus])
 
 
@@ -342,6 +343,46 @@ func _une_quete(numero: String, etape: String, avant_la_mort := Callable(), apre
 	if apres.is_valid():
 		await apres.call()
 	await _finir_la_quete(id)
+
+
+# Les faits qui finiraient une étape toute seule quand sa quête recommence : aucun ne doit rester, même
+# noté avant que la quête commence. Ceux d'une autre quête restent, et « recu: » aussi.
+const FAITS_QUI_FINISSENT := {
+	"07_le_cercle_des_orages": ["avance:07_le_cercle_des_orages/elephant", "mort:elephant_guerre"],
+	"12_le_visiteur": ["fait:vaincu_pont_des_sabres", "fait:vaincu_labyrinthe", "fait:vaincu_clairiere"],
+	"13_la_dame_du_lac": ["mort:cethiel"],
+	"14_vorndrak": ["avance:14_vorndrak/vorndrak", "mort:vorndrak", "fait:vaincu_tombe_du_livre"],
+	"16_les_cinq_prisonniers": ["avance:16_les_cinq_prisonniers/portail", "fait:esprit_air_vaincu"],
+	"17_morvan": ["avance:17_morvan/pere", "mort:morvan"],
+}
+
+
+func _aucune_etape_ne_se_finit_seule() -> void:
+	print("\n-- Aucune étape d'une quête refaite ne se finit toute seule --")
+	var tous: Array = []
+	for siens: Array in FAITS_QUI_FINISSENT.values():
+		tous.append_array(siens)
+	for fiche: Dictionary in Recit.quetes():
+		var id := str(fiche["id"])
+		var faits := {"recu:%s/essai" % id: true, "fait:temoin": true}
+		for fait: String in tous:
+			faits[fait] = true
+		for etape: Dictionary in fiche["etapes"]:
+			for genre: String in ["avance", "vu", "passe", "tombes", "dit"]:
+				faits["%s:%s/%s" % [genre, id, etape["id"]]] = true
+		for avec_depart: bool in [true, false]:  # notés avant la quête, ou dans une partie sans état de départ
+			var joueur := {"quetes": {"histoire_" + id: {"id": "histoire_" + id, "nombre_etapes": 1, "etape_actuelle": 3, "statut": 1}},
+				"histoire": {"faits": faits.duplicate()}}
+			if avec_depart:
+				joueur["histoire"]["depart"] = Refaire.depart(fiche, faits, {})
+			Refaire.refaire(joueur, {}, {})
+			var restent: Dictionary = joueur["histoire"]["faits"]
+			var genants: Array = restent.keys().filter(func(c: String) -> bool:
+				return c in FAITS_QUI_FINISSENT.get(id, []) or ":%s/" % id in c and not c.begins_with("recu:"))
+			var manquent: Array = tous.filter(func(c: String) -> bool: return not c in FAITS_QUI_FINISSENT.get(id, []) and not restent.has(c))
+			_verifier(genants.is_empty() and manquent.is_empty() and restent.has("recu:%s/essai" % id) and restent.has("fait:temoin")
+				and joueur["quetes"]["histoire_" + id]["etape_actuelle"] == 0,
+				"%s%s : rien d'elle ne reste %s, rien des autres ne manque %s" % [id, "" if avec_depart else ", sans état de départ", genants, manquent])
 
 
 # Le combat gagné avant que sa quête ne commence (« d_avance ») : mort ensuite, il est à refaire.
@@ -452,10 +493,11 @@ func _vague_dans_le_chateau() -> void:
 	await _amener("10", "armee")
 	await _mourir_dans_la_vague("10_les_dix_vagues", false)
 	print("\n-- Une vague dans le château : une vague libre --")
-	await _amener("6", "registre")
+	await _amener("6", "eglise")
 	Horloge.imposee = 1
 	var horloge := get_first_node_in_group("horloge_du_monde")
-	_verifier(horloge.appeler("vagues") == "", "elle est appelée, comme à son heure")
+	var refus: String = horloge.appeler("vagues")
+	_verifier(refus == "", "elle est appelée, comme à son heure %s" % refus)
 	while horloge.etat("vagues") == Horloge.SIGNES:
 		horloge.avancer(0.5)
 	await _mourir_dans_la_vague("06_l_eglise_noire", true)
@@ -645,29 +687,38 @@ func _une_maison() -> Array:
 		{"piece": "lit", "place": [2, 4, Plan.MEUBLE], "tour": 0}]
 
 
+# Par la commande d'essai de l'œuf : elle pose l'œuf ou le dragon, comme en jeu.
+func _oeuf(mots: PackedStringArray = []) -> void:
+	var gardien := get_first_node_in_group("oeuf_de_la_carte")
+	await _jusqu_a(func() -> bool: return gardien._pret, 30.0)
+	gardien._commande(mots)
+	await _secondes(0.5)
+
+
 func _la_16_dragon_adulte() -> void:
+	print("\n-- La 15 refaite, l'œuf qui couvait --")
+	await _amener("15", "sorcier")
+	await _oeuf()
+	await _oeuf()
+	_verifier(_joueur.dragon.get("etape") == "couve", "l'œuf couve (%s)" % _joueur.dragon)
+	await _mourir()
+	_verifier(_joueur.dragon.is_empty(), "l'œuf reçu dans cette quête est à reprendre (%s)" % _joueur.dragon)
+	_verifier(await _jusqu_a(func() -> bool: return is_instance_valid(get_first_node_in_group("oeuf_de_la_carte").oeuf), 20.0), "il attend au lac")
 	print("\n-- La 16 refaite, le dragon déjà adulte --")
-	await _amener("16", "dragon")  # sans étape, la commande lance un essai du combat
-	_joueur.dragon = {"etape": "grand", "reste_s": 0.0}
-	_joueur.histoire.depart["dragon"] = _joueur.dragon.duplicate()
-	_auto.ecrire_maintenant()
+	await _amener("15", "route")
+	await _oeuf(["grand"])
+	await _finir_la_quete("15_celle_qui_attendait")
+	_verifier(_quete() == "16_les_cinq_prisonniers" and _joueur.histoire.depart["dragon"].get("etape") == "grand", "la 16 commence avec un dragon adulte")
 	await _mourir()
 	_verifier(_joueur.dragon.get("etape") == "grand", "il est toujours adulte (%s)" % _joueur.dragon)
 	_verifier(await _jusqu_a(func() -> bool: return not get_nodes_in_group("dragon_allie").is_empty(), 20.0), "il est là, sur la carte")
 	await _finir_la_quete("16_les_cinq_prisonniers")
-	print("\n-- La 15 refaite, l'œuf qui couvait --")
-	await _amener("15", "sorcier")
-	_joueur.dragon = {"etape": "couve", "reste_s": 30.0, "feu": 0.0}
-	await _mourir()
-	_verifier(_joueur.dragon.is_empty(), "l'œuf reçu dans cette quête est à reprendre (%s)" % _joueur.dragon)
-	await _secondes(2.0)
-	_verifier(get_first_node_in_group("oeuf_de_la_carte").oeuf != null, "il attend au lac")
 
 
 func _sans_etat_de_depart() -> void:
 	print("\n-- Une partie d'avant cette règle, ouverte à l'étape « dragon » de la 16 --")
 	await _amener("16", "dragon")  # sans étape, la commande lance un essai du combat
-	_joueur.dragon = {"etape": "grand", "reste_s": 0.0}
+	await _oeuf(["grand"])
 	_auto.ecrire_maintenant()
 	_auto.conclure()
 	change_scene_to_file(Cartes.ACCUEIL)
@@ -787,6 +838,7 @@ func _jusqu_au_siege() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _auto.carte == "grand_siege" and current_scene.is_node_ready() and _heros() != null, 90.0), "parti au grand siège, avec sa partie")
 	await _secondes(5.0)
 	_a_l_abri()
+	await _chemins_prets()
 
 
 # Il s'ouvre en haut des îles, même après une mort entre la 15 et la 17 : la victoire sur les dragons est gardée.
