@@ -222,6 +222,11 @@ func relancer() -> void:
 		for avant: Dictionary in quete_en_cours()["etapes"].slice(0, numero_etape()):
 			if avant.get("dure_la_quete", false):
 				etape = avant
+	# Son fait retenu pendant une étape retirée depuis : la partie s'ouvre droit sur elle.
+	if memoire().sait(AVANCE + cle_de_l_etape()):
+		_noter("étape %s : son fait est déjà arrivé, elle est faite" % etape.get("id", "?"))
+		_compter(etape_en_cours())
+		return
 	if not etape.is_empty() and etape["type"] == "script":
 		_noter("étape %s : script relancé à l'ouverture de la carte" % etape.get("id", "?"))
 		script_demande.emit(etape)

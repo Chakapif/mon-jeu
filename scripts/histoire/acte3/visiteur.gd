@@ -128,7 +128,7 @@ func _ouvrir_les_portails() -> void:
 	var dos := morvan.global_position - (corps.global_position if corps != null else morvan.global_position + Vector3.BACK)
 	dos.y = 0.0
 	dos = dos.normalized() if dos.length() > 0.1 else Vector3.FORWARD
-	portes = PortailsDeMorvan.poser(get_parent(), deroulement, morvan.global_position, dos)
+	portes = PortailsDeMorvan.poser(get_parent(), deroulement, morvan.global_position, dos, Vector3.INF, true)
 	dire(reglages.get("portails_ouverts", []), float(reglages.get("entre_phrases_s", 4.5)))
 
 
