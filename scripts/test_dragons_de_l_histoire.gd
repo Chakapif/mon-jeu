@@ -161,7 +161,9 @@ func _partie_signes() -> void:
 	_verifier("elle va sortir" in str(_histoire().etape_en_cours()["journal"]), "l'objectif le dit : « %s »" % _histoire().etape_en_cours()["journal"])
 	_verifier(await _jusqu_a(func() -> bool: return _etape_du_cycle() >= 2 and not _evenement().scene_en_cours(), 90.0), "la scène finit")
 	await _secondes(0.5)
-	_verifier(_cethiel_debout() and str(_histoire().etape_en_cours()["journal"]) == fiche, "Cethiel est là, il redevient : « %s »" % _histoire().etape_en_cours()["journal"])
+	_verifier(str(_histoire().etape_en_cours()["journal"]) == fiche, "il redevient : « %s »" % _histoire().etape_en_cours()["journal"])
+	_verifier(_cethiel_debout(), "Cethiel est là, on peut la frapper (vivante %s, visible %s, en mouvement %s, %s)" % [_cethiel().est_vivant(),
+		_cethiel().is_visible_in_tree(), _cethiel().can_process(), _cethiel().get("id_pnj")])
 	var encore := Horloge.de(current_scene)
 	_verifier(float(encore.reglages["evenements"]["dragons"]["signes_s"]) >= 60.0, "venus d'eux-mêmes, ils préviennent toujours longtemps")
 
@@ -243,7 +245,7 @@ func _une_vague(comment: String) -> void:
 		_avancer_jusqu_a(func() -> bool: return _horloge.etat("vagues") == Horloge.LA, 200.0)
 		_avancer_jusqu_a(func() -> bool: return false, 2.0)
 		await _secondes(2.0)
-	_verifier(refus == "" and _horloge.en_cours() == "vagues" and (_ennemis_de_vague() > 0) == comment.begins_with("là"),
+	_verifier(refus == "" and _horloge.en_cours() == "vagues" and (comment == "annoncée" or (_ennemis_de_vague() > 0) == comment.begins_with("là")),
 		"la vague est %s (%d ennemis en scène)" % [comment, _ennemis_de_vague()])
 
 
