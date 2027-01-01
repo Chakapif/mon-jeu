@@ -78,7 +78,7 @@ func _lancer() -> void:
 	_verifier("/immortel : " in Commandes.executer("/aide personnage") and Commandes.commencant_par("im") == ["immortel"],
 		"dans /aide et la complétion")
 
-	_verifier(Catalogue.systeme_actif("tout_perdu_a_la_mort"), "ici, une mort effacerait la partie")
+	_verifier(root.get_node("Sauvegarde").quete_refaite(), "ici, une mort ferait refaire la quête")
 	await _allumer()
 	await _signe_a_l_ecran()
 	for chemin: String in CHEMINS:
@@ -95,6 +95,7 @@ func _lancer() -> void:
 	_verifier(_signe() == null, "désactivé : plus de signe")
 	# Sinon la carte se recharge après une mort, sous le test.
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	for chemin: String in CHEMINS:
 		await _mourir(chemin)
 
