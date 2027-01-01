@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "Les scènes de l'acte 3 (quêtes 12 à 15), jouées par scripts/histoire/acte3/*.gd. Secondes, mètres. Les phrases s'écrivent comme dans les fiches : {\"qui\", \"texte\", \"voix\"} (voix vide en attendant). CHOIX PROVISOIRES : tout se change.",
 	"visiteur": {
-		"_": "Quête 12. Morvan paraît devant le héros quand il est dans la cour de la carte d'essai (« cour » [x, z], « cour_m »). Il parle, puis attend : le héros reste (« reste ») ou s'en va (« dos »). Dans les deux cas c'est non, et il ouvre ses portails. « taille_m » : un vieil homme, pas le géant du lac. « devant_m » : où il paraît, devant la vue. « parle_m » : le héros assez près pour qu'il parle ; « parle_au_plus_tard_s » : il parle quand même. « entre_phrases_s » : le temps entre deux phrases. « attend_s » : le silence qui vaut un refus. « dos_m » : plus loin, le héros lui a tourné le dos. « portails » : le nom, le monde derrière (data/mondes.json, sinon le portail reste sombre et ne mène nulle part), l'angle et la distance depuis Morvan, du côté opposé au héros. « allume » : depuis quelle étape, et avant laquelle, une porte est allumée (« quête/étape » ou « quête ») ; hors de là elle s'éteint et s'en va ; l'histoire finie, toutes sont allumées. « de_morvan » : celles que sa scène ouvre. « annonce » : elle s'ouvre avec « portails_suivants ». « eteint » : vrai, la porte ne s'ouvre pas, le monde derrière n'existe pas encore ; l'enlever la rend. Chaque porte, et Morvan, se pose sur un sol où le héros va à pied (carte des chemins, sinon tout droit), jamais sur un toit ni le haut d'un mur, rien dans le passage, à « entre_portails_m » au moins des autres ; sinon au plus près, puis près du héros. « murs » : l'intérieur de la cour ; quand le héros y est, aucune porte ne se pose dehors.",
+		"_": "Quête 12. Morvan paraît devant le héros quand il est dans la cour de la carte d'essai (« cour » [x, z], « cour_m »). Il parle, puis attend : le héros reste (« reste ») ou s'en va (« dos »). Dans les deux cas c'est non, et il ouvre ses portails. « taille_m » : un vieil homme, pas le géant du lac. « devant_m » : où il paraît, devant la vue. « parle_m » : le héros assez près pour qu'il parle ; « parle_au_plus_tard_s » : il parle quand même. « entre_phrases_s » : le temps entre deux phrases. « attend_s » : le silence qui vaut un refus. « dos_m » : plus loin, le héros lui a tourné le dos. « portails » : le nom, le monde derrière (data/mondes.json, sinon le portail reste sombre et ne mène nulle part), l'angle et la distance depuis Morvan, du côté opposé au héros. « allume » : depuis quelle étape, et avant laquelle, une porte est allumée (« quête/étape » ou « quête ») ; hors de là elle s'éteint et s'en va ; l'histoire finie, toutes sont allumées. « de_morvan » : les trois que sa scène ouvre ; lui parti, il ne reste que celle de la première étape, et chacune se rallume à la sienne. « annonce » : elle s'ouvre avec « portails_suivants ». « eteint » : vrai, la porte ne s'ouvre pas, le monde derrière n'existe pas encore ; l'enlever la rend. Chaque porte, et Morvan, se pose sur un sol où le héros va à pied (carte des chemins, sinon tout droit), jamais sur un toit ni le haut d'un mur, rien dans le passage, à « entre_portails_m » au moins des autres ; sinon au plus près, puis près du héros. « murs » : l'intérieur de la cour ; quand le héros y est, aucune porte ne se pose dehors.",
 		"cour": [
 			66.5,
 			-8.0
@@ -27,7 +27,7 @@
 			{
 				"id": "benkei",
 				"de_morvan": true,
-				"allume": {"depuis": "12_le_visiteur/forge", "avant": "14_vorndrak"},
+				"allume": {"depuis": "12_le_visiteur/forge", "avant": "12_le_visiteur/breche"},
 				"nom": "le pont des mille sabres",
 				"monde": "pont_des_sabres",
 				"angle_deg": -55,
@@ -36,7 +36,7 @@
 			{
 				"id": "garlon",
 				"de_morvan": true,
-				"allume": {"depuis": "12_le_visiteur/forge", "avant": "14_vorndrak"},
+				"allume": {"depuis": "12_le_visiteur/clairiere", "avant": "12_le_visiteur/maison"},
 				"nom": "la clairière de Garlon",
 				"monde": "clairiere",
 				"angle_deg": 0,
@@ -45,7 +45,7 @@
 			{
 				"id": "talos",
 				"de_morvan": true,
-				"allume": {"depuis": "12_le_visiteur/forge", "avant": "14_vorndrak"},
+				"allume": {"depuis": "12_le_visiteur/labyrinthe", "avant": "12_le_visiteur/clairiere"},
 				"nom": "le labyrinthe",
 				"monde": "labyrinthe",
 				"angle_deg": 55,
@@ -129,7 +129,7 @@
 		"parti": [
 			{
 				"qui": "",
-				"texte": "Il n'y a plus personne. Les portes restent.",
+				"texte": "Il n'y a plus personne. Une seule porte reste ouverte.",
 				"voix": ""
 			}
 		],
