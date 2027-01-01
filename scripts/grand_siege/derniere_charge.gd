@@ -196,8 +196,6 @@ func _faire_attendre_l_aube() -> void:
 func _attendre(delta: float) -> void:
 	if nuit.moment.get("sans_le_roi", false) or not nuit.en_cours() or not nuit.suite.mur_tombe:
 		return
-	if nuit.moment.get("seigneur_tombe", false) and nuit.suite.seigneur == null and not nuit.suite.chef_abattu():
-		nuit.suite.passer_le_seigneur()
 	var abattu: bool = nuit.suite.chef_abattu()
 	_attente = _attente + delta if abattu else -1.0
 	var derniere: bool = nuit.suite.aube_s() - nuit.heure <= float(reglages["garde_s"]) + 0.1

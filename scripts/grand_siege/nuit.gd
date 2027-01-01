@@ -397,6 +397,8 @@ func _repartir(nom: String, m: Dictionary) -> String:
 	if m.has("belier_avance_s"):
 		_passer(Acte.BELIER)
 		belier.venir(float(m["belier_avance_s"]))
+	if m.get("seigneur_tombe", false):
+		suite.passer_le_seigneur()
 	if m.has("chef_part"):
 		suite.chef_entame = float(m["chef_part"])
 	if m.get("herse_baissee", false):
