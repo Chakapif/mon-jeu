@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-513 outils, 1 sans en-tête.
+516 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -256,6 +256,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `matieres/sommets_en_image.py` | sommets_en_image.py entree.glb sortie.glb : range les couleurs par sommet (COLOR_0) dans une petite image. |
 | `mesure_talos.gd` | Ce que Talos coûte à dessiner, dans le labyrinthe et ailleurs |
 | `mesurer_arrivee.gd` | Ce que dessine la première image entière en arrivant dans un lieu |
+| `mesurer_cibles.gd` | Ce que coûtent trente ennemis, avec et sans allié qui les attire |
 | `mesurer_combats.gd` | Le rythme des combats de la carte d'essai, en chiffres |
 | `mesurer_iles.gd` | Coût d'affichage des îles volantes, avec et sans, depuis le départ et près du lac. |
 | `mesurer_lointains.gd` | Ce que coûtent les ennemis vus de très loin (ennemis_lointains.gd), carte d'essai : au-dessus du château et de la plaine, à 110 m, sans puis avec. |
@@ -466,6 +467,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `serveur/envoyeur/test_envoyeur.py` | Essaie l'envoyeur sans rien envoyer : un faux GitHub et un faux gh, dans un dossier jetable. |
 | `serveur/journal-local` | un seul programme lit le journal du serveur, une fois par minute, pour tout le poste. |
 | `serveur/test_agents.py` | Essais de l'outil « agents », sans serveur : ce qui ne doit jamais partir, et ce qui revient. |
+| `serveur/test_journal_local.sh` | l'ordre des lignes de journal-local quand le jour, le mois ou l'année change. |
 | `signes_fer.py` | Dessine les signes flottants et les pointeurs de la carte d'essai (assets/interface/signes/). |
 | `signes_halo.py` | Dessine la bande de signes du halo divin (scripts/halo_divin.gd) : |
 | `sketchfab/sketchfab` | Cherche et prend des modèles libres sur Sketchfab. |
@@ -501,6 +503,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `tests_groupes/empreinte.py` | ce qu'un test lit, d'après le dépôt git, et une empreinte de tout cela. |
 | `textures_carte.py` | Dessine à l'encre les petites images de la carte en parchemin (assets/carte/parchemin/). |
 | `textures_fer.py` | Dessine les textures du thème « Fer et parchemin » (assets/interface/themes/fer/). |
+| `trace_ennemis.gd` | Ce que font les ennemis, pas à pas, pour comparer deux versions |
 | `tracer_circuit_boss.gd` | Calcule la ronde du dragon autour du lac |
 | `ver/exporter.py` | Range les images et les modèles dans le jeu. |
 | `ver/fabriquer.py` | Les modèles du Ver et des ruines, calculés : tête, anneau, petite tête, colonnes, côtes. |
