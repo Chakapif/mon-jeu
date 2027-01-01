@@ -20,6 +20,17 @@ class SansFin extends "res://scripts/prechauffage.gd":
 		pass
 
 
+# Une erreur au milieu : Godot rend la main, mais la caméra à part et ses lampes sont encore là.
+class EnErreur extends "res://scripts/prechauffage.gd":
+	func _ready() -> void:
+		pass
+
+	func _lancer_les_effets() -> void:
+		Effets.Matieres._coin(get_tree().current_scene, pivot)
+		await get_tree().process_frame
+		_effets_prets = true
+
+
 func _initialize() -> void:
 	_lancer.call_deferred()
 
@@ -80,5 +91,11 @@ func _lancer() -> void:
 	await ecran._preparer_les_effets()
 	images = Engine.get_process_frames() - images
 	_verifier(images <= ecran.SANS_NOUVELLE + 5, "une préparation arrêtée en route n'empêche pas de jouer (%d images d'attente)" % images)
+	var casse := EnErreur.new()
+	casse.pivot = camera
+	scene.add_child(casse)
+	await casse._preparer_les_effets()
+	await process_frame
+	_verifier(root.get_camera_3d() == camera and not scene.has_node("PrechauffageMatieres"), "après une erreur, le joueur retrouve sa caméra et rien ne reste")
 	print("=== PRÉCHAUFFAGE DES MATIÈRES : %s ===" % ("OK" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)

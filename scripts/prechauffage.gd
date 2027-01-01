@@ -106,10 +106,13 @@ func _preparer_les_effets() -> void:
 	while not _effets_prets and _silence < SANS_NOUVELLE:
 		_silence += 1
 		await get_tree().process_frame
-	if _effets_prets:
-		return
-	get_node("/root/Debug").noter("carte", "PRÉPARATION ABANDONNÉE : plus de nouvelle depuis %d images, le jeu s'ouvre" % SANS_NOUVELLE)
+	# Une erreur de script rend la main comme si tout allait bien : c'est ce qui reste qui le dit.
 	var coin := get_tree().current_scene.get_node_or_null("PrechauffageMatieres")
+	if coin != null and coin.is_queued_for_deletion():
+		coin = null
+	if coin != null or not _effets_prets:
+		get_node("/root/Debug").noter("carte", "PRÉPARATION ABANDONNÉE (%s) : le jeu s'ouvre quand même" % (
+			"erreur en route" if _effets_prets else "plus de nouvelle depuis %d images" % SANS_NOUVELLE))
 	if coin != null:
 		coin.queue_free()
 	if is_instance_valid(camera):
