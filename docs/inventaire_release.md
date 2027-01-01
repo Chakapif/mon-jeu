@@ -135,7 +135,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Des sorts du catalogue qu'aucun talent ne débloque (tir rapide, bond, charge, soin, téléportation…) |  | à vérifier | **rien n'y mène** — Dans capacites.json ; d'anciennes classes ou des ennemis ? À vérifier. |  |
 | L'esquive parfaite, la parade au bouclier |  | partout | dès la partie neuve |  |
 | Les bombes et objets à lancer | 2 — bombes : Gaspard en donne trois avant la nuit | dans l'histoire | par la quête 2 |  |
-| Les coups et sorts de départ (coup rapide, coup puissant, élan, poignards, parade, esquive, roulade…) | 1 — la quête 1 se bat avec eux | dans l'histoire | dès la partie neuve |  |
+| L'attaque automatique, seule au niveau 1 ; coup puissant, parade, esquive et tous les autres sorts s'apprennent | 1 — la quête 1 se bat avec elle seule | dans l'histoire | dès la partie neuve ; les sorts, un point tous les 5 niveaux (talents, N) |  |
 | Les règles du combat : dégâts, chute, à terre, étourdi, chiffres, cibles |  | technique |  |  |
 | Un coup doré non paré étourdit |  | partout | à pied — Dans tous les combats de l'histoire : le parer, ou être étourdi une seconde et demie. |  |
 | L'interface : barres, fenêtres, curseur, thèmes, réglages de l'image, contrôles |  | technique |  |  |
