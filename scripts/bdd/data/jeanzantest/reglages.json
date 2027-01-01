@@ -13,6 +13,7 @@
 	"messages_butin_lignes": 3,
 	"auto_attaque_intervalle_distance_s": 1.0,
 	"vie_par_seconde": 30.0,
+	"vie_barre_pleine_s": 0.0,
 	"alerte_rayon_m": 0.0,
 	"anticipation_ennemis_s": 0.0,
 	"sons_par_image": 6,
