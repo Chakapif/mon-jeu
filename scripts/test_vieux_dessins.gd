@@ -40,6 +40,7 @@ const REMPLACES := {
 }
 ## Un signe voulu, pas un ancien dessin : script -> les seules formes qu'il a le droit de prendre. Le seigneur
 ## draugr montre sa charge, à parer, par un fin liseré doré autour de sa course et une lueur presque éteinte.
+## À regarder sur une image : ce dessin au sol n'a pas encore été validé.
 const VOULUS := {"charge_parable.gd": ["couloir", "lisere"]}
 ## Ce qui dessine à l'ancienne : les formes d'effets_danger.gd, les boules de feu unies, et le
 ## ruban rouge d'arc_de_feu.gd.

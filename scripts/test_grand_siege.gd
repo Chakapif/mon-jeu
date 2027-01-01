@@ -24,7 +24,7 @@ const Monde := preload("res://scripts/monde/monde.gd")
 ## Ce qu'un ennemi tient de secondes face à ce pilote : celui qui sait jouer, celui qui hésite.
 const HABILE := 3.2
 const HESITANT := 9.0
-## Combien des nôtres voient l'aube change beaucoup d'une nuit à l'autre (de 0 à 6) : trois nuits, la moitié au moins.
+## Combien des nôtres tombent change beaucoup d'une nuit à l'autre (de 0 à 6) : le retour à l'aube se regarde sur trois nuits.
 const NUITS := [7, 11, 23]
 
 var _echecs := 0
@@ -455,29 +455,31 @@ func _tester_le_pilote() -> void:
 	_verifier(_fin == [true], "il tient jusqu'à l'aube (%d:%02d)" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
 	_verifier(_nuit.traces.visibles > 500, "la nuit a laissé ses traces : %d flèches, armes et corps" % _nuit.traces.visibles)
 	await _images(60 * 25)
-	var au_bord := _au_bord()
 	# Le seigneur des morts n'attend pas qu'une place se libère (suite.gd) : lui seul peut faire le sixième.
 	_verifier(_nuit.plus_grand_nombre <= (6 if "seigneur" in _nuit.quand_le_plus else 5), "jamais plus de cinq ennemis debout, leur chef à part (%d, %s)" % [_nuit.plus_grand_nombre, _nuit.quand_le_plus])
 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
 	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "un cor, loin", "la charge brise l'armée", "l'aube"]:
 		_verifier(_trace(morceau) > 0, "journal : « %s »" % morceau)
-	var debout := [au_bord]
-	var tous: int = _nuit.defenseurs.size()
+	var vus := _ceux_qui_tiennent_voient_l_aube(NUITS[0])
 	for graine: int in NUITS.slice(1):
 		await _ouvrir(graine)
 		_poser(Vector3(0, 0.05, 24))
 		await _derouler(HABILE)
 		_verifier(_fin == [true], "nuit %d : il tient aussi" % graine)
 		await _images(60 * 25)
-		debout.append(_au_bord())
-		tous += _nuit.defenseurs.size()
-	var somme: int = debout.reduce(func(a: int, b: int) -> int: return a + b)
-	_verifier(somme * 2 >= tous, "à l'aube, en %d nuits, %d des nôtres sur %d sont debout au bord du second mur %s" % [NUITS.size(), somme, tous, debout])
+		vus += _ceux_qui_tiennent_voient_l_aube(graine)
+	_verifier(vus > 0, "en %d nuits, il en reste pour le voir (%d) : sinon la règle n'aurait rien prouvé" % [NUITS.size(), vus])
 	await _ouvrir(NUITS[0])
 
 
-func _au_bord() -> int:
-	return _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0).size()
+# La règle (defenseur.gd, voir_l_aube) : à l'aube, tous ceux qui ne sont pas à terre reviennent au bord du
+# second mur. Rend combien ils sont.
+func _ceux_qui_tiennent_voient_l_aube(graine: int) -> int:
+	var tiennent := _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat != h.Etat.A_TERRE)
+	var au_bord := tiennent.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0)
+	_verifier(au_bord.size() == tiennent.size(), "nuit %d, à l'aube : %d des nôtres à terre, et les %d autres sont tous au bord du second mur (%d)" % [
+		graine, _nuit.defenseurs.size() - tiennent.size(), tiennent.size(), au_bord.size()])
+	return au_bord.size()
 
 
 func _tester_le_maladroit() -> void:
