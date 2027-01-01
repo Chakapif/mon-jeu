@@ -60,7 +60,8 @@ func _process(delta: float) -> void:
 
 
 func rafraichir() -> void:
-	var perdus: Array = _talents.talents_perdus()
+	# Sans point à placer, rien à reprendre aujourd'hui : il ne l'annonce pas.
+	var perdus: Array = _talents.talents_perdus() if _talents.points_restants() > 0 else []
 	var change: bool = _talents.changement_a_dire()
 	if change and _montre and _fenetre.visible:
 		_talents.changement_dit()  # il l'a lu, et il ouvre l'arbre

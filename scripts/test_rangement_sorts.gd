@@ -6,6 +6,7 @@ extends SceneTree
 ## Un héros par arme, sur la carte d'essai. Aucun point dépensé sans le dire, rien de perdu :
 ## tout se défait, et la partie se rouvre à l'identique. Une partie à part, jamais la vraie.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
@@ -87,6 +88,7 @@ func _barre() -> Array:
 
 # La tenue et l'arme du style, aucun point mis.
 func _debutant(arme: String, niveau: int) -> void:
+	BancTalents.savoir(_joueur, [])
 	_joueur.talents.relire_les_arbres({})  # avant : sinon, l'arbre du héros d'avant se remet
 	_joueur.reinitialiser()
 	_joueur.personnage.gagner_niveaux(niveau - 1)
@@ -99,6 +101,7 @@ func _debutant(arme: String, niveau: int) -> void:
 # Niveau 60, la tenue et l'arme du style ; tous ses sorts appris, sauf [param sans].
 func _un_heros(arme: String, sans := []) -> void:
 	_debutant(arme, 60)
+	BancTalents.savoir(_joueur)  # de quoi remplir sa barre, sans y mettre ses douze points
 	var t: RefCounted = _joueur.talents
 	for passe in 2:
 		for talent: Dictionary in t.talents(HEROS[arme][0]) + t.talents("tous"):
@@ -156,7 +159,6 @@ func _tester_ce_qui_manque() -> void:
 func _tester_une_case() -> void:
 	print("-- Un sort, une case")
 	_un_heros("arc", ["fleche_explosive"])
-	_joueur.talents.mettre("boule_de_feu")  # rien n'est su sans l'arbre : un point pour elle
 	var avant := _barre()
 	var dit := Commandes.executer("/barre 6 boul de feu")
 	_verifier(_barre()[5] == "boule_de_feu", "« %s » %s" % [dit, _barre()])

@@ -1,0 +1,1496 @@
+{
+	"jeanzantest, chevalier, niveau 1": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_simple",
+			"",
+			"",
+			"",
+			"",
+			""
+		],
+		"connus": [
+			"coup_simple"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"coup_simple": [
+				65,
+				0.7,
+				0
+			]
+		},
+		"vie": 1000
+	},
+	"jeanzantest, chevalier, niveau 20": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_simple",
+			"coup_brutal",
+			"charge",
+			"lancer_hache",
+			"parade",
+			"geant"
+		],
+		"connus": [
+			"charge",
+			"coup_brutal",
+			"coup_simple",
+			"geant",
+			"lancer_hache",
+			"parade"
+		],
+		"mana": 2900,
+		"points": 0,
+		"sorts": {
+			"charge": [
+				90,
+				8.0,
+				15
+			],
+			"coup_brutal": [
+				240,
+				1.0,
+				0
+			],
+			"coup_simple": [
+				65,
+				0.7,
+				0
+			],
+			"geant": [
+				0,
+				1.0,
+				0
+			],
+			"lancer_hache": [
+				80,
+				5.0,
+				15
+			],
+			"parade": [
+				0,
+				36.0,
+				10
+			]
+		},
+		"vie": 2900
+	},
+	"jeanzantest, chevalier, niveau 4": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_simple",
+			"coup_brutal",
+			"charge",
+			"",
+			"",
+			""
+		],
+		"connus": [
+			"charge",
+			"coup_brutal",
+			"coup_simple"
+		],
+		"mana": 1300,
+		"points": 0,
+		"sorts": {
+			"charge": [
+				90,
+				8.0,
+				15
+			],
+			"coup_brutal": [
+				240,
+				1.0,
+				0
+			],
+			"coup_simple": [
+				65,
+				0.7,
+				0
+			]
+		},
+		"vie": 1300
+	},
+	"jeanzantest, chevalier, niveau 60": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_simple",
+			"coup_brutal",
+			"charge",
+			"lancer_hache",
+			"parade",
+			"geant"
+		],
+		"connus": [
+			"charge",
+			"coup_brutal",
+			"coup_simple",
+			"geant",
+			"lancer_hache",
+			"parade"
+		],
+		"mana": 6900,
+		"points": 0,
+		"sorts": {
+			"charge": [
+				90,
+				8.0,
+				15
+			],
+			"coup_brutal": [
+				240,
+				1.0,
+				0
+			],
+			"coup_simple": [
+				65,
+				0.7,
+				0
+			],
+			"geant": [
+				0,
+				1.0,
+				0
+			],
+			"lancer_hache": [
+				80,
+				5.0,
+				15
+			],
+			"parade": [
+				0,
+				36.0,
+				10
+			]
+		},
+		"vie": 6900
+	},
+	"jeanzantest, elfe, niveau 1": {
+		"attaque": 50.0,
+		"barre": [
+			"tir_puissant",
+			"",
+			"",
+			"",
+			"",
+			""
+		],
+		"connus": [
+			"tir_puissant"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"tir_puissant": [
+				110,
+				2.5,
+				10
+			]
+		},
+		"vie": 1000
+	},
+	"jeanzantest, elfe, niveau 20": {
+		"attaque": 50.0,
+		"barre": [
+			"tir_puissant",
+			"tir_multiple",
+			"bond",
+			"coup_dague",
+			"esquive",
+			"pluie_fleches"
+		],
+		"connus": [
+			"bond",
+			"coup_dague",
+			"esquive",
+			"pluie_fleches",
+			"tir_multiple",
+			"tir_puissant"
+		],
+		"mana": 2900,
+		"points": 0,
+		"sorts": {
+			"bond": [
+				0,
+				10.0,
+				15
+			],
+			"coup_dague": [
+				120,
+				6.0,
+				0
+			],
+			"esquive": [
+				0,
+				30.0,
+				20
+			],
+			"pluie_fleches": [
+				50,
+				1.0,
+				0
+			],
+			"tir_multiple": [
+				50,
+				8.0,
+				15
+			],
+			"tir_puissant": [
+				110,
+				2.5,
+				10
+			]
+		},
+		"vie": 2900
+	},
+	"jeanzantest, elfe, niveau 4": {
+		"attaque": 50.0,
+		"barre": [
+			"tir_puissant",
+			"tir_multiple",
+			"bond",
+			"",
+			"",
+			""
+		],
+		"connus": [
+			"bond",
+			"tir_multiple",
+			"tir_puissant"
+		],
+		"mana": 1300,
+		"points": 0,
+		"sorts": {
+			"bond": [
+				0,
+				10.0,
+				15
+			],
+			"tir_multiple": [
+				50,
+				8.0,
+				15
+			],
+			"tir_puissant": [
+				110,
+				2.5,
+				10
+			]
+		},
+		"vie": 1300
+	},
+	"jeanzantest, elfe, niveau 60": {
+		"attaque": 50.0,
+		"barre": [
+			"tir_puissant",
+			"tir_multiple",
+			"bond",
+			"coup_dague",
+			"esquive",
+			"pluie_fleches"
+		],
+		"connus": [
+			"bond",
+			"coup_dague",
+			"esquive",
+			"pluie_fleches",
+			"tir_multiple",
+			"tir_puissant"
+		],
+		"mana": 6900,
+		"points": 0,
+		"sorts": {
+			"bond": [
+				0,
+				10.0,
+				15
+			],
+			"coup_dague": [
+				120,
+				6.0,
+				0
+			],
+			"esquive": [
+				0,
+				30.0,
+				20
+			],
+			"pluie_fleches": [
+				50,
+				1.0,
+				0
+			],
+			"tir_multiple": [
+				50,
+				8.0,
+				15
+			],
+			"tir_puissant": [
+				110,
+				2.5,
+				10
+			]
+		},
+		"vie": 6900
+	},
+	"jeanzantest, mage, niveau 1": {
+		"attaque": 50.0,
+		"barre": [
+			"boule_de_feu",
+			"",
+			"",
+			"",
+			"",
+			""
+		],
+		"connus": [
+			"boule_de_feu"
+		],
+		"mana": 1150,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				280,
+				2.0,
+				20
+			]
+		},
+		"vie": 1000
+	},
+	"jeanzantest, mage, niveau 20": {
+		"attaque": 50.0,
+		"barre": [
+			"boule_de_feu",
+			"baiser_dragon",
+			"teleportation",
+			"tourbillon",
+			"bouclier_magique",
+			"pluie_meteores"
+		],
+		"connus": [
+			"baiser_dragon",
+			"bouclier_magique",
+			"boule_de_feu",
+			"pluie_meteores",
+			"teleportation",
+			"tourbillon"
+		],
+		"mana": 3335,
+		"points": 0,
+		"sorts": {
+			"baiser_dragon": [
+				158,
+				6.0,
+				25
+			],
+			"bouclier_magique": [
+				0,
+				30.0,
+				30
+			],
+			"boule_de_feu": [
+				280,
+				2.0,
+				20
+			],
+			"pluie_meteores": [
+				130,
+				1.0,
+				0
+			],
+			"teleportation": [
+				0,
+				6.0,
+				20
+			],
+			"tourbillon": [
+				0,
+				12.0,
+				25
+			]
+		},
+		"vie": 2900
+	},
+	"jeanzantest, mage, niveau 4": {
+		"attaque": 50.0,
+		"barre": [
+			"boule_de_feu",
+			"baiser_dragon",
+			"teleportation",
+			"",
+			"",
+			""
+		],
+		"connus": [
+			"baiser_dragon",
+			"boule_de_feu",
+			"teleportation"
+		],
+		"mana": 1495,
+		"points": 0,
+		"sorts": {
+			"baiser_dragon": [
+				158,
+				6.0,
+				25
+			],
+			"boule_de_feu": [
+				280,
+				2.0,
+				20
+			],
+			"teleportation": [
+				0,
+				6.0,
+				20
+			]
+		},
+		"vie": 1300
+	},
+	"jeanzantest, mage, niveau 60": {
+		"attaque": 50.0,
+		"barre": [
+			"boule_de_feu",
+			"baiser_dragon",
+			"teleportation",
+			"tourbillon",
+			"bouclier_magique",
+			"pluie_meteores"
+		],
+		"connus": [
+			"baiser_dragon",
+			"bouclier_magique",
+			"boule_de_feu",
+			"pluie_meteores",
+			"teleportation",
+			"tourbillon"
+		],
+		"mana": 7935,
+		"points": 0,
+		"sorts": {
+			"baiser_dragon": [
+				158,
+				6.0,
+				25
+			],
+			"bouclier_magique": [
+				0,
+				30.0,
+				30
+			],
+			"boule_de_feu": [
+				280,
+				2.0,
+				20
+			],
+			"pluie_meteores": [
+				130,
+				1.0,
+				0
+			],
+			"teleportation": [
+				0,
+				6.0,
+				20
+			],
+			"tourbillon": [
+				0,
+				12.0,
+				25
+			]
+		},
+		"vie": 6900
+	},
+	"jeanzantest, sans rien, niveau 1": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_simple",
+			"",
+			"",
+			"",
+			"",
+			""
+		],
+		"connus": [
+			"coup_simple"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"coup_simple": [
+				65,
+				0.7,
+				0
+			]
+		},
+		"vie": 1000
+	},
+	"jeanzantest, sans rien, niveau 20": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_simple",
+			"coup_brutal",
+			"",
+			"",
+			"",
+			"geant"
+		],
+		"connus": [
+			"coup_brutal",
+			"coup_simple",
+			"geant"
+		],
+		"mana": 2900,
+		"points": 0,
+		"sorts": {
+			"coup_brutal": [
+				240,
+				1.0,
+				0
+			],
+			"coup_simple": [
+				65,
+				0.7,
+				0
+			],
+			"geant": [
+				0,
+				1.0,
+				0
+			]
+		},
+		"vie": 2900
+	},
+	"jeanzantest, sans rien, niveau 4": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_simple",
+			"coup_brutal",
+			"",
+			"",
+			"",
+			""
+		],
+		"connus": [
+			"coup_brutal",
+			"coup_simple"
+		],
+		"mana": 1300,
+		"points": 0,
+		"sorts": {
+			"coup_brutal": [
+				240,
+				1.0,
+				0
+			],
+			"coup_simple": [
+				65,
+				0.7,
+				0
+			]
+		},
+		"vie": 1300
+	},
+	"jeanzantest, sans rien, niveau 60": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_simple",
+			"coup_brutal",
+			"",
+			"",
+			"",
+			"geant"
+		],
+		"connus": [
+			"coup_brutal",
+			"coup_simple",
+			"geant"
+		],
+		"mana": 6900,
+		"points": 0,
+		"sorts": {
+			"coup_brutal": [
+				240,
+				1.0,
+				0
+			],
+			"coup_simple": [
+				65,
+				0.7,
+				0
+			],
+			"geant": [
+				0,
+				1.0,
+				0
+			]
+		},
+		"vie": 6900
+	},
+	"jeu, chevalier, niveau 1": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, chevalier, niveau 20": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, chevalier, niveau 4": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, chevalier, niveau 60": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, elfe, niveau 1": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, elfe, niveau 20": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, elfe, niveau 4": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, elfe, niveau 60": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, mage, niveau 1": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, mage, niveau 20": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, mage, niveau 4": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, mage, niveau 60": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, sans rien, niveau 1": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, sans rien, niveau 20": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, sans rien, niveau 4": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	},
+	"jeu, sans rien, niveau 60": {
+		"attaque": 50.0,
+		"barre": [
+			"coup_rapide",
+			"coup_puissant",
+			"dash",
+			"lancer_poignards",
+			"boule_de_feu",
+			"foudre"
+		],
+		"connus": [
+			"boule_de_feu",
+			"coup_puissant",
+			"coup_rapide",
+			"dash",
+			"foudre",
+			"lancer_poignards"
+		],
+		"mana": 1000,
+		"points": 0,
+		"sorts": {
+			"boule_de_feu": [
+				30,
+				5.0,
+				30
+			],
+			"coup_puissant": [
+				50,
+				4.0,
+				25
+			],
+			"coup_rapide": [
+				25,
+				0.8,
+				10
+			],
+			"dash": [
+				0,
+				3.0,
+				15
+			],
+			"foudre": [
+				40,
+				6.0,
+				35
+			],
+			"lancer_poignards": [
+				15,
+				2.0,
+				20
+			]
+		},
+		"vie": 100
+	}
+}

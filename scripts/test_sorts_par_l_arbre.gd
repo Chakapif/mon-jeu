@@ -73,6 +73,9 @@ func _lancer() -> void:
 	for numero in range(1, _hud.panneau_talents._onglets.tab_count):
 		await _un_point_dans_l_onglet(numero)
 	_verifier(_appris.size() == _hud.panneau_talents._onglets.tab_count - 1, "un sort par onglet : %s" % [_appris])
+	# Un sort de plus, la barre pleine : il attend dans la rangée au-dessus.
+	_talents.mettre("soin")
+	_appris.append("soin")
 	await _reprendre_un_point()
 	await _touche(KEY_N)
 	_verifier(not _hud.panneau_talents.visible, "N referme la fenêtre")
@@ -158,7 +161,8 @@ func _lancer_chaque_sort() -> void:
 	(_scene.get_node("Ennemis") if _scene.has_node("Ennemis") else _scene).add_child(ennemi)
 	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	await _images()
-	for sort: String in _appris:
+	# Le premier est un coup au contact : en dernier, une fois la charge passée, il est tout près.
+	for sort: String in _appris.slice(1) + _appris.slice(0, 1):
 		print("-- %s --" % sort)
 		var ou: int = _barre().find(sort)
 		if ou < 0:

@@ -256,6 +256,8 @@ func rafraichir() -> void:
 	var attendent: int = _talents.points_en_attente()
 	if attendent > 0:
 		_points.text += ", %d en attente" % attendent
+	if restants == 0 and _talents.points_mis() > 0:
+		_points.text += " ; les replacer est gratuit, hors combat"
 	for i in _boutons_d_arbre.size():
 		_boutons_d_arbre[i].text = "Arbre %d (%d)" % [i + 1, _talents.points_enregistres(i)]
 		_boutons_d_arbre[i].set_pressed_no_signal(i == _talents.utilise)
@@ -555,12 +557,13 @@ func _sans_case() -> HFlowContainer:
 
 func _mode_d_emploi() -> Label:
 	var texte := Label.new()
-	texte.text = "Ton arme frappe seule ; chaque sort s'apprend ici, parade et esquive comprises.\n" \
-		+ "Un point tous les %d niveaux, %d au plus par branche.\n" % [int(Catalogue.arbre_talents()["niveaux_par_point"]), int(Catalogue.arbre_talents()["au_plus_par_branche"])] \
+	var arbre: Dictionary = Catalogue.arbre_talents()
+	texte.text = "Ton arme frappe seule ; tout sort s'apprend ici.\n" \
+		+ "Un point tous les %d niveaux, %d au plus par branche.\n" % [int(arbre["niveaux_par_point"]), int(arbre["au_plus_par_branche"])] \
 		+ "Un clic prend, un second clic rend le point.\n" \
-		+ "Change d'avis quand tu veux, hors combat : clique l'autre option.\n" \
+		+ "Replacer tes points est gratuit, hors combat.\n" \
 		+ "Mélange les branches : tout ce que tu prends agit.\n" \
-		+ "Le coup ultime s'ouvre après quelques points dans sa branche.\n" \
+		+ "Coup ultime : après %d points dans sa branche.\n" % int(arbre["paliers"][-1]) \
 		+ "Sort appris : glisse-le dans ta barre, ou survole-le et appuie sur sa touche.\n" \
 		+ ("Après une mort, ton arbre se remet niveau après niveau." if _talents.s_enregistre() and Catalogue.systeme_actif("tout_perdu_a_la_mort") else "")
 	texte.add_theme_font_size_override("font_size", 12)
