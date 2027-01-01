@@ -45,6 +45,13 @@ func _lancer() -> void:
 		quit(1)
 		return
 	_murs = _lieu.murs
+	# Talos ne frappe ni ne lance rien pendant l'essai, et les murs ne bougent que quand l'essai
+	# les fait mugir : un coup reçu interrompt un geste, et c'est la chaîne du piège qu'on regarde
+	# ici (ses coups ont leur essai, test_talos_chasse).
+	physics_frame.connect(func() -> void:
+		if is_instance_valid(_talos):
+			_talos._avant_coup = 9999.0
+			_lieu._avant = 9999.0)
 	for partie: String in parties:
 		if partie in recus or not parties.keys().any(func(p: String) -> bool: return p in recus):
 			await parties[partie].call()
@@ -96,11 +103,10 @@ func _recommencer() -> void:
 	_lieu.rythme_des_murs = 9999.0
 	_lieu._avant = 9999.0
 	await _attendre(func() -> bool: return not _murs.en_mouvement(), 10.0)
+	_lignes.clear()
 	_talos.recommencer()
-	_talos._avant_coup = 9999.0
 	_lieu.rythme_des_murs = 9999.0
 	_lieu._avant = 9999.0
-	_lignes.clear()
 	await _attendre(func() -> bool: return not _talos.pieges.pieges.is_empty(), 5.0)
 	await _pas(3)
 
@@ -119,9 +125,16 @@ func _a_la_cale(piege: Piege) -> Vector3:
 func _armer(piege: Piege) -> bool:
 	_placer(_a_la_cale(piege))
 	await _pas(3)
-	if not piege.geste.clic_droit():
-		return false
-	return await _attendre(func() -> bool: return piege.etat == Piege.Etat.ARME, float(piege.commun["geste_s"]) + 1.0)
+	var parti: bool = piege.geste.clic_droit()
+	var fait := parti and await _attendre(func() -> bool: return piege.etat == Piege.Etat.ARME, float(piege.commun["geste_s"]) + 1.0)
+	if not fait:
+		print("    geste %s ; le héros à %.1f m du geste, %d PV sur %d ; Talos %s à %.0f m ; derniers mots du journal :" % [
+			"commencé mais pas fini" if parti else "refusé", _heros.global_position.distance_to(piege.geste.global_position),
+			_personnage().obtenir_pv(), _personnage().obtenir_pv_max(), Chasse.Etat.keys()[_talos.etat],
+			_lieu.to_local(_heros.global_position).distance_to(Vector3(_talos.ici().x, 0.0, _talos.ici().y))])
+		for ligne in _lignes.slice(-8):
+			print("      " + ligne.left(160))
+	return fait
 
 
 # La case d'où Talos arrive : celle d'après la dalle, de l'autre côté de l'impasse.

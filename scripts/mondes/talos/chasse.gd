@@ -217,7 +217,7 @@ func _commencer() -> void:
 	_monde.rythme_des_murs = float(chasse["murs_toutes_les_s"])
 	_monde.rompre_le_fil()
 	pieges.recommencer()
-	_dire(str(pieges.reglages["textes"]["debut"]), 9.0)
+	dire_au_heros(str(pieges.reglages["textes"]["debut"]), 9.0)
 
 
 func _dire(texte: String, duree: float) -> void:
