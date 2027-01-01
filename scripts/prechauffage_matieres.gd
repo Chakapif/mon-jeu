@@ -12,7 +12,9 @@ extends RefCounted
 ## Pas vu ici : une matière qui n'existe pas encore (sort, lieu chargé plus tard), et les marques au sol (Decal).
 
 const Mots := preload("res://scripts/mots_du_chargement.gd")
-const PAR_IMAGE := 2          # matières nouvelles à chaque image : la barre avance
+const PAR_FOIS := 2           # matières nouvelles à la fois quand Godot les fabrique : la barre avance
+const AU_PLUS := 16           # et quand il les a déjà en réserve : une seconde en tout
+const RAPIDE_MS := 50         # en dessous, pour deux images, il les avait
 const LONG_MS := 3000         # au-delà, rien n'était en réserve : c'est le premier lancement, et l'écran le dit
 const HAUT_M := 600.0         # hors de portée de toutes les lampes de la carte
 const DEVANT_M := 3.0
@@ -34,23 +36,27 @@ static func preparer(arbre: SceneTree, camera: Camera3D, dire := Callable()) -> 
 	var a_faire := ramasser(arbre.current_scene, camera.global_position)
 	var coin := _coin(arbre.current_scene, camera)
 	var faites := 0
+	var par_fois := PAR_FOIS
 	while faites < a_faire.size() and Time.get_ticks_msec() - debut < plafond_ms and is_instance_valid(coin):
 		if dire.is_valid():
 			var mots := "matieres_premiere_fois" if Time.get_ticks_msec() - debut > LONG_MS else "matieres"
 			dire.call(Mots.dire(mots, [faites, a_faire.size()]), float(faites) / a_faire.size())
 		var carres: Array[Node3D] = []
-		for i in range(faites, mini(faites + PAR_IMAGE, a_faire.size())):
+		for i in range(faites, mini(faites + par_fois, a_faire.size())):
 			_pretes[a_faire[i]["cle"]] = true
 			for colonne: Array in COLONNES:
 				if colonne[2] and not a_faire[i]["projecteur"]:
 					continue
 				var carre := _carre(a_faire[i]["matiere"], a_faire[i]["en_nombre"])
 				coin.add_child(carre)
-				carre.position = Vector3(colonne[0], 0.1 * (i - faites), -DEVANT_M)
+				@warning_ignore("integer_division")
+				carre.position = Vector3(colonne[0] + 0.1 * ((i - faites) % 4), 0.1 * ((i - faites) / 4), -DEVANT_M)
 				carres.append(carre)
-		faites = mini(faites + PAR_IMAGE, a_faire.size())
+		faites = mini(faites + par_fois, a_faire.size())
+		var depart := Time.get_ticks_msec()
 		await arbre.process_frame  # posés
 		await arbre.process_frame  # dessinés
+		par_fois = mini(par_fois * 2, AU_PLUS) if Time.get_ticks_msec() - depart < RAPIDE_MS else PAR_FOIS
 		for carre in carres:
 			if is_instance_valid(carre):
 				carre.queue_free()
