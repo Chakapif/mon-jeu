@@ -71,9 +71,22 @@ static func aller(arbre: SceneTree, chemin: String) -> void:
 
 
 static func _aller(arbre: SceneTree, chemin: String) -> void:
+	var Passage: GDScript = load("res://scripts/passage_de_carte.gd")
+	if Passage.en_route(arbre):
+		arbre.root.get_node("Debug").noter("chargement", "passage : %s demandée, ignorée : un changement de carte est déjà en route" % chemin.get_file().get_basename())
+		return
+	# Lire la carte fige l'image : l'écran est dessiné avant, et la carte quittée ne bouge plus derrière.
+	var passage: CanvasLayer = Passage.couvrir(arbre)
+	var en_pause := arbre.paused
+	if passage != null:
+		arbre.paused = true
+		await passage.montre
 	var scene := load(chemin) as PackedScene  # avant de rendre l'ancienne : ce qu'elles partagent reste lu
+	arbre.paused = en_pause
 	if scene == null:
 		push_error("cartes.gd : %s ne se lit pas, on reste où l'on est" % chemin)
+		if passage != null:
+			passage.renoncer()
 		return
 	arbre.unload_current_scene()
 	arbre.change_scene_to_packed(scene)
