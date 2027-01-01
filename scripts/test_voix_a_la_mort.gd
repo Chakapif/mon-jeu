@@ -41,6 +41,7 @@ func _tout() -> void:
 	var carte: Node = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(carte)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _attendre(1.0)
 	var ev: Node = carte.find_child("EvenementManche", true, false)
 	if ev._voix_de_la_scene() == null:

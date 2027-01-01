@@ -18,6 +18,7 @@ func _tout_tester() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme(SYSTEME, true)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _ouvrir_le_chateau()
 	for nom: String in ["Mur_Sud_1", "Mur_Est_1"]:
 		await _tester_l_elephant_abat_la_tour(nom)

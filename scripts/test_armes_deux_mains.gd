@@ -53,6 +53,7 @@ func _lancer() -> void:
 	current_scene = _scene
 	await _images(20)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme(Regle.TOUCHE_1, false)
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")

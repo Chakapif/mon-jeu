@@ -15,6 +15,7 @@ func _lancer() -> void:
 	await _images(60)
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Debug").ligne_notee.connect(_traces.append)
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")

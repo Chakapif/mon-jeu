@@ -50,6 +50,7 @@ func _lancer() -> void:
 func _revenir_a_jeanzantest() -> void:
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 
 
 # À ce niveau, sans que l'écran des cartes s'ouvre et mette le jeu en pause.

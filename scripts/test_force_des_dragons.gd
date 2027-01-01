@@ -17,6 +17,7 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
 	_dragons_a_leur_heure = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	print("\n-- 1. La première venue --")
 	await _neuve(13, "cethiel")
 	await _venir(1)

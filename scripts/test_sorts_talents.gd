@@ -369,6 +369,7 @@ func _coque() -> Node:
 func _combat_final() -> void:
 	print("-- Pendant le combat final : un seul coup --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _nouveau()
 	var punitions := Punitions.pour(_scene)
 	var punis: Array = []

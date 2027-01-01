@@ -34,6 +34,7 @@ func _tout_tester() -> void:
 	print("-- Carte d'essai --")
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	# Les murs du château ont leur propre test (test_chateau_cassable.gd).
 	Catalogue.forcer_systeme("chateau_cassable", false)
 	await _ouvrir("essai")

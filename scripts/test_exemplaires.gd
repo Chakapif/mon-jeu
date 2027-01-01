@@ -405,6 +405,7 @@ func _tester_ce_qui_n_est_pas_note() -> void:
 func _tester_la_mort() -> void:
 	print("\n-- Mort (équipement perdu, coffre gardé) --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 	await _vider_tout()
 	_coffre.ajouter(EPEE)

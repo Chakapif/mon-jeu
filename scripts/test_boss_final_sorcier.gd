@@ -66,6 +66,7 @@ func _lancer() -> void:
 	await _images(60)
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # mourir rechargerait la carte
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_personnage = root.get_node("Joueur").personnage

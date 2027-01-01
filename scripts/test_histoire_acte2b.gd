@@ -611,6 +611,7 @@ func _ouvrir_les_feux() -> PiloteFeux:
 	var auto := root.get_node("Sauvegarde")
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	auto.demarrer()
 	change_scene_to_file("res://scenes/essai.tscn")
 	for i in 120:

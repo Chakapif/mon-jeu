@@ -35,6 +35,7 @@ func _lancer() -> void:
 	print("=== Le bouton de l'action du moment ===")
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
 		if ligne.begins_with("[bouton]"):

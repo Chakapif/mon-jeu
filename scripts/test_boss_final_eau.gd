@@ -1097,6 +1097,7 @@ func _quitter_en_route() -> void:
 	print("\n-- Partir en pleine conduite --")
 	Catalogue.forcer_systeme("boss_final", true)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	var boss := CombatFinal.new()
 	_monde.add_child(boss)
 	await _images(5)

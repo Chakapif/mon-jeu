@@ -48,6 +48,7 @@ func _lancer() -> void:
 
 	print("\n-- 3. Le héros meurt --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte ne se recharge pas : on regarde l'évènement
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_joueur.personnage.immortel = false
 	_joueur.personnage.definir_pv(0)  # modifier_pv : un répit le protège parfois après l'ouverture
 	_verifier(not _joueur.personnage.est_vivant(), "le héros est bien mort")

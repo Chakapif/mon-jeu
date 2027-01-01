@@ -61,6 +61,7 @@ func _lancer() -> void:
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _images(60)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_scene = current_scene
 	_joueur = _scene.find_child("Player", true, false)
 	_lecteur = _joueur.get_node("AnimationPlayer")

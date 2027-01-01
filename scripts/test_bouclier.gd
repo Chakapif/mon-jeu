@@ -37,6 +37,7 @@ func _charger(chemin: String) -> void:
 	_scene = load(chemin).instantiate()
 	root.add_child(_scene)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	for e in _scene.get_node("Ennemis").get_children():

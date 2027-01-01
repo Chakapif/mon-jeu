@@ -48,7 +48,7 @@ func _lancer() -> void:
 			return
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages("essai")
-	for systeme in ["vagues", "horloge_du_monde", "terminal", "tout_perdu_a_la_mort"]:
+	for systeme in ["vagues", "horloge_du_monde", "terminal", "tout_perdu_a_la_mort", "quete_refaite_a_la_mort"]:
 		Catalogue.forcer_systeme(systeme, false)
 	change_scene_to_file(load("res://scripts/cartes.gd").CARTES["essai"]["scene"])
 	for i in 900:

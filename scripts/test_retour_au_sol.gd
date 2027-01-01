@@ -95,6 +95,7 @@ func _ouvrir_la_carte() -> void:
 	root.add_child(_carte)
 	Catalogue.forcer_systeme("coups_plafonnes", false)  # la règle d'origine ; plafonnés : test_dragons_un_coup.gd
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	current_scene = _carte
 	for i in 60:
 		await physics_frame

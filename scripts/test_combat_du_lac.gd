@@ -56,6 +56,7 @@ func _lancer() -> void:
 		if current_scene != null and current_scene.has_node("Vagues"):
 			break
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste entre les deux combats
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_joueur = root.get_node("Joueur")
 	_corps = current_scene.get_node("Player")
 	_vagues = current_scene.get_node("Vagues")

@@ -291,6 +291,7 @@ func _fermer_le_jeu() -> void:
 func _la_mort() -> void:
 	print("\n-- La mort --")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _devoir(2)
 	_joueur.personnage.definir_pv(0)
 	await _images(3)

@@ -53,6 +53,7 @@ func _lancer() -> void:
 
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	# Un gros coup étourdit le héros et fige son porteur : c'est à test_controles.gd.
 	Catalogue.forcer_systeme("controles", false)
 	if "avant" in OS.get_cmdline_user_args():

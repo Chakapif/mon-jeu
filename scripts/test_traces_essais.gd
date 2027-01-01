@@ -90,6 +90,7 @@ func _lire_les_fiches() -> void:
 
 func _preparer() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste, après une mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	current_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
 	current_scene.get_node("Essais/EvenementManche").process_mode = Node.PROCESS_MODE_DISABLED
 	_moi = current_scene.get_node("Player")

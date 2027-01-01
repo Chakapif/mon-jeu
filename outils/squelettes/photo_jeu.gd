@@ -53,7 +53,7 @@ func _lancer() -> void:
 	Engine.max_fps = 0
 	RenderingServer.render_loop_enabled = not _lent
 	Catalogue.choisir_reglages("essai")
-	for nom in ["vagues", "terminal", "tout_perdu_a_la_mort"]:
+	for nom in ["vagues", "terminal", "tout_perdu_a_la_mort", "quete_refaite_a_la_mort"]:
 		Catalogue.forcer_systeme(nom, false)
 	change_scene_to_file(load("res://scripts/cartes.gd").CARTES["essai"]["scene"])
 	for i in 900:

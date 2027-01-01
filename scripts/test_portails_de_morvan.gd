@@ -44,6 +44,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	root.get_node("Joueur").relire_donnees()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _lignes.append(t))
 	var monde: Node3D = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(monde)
