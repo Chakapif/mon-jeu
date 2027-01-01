@@ -3,9 +3,9 @@ extends Node
 ## effets_portes.gd — Les effets posés sur un ennemi ordinaire ou sur le héros
 ## =============================================================================
 ## Derrière LigneEffets.montrer(qui, nom, icône, durée) quand « qui » est un ennemi ou le
-## héros (ligne_effets.gd). Un seul nœud par carte, créé au premier effet, là où les barres
-## plates sont allumées (système « barres_plates » : carte d'essai et ses mondes) ; ailleurs
-## rien ne se montre, rien ne s'écrit.
+## héros (ligne_effets.gd). Un seul nœud par carte, créé au premier effet, là où le système
+## « effets_visibles » est allumé (carte d'essai et ses mondes) ; ailleurs rien ne se montre,
+## rien ne s'écrit. Sans barres plates, un ennemi n'a pas de case : rien non plus.
 ## - Ennemi : une case au-dessus de sa barre plate, l'icône et un voile qui descend ; visé,
 ##   les secondes s'y lisent. C'est barres_plates.gd qui la dessine (effets_sur).
 ## - Héros : une petite LigneEffets sous ses barres de vie (bloc « heros » des données).
@@ -13,7 +13,7 @@ extends Node
 
 const GROUPE := &"effets_portes"
 const GROUPE_BARRES := &"effets_sur_ennemis"  # barres_plates.gd, GROUPE_EFFETS
-const SYSTEME := "barres_plates"
+const SYSTEME_BARRES := "barres_plates"
 const ZONE_DU_HEROS := "../Hud/Racine/ZoneVitales"  # depuis le héros, comme immortel.gd
 const LigneEffets := preload("res://scripts/ligne_effets.gd")
 const SANS_EFFET: Array = []
@@ -29,7 +29,7 @@ var _icones := {}
 static func pour(qui: Object) -> Node:
 	if not is_instance_valid(qui) or not (qui is Node) or not (qui as Node).is_inside_tree():
 		return null
-	if not (Catalogue.a_un_systeme(SYSTEME) and Catalogue.systeme_actif(SYSTEME)):
+	if not LigneEffets.actif():
 		return null
 	var arbre := (qui as Node).get_tree()
 	var noeud := arbre.get_first_node_in_group(GROUPE)
@@ -58,6 +58,8 @@ func poser(qui: Node, nom: String, icone: String, duree: float) -> void:
 	if duree <= 0.0:
 		oter(qui, nom, "retiré")
 		return
+	if not (Catalogue.a_un_systeme(SYSTEME_BARRES) and Catalogue.systeme_actif(SYSTEME_BARRES)):
+		return  # aucune barre plate pour le montrer
 	var numero := qui.get_instance_id()
 	var effets: Dictionary = _sur.get(numero, {})
 	if effets.has(nom):

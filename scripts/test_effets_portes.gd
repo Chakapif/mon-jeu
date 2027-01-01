@@ -8,7 +8,7 @@ extends SceneTree
 ## étourdi par un contrôle en reçoit un sans rien demander ; le temps passé, retiré ou
 ## l'ennemi mort, il s'en va. Le héros étourdi : une petite ligne sous ses barres de vie,
 ## jamais au milieu de l'écran. Au journal : une ligne par effet montré ou fini, aucune
-## par image. Rien ne tourne sans effet. Sans barres plates : rien.
+## par image. Rien ne tourne sans effet. Le système « effets_visibles » éteint : rien.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const LigneEffets := preload("res://scripts/ligne_effets.gd")
@@ -36,7 +36,7 @@ func _lancer() -> void:
 	current_scene = scene
 	await _images(40)
 	var barres: CanvasLayer = get_first_node_in_group("barres_plates")
-	_verifier(barres != null, "carte d'essai : les barres plates sont là")
+	_verifier(barres != null and LigneEffets.actif(), "carte d'essai : les barres plates sont là, le système « effets_visibles » est allumé")
 	if barres == null:
 		quit(1)
 		return
@@ -53,7 +53,7 @@ func _lancer() -> void:
 	_verifier(get_first_node_in_group(EffetsPortes.GROUPE) == null, "aucun effet encore : rien n'a été créé")
 	await _sur_un_ennemi(barres, douze)
 	await _sur_le_heros(heros)
-	await _sans_barres_plates(douze[0])
+	await _systeme_eteint(douze[0])
 	scene.free()
 	await _images(2)
 	print("=== %d échec(s) ===" % _echecs)
@@ -131,17 +131,18 @@ func _sur_le_heros(heros: Node3D) -> void:
 		"relevé plus tôt : la ligne se vide, se cache et ne calcule plus")
 
 
-# Là où les barres plates sont éteintes (les autres cartes) : rien ne se crée, rien ne s'écrit.
-func _sans_barres_plates(ennemi: Node) -> void:
+# Le système éteint (les autres cartes) : rien ne se crée, rien ne s'écrit.
+func _systeme_eteint(ennemi: Node) -> void:
 	var portes := get_first_node_in_group(EffetsPortes.GROUPE)
 	portes.free()
-	Catalogue.forcer_systeme("barres_plates", false)
+	Catalogue.forcer_systeme(LigneEffets.SYSTEME, false)
 	_notes.clear()
 	LigneEffets.montrer(ennemi, "Brûle", "brule", 3.0)
 	LigneEffets.montrer(get_first_node_in_group("joueur"), "Maudit", "maudit", 3.0)
 	await _images(3)
-	_verifier(get_first_node_in_group(EffetsPortes.GROUPE) == null and _notes.is_empty(), "sans barres plates : rien ne se crée, rien au journal")
-	Catalogue.forcer_systeme("barres_plates", true)
+	_verifier(not LigneEffets.actif() and get_first_node_in_group(EffetsPortes.GROUPE) == null and _notes.is_empty(),
+		"le système éteint : rien ne se crée, rien au journal")
+	Catalogue.forcer_systeme(LigneEffets.SYSTEME, true)
 	await _images(2)
 
 

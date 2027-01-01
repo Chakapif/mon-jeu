@@ -32,7 +32,7 @@ func _lancer() -> void:
 	root.add_child(_scene)
 	current_scene = _scene
 	await _images(30)
-	_verifier(BarreBoss.barres_en_haut(), "les barres en haut sont allumées sur la carte d'essai")
+	_verifier(BarreBoss.barres_en_haut() and LigneEffets.actif(), "les barres en haut et les effets visibles sont allumés sur la carte d'essai")
 	_les_icones()
 	for taille in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1024, 768)]:
 		root.size = taille
@@ -209,6 +209,19 @@ func _sans_barre_en_haut() -> void:
 	barre.visible = false
 	barre.free()
 	Catalogue.forcer_systeme("barres_en_haut", true)
+	# La barre en haut, mais le système « effets_visibles » éteint : rien non plus.
+	Catalogue.forcer_systeme(LigneEffets.SYSTEME, false)
+	barre = BarreBoss.new()
+	_scene.add_child(barre)
+	barre.definir("Cethiel", 100)
+	barre.visible = true
+	LigneEffets.montrer(barre, "Étourdi", "etourdi", 2.0)
+	await _images(2)
+	_verifier(barre.en_haut and barre.ligne_effets() == null and barre.find_child("LigneEffets", true, false) == null and _notes.is_empty(),
+		"le système éteint : la barre du haut reste telle qu'elle était, rien au journal")
+	barre.visible = false
+	barre.free()
+	Catalogue.forcer_systeme(LigneEffets.SYSTEME, true)
 	await _images(2)
 
 

@@ -9,14 +9,16 @@ extends Control
 ##   LigneEffets.retirer(qui, "Étranglé")                   # fini plus tôt ; sinon il part seul
 ##   Icône : un nom d'effets_visibles.json (« etourdi », « a_decouvert »…) ou un chemin res://….
 ##
-## Un boss : sa barre fine du haut, qui a une fonction ligne_effets() (barre_boss.gd, système
-## « barres_en_haut ») ; la barre cachée, ses effets s'effacent. Un ennemi ordinaire ou le
-## héros : effets_portes.gd (système « barres_plates »), une case au-dessus de la barre de
-## l'ennemi, une petite ligne sous les barres du héros. Ailleurs (carte de jeu) : rien ne se
-## montre, rien ne s'écrit. Tailles, couleurs et icônes :
+## Système « effets_visibles » (carte d'essai et ses mondes, issue 1958). Un boss : sa barre fine
+## du haut, qui a une fonction ligne_effets() (barre_boss.gd, « barres_en_haut ») ; la barre
+## cachée, ses effets s'effacent. Un ennemi ordinaire ou le héros : effets_portes.gd, une case
+## au-dessus de la barre plate de l'ennemi (« barres_plates »), une petite ligne sous les barres
+## du héros. Le système éteint (carte de jeu, Jeanzantest) : rien ne se montre, rien ne
+## s'écrit. Tailles, couleurs et icônes :
 ## effets_visibles.json. Au journal : chaque effet montré, relancé, fini. Aucun calcul tant
 ## qu'aucun effet n'est là ; jamais la souris.
 
+const SYSTEME := "effets_visibles"
 const REGLAGES := "res://scripts/bdd/data/effets_visibles.json"
 const EFFETS_PORTES := "res://scripts/effets_portes.gd"  # lu au premier besoin : il connaît ce script
 ## Redit avec moins que cela de plus qu'il ne restait : le même effet, sans ligne au journal.
@@ -54,6 +56,11 @@ static func retirer(qui: Object, nom: String) -> void:
 	var portes := _portes(qui)
 	if portes != null:
 		portes.oter(qui, nom, "retiré")
+
+
+## Vrai là où les effets se montrent : le système « effets_visibles » (carte d'essai et ses mondes).
+static func actif() -> bool:
+	return Catalogue.a_un_systeme(SYSTEME) and Catalogue.systeme_actif(SYSTEME)
 
 
 static func reglages() -> Dictionary:
