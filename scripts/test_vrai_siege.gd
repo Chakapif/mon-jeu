@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vrai_siege.gd
 ## Sauvegarde.partir_en_visite("grand_siege") : même héros, même fichier. On y va et on revient, on
-## y prend l'objet du coffre, on y meurt, on fuit, le jeu s'arrête net. Le siège d'essai, celui du
+## y prend l'objet du coffre, on y meurt (relevé sur place : test_mort_au_siege.gd), on fuit, le jeu s'arrête net. Le siège d'essai, celui du
 ## menu, a son propre fichier, qui ne doit pas bouger (l'inverse : test_quitter_le_siege.gd).
 ## N'écrit que dans des fichiers à lui, effacés à la fin. Code 1 si échec.
 
@@ -188,13 +188,16 @@ func _lancer() -> void:
 	nuit = await _partir()
 	await _assaut(nuit)
 	_joueur.personnage.modifier_pv(-_joueur.personnage.obtenir_pv())
-	await _attendre("essai")
-	await _pas(120)
-	_verifier(pertes[0] == 0 and not _auto.en_visite() and _joueur.personnage.obtenir_niveau() == 7 and _joueur.inventaire.pieces == 123,
-		"une vraie mort : le même héros, rien de perdu, sur la carte d'essai (niveau %d, %d pièces)" % [_joueur.personnage.obtenir_niveau(), _joueur.inventaire.pieces])
-	_verifier(int(_joueur.histoire.depart.get("fois", 0)) == 1, "la quête en cours est à refaire, une fois")
-	_au_chateau()
-	_verifier(_joueur.personnage.est_vivant() and not _auto.quitter_tue and not _partie().has("quitter_tue"), "debout, et rien à payer de plus")
+	for i in 60 * 40:
+		await physics_frame
+		if get_first_node_in_group("ecran_mort") == null and _joueur.personnage.est_vivant() and nuit.attente():
+			break
+	_verifier(pertes[0] == 0 and _auto.en_visite() and nuit == current_scene.nuit and _joueur.personnage.obtenir_niveau() == 7 and _joueur.inventaire.pieces == 123,
+		"une vraie mort : le même héros, rien de perdu, toujours dans la gorge (niveau %d, %d pièces)" % [_joueur.personnage.obtenir_niveau(), _joueur.inventaire.pieces])
+	_verifier(nuit.attente() and nuit.vraie_mort() and _joueur.personnage.est_vivant(), "debout, la nuit recommence, et elle compte")
+	_verifier(not _auto.quitter_tue and not _partie().has("quitter_tue"), "rien à payer de plus")
+	_auto._sauvegarder_partie()
+	_sa_carte_l_attend("après cette mort")
 
 	for coupure: bool in [false, true]:
 		print("\n-- %s --" % ("Le jeu s'arrête net en plein assaut" if coupure else "Fuir en plein assaut, par le menu"))

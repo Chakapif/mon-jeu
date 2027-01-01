@@ -439,7 +439,7 @@ func _refaire_la_quete(joueur: Joueur, pourquoi: String) -> Dictionary:
 	var donnees := joueur.vers_dictionnaire()
 	var apres := Refaire.refaire(donnees, _de_sa_carte("lieux"), _de_sa_carte("chateau"))
 	var fiche: Dictionary = apres["fiche"]
-	get_node("/root/Debug").noter("combat", "%s : retour au château, %s" % [pourquoi, "aucune quête en cours" if fiche.is_empty()
+	get_node("/root/Debug").noter("combat", "%s : %s" % [pourquoi, apres["dit"]] if apres.has("dit") else "%s : retour au château, %s" % [pourquoi, "aucune quête en cours" if fiche.is_empty()
 		else "quête %s à refaire du début (%d)" % [Refaire.Recit.dite_de(fiche), apres["fois"]]])
 	return {"joueur": donnees, "lieux": apres["lieux"], "chateau": apres["chateau"]}
 
@@ -481,6 +481,9 @@ func rendre_le_coup_mortel(apres: Dictionary) -> bool:
 	var relue: bool = _relire(apres["photo"], joueur, _resultat_vide())["reussite"]
 	joueur.personnage.immortel = immortel
 	joueur.talents.remettre_l_arbre()  # comme demarrer()
+	if en_visite():  # comme ouvrir_carte() : ce qu'on vient de relire est à sa carte à lui, pas à celle-ci
+		visite["garde"] = {"au_sol": au_sol, "chateau": chateau, "lieux": lieux, "coffres": coffres}
+		_vider_la_carte()
 	return relue
 
 

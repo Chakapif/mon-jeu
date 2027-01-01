@@ -157,7 +157,7 @@
 	"la_mort": {
 		"phrase": "Tiens jusqu'à l'aube.\nSi cette porte cède, tu meurs.",
 		"phrase_sans_perte": "Tiens jusqu'à l'aube.\nEssai : ta partie ne risque rien.",
-		"phrase_quitte": "Tu as quitté le siège en plein assaut : tout est à refaire."
+		"phrase_quitte": "Tu as quitté le siège en plein assaut : la nuit recommence."
 	},
 	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« quete_refaite_a_la_mort ») : retour au château, la quête du siège à refaire. Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
 	"second_souffle_s": 9,

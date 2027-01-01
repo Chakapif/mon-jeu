@@ -10,7 +10,8 @@ extends Node3D
 ##
 ## Deux façons d'y venir. Du menu ou par « /lieu siege », c'est un essai : une partie à part, qui ne
 ## touche jamais la vraie. Le vrai siège (Sauvegarde.partir_en_visite()) se joue avec le héros du
-## joueur : ce qu'il gagne revient avec lui, et sa mort est la vraie.
+## joueur : ce qu'il gagne revient avec lui. Il y meurt pour de vrai, se relève dans la gorge, et la nuit
+## recommence, elle seule (relever_au_siege.gd).
 ##
 ## À l'écran, l'état de cette porte et ce qu'on y joue (etat_de_la_porte.gd), et l'heure de la nuit
 ## (heure_de_la_nuit.gd). Pour le reste, les feux, les cors et la cadence disent où aller.
@@ -57,6 +58,9 @@ static var sans_perte := OS.get_cmdline_user_args().has("--siege-sans-perte")
 signal acte_change(acte: Acte)
 ## Vrai : l'aube est là. Faux : la grande salle est prise.
 signal finie(tenu: bool)
+## Tout est remis à neuf : ce qui vit dans « Vif » (postes, porte, bélier, suite, charge, coffre, préparatifs, soldats) a été
+## refait, ce sont d'autres objets. Ce qui est posé à côté (enfant de la nuit) se remet à ce signal.
+signal nuit_recommencee
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
 var heure := 0.0
@@ -420,6 +424,8 @@ func recommencer() -> void:
 		ciel.tarir(0.0)
 		sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52))
 		armee.eclairer(0.0)
+	sol.set_shader_parameter("mine", 0.0)  # mort pendant que le mur tremblait
+	_voile.color.a = 0.0
 	_installer()
 	var lui := heros()
 	if lui != null:
@@ -430,6 +436,7 @@ func recommencer() -> void:
 		if not get_node("/root/Sauvegarde").en_visite():
 			Tenue.remplir(get_node("/root/Joueur"), reglages["heros"])
 		get_node("/root/Joueur").personnage.restaurer_tout()
+	nuit_recommencee.emit()
 
 
 # --- Ce que les autres demandent -------------------------------------------------------

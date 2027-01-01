@@ -149,7 +149,7 @@ func _lancer() -> void:
 		await _pas(60)
 		_verifier(_joueur.inventaire.pieces == 1000 and _joueur.personnage.est_vivant() and not _auto.quitter_tue,
 			"rouvert : %s, rien de perdu (%d pièces)" % ["après une mort ou une fuite" if cas[1] else "après un départ", _joueur.inventaire.pieces])
-		_verifier(("tout est à refaire" in current_scene.nuit.etat_porte.phrase()) == (comment == "en plein assaut"), "l'écran dit : « %s »" % current_scene.nuit.etat_porte.phrase().replace("\n", " "))
+		_verifier(("la nuit recommence" in current_scene.nuit.etat_porte.phrase()) == (comment == "en plein assaut"), "l'écran dit : « %s »" % current_scene.nuit.etat_porte.phrase().replace("\n", " "))
 		await _quitter()
 
 	await _par_les_boutons()

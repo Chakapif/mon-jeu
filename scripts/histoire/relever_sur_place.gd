@@ -14,8 +14,8 @@ extends RefCounted
 ##     de ce qui arrive pendant sa chute ne compte, ni gain ni perte.
 ## Une étape qui casse, ou qui ne répond plus : retour_au_spawn.gd recharge la carte, d'après la partie
 ## déjà écrite (relever() rend faux, ou arretee()).
-## Tout ce qui ne se prête pas à cela recharge la carte, comme avant (possible()) : le grand siège, et une
-## mort dans les premières secondes, avant que la carte soit posée.
+## Au grand siège, il se relève dans la gorge (grand_siege/relever_au_siege.gd). Ce qui ne se prête pas à cela recharge
+## la carte, comme avant (possible()) : une mort dans les premières secondes, avant que la carte soit posée.
 ## Preuve : test_mort_sur_place.gd compare, quête par quête, avec la carte rechargée.
 
 const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
@@ -27,6 +27,7 @@ const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 
+const AU_SIEGE := "res://scripts/grand_siege/relever_au_siege.gd"  # il lit ce fichier : pas de preload croisé
 const D_ORIGINE := &"enfants_d_origine"  # sur la carte : ce qu'elle contenait, une fois posée
 const ENNEMIS := &"ennemis_d_origine"  # sur la carte : ceux qu'elle pose elle-même, hors des postes
 const SANS_L_HISTOIRE := &"sans_l_histoire"  # sur un habitant : sa place, son process_mode, s'il se voit
@@ -123,6 +124,8 @@ static func _ramener_les_habitants(carte: Node, histoire: Node) -> bool:
 
 ## Faux : il faut recharger la carte.
 static func possible(arbre: SceneTree, sauvegarde: Node, regles: Dictionary) -> bool:
+	if sauvegarde.en_visite():
+		return sauvegarde.quete_refaite() and load(AU_SIEGE).possible(arbre)
 	return sauvegarde.quete_refaite() and not sauvegarde.en_visite() and regles["chateau"].has(sauvegarde.carte) \
 		and arbre.current_scene != null and arbre.current_scene.has_meta(D_ORIGINE)
 
@@ -145,6 +148,8 @@ static func relever(arbre: SceneTree, apres: Dictionary) -> bool:
 	_vivante = weakref(temoin)
 	annulee = false
 	_signe = [Time.get_ticks_msec(), Engine.get_process_frames()]
+	if load(AU_SIEGE).possible(arbre):
+		return await load(AU_SIEGE).relever(arbre, apres)
 	var debut := Time.get_ticks_msec()
 	var carte := arbre.current_scene
 	var heros := arbre.get_first_node_in_group("joueur") as CharacterBody3D

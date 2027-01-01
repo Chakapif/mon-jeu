@@ -1,7 +1,7 @@
 {
 	"id": "quete_refaite",
 	"nom": "Mourir ramène au château",
-	"description": "Le héros meurt : il se relève au château, vie et mana pleines. Il garde tout : niveau, équipement, sac, or, talents, coffre, maison, quêtes finies. Seule la quête en cours repart de sa première étape : ce qu'elle a changé dans le monde, ce qu'elle a pris et les boss qu'elle demande reviennent comme à son début. Quitter le combat final ou l'assaut du siège fait pareil.",
+	"description": "Le héros meurt : il se relève au château, vie et mana pleines. Il garde tout : niveau, équipement, sac, or, talents, coffre, maison, quêtes finies. Seule la quête en cours repart de sa première étape : ce qu'elle a changé dans le monde, ce qu'elle a pris et les boss qu'elle demande reviennent comme à son début. Quitter le combat final fait pareil. Au grand siège, il se relève dans la gorge, tout de suite, et seule la nuit recommence ; quitter en plein assaut aussi ramène au début de la nuit.",
 	"ou": "Partout sur la carte d'essai, au grand siège et dans les autres mondes.",
 	"lieu": null,
 	"sans_bouton": "Il suffit de mourir, où que l'on soit.",

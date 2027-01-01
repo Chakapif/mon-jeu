@@ -32,6 +32,12 @@ const RECU := "recu:"
 ## retrempée) : une fois faites, la quête refaite ne les redemande pas. Sinon, chaque mort lui coûterait un
 ## sacrifice de plus, ou lui donnerait une épée de plus.
 const FAITES_POUR_DE_BON := ["08_le_chien_de_la_porte/enchanter", "12_le_visiteur/forge"]
+## Au grand siège, mourir ne refait que la nuit (grand_siege/relever_au_siege.gd) : l'étape en cours reste. Ce que les
+## scripts de la nuit ont noté s'oublie avec elle ; une fois gagnée, plus rien ne se refait.
+const QUETE_DU_SIEGE := "11_la_nuit_du_grand_siege"
+const ETAPE_DE_LA_NUIT := "nuit"
+const APRES_LA_NUIT := ["coffre", "roland"]
+const FAITS_DE_LA_NUIT := ["mort:gaspard", "vu:fils_gaspard", "mort:roland"]
 ## Ce que les scripts d'une quête notent sans que sa fiche le dise (sans_la_quete()).
 const FAITS_DES_SCRIPTS := {
 	"03_le_village_vide": ["fait:embuscade_village"],
@@ -147,6 +153,11 @@ static func refaire(joueur: Dictionary, lieux: Dictionary, chateau: Dictionary) 
 	var fiche := en_cours(joueur.get("quetes"))
 	if fiche.is_empty():
 		return apres
+	if etape_gardee(joueur.get("quetes")) != "":
+		_refaire_la_nuit(joueur, fiche)
+		apres["dit"] = "au grand siège, %s" % ("la nuit est à refaire" if etape_gardee(joueur["quetes"]) == ETAPE_DE_LA_NUIT else "la nuit est gagnée, rien à refaire")
+		apres["fiche"] = fiche
+		return apres
 	var histoire: Dictionary = joueur.get("histoire", {}).duplicate(true)
 	var faits: Dictionary = histoire.get("faits", {})
 	var avant: Dictionary = histoire.get("depart", {})
@@ -178,6 +189,30 @@ static func refaire(joueur: Dictionary, lieux: Dictionary, chateau: Dictionary) 
 	apres["fiche"] = fiche
 	apres["fois"] = avant["fois"]
 	return apres
+
+
+## L'étape de la quête du siège qui reste en cours après une mort : « nuit », « coffre » ou « roland » ; "" partout ailleurs.
+static func etape_gardee(quetes: Variant) -> String:
+	var fiche := en_cours(quetes)
+	if str(fiche.get("id", "")) != QUETE_DU_SIEGE:
+		return ""
+	var rang := int(quetes[PREFIXE + QUETE_DU_SIEGE].get("etape_actuelle", 0))
+	var id := str(fiche["etapes"][rang].get("id", "")) if rang < fiche["etapes"].size() else ""
+	return id if id == ETAPE_DE_LA_NUIT or id in APRES_LA_NUIT else ""
+
+
+static func _refaire_la_nuit(joueur: Dictionary, fiche: Dictionary) -> void:
+	if etape_gardee(joueur["quetes"]) != ETAPE_DE_LA_NUIT:
+		return  # elle est gagnée
+	var histoire: Dictionary = joueur.get("histoire", {}).duplicate(true)
+	var faits: Dictionary = histoire.get("faits", {})
+	for cle: String in FAITS_DE_LA_NUIT:
+		faits.erase(cle)
+	for etape: String in APRES_LA_NUIT:
+		faits.erase("avance:%s/%s" % [fiche["id"], etape])  # arrivé d'avance cette nuit-là
+	histoire["faits"] = faits
+	histoire["compteurs"] = {}
+	joueur["histoire"] = histoire
 
 
 # L'offrande déjà choisie (« choisi ») ne se choisit pas deux fois : elle est au héros.

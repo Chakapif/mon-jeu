@@ -7,7 +7,7 @@ extends Node
 ##   "tout_perdu_a_la_mort"        partie neuve et carte rechargée (sauvegarde.gd) ;
 ##   "quete_refaite_a_la_mort"     il se relève au château, la quête en cours à refaire (data/mort.json,
 ##                                 histoire/refaire_la_quete.gd). La carte reste, remise en place derrière
-##                                 le noir (histoire/relever_sur_place.gd) ; rechargée depuis le grand siège ;
+##                                 le noir (histoire/relever_sur_place.gd). Au grand siège, dans la gorge, la nuit seule à refaire ;
 ##   "niveaux_perdus_a_la_mort",
 ##   "equipement_perdu_a_la_mort"  cela seulement, la carte reste.
 ##
@@ -42,6 +42,7 @@ const Signes := preload("res://scripts/signes/signes.gd")
 const Lit := preload("res://scripts/lit_de_maison.gd")
 const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
 const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
+const AuSiege := preload("res://scripts/grand_siege/relever_au_siege.gd")
 const GROUPE := &"retour_au_spawn"
 ## L'écran noir de la mort, tant qu'il existe (voir aussi prechauffage.gd).
 const GROUPE_ECRAN := &"ecran_mort"
@@ -379,7 +380,7 @@ func _veiller_aux_travaux() -> void:
 		_secourir("plus un signe depuis %.1f s" % (SurPlace.silence_ms() / 1000.0))
 
 
-# La partie d'après la mort est déjà écrite : la carte se recharge, comme au grand siège.
+# La partie d'après la mort est déjà écrite : la carte se recharge.
 func _secourir(raison: String) -> void:
 	SurPlace.annulee = true
 	_recharge = true
@@ -465,7 +466,9 @@ func _dire_la_suite() -> void:
 	var textes := regles()
 	var sauvegarde := get_node("/root/Sauvegarde")
 	_texte.text = textes["titre"]
-	if textes["chateau"].has(sauvegarde.visite.get("de", sauvegarde.carte)):
+	if sauvegarde.en_visite() and _sur_place:
+		_ligne_dessous("Suite", textes["nuit" if AuSiege.a_refaire(AuSiege.nuit_de(get_tree())) else "aube"], 24, SOUS_LE_TITRE)
+	elif textes["chateau"].has(sauvegarde.visite.get("de", sauvegarde.carte)):
 		_ligne_dessous("Suite", "%s %s" % [textes["releve"], textes["quete"]] if _a_refaire else str(textes["releve"]), 24, SOUS_LE_TITRE)
 	if not _sur_place:
 		_ligne_dessous("Monde", textes["monde"], 18, TOUT_EN_BAS)
