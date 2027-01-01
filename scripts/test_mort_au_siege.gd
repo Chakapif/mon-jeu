@@ -12,6 +12,7 @@ extends "res://scripts/test_mort_au_chateau.gd"
 const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
 const AuSiege := preload("res://scripts/grand_siege/relever_au_siege.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
+const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const NUIT := "11_la_nuit_du_grand_siege/nuit"
 const NOIR_MAX_S := 10.0
 const A_L_HEURE := 4.0    # de la nuit, en secondes : quand on photographie
@@ -76,7 +77,7 @@ func _mourir_au_siege(quand: String) -> void:
 	var carte := current_scene
 	var defenseurs: int = _nuit().defenseurs.size()
 	var avant := _photo()
-	var sa_carte := JSON.stringify(_auto.visite, "", true)
+	var sa_carte := _ce_qui_l_attend()
 	_lignes.clear()
 	var debut := Time.get_ticks_msec()
 	_joueur.personnage.immortel = false
@@ -105,9 +106,15 @@ func _mourir_au_siege(quand: String) -> void:
 	var p: Personnage = _joueur.personnage
 	_verifier(p.obtenir_pv() == p.obtenir_pv_max() and p.obtenir_mana() == p.obtenir_mana_max() and not _auto.quitter_tue, "vie et mana pleines, rien à payer")
 	_comparer(avant, quand)
-	_verifier("lieux" in _auto.visite["garde"] and JSON.stringify(_auto.visite, "", true) == sa_carte,
-		"%s : ce que la grande carte lui garde n'a pas bougé (%d caractères)%s" % [quand, sa_carte.length(),
-		"" if JSON.stringify(_auto.visite, "", true) == sa_carte else " ; avant %s ; après %s" % [sa_carte, JSON.stringify(_auto.visite, "", true)]])
+	_verifier(sa_carte.length() > 300 and _ce_qui_l_attend() == sa_carte, "%s : ce qui l'attend sur la grande carte n'a pas bougé (%d caractères)%s" % [quand, sa_carte.length(),
+		"" if _ce_qui_l_attend() == sa_carte else " ; avant %s ; après %s" % [sa_carte, _ce_qui_l_attend()]])
+
+
+# Là-bas, chaque mort rend les événements calmes un moment (horloge_du_monde.gd, calmer()) : l'horloge ne se compare pas.
+func _ce_qui_l_attend() -> String:
+	var visite: Dictionary = _auto.visite.duplicate(true)
+	visite["garde"]["lieux"].erase(Horloge.SYSTEME)
+	return JSON.stringify(visite, "", true)
 
 
 # --- Chaque moment, comparé à une nuit neuve -------------------------------------------------
@@ -120,15 +127,21 @@ func _chaque_moment() -> void:
 	print("        neuve, références à ce qui n'est plus là : %s" % [deja_mortes])
 	for cle: String in neuve:
 		print("        neuve, %s : %d" % [cle, neuve[cle].size()])
+	print("        neuve, ce qui joue : %s" % [neuve["sons"]])
+	_verifier(not neuve["sons"].is_empty(), "une nuit neuve a des sons à comparer")
 	for nom: String in _nuit().reglages["moments"]:
 		print("\n-- Mort pendant la nuit : %s --" % nom)
 		await _amener_la_nuit(nom)
 		_ce_que_l_histoire_y_met()
 		_enrichir()
 		await _secondes(1.0)
+		print("        %s, ce qui joue avant la mort : %s" % [nom, _ce_qui_joue()])
 		await _mourir_au_siege(nom)
+		var debout_ms := Time.get_ticks_msec()
 		await _jusqu_a_l_heure(A_L_HEURE)
 		print("        %s, références à ce qui n'est plus là, en plus : %s" % [nom, _moins(_references_mortes(), deja_mortes)])
+		var vieux := _sons_d_avant((Time.get_ticks_msec() - debout_ms) / 1000.0 + 0.6)  # 0,6 : le pas du relevé des sons
+		_verifier(vieux.is_empty(), "%s : aucun bruit d'avant la mort ne continue %s" % [nom, vieux])
 		var refaite := _gorge()
 		for quoi: String in neuve:
 			var plus := _sans_permis(_moins(refaite[quoi], neuve[quoi]))
@@ -208,7 +221,7 @@ func _gorge() -> Dictionary:
 	p["histoire"] = [_d().cle_de_l_etape(), str(_joueur.histoire.compteurs)] + _joueur.histoire.faits.keys()
 	p["héros"] = ["vitesse %.1f" % _heros().vitesse, "collision %d" % _heros().collision_mask, "visible %s" % _heros().visible] + _heros().get_children().map(_nom)
 	p["interface"] = [nuit._voile.visible, nuit.etat_porte.visible, nuit.horloge.visible, nuit.effort.occupe(), carte.get_node("Hud").visible]
-	p["sons"] = root.get_node("Sons").revenants().map(func(r: Array) -> String: return str(r[0]))
+	p["sons"] = _ce_qui_joue()
 	p["règles"] = ["acte %d" % nuit.acte, "postes pris %d" % nuit.postes_pris(), "porte tombée %s, %d coups" % [nuit.porte.est_tombee(), nuit.porte.coups],
 		"bélier %s" % nuit.belier.la(), "mur tombé %s" % nuit.suite.mur_tombe, "préparé %s" % [nuit.preparatifs.faits], "poterne %s" % nuit.poterne.ouverte,
 		"brute %s" % nuit.brute_abattue, "coffre %s" % (nuit.coffre != null), "salle %d / %d" % [nuit.suite.cible_salle.pv, nuit.suite.cible_salle.pv_max],
@@ -257,6 +270,33 @@ func _chercher(quoi: Variant, ou: String, trouvees: Dictionary, profondeur: int)
 				for cle: Variant in quoi:
 					_chercher(cle, ou + "{clé}", trouvees, profondeur + 1)
 					_chercher(quoi[cle], ou + "{}", trouvees, profondeur + 1)
+
+
+# Ce qu'on entend sans fin : musique, pluie, feux, bruits qui reviennent. Par leur nom : le morceau, lui, est tiré au sort.
+func _ce_qui_joue() -> Array:
+	var sons := root.get_node("Sons")
+	var liste: Array = sons.revenants().map(func(r: Array) -> String: return "revient : %s" % r[0])
+	for boucle: String in sons._cibles:
+		if sons._cibles[boucle] > 0.0:
+			liste.append("boucle : %s, vers %.1f" % [boucle, sons._cibles[boucle]])
+	for d: Dictionary in _lecteurs().lister():
+		if d["boucle"] and not d["noeud"] in sons._boucles.values():
+			liste.append("sans fin : %s (%s)" % [d["nom"], d["fichier"]])
+	return liste
+
+
+# Les bruits brefs commencés il y a plus de [param s] secondes : ceux d'avant la mort.
+func _sons_d_avant(s: float) -> Array:
+	var boucles: Array = root.get_node("Sons")._boucles.values()
+	return _lecteurs().lister().filter(func(d: Dictionary) -> bool: return d["depuis_s"] > s and not d["boucle"] and not d["noeud"] in boucles) \
+		.map(func(d: Dictionary) -> String: return "%s (%s), depuis %.1f s" % [d["nom"], d["fichier"], d["depuis_s"]])
+
+
+func _lecteurs() -> Node:
+	for enfant: Node in root.get_node("Sons").get_children():
+		if enfant.has_method("lister") and enfant.has_method("tout_remettre"):
+			return enfant
+	return null
 
 
 # --- La nuit gagnée ---------------------------------------------------------------------------
