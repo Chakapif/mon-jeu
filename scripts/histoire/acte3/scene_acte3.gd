@@ -253,7 +253,7 @@ func garder_les_dragons(delta: float) -> void:
 		noter("lac : les dragons sont repartis, ils sont rappelés au retour du héros")
 		_dragons_la = false
 	_dragons_essais += 1
-	var refus: String = horloge.appeler(DRAGONS)
+	var refus: String = horloge.appeler(DRAGONS, float(reglages.get("signes_s", -1.0)))
 	if refus == "":
 		noter("lac : les dragons sont appelés (essai %d)" % _dragons_essais)
 		_dragons_la = true

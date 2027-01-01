@@ -200,12 +200,12 @@ func _tester_la_croissance() -> void:
 	await _pas(240)
 	var loin := dragon.global_position.distance_to(_corps.global_position)
 	_verifier(loin < 6.0, "il suit le héros, à %.1f m" % loin)
-	_moi.dragon["reste_s"] = 90.0
+	_moi.dragon["reste_s"] = float(dragon.reglages()["grandit"]["dure_s"]) / 2.0
 	await _pas(5)
 	_verifier(dragon.envergure() > petit + 2.0 and dragon.envergure() < 9.0, "à mi-chemin : %.1f m" % dragon.envergure())
 	_moi.dragon["reste_s"] = 0.05
 	await _pas(10)
-	_verifier(dragon.est_grand() and _moi.dragon == {"etape": "grand"}, "trois minutes plus tard, il est grand : %.0f m" % dragon.envergure())
+	_verifier(dragon.est_grand() and _moi.dragon == {"etape": "grand"}, "le temps passé, il est grand : %.0f m" % dragon.envergure())
 	_verifier(dragon.reglages()["modele"]["scene"] == load("res://scripts/dragon.gd").MODELES["vorndrak"]["scene"],
 		"il a le corps du dragon vaincu")
 	# Un modèle qui sait se tenir au sol : le héros s'arrête, il se pose ; il repart, il décolle.

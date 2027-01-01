@@ -55,7 +55,7 @@
 			"en_chemin": {
 				"demande": {"lieu_vivant": "sorcier"},
 				"reveille": "sorcier",
-				"reveille_m": 80,
+				"reveille_m": 120,
 				"voit_m": 45,
 				"dit": [
 					{"qui": "", "texte": "Le ciel se fend au-dessus de la route. Toujours au même endroit.", "voix": ""},
