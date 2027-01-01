@@ -13,7 +13,8 @@ ICI = Path(__file__).resolve().parent
 TEXTES = (".gd", ".tscn", ".tres", ".json", ".godot", ".gdshader", ".gdshaderinc", ".cfg", ".txt")
 IMAGES = ("png", "jpg", "jpeg", "webp")
 ## Il cherche les anciens modèles à l'écran, pour les essais : il nomme leurs dossiers sans rien charger.
-SANS_COMPTER = {"scripts/anciens_affiches.gd"}
+SANS_COMPTER = {"scripts/anciens_affiches.gd",
+                "scripts/bdd/data/modeles_a_noter.json"}  # la liste à noter : un modèle absent du paquet y est sauté
 
 
 def dossiers():

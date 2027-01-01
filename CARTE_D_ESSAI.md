@@ -1893,7 +1893,7 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 
 **État** : jouable (suivi : [#937](https://github.com/Chakapif/mon-jeu/issues/937))
 
-Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide.
+Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide. Le bouton « Noter les modèles » ouvre une autre fenêtre : tous les modèles du jeu et de la réserve, un par un, à noter de 0 à 9 ; tes notes sont gardées à part de tes parties.
 
 - **Où** : Au-delà de la gare. On y entre à pied.
 - **Comment l'essayer** : Entrée, /galerie : tu arrives devant Aldric, clic droit pour lui parler. La même commande te ramène où tu étais. Les modèles à choisir demandent que la galerie locale soit en marche ; sinon une phrase le dit, et ceux du jeu restent visibles.

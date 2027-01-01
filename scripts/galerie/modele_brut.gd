@@ -6,23 +6,28 @@ extends RefCounted
 ## prend du temps. Les images sont compressées pour la carte graphique, comme le fait
 ## l'import : quatre à huit fois moins de mémoire.
 
+const PLEIN_MAX := 256 * 1024 * 1024  # octets : un fichier compressé ne remplit pas la mémoire
 const IMAGES := [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_NORMAL, BaseMaterial3D.TEXTURE_METALLIC,
 	BaseMaterial3D.TEXTURE_ROUGHNESS, BaseMaterial3D.TEXTURE_AMBIENT_OCCLUSION, BaseMaterial3D.TEXTURE_EMISSION]
 
 
 ## Le modèle, ou null si le fichier est vide ou abîmé. [param cote_max] : côté des images,
-## au plus ; 0 les garde telles quelles.
-static func charger(octets: PackedByteArray, cote_max: int) -> Node3D:
+## au plus ; 0 les garde telles quelles ; moins de 0 n'y touche pas du tout. Relire une image
+## dans un fil ferme le jeu avec le rendu des joueurs (gl_compatibility, essai 051806) : eux passent -1. [param base] : le dossier de ses images, si elles sont à part.
+static func charger(octets: PackedByteArray, cote_max: int, base := "") -> Node3D:
+	if octets.size() > 2 and octets[0] == 0x1f and octets[1] == 0x8b:  # .glb.gz
+		octets = octets.decompress_dynamic(PLEIN_MAX, FileAccess.COMPRESSION_GZIP)
 	if octets.size() < 20 or octets.slice(0, 4).get_string_from_ascii() != "glTF" \
 			or octets.decode_u32(8) != octets.size():
 		return null  # coupé en route : GLTFDocument remplirait le journal d'erreurs
 	var document := GLTFDocument.new()
 	var etat := GLTFState.new()
-	if document.append_from_buffer(octets, "", etat) != OK:
+	if document.append_from_buffer(octets, base, etat) != OK:
 		return null
 	var modele := document.generate_scene(etat) as Node3D
 	if modele != null:
-		_alleger(modele, cote_max)
+		if cote_max >= 0:
+			_alleger(modele, cote_max)
 		_cacher_la_version_simple(modele)
 	return modele
 

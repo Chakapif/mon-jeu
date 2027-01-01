@@ -159,6 +159,16 @@
 					"trace": "\\[galerie\\] sujet "
 				},
 				{
+					"id": "noter_les_modeles",
+					"texte": "Chez Aldric : bouton « Noter les modèles », note de 0 à 9",
+					"lieu": [
+						130.4,
+						1.2,
+						112.0
+					],
+					"trace": "\\[notes\\] note "
+				},
+				{
 					"id": "montreur_vorndrak",
 					"texte": "Demande Vorndrak à Aldric, et fais-le voler",
 					"lieu": [

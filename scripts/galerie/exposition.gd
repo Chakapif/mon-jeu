@@ -24,6 +24,7 @@ const ModeleBrut := preload("res://scripts/galerie/modele_brut.gd")
 const Etal := preload("res://scripts/galerie/etal.gd")
 const Panneau := preload("res://scripts/galerie/panneau.gd")
 const Comparer := preload("res://scripts/galerie/comparer.gd")
+const BASE_DU_PAQUET := "res://modeles_a_noter/"  # ses modèles partagent leurs images, rangées là
 const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const ListeATester := preload("res://scripts/liste_a_tester.gd")
@@ -311,10 +312,16 @@ func _poser_un_cote(etal: Etal, tour: int) -> bool:
 	return pose
 
 
-# Importé : par Godot, dans un fil à part. Sinon lu tel quel, ses images à leur finesse.
 func _charger_le_fichier(chemin: String) -> Node3D:
+	return await charger_un_fichier(chemin, int(Comparer.donnees().get("image_max_px", 0)))
+
+
+## Importé : par Godot, dans un fil à part. Sinon lu tel quel, ses images à [param cote_max] points au plus
+## (0 : telles quelles, moins de 0 : sans y toucher). Null s'il manque ou s'il est abîmé.
+func charger_un_fichier(chemin: String, cote_max: int) -> Node3D:
 	if not ResourceLoader.exists(chemin):
-		return await _charger(FileAccess.get_file_as_bytes(chemin), int(Comparer.donnees().get("image_max_px", 0)))
+		return await _charger(FileAccess.get_file_as_bytes(chemin) if FileAccess.file_exists(chemin) else PackedByteArray(), cote_max,
+			BASE_DU_PAQUET if chemin.begins_with(BASE_DU_PAQUET) else "")
 	if ResourceLoader.load_threaded_request(chemin) != OK:
 		return null
 	while ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
@@ -323,9 +330,9 @@ func _charger_le_fichier(chemin: String) -> Node3D:
 	return scene.instantiate() as Node3D if scene != null else null
 
 
-func _charger(octets: PackedByteArray, cote_max: int) -> Node3D:
+func _charger(octets: PackedByteArray, cote_max: int, base := "") -> Node3D:
 	var fil := Thread.new()
-	if fil.start(ModeleBrut.charger.bind(octets, cote_max)) != OK:
+	if fil.start(ModeleBrut.charger.bind(octets, cote_max, base)) != OK:
 		return null
 	_fils.append(fil)
 	while fil.is_alive():

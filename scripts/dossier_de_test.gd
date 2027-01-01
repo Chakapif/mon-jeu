@@ -20,6 +20,7 @@ extends Node
 
 const Contenu := preload("res://scripts/dossier_de_test_contenu.gd")
 const Signaler := preload("res://scripts/signaler.gd")
+const NotesDesModeles := preload("res://scripts/galerie/notes_des_modeles.gd")
 const CHEMIN := "res://scripts/bdd/data/dossier_de_test.json"
 const GROUPE := "dossier_de_test"
 const OPTION := "--dossier-de-test"
@@ -241,7 +242,7 @@ func _composer(seance: Dictionary, suites: Array, coupee: bool) -> void:
 		infos = "Partie arrêtée d'un coup ; ceci a été écrit au lancement suivant.\r\n" + infos
 	var q := {"seance": seance.duplicate(true), "suites": suites.duplicate(true), "coupee": coupee, "d": _d, "infos": infos,
 		"discord": discord(_d, dossier_du_programme), "secrets": Signaler.secrets_du_pc(), "journaux": Signaler.dossier_journaux, "messages": dossier_messages,
-		"sorties": sorties(), "jeu": Contenu.nom_du_jeu(), "testeur": _testeur(), "stop": _stop,
+		"notes": NotesDesModeles.chemin, "sorties": sorties(), "jeu": Contenu.nom_du_jeu(), "testeur": _testeur(), "stop": _stop,
 		"quand": int(seance["vu"]) if coupee else int(Time.get_unix_time_from_system()),
 		"limite_ms": int(float(_d.get("temps_coupee_s" if coupee else "temps_s", 4.0)) * 1000.0)}
 	for suite: Dictionary in suites:  # la partie a commencé avant la relance
