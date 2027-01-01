@@ -77,6 +77,9 @@ func _tout() -> void:
 	await _photo("05_il_frappe")
 	await _images(75)
 	await _photo("06_la_traversee")
+	if "court" in demandes:  # seulement jusqu'ici, pour juger la foule de près
+		quit(0)
+		return
 	await _attendre("encerclés,", 40.0)
 	await _images(20)
 	await _photo("07_encercles")

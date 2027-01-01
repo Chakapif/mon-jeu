@@ -17,6 +17,7 @@ extends Node
 ##
 ## Ceux qui retiraient les corps (vagues, bulle, réapparition) demandent garde().
 
+const SigneButin := preload("res://scripts/signe_butin.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const SYSTEME := "corps_au_sol"
@@ -172,7 +173,7 @@ func _montrer_si_en_vue(noeud: Node3D) -> void:
 	var signe := noeud.get_node_or_null("SigneButin") as Node3D
 	if signe == null:
 		return
-	signe.visible = en_vue(signe.global_position)
+	signe.visible = not SigneButin.caches() and en_vue(signe.global_position)
 
 
 ## Vrai si [param point] est à moins de « signe_en_vue_m » du héros, ou si rien du décor ne le

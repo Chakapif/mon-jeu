@@ -14,6 +14,10 @@ const GROUPE := &"signes_de_butin"
 static var _caches := false
 
 
+static func caches() -> bool:
+	return _caches
+
+
 ## Cache tous les signes, ceux d'aujourd'hui et ceux qui viendront, ou les remontre tous.
 static func cacher_tous(arbre: SceneTree, oui: bool) -> void:
 	if _caches == oui:

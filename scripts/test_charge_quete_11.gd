@@ -32,6 +32,8 @@ func _lancer() -> void:
 	await _photo_du_moment("quete11_en_selle")
 	_verifier(await _jusqu_a(func() -> bool: return _ligne("part à cheval") >= 0, 30.0), "ils partent")
 	await _secondes(7.0)
+	var signes := get_nodes_in_group(&"signes_de_butin")
+	_verifier(signes.all(func(s: Node) -> bool: return not s.visible), "en pleine charge, aucun signe de butin ne se montre (%d corps)" % signes.size())
 	await _photo_du_moment("quete11_la_traversee")
 	_verifier(await _jusqu_a(func() -> bool: return _ligne("la nuit est tenue") >= 0, 160.0), "la nuit est tenue")
 	await _secondes(1.0)
