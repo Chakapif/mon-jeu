@@ -15,7 +15,7 @@ extends SceneTree
 ##   et ce que cela coûte (les prix ne changent pas) ; habillé par les boss, il vaut plus ;
 ## - sa tendance : celle utile à l'arme tenue ;
 ## - pas de tenue d'un autre style ; le stock refait est écrit au journal ;
-## - sur la carte de jeu, le marchand d'avant (rien d'écrit au journal).
+## - sur la carte de jeu et sur Jeanzantest, le marchand d'avant (rien d'écrit au journal).
 ## Code de sortie 1 si un test échoue.
 
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
@@ -328,4 +328,15 @@ func _tester_la_carte_de_jeu() -> void:
 	etal.renouveler_si_besoin(QuetesRendues.new(), RandomNumberGenerator.new(), 1, "epee")
 	_verifier(not Array(_journal).any(func(l: String) -> bool: return l.contains("marchand : stock refait")),
 		"rien d'écrit pour le marchand sans hasard")
+	_verifier(Marchand.a_venir(GASPARD, 0).is_empty() and etal._a_la_couleur_de(9) and int(Catalogue.reglages_marchand()["edition"]) == 0,
+		"rien d'annoncé, aucun étal refait pour une couleur, la même édition du stock")
+	print("\n-- Jeanzantest")
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	_verifier(not GainsFixes.actif() and Marchand.a_venir(GASPARD, 0).is_empty() and int(Catalogue.reglages_marchand()["edition"]) == 3,
+		"Jeanzantest : ni butin sans hasard, ni rien d'annoncé, et son édition du stock à lui")
+	_journal.clear()
+	var autre := Marchand.new()
+	autre.renouveler_si_besoin(QuetesRendues.new(), RandomNumberGenerator.new(), 1, "epee")
+	_verifier(autre._a_la_couleur_de(9) and not Array(_journal).any(func(l: String) -> bool: return l.contains("marchand : stock refait")),
+		"son marchand tire toujours son stock au sort")
 	Catalogue.choisir_reglages("essai")

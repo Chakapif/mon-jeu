@@ -368,10 +368,15 @@ func _tester_en_jeu() -> void:
 			"%s : la fenêtre tient dans l'écran" % id_pnj)
 		for ligne: Button in lignes:
 			textes[ligne.get_meta("cle")] = ligne.text
-	# En jeu, la carte d'essai relue : sans hasard, tout en vert au plus (test_marchand_sans_hasard.gd).
-	var couleur := ":peu_commun:60:" if GainsFixes.actif() else ":legendaire:60:"
-	_verifier(textes.keys().filter(func(cle: String) -> bool: return cle.contains(couleur)).size() == _equipements().size()
-		and "potion_vie" in textes, "à eux trois : %d pièces %s, et les potions" % [_equipements().size(), couleur])
+	# En jeu, la carte d'essai relue : sans hasard, à 10 / 10 tout est violet, ou bleu là où cela se gagne, et rien
+	# n'est légendaire (test_marchand_sans_hasard.gd).
+	var couleurs := [":epique:60:", ":rare:60:"] if GainsFixes.actif() else [":legendaire:60:"]
+	var par_couleur := couleurs.map(func(couleur: String) -> int:
+		return textes.keys().filter(func(cle: String) -> bool: return cle.contains(couleur)).size())
+	var total: int = par_couleur.reduce(func(somme: int, n: int) -> int: return somme + n, 0)
+	_verifier(total == _equipements().size() and not 0 in par_couleur and "potion_vie" in textes
+		and not (GainsFixes.actif() and textes.keys().any(func(cle: String) -> bool: return cle.contains(":legendaire:"))),
+		"à eux trois : %d pièces %s %s, et les potions" % [_equipements().size(), couleurs, par_couleur])
 
 	var fautes := []
 	var mots := {"degats": "Dégâts +%d", "armure": "Armure %d", "pv_max": "PV maximum +%d", "mana_max": "Mana maximum +%d"}
