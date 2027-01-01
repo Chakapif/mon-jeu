@@ -152,7 +152,7 @@ func _avec_le_roi(delta: float) -> bool:
 		if d.phase != d.Phase.TRAVERSE or proches.is_empty() or _distance(d._roi) > 18.0:
 			Input.action_release("avancer")
 			return true
-		var vers := (proches[0].global_position - _heros.global_position) * Vector3(1, 0, 1)
+		var vers: Vector3 = (proches[0].global_position - _heros.global_position) * Vector3(1, 0, 1)
 		# Il passe à côté, à longueur de bras ; à l'arc, il reste derrière le roi et tire.
 		if de_loin:
 			Input.action_release("avancer")
