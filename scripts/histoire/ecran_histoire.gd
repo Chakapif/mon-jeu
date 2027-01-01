@@ -20,7 +20,6 @@ extends CanvasLayer
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Suivi := preload("res://scripts/suivi_quetes.gd")
 const Cartes := preload("res://scripts/cartes.gd")
-const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const POLICE_TITRE := preload("res://assets/polices/cinzel/Cinzel[wght].ttf")  # celle des signes
 
 const NOM := "EcranHistoire"
@@ -29,6 +28,7 @@ const GROUPE_BUT := "but_histoire"
 const TITRE_S := 3.5            # le titre reste au milieu
 const VERS_SA_PLACE_S := 0.8    # puis il file sous la minimap
 const ANNONCE_S := 2.5          # « Nouvel objectif », « Quête terminée »
+const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const PAGE_DELAI_S := 0.8       # avant que le clic ne ferme la page
 const PHRASES_PAGE := 3
 const LARGEUR_OBJECTIF := 188.0  # la minimap et son cadre
@@ -56,6 +56,7 @@ var _page_id := ""
 var _page_apres := Callable()
 var _page_ouverte_depuis := 0.0
 var _pause_avant := false
+var _reprise := ""  # ce que dit l'objectif juste après une mort, avant la première étape
 var _pages_en_attente: Array = []  # [fiche, apres]
 var _but: Node3D
 var _but_cle := ""
@@ -64,7 +65,6 @@ var _en_attente := ""  # la phrase importante qui attend la fin du combat, noté
 var _reglages := {}
 var _but_monde := ""  # le monde où le repère montre ce que ce monde désigne (journal)
 var _qui_du_but := ""  # le personnage où mène le but, "" pour un lieu
-var _reprise := ""  # ce que dit l'objectif juste après une mort, avant la première étape
 var _signes := {}  # id_pnj -> signe montré (« a_donner », « a_rendre »)
 
 
