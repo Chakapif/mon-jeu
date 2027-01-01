@@ -9,7 +9,6 @@ const Fiche := preload("res://scripts/matieres/fiche_matiere.gd")
 const Ambiance := preload("res://scripts/matieres/ambiance_matiere.gd")
 const Releve := preload("res://scripts/matieres/releve_des_matieres.gd")
 const Preparation := preload("res://scripts/matieres/preparation.gd")
-const ReserveAllegee := preload("res://scripts/matieres/reserve_allegee.gd")
 const EnJeu := preload("res://scripts/matieres/matieres_en_jeu.gd")
 const ESSAI := "user://essai_matieres.json"
 
@@ -68,7 +67,6 @@ func _lancer() -> void:
 	_la_vraie_liste()
 	await _preparer()
 	await _tenir_le_temps()
-	_la_reserve()
 	await _la_pause()
 	await _compter_en_jeu()
 	print("\n=== %d échec(s) ===" % _echecs)
@@ -228,7 +226,6 @@ func _au_calme(restaient: int) -> void:
 	var menu := Menu.new()
 	menu.add_to_group(Preparation.CALME)
 	root.add_child(menu)
-	ReserveAllegee._prete = true
 	await _images(20)
 	var apres: int = atelier.reste()
 	_verifier(apres < restaient and apres >= restaient - 21, "dans un menu, une par image (%d en 20 images)" % (restaient - apres))
@@ -248,23 +245,6 @@ func _au_calme(restaient: int) -> void:
 func _images(n: int) -> void:
 	for i in n:
 		await process_frame
-
-
-func _la_reserve() -> void:
-	ReserveAllegee.dossier = "user://essai_reserve"
-	DirAccess.make_dir_recursive_absolute("user://essai_reserve/une_carte")
-	FileAccess.open("user://essai_reserve/une_carte/aaa.cache", FileAccess.WRITE).store_string("déjà fabriquée")
-	var etat := ReserveAllegee.poser(["aaa", "bbb"])
-	_verifier(etat == {"la": 1, "posees": 1} and FileAccess.get_file_as_string("user://essai_reserve/une_carte/aaa.cache") == "déjà fabriquée", "une matière déjà fabriquée n'est pas touchée")
-	var f := FileAccess.open("user://essai_reserve/une_carte/bbb.cache", FileAccess.READ)
-	_verifier(f.get_length() == 28 and f.get_buffer(4).get_string_from_ascii() == "GLSC" and f.get_32() == 3 and f.get_32() == 4 and f.get_32() == 0, "l'autre a sa fiche vide, au format de Godot")
-	f.close()
-	_verifier(ReserveAllegee.poser(["aaa", "bbb"])["posees"] == 0, "au lancement suivant, rien à refaire")
-	for nom in ["aaa", "bbb"]:
-		DirAccess.remove_absolute("user://essai_reserve/une_carte/%s.cache" % nom)
-	var lu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ReserveAllegee.LISTE))
-	_verifier(lu["empreintes"].size() > 200 and lu["empreintes"].all(func(e: String) -> bool: return e.length() == 40), "la vraie liste : %d empreintes" % lu["empreintes"].size())
-	_verifier(lu["godot"] == Engine.get_version_info()["string"], "relevée avec le Godot d'aujourd'hui (%s)" % lu["godot"])
 
 
 func _la_pause() -> void:

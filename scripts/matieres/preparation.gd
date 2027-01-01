@@ -14,13 +14,11 @@ extends Node
 ##   - derrière l'écran de chargement, CHARGEMENT_MS au plus en tout ;
 ##   - ce qui reste attend le prochain de ces moments, ou le lancement suivant.
 ## Godot garde le résultat sur le disque : le travail se fait une fois (et après un changement de pilote graphique).
-## reserve_allegee.gd lui évite en plus les versions dont personne ne se sert.
 ## Au journal : « matieres ». Ce qui se fabrique encore en jeu s'y compte aussi (matieres_en_jeu.gd).
 
 const Fiche := preload("res://scripts/matieres/fiche_matiere.gd")
 const Ambiance := preload("res://scripts/matieres/ambiance_matiere.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
-const ReserveAllegee := preload("res://scripts/matieres/reserve_allegee.gd")
 const LISTE := "res://scripts/bdd/data/matieres_a_preparer.json"
 const NOM := "PreparationDesMatieres"
 ## Ses membres disent si c'est le moment : est_calme() -> bool.
@@ -141,7 +139,7 @@ func _input(_evenement: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if occupe or _neufs.is_empty() and _vue == null:
 		return
-	if not _neufs.is_empty() and c_est_calme() and ReserveAllegee.prete(get_node("/root/Debug")):
+	if not _neufs.is_empty() and c_est_calme():
 		_au_calme += 1
 		occupe = true
 		await _dessiner(_neufs, 1)
