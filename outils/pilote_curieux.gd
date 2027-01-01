@@ -262,7 +262,7 @@ var _flane := {}
 
 ## Au début d'une étape : il reste là six secondes, part à l'opposé du repère, puis revient sur ses pas.
 func flaner(der, etape: Dictionary, cle: String) -> void:
-	if _flane.has(cle) or not p._heros_la() or p._a_terre or p._fini or p._fini_sur_mort:
+	if _flane.has(cle) and cle != "02_la_porte/portes" or not p._heros_la() or p._a_terre or p._fini or p._fini_sur_mort:
 		return
 	_flane[cle] = true
 	if p._dans_un_monde() or p._sur_une_autre_carte() or p._dragons_sur_la_carte() or p._ennemi_eveille(25.0) != null:
