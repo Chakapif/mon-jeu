@@ -20,6 +20,7 @@ func _lancer() -> void:
 
 # Ferme le jeu, et le rouvre. [param coupe] : le fichier est celui d'avant, rien n'a pu être écrit en partant.
 func _partir(coupe: bool) -> void:
+	await _chemins_prets()
 	_verifier(await _jusqu_a(func() -> bool: return _lire().get("partie", {}).get("quitter_tue", false), 20.0), "la partie écrite porte la marque")
 	var garde := FileAccess.get_file_as_string(FICHIER)
 	if not coupe:
@@ -47,7 +48,7 @@ func _le_combat_final(coupe: bool) -> void:
 	_verifier(await _jusqu_a(func() -> bool: return combat.en_cours() and _etape() != "portail", 30.0), "le combat commence, l'étape du portail est faite (%s)" % _etape())
 	var avant := _photo()
 	await _partir(coupe)
-	_au_chateau()
+	_au_chateau(not coupe)  # une panne ne soigne pas : il a la vie qu'il avait
 	_comparer(avant, "combat final")
 	_verifier(not get_first_node_in_group("boss_final").en_cours(), "hors du combat")
 	_apres(coupe, id, faits)
@@ -63,7 +64,7 @@ func _le_siege(coupe: bool) -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _auto.quitter_tue, 200.0), "l'assaut commence")
 	var avant := _photo()
 	await _partir(coupe)
-	_au_chateau()
+	_au_chateau(not coupe)  # une panne ne soigne pas : il a la vie qu'il avait
 	_comparer(avant, "siège")
 	_apres(coupe, id, faits)
 	if coupe:

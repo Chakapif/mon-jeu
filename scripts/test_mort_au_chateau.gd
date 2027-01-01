@@ -158,7 +158,8 @@ func _carte_prete() -> void:
 
 
 # Les cartes des chemins (une par gabarit d'ennemi) se calculent en tâche de fond, en lisant la carte : la
-# quitter avant la fin laisse des erreurs du moteur (eau_des_chemins.gd), sur la base aussi.
+# quitter avant la fin laisse des erreurs du moteur : navigation_ennemis.gd, _poser(), lit l'eau d'une carte
+# déjà partie. Sans effet : ce calcul ne sert plus.
 func _chemins_prets() -> void:
 	for i in 60 * 60:
 		var toutes := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool:
@@ -253,13 +254,13 @@ func _mourir(verifier_l_ecran := true) -> float:
 	return (Engine.get_physics_frames() - depuis) / 60.0
 
 
-func _au_chateau() -> void:
+func _au_chateau(vie_pleine := true) -> void:
 	var place: Array = RetourAuSpawn.regles()["chateau"]["essai"]
 	var ici := _heros().global_position
 	var p: Personnage = _joueur.personnage
 	_verifier(_auto.carte == "essai" and not _auto.en_visite() and PassageMonde.de(_heros()).nom == "", "sur la grande carte, ni au siège ni dans un autre monde")
 	_verifier(Vector2(ici.x - place[0], ici.z - place[2]).length() < 4.0 and absf(ici.y) < 4.0, "au château, en %s" % ici.snappedf(0.1))
-	_verifier(p.obtenir_pv() == p.obtenir_pv_max() and p.obtenir_mana() == p.obtenir_mana_max(), "vie et mana pleines (%d, %d)" % [p.obtenir_pv(), p.obtenir_mana()])
+	_verifier(not vie_pleine or p.obtenir_pv() == p.obtenir_pv_max() and p.obtenir_mana() == p.obtenir_mana_max(), "vie et mana pleines (%d, %d)" % [p.obtenir_pv(), p.obtenir_mana()])
 
 
 # La quête [param id] repart de sa première étape, et la mémoire du monde est celle de son début.
