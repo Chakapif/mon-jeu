@@ -330,6 +330,11 @@ func en_charge() -> bool:
 	return _course.en_cours()
 
 
+## La charge, ou la traversée de l'elfe : le même élan, sans aucune protection.
+func en_elan() -> bool:
+	return _course.en_cours()
+
+
 ## La capacité « charge » en cours, {} sinon.
 func capacite_de_charge() -> Dictionary:
 	return _course.fiche

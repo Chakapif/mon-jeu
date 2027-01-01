@@ -30,7 +30,7 @@
 	"boutons_cadres": false,
 	"themes_interface": false,
 	"chiffres_degats": true,
-	"degats_recus": true,
+	"degats_recus": false,
 	"degats_de_chute": false,
 	"hors_carte": false,
 	"numeros_d_objets": false,

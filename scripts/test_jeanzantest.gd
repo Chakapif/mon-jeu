@@ -73,7 +73,7 @@ func _lancer() -> void:
 	_verifier(Styles.actif() and Catalogue.obtenir_objet("hache")["degats"] == 16
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
-	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 3.0], "foudre": [_degats_de_l_essai("foudre"), 3.0]}
+	_verifier(sorts_de_l_essai == {"boule_de_feu": [_degats_de_l_essai("boule_de_feu"), 7.2], "foudre": [_degats_de_l_essai("foudre"), 7.6]}
 		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [80, 0.6], "foudre": [330, 2.0]},
 		"le magicien : une boule de 80 par seconde, touche gardée, foudre 330 en 2 s ; l'essai garde %s" % [sorts_de_l_essai])
 	_controler_ses_regles()
@@ -265,7 +265,7 @@ func _controler_le_depart(carte: Node) -> void:
 	_verifier(Catalogue.obtenir_quete("quete_squelettes").is_empty() and Catalogue.obtenir_quete("quete_vagues")["repetable"],
 		"les vagues remplacent les dix squelettes")
 	_verifier(is_equal_approx(Catalogue.obtenir_capacite("tir_puissant")["delai_recharge"], 1.0), "l'arc tire chaque seconde, comme à l'essai du 27/12")
-	_verifier(quete["id"] == "quete_premiers_os" and quete["objectif"]["quantite"] == 3, "Luthien demande d'abord 3 squelettes")
+	_verifier(quete["id"] == "quete_vagues" and Catalogue.obtenir_quete("quete_premiers_os").is_empty(), "Luthien propose tout de suite la vague 1, plus de trois squelettes")
 
 
 func _controler_les_tenues(carte: Node) -> void:

@@ -22,7 +22,6 @@ var _fiche := {}
 var _couleur := ROUGE
 var _reperes: Array[Dictionary] = []
 var _dessin: Control
-var _couleur := ROUGE
 var _marge_bas := MARGE_BAS
 
 
