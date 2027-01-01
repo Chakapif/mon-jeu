@@ -34,6 +34,10 @@ var fiche: Dictionary
 var commun: Dictionary
 ## Les cases dont les murs ne bougent pas tant qu'il n'a pas servi.
 var cases: Array[int] = []
+## Les cases où il est posé, même usé.
+var place: Array[int] = []
+## Sous qui il est parti : « Talos », « le héros », ou rien encore.
+var parti_sous := ""
 var combat: Node
 var monde: Node3D
 var geste: Geste
@@ -59,6 +63,7 @@ func poser(le_monde: Node3D, le_combat: Node, la_sorte: String, tout: Dictionary
 	commun = tout
 	fiche = tout["sortes"][la_sorte]
 	cases = ses_cases
+	place = ses_cases.duplicate()
 	name = "Piege"
 	monde.add_child(self, true)
 	var sens := (a_la_dalle - au_fond) * Vector3(1, 0, 1)
@@ -168,6 +173,7 @@ func _physics_process(delta: float) -> void:
 
 func _declencher(sous: String) -> void:
 	etat = Etat.PARTI
+	parti_sous = sous
 	_dalle.position.y -= float(commun["dalle"]["haut_m"]) + 0.06
 	_sonner("pierre_fendille")
 	_noter("%s part sous %s, en %s" % [nom(), sous, _lieu()])

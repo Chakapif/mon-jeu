@@ -61,7 +61,11 @@ func cases_gelees() -> Dictionary:
 
 
 func neufs() -> Array[Piege]:
-	return pieges.filter(func(p: Piege) -> bool: return is_instance_valid(p) and p.neuf())
+	var trouves: Array[Piege] = []
+	for piege in pieges:
+		if is_instance_valid(piege) and piege.neuf():
+			trouves.append(piege)
+	return trouves
 
 
 ## Le piège neuf le plus proche de ce point du monde (x, z), ou null.
@@ -113,6 +117,7 @@ func _devoiler(le_dire: bool) -> Piege:
 		return null
 	var piege := poser(sorte, place[0], place[1])
 	if le_dire:
+		_combat.dire_au_heros(str(reglages["textes"]["neuf"]), 5.0)
 		devoile.emit(piege)
 	return piege
 
@@ -124,6 +129,13 @@ func poser(sorte: String, fond: int, suivante: int) -> Piege:
 	var cases: Array[int] = [fond, suivante]
 	piege.poser(_monde, _combat, sorte, reglages, _au_sol(fond), _au_sol(suivante), cases)
 	pieges.append(piege)
+	piege.arme.connect(func() -> void: _combat.dire_au_heros(str(reglages["textes"]["arme"]), 6.0))
+	piege.parti.connect(func(sous: String) -> void:
+		if sous != "Talos":
+			_combat.dire_au_heros(str(reglages["textes"]["sous_le_heros"]), 6.0))
+	piege.use.connect(func(a_pris: bool) -> void:
+		if not a_pris and piege.parti_sous == "Talos":
+			_combat.dire_au_heros(str(reglages["textes"]["manque"]), 6.0))
 	return piege
 
 
@@ -138,8 +150,8 @@ func _chercher_une_place() -> Array:
 	var prises := cases_gelees()
 	for piege in pieges:
 		if is_instance_valid(piege):
-			var ici: Vector3 = piege.position
-			prises[_murs.case_de(ici.x, ici.z)] = true  # un piège usé est encore là
+			for case in piege.place:
+				prises[case] = true  # un piège usé est encore là
 	var interdits: Array[Vector2] = [_combat.ici()]
 	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var p := _monde.to_local(heros.global_position)
