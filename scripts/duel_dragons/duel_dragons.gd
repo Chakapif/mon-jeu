@@ -371,7 +371,8 @@ func _regler_les_runes() -> void:
 
 
 func corps(qui: String) -> Node3D:
-	return cethiel if qui == "cethiel" else combat.cible
+	var lui: Variant = cethiel if qui == "cethiel" else combat.cible  # sans type : il a pu être retiré
+	return lui if is_instance_valid(lui) else null
 
 
 ## Ce dragon peut-il recevoir un coup de l'autre ?
@@ -1410,7 +1411,9 @@ func _menaces() -> Array:
 		var centre: Vector3 = attaques.zone_centre
 		zones.append([func(p: Vector3) -> bool: return Bulle.distance_a_plat(p, centre) < float(pique["rayon_m"]),
 			float(pique["annonce_s" if attaques.phase == attaques.Phase.ANNONCE else "descente_s"]) - attaques._temps])
-	if is_instance_valid(cethiel._zone):
+	# Elle a pu tomber, et son corps partir : Vorndrak se bat encore, et on demande toujours ce qui menace.
+	var elle_est_la := is_instance_valid(cethiel)
+	if elle_est_la and is_instance_valid(cethiel._zone):
 		match cethiel.phase:
 			cethiel.Phase.PIED:
 				zones.append([cethiel.dans_le_coup_de_pied, cethiel.temps])
@@ -1418,10 +1421,10 @@ func _menaces() -> Array:
 				zones.append([cethiel.dans_le_souffle, cethiel.temps if cethiel.phase == cethiel.Phase.RECUL else 0.0])
 			cethiel.Phase.BALANCE:
 				zones.append([cethiel._fauche.bind(cethiel.global_position, cethiel._longueur), cethiel.temps])
-	if griffe():
+	if elle_est_la and griffe():
 		zones.append([cethiel.get_node("Griffes").a_portee, _griffes._annonce])
-	var salve: Node = cethiel._salve
-	for i in range(salve._impacts, salve.zones.size()):
+	var salve: Node = cethiel._salve if elle_est_la else null
+	for i in range(salve._impacts, salve.zones.size()) if salve != null else []:
 		zones.append([func(p: Vector3) -> bool: return salve.dans_la_zone(i, p),
 			float(salve._reglages["annonce"]) + i * float(salve._reglages["intervalle"]) - salve.temps])
 	zones.append_array(couvee.menaces())
