@@ -66,10 +66,11 @@ func _lancer() -> void:
 	await process_frame
 	var trouvees := Matieres.ramasser(scene, Vector3.ZERO)
 	_verifier(trouvees.size() == 4, "deux couleurs du même genre comptent une fois ; le verre caché, sa deuxième couche et la foule aussi (%d)" % trouvees.size())
-	_verifier(trouvees.size() == 4 and trouvees[0]["matiere"] == bleu and trouvees[3]["en_nombre"], "la plus proche d'abord, la foule au bout en dernier")
+	_verifier(trouvees.size() == 4 and is_equal_approx(trouvees[0]["loin"], 5.0) and trouvees[3]["en_nombre"], "la sorte la plus proche d'abord, la foule au bout en dernier")
 	var dites := []
 	await Matieres.preparer(self, camera, func(_texte: String, part: float) -> void: dites.append(part))
 	_verifier(dites.size() == 2 and dites[0] < dites[1], "la barre avance (%s)" % [dites])
+	await process_frame
 	_verifier(get_root().get_camera_3d() == camera and not scene.has_node("PrechauffageMatieres"), "la caméra du jeu est rendue, rien ne reste")
 	_verifier(Matieres.ramasser(scene, Vector3.ZERO).is_empty(), "la carte rouverte ne refait rien")
 	var ecran := SansFin.new()
