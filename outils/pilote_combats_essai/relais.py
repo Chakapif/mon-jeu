@@ -19,7 +19,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], sys.argv[2], int(sys.argv[3])  # la dernière : un nombre, ou « 10b »
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU|^CURIEUX|^FOUILLE")
+VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU|^CURIEUX|^FOUILLE|^ATTENTE VUE")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
 MUET_S = float(os.environ.get("MUET_S", 330))
 os.makedirs("essais", exist_ok=True)
@@ -194,9 +194,11 @@ while not fini:
             dire(f"MUET | {n} | {c['d']} | {etape} | plus une ligne depuis {MUET_S:.0f} s ; la dernière : {bout[:230]}")
             rates += 1
             arrets = (arrets + [etape])[-4:]
+            if CURIEUX:
+                fini = f"ROUGE | figé à {etape} ; le jeu n'est pas rouvert"
             fermer(n)
             garder()
-            if len(arrets) == 4 and len(set(arrets)) == 1:
+            if not fini and len(arrets) == 4 and len(set(arrets)) == 1:
                 fini = f"CALÉ | quatre arrêts de suite à {etape}, sans mort"
             break
         if mort or c["p"].poll() is not None or arret or time.time() - c["t"] > DUREE_S:
@@ -210,11 +212,15 @@ while not fini:
                 dire(f"RETOUR AU DÉBUT | quatre départs ratés depuis {tete['f']} : on reprend {tete['debut']}")
                 tete.update(f=tete["debut"], calme=((99, ""), 99), ratees=0)
             arrets = (arrets + [etape] if quoi != "MORT" else [])[-4:]
+            if CURIEUX and quoi != "MORT":
+                fini = f"ROUGE | {quoi} à {etape} ; le jeu n'est pas rouvert, il effacerait un blocage"
+            elif CURIEUX:
+                dire(f"JEU ROUVERT APRÈS UNE MORT | {n} | une ligne écrite une seule fois par ouverture peut revenir ; les visites sont refaites")
             fermer(n)
             garder()
-            if len(arrets) == 4 and len(set(arrets)) == 1:
+            if not fini and len(arrets) == 4 and len(set(arrets)) == 1:
                 fini = f"CALÉ | quatre arrêts de suite à {etape}, sans mort"
-            elif rates >= ESSAIS:
+            elif not fini and rates >= ESSAIS:
                 fini = f"CALÉ | {rates} départs ratés après {tete['f']}"
             break
         if c["rang"] < tete["rang"]:

@@ -38,6 +38,9 @@ func avant(der, id: String) -> void:
 			continue
 		if p._fini or p._fini_sur_mort or p._a_terre or not p._heros_la() or der.quete_en_cours().get("id") != id:
 			return
+		if str(v.get("etape", "")) == der.cle_de_l_etape():
+			_dire("avant %s | %s | PAS refaite : c'est l'étape en cours, le jeu rouvert la débloquerait" % [id.get_slice("_", 0), v["nom"]])
+			continue
 		_faites[i] = true  # une seule fois, même ratée : jamais de boucle
 		p._cle_en_cours = der.cle_de_l_etape()
 		c._der = der
@@ -101,23 +104,60 @@ func _gens(_v: Dictionary) -> String:
 		lui = p._pnj(id)
 		if lui == null or c._arret():
 			continue
-		await p._viser(lui)
-		await p._appuyer(KEY_F)
-		await p._attendre(0.5)
-		if not p._dialogue.est_ouvert() and is_instance_valid(lui):
-			await p._clic(p._camera.unproject_position(lui.global_position + Vector3.UP * 1.2), MOUSE_BUTTON_RIGHT)
+		var fois := 0
+		for essai in 2:  # deux fois, comme quelqu'un qui n'a pas bien lu
+			if not is_instance_valid(lui) or c._arret():
+				break
+			await p._viser(lui)
+			await p._appuyer(KEY_F)
 			await p._attendre(0.5)
-		(parles if p._dialogue.est_ouvert() or p._boutique_ouverte() != null else rates).append(id)
-		await _refermer()
+			if _ouvertes().is_empty() and is_instance_valid(lui):
+				await p._clic(p._camera.unproject_position(lui.global_position + Vector3.UP * 1.2), MOUSE_BUTTON_RIGHT)
+				await p._attendre(0.5)
+			fois += int(not _ouvertes().is_empty())
+			await _refermer()
+		if fois > 0:
+			parles.append("%s ×%d" % [id, fois])
+		else:
+			rates.append(id)
 	return "%s : %s%s" % ["fait" if not parles.is_empty() else "PAS fait", ", ".join(parles), " ; pas répondu : " + ", ".join(rates) if not rates.is_empty() else ""]
 
 
 func _refermer() -> void:
 	await p._attendre(0.8)
-	if p._dialogue.est_ouvert() or p._boutique_ouverte() != null:
+	for essai in 3:
+		if _ouvertes().is_empty():
+			break
 		await p._appuyer(KEY_ESCAPE)
 		await p._attendre(0.3)
 	await p._fermer_le_dialogue()
+
+
+## Les fenêtres ouvertes à l'écran (conversation, étal, runes, train, coffre, forge…), par leur script.
+func _ouvertes() -> PackedStringArray:
+	var noms: PackedStringArray = []
+	for n: Node in p.root.find_children("*", "", true, false):
+		if n.get_script() == null or not (n is CanvasLayer or n is Control):
+			continue
+		if n.has_method("est_ouverte") and n.est_ouverte() or n.has_method("est_ouvert") and n.est_ouvert():
+			noms.append(str(n.get_script().resource_path).get_file().get_basename())
+	return noms
+
+
+## Sac, profil, carte, talents, journal : il les ouvre toutes, et les referme de la même touche.
+func _fenetres(_v: Dictionary) -> String:
+	var textes: PackedStringArray = []
+	for touche: Array in [[KEY_B, "sac"], [KEY_C, "profil"], [KEY_M, "carte"], [KEY_N, "talents"], [KEY_J, "journal"]]:
+		if c._arret():
+			break
+		var avant_texte := _textes().size()
+		await p._appuyer(touche[0])
+		await p._attendre(0.8)
+		textes.append("%s %+d textes" % [touche[1], _textes().size() - avant_texte])
+		await p._appuyer(touche[0])
+		await p._attendre(0.4)
+	await p._sortir_de_la_pause()
+	return "essayé : " + ", ".join(textes)
 
 
 func _boutiques(_v: Dictionary) -> String:
@@ -211,3 +251,136 @@ func _tour(v: Dictionary) -> String:
 	await c._tour(v)
 	var haut: float = p._joueur.global_position.y if p._heros_la() else 0.0
 	return "fait, à %.0f m de haut" % haut if haut > 8.0 else "PAS fait"
+
+
+# --- Il ne fait pas tout de suite ce qu'on lui dit ------------------------------------------------
+
+const MORVAN := ["12_le_visiteur/sabres", "12_le_visiteur/labyrinthe", "12_le_visiteur/clairiere", "14_vorndrak/livre"]
+const PRESSEES := ["05_", "16_", "17_", "10_les_dix_vagues/armee"]
+var _flane := {}
+
+
+## Au début d'une étape : il reste là six secondes, part à l'opposé du repère, puis revient sur ses pas.
+func flaner(der, etape: Dictionary, cle: String) -> void:
+	if _flane.has(cle) or not p._heros_la() or p._a_terre or p._fini or p._fini_sur_mort:
+		return
+	_flane[cle] = true
+	if p._dans_un_monde() or p._sur_une_autre_carte() or p._dragons_sur_la_carte() or p._ennemi_eveille(25.0) != null:
+		return
+	c._der = der
+	c._cle = cle
+	if cle in MORVAN:
+		await _mauvaise_porte(str(etape.get("monde", "")))
+		return
+	if p._sans_pause() or PRESSEES.any(func(debut: String) -> bool: return cle.begins_with(debut)) \
+			or not str(etape.get("type", "")) in ["parler", "aller", "script", "choisir", "attendre"]:
+		return
+	await p._attendre(6.0)
+	var but: Node3D = p._repere_du_but()
+	if c._arret() or but == null or not p._joueur.is_on_floor():
+		return
+	var ici: Vector3 = p._joueur.global_position
+	var loin := (ici - but.global_position) * Vector3(1, 0, 1)
+	if loin.length() < 1.0:
+		return
+	var vers: Vector3 = p._au_sol(ici + loin.normalized() * 14.0)
+	if absf(vers.y - ici.y) > 2.0 or not p._on_y_va_a_pied(vers):
+		return
+	var balise := Node3D.new()
+	p._scene.add_child(balise)
+	balise.global_position = vers
+	await p._aller_vers(balise, 1.5, 8.0)
+	if is_instance_valid(balise):
+		balise.queue_free()
+
+
+## Il se trompe de porte dans la cour, regarde ce que dit l'écran, puis rentre.
+func _mauvaise_porte(la_bonne: String) -> void:
+	var autre: Node3D = null
+	var monde := ""
+	for n: Variant in p._portes_de_morvan:
+		if not is_instance_valid(n):
+			continue
+		for porte: Dictionary in n.get("portails"):
+			var nom := str(porte["fiche"].get("monde", ""))
+			if nom != la_bonne and bool(porte.get("ouvert", false)) and is_instance_valid(porte["noeud"]) and porte["noeud"].is_inside_tree():
+				autre = porte["noeud"]
+				monde = nom
+	if autre == null:
+		_dire("mauvaise porte | %s | aucune autre porte ouverte" % c._cle)
+		return
+	await p._devant_la_porte_de(monde, Vector3.INF)
+	if c._arret() or not is_instance_valid(autre):
+		return
+	var depuis: float = p._temps
+	p._module_joue = "curieux"  # celle-ci, il ne l'évite pas
+	await p._attendre(0.4)
+	if is_instance_valid(autre):
+		await c._pas(autre.global_position, 0.2, 8.0)
+	p._touche(KEY_W, false)
+	await p._attendre(3.0)
+	p._module_joue = ""
+	if not p._dans_un_monde():
+		_dire("mauvaise porte | %s | PAS entré dans « %s »" % [c._cle, monde])
+		return
+	_dire("mauvaise porte | %s | entré dans « %s » | l'écran : %s" % [c._cle, monde, _objectif()])
+	await p._attendre(6.0)
+	await p._rentrer_du_monde()
+	_dire("mauvaise porte | %s | %s en %d s | l'écran : %s" % [c._cle, "ENCORE dedans" if p._dans_un_monde() else "rentré", roundi(p._temps - depuis), _objectif()])
+
+
+# --- Ce que l'écran ne dit pas ----------------------------------------------------------------
+
+const ATTENTE_S := 30.0
+var _regarde_a := 0.0
+var _neuf_a := 0.0
+var _ou := Vector3.INF
+var _vus := {}
+var _pour := ""
+
+
+## Chaque seconde : sans rien de neuf à l'écran (ni phrase, ni ennemi éveillé, ni coup, ni quatre mètres
+## faits), plus de trente secondes, c'est une attente. Le pilote peut en être la cause : sa dernière note suit.
+func surveiller() -> void:
+	if p._temps - _regarde_a < 1.0:
+		return
+	_regarde_a = p._temps
+	var ici: Vector3 = p._joueur.global_position
+	var la := {}
+	for texte in _textes():
+		la[texte] = true
+	var neuf: bool = la.keys().any(func(s: String) -> bool: return not _vus.has(s))
+	_vus = la
+	if neuf or _ou == Vector3.INF or ici.distance_to(_ou) > 4.0 or p._cle_en_cours != _pour or p._temps - p._coup_recu_a < 3.0 or p._ennemi_eveille(25.0) != null:
+		_dire_l_attente(ici)
+		_neuf_a = p._temps
+		_ou = ici
+		_pour = p._cle_en_cours
+
+
+func _dire_l_attente(ici: Vector3) -> void:
+	var duree: float = p._temps - _neuf_a
+	if _pour != "" and duree > ATTENTE_S:
+		var dit := "ATTENTE VUE | %s | %d s | en %s | l'écran : %s | le pilote : %s" % [_pour, roundi(duree), p._arrondi(ici), _objectif(), str(p._note_d_avant).left(110)]
+		print(dit)
+		p._noter(dit)
+
+
+## Les phrases à l'écran, sans leurs chiffres (un compte à rebours n'est pas une nouvelle).
+func _textes() -> PackedStringArray:
+	var phrases: PackedStringArray = []
+	for n: Node in p.root.find_children("*", "Label", true, false) + p.root.find_children("*", "RichTextLabel", true, false):
+		if not (n as Control).is_visible_in_tree() or str(n.text).length() < 12:
+			continue
+		var s := ""
+		for lettre in str(n.text):
+			if not lettre.is_valid_int():
+				s += lettre
+		phrases.append(s)
+	return phrases
+
+
+func _objectif() -> String:
+	var ecran: Node = p.root.get_node_or_null("Histoire/EcranHistoire")
+	var ligne: Variant = ecran.get("_objectif_ligne") if ecran != null else null
+	return "« %s »" % str(ligne.text).left(90) if is_instance_valid(ligne) and ligne.is_visible_in_tree() else "AUCUN objectif écrit"

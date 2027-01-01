@@ -323,6 +323,8 @@ func _process(_delta: float) -> bool:
 		print("[battement] %d s de jeu, étape %s, héros en %s" % [roundi(_temps), _cle_en_cours, _arrondi(_joueur.global_position) if _heros_la() else "absent"])
 	if _traversee != "" and not _a_terre and _heros_la():
 		_semer()
+		if _curieux != null:
+			_curieux.surveiller()
 	if _traversee != "" and not _a_terre and _heros_la():
 		var pv_la: int = _personnage().obtenir_pv() if _personnage() != null and _personnage().has_method("obtenir_pv") else 0
 		if pv_la > _pv_vu:
@@ -939,6 +941,8 @@ func _jouer_l_histoire() -> void:
 				await _garder_le_calme()
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
+			if _curieux != null and not _module_presse(etape, cle):
+				await _curieux.flaner(der, etape, cle)
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
 			if cle in BOSS_A_FOUILLER and der.cle_de_l_etape() != cle and not _a_terre and not _fini and not _fini_sur_mort and _heros_la():
 				await _fouiller_le_boss(cle)
