@@ -16,6 +16,8 @@ extends "res://scripts/mondes/talos/talos.gd"
 ##   le rocher    il ne le lance que s'il voit le héros sans mur entre eux ; le bloc vole
 ##                droit, et le premier mur sur sa route l'arrête.
 ##   ses coups    l'écrasement et le balayage, quand rien ne le sépare du héros.
+##   les pièges   pieges.gd en pose cinq au début, et en dévoile des neufs quand les murs
+##                bougent ; leurs cases ne bougent plus tant qu'ils n'ont pas servi.
 ##   à genoux     mettre_a_genoux() : un piège l'a pris (piege.gd). « genoux_s » secondes à
 ##                genoux, le signe blanc « frappe maintenant », les coups comptent en entier.
 ##                Debout, il encaisse presque tout. Plus de clou, plus de talon, plus de
@@ -30,6 +32,7 @@ const Murs := preload("res://scripts/mondes/labyrinthe/murs.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const SigneVulnerable := preload("res://scripts/signe_vulnerable.gd")
+const Pieges := preload("res://scripts/mondes/labyrinthe/pieges.gd")
 const ROUTE_S := 0.2          # s entre deux regards sur sa route
 const ARRIVE := 0.6           # m : à cette distance de son but, il y est
 const DROIT := 0.7            # m : aligné sur l'axe d'une case, il peut en sortir sans frôler un pilier
@@ -37,6 +40,8 @@ const BLANC := Color(1.0, 1.0, 1.0)
 
 var chasse: Dictionary
 var signe: SigneVulnerable
+## Les pièges du labyrinthe : c'est par eux qu'il tombe à genoux.
+var pieges: Pieges
 ## Combien de fois il s'est relevé.
 var releves := 0
 ## Pour les essais : le plus long moment resté sur place sans frapper, loin du héros (s).
@@ -72,6 +77,9 @@ func installer(monde: Node3D, anneau: Node3D = null, place: Node3D = null, pierr
 	signe = SigneVulnerable.new()
 	add_child(signe)
 	_murs.bouge.connect(_sur_murs)
+	pieges = Pieges.new()
+	monde.add_child(pieges)
+	pieges.preparer(monde, self)
 	_cacher_le_clou()
 	_noter("la chasse : il poursuivra le héros dans les couloirs (combat en chantier)")
 
@@ -108,9 +116,9 @@ func corps_a_menager() -> Array:
 
 
 ## Les cases dont les murs ne bougent pas pendant la chasse : celles de sa route vers le héros
-## (et celles des pièges, à venir).
+## et celles des pièges qui n'ont pas servi.
 func cases_gelees() -> Dictionary:
-	var gelees := {}
+	var gelees: Dictionary = pieges.cases_gelees() if pieges != null else {}
 	for case in route_gardee():
 		gelees[case] = true
 	return gelees
@@ -133,9 +141,31 @@ func route_gardee() -> Array[int]:
 	return _murs.trajet(moi, lui)
 
 
+## Ses deux pieds, dans le monde (pour ce qui le fauche).
+func pieds() -> Array[Vector3]:
+	return [_monde.to_global(_sol(_pieds[0])), _monde.to_global(_sol(_pieds[1]))]
+
+
+## Ceux de ses pieds qui pèsent sur le sol, tant qu'il est debout : ce qui déclenche une dalle.
+func pieds_poses() -> Array[Vector3]:
+	var poses: Array[Vector3] = []
+	if etat in [Etat.MARCHE, Etat.ANNONCE, Etat.COUP, Etat.REPRISE]:
+		for i in 2:
+			if _levee[i] <= 0.01:
+				poses.append(_monde.to_global(_sol(_pieds[i])))
+	return poses
+
+
+## Une ligne à l'écran, pour le héros.
+func dire_au_heros(texte: String, duree: float) -> void:
+	_dire(texte, duree)
+	_noter("à l'écran : %s" % texte)
+
+
 func sortir(qui: Node3D) -> void:
 	super(qui)
 	_finir_la_chasse()
+	pieges.tout_retirer()
 
 
 ## Le pose debout à ce point du monde, tourné vers [param cap] (les essais, un retour).
@@ -186,6 +216,8 @@ func _commencer() -> void:
 	super()
 	_monde.rythme_des_murs = float(chasse["murs_toutes_les_s"])
 	_monde.rompre_le_fil()
+	pieges.recommencer()
+	dire_au_heros(str(pieges.reglages["textes"]["debut"]), 9.0)
 
 
 func _dire(texte: String, duree: float) -> void:
@@ -577,7 +609,7 @@ func mettre_a_genoux(pourquoi: String) -> bool:
 	_battement = 0.0
 	SecousseCamera.secouer(get_tree(), 0.4)
 	_noter("%s : il tombe à genoux, %.0f s ; les coups comptent en entier" % [pourquoi, _duree])
-	_dire("Talos est à genoux : frappe !", 4.0)
+	_dire(str(pieges.reglages["textes"]["sous_talos"]), 4.0)
 	decouvert.emit("genoux")
 	a_genoux.emit(pourquoi)
 	return true
@@ -594,6 +626,7 @@ func _se_relever() -> void:
 	_passer(Etat.MARCHE)
 	_noter("il se relève (%d), à %d %% de vie%s" % [releves, roundi(_part_de_vie() * 100.0),
 		" ; sa colère monte" if chasse["colere"]["allumee"] else ""])
+	_dire(str(pieges.reglages["textes"]["releve"]), 5.0)
 	releve.emit()
 
 
