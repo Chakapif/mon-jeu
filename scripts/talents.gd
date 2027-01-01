@@ -733,7 +733,7 @@ func _accorder(barre: Array = []) -> void:
 		_remplace.merge(donnees.get("remplace", {}), true)
 	_personnage.definir_parts_max(valeur("vie_max", 1.0), valeur("mana_max", 1.0))
 	_personnage.sorts.connaitre_seulement(sorts_voulus, barre)
-	if points_restants() == 0:
+	if points_restants() == 0 and points_gagnes() > 0:  # avant son premier point, rien n'est encore repris
 		perdus = []
 	perdus = perdus.filter(func(id: String) -> bool: return not _personnage.sorts.a_appris(id) \
 		and talents().any(func(t: Dictionary) -> bool: return est_pret(t) and t.get("debloque", "") == id))

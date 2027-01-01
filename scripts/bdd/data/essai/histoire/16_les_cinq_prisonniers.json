@@ -4,6 +4,10 @@
 	"acte": 4,
 	"lieu": "cinq plateformes",
 	"niveau": 60,
+	"_conseil": "Deux des cinq combats demandent un geste précis : la parade (le feu), l'esquive (la foudre). Le héros peut ne pas les avoir appris ; Maëlle le lui dit avant le portail noir. Provisoire.",
+	"phrases": [
+		{"qui": "maelle", "texte": "Pour les cinq, il te faudra savoir parer et esquiver. Ce que tu as appris, tu peux encore le changer.", "voix": "", "retient": "vu:conseil_des_cinq"}
+	],
 	"etapes": [
 		{
 			"id": "dragon",

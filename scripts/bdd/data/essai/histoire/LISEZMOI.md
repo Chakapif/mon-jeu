@@ -47,6 +47,8 @@ reconnaît à son `id`, se range par son `rang` et se dit par `Recit.dite_de(fic
 - `qui` : un nom de `personnages.json`, ou `""` (ce qu'on voit, sans personne qui parle).
 - `voix` : le fichier son, vide en attendant. Toujours écrit.
 - `si` (facultatif) : la phrase n'est dite que si la mémoire le permet.
+- `retient` (facultatif, phrases d'une quête) : le fait noté quand elle est dite, `"vu:conseil_des_cinq"`. Elle ne se redit
+  pas ensuite ; une partie rouverte où elle manque l'entend à l'ouverture.
 - `{heros}` : le nom du héros. `{precedent}` : le nom du dernier héros tombé, « Celui d'avant » sinon.
 - Le ton : sombre, phrases courtes, personne ne plaisante. Rien n'annonce la suite, aucune mise en
   garde contre la mort, aucun « prêt ? ».
