@@ -205,6 +205,10 @@ func _sur_pv(pv: int, pv_max: int) -> void:
 func _sur_appel(derniere: Node) -> void:
 	if _roland_fait:
 		return
+	if not _a_dire.is_empty():  # ce qui restait à dire a passé son moment : Roland d'abord
+		noter("%d phrase(s) laissée(s) : le roi va charger" % _a_dire.size())
+		_a_dire.clear()
+	_prochaine = 0.0
 	_roland_prend_le_coup("le dernier coup de la nuit, avant la charge du roi")
 	derniere.laisser_parler((reglages.get("roland", []).size() - 1) * float(reglages.get("entre_deux_phrases_s", 5.5)) + 2.5)
 
