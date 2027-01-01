@@ -19,11 +19,12 @@ from scipy import ndimage
 PAS = 0.01            # m : une case du relief
 COUPE_Y = -0.06       # m, dans le modèle d'origine : en dessous, c'est le socle du musée
 JUPE_M = 0.45         # m : ce qui descend sous le pied, pour s'enterrer
-CUVETTE_M = 1.5       # m : rayon où l'on cherche les œufs, autour du milieu (la crête est à 1,8 m)
+CUVETTE_M = 1.7       # m : rayon où l'on cherche les œufs, autour du milieu (la crête est à 1,8 m)
 OEUF_CLAIR = 188      # de 0 à 255 : plus claire que cela, une case du fond est de la coquille (la terre éclairée : 140)
 OEUF_MARGE_M = 0.30   # m : ce qu'on efface autour de l'amas
 CREUX_M = 0.20        # m : ce qu'on creuse au milieu du fond refermé, pour que l'œuf du jeu y tienne comme dans un nid
 CREUX_BORD_M = 0.7    # m : la largeur de la pente qui descend du bord de l'amas vers ce creux
+COUTURE_M = 0.15      # m : la bande adoucie de chaque côté du bord de ce qui est refermé
 GRAIN = 0.6           # la force du grain de terre rendu au fond refermé (1 : celui de la terre d'à côté)
 TRIANGLES = {"nid": 15000, "nid_loin": 1400}
 IMAGE_PX = 1024
@@ -159,6 +160,14 @@ def refermer(H, C, masque, alea):
     H = H * (1 - fondu) + (lisse + force * pose / poids) * fondu
     neuf_c = np.clip(base_c + force * pose_c / poids[:, :, None], 0, 255)
     C = C * (1 - fondu[:, :, None]) + neuf_c * fondu[:, :, None]
+    # La couture : là où le fond refermé rejoint la terre d'origine, le pied d'un œuf laisse une petite
+    # marche. On l'adoucit sur une bande de 15 cm de part et d'autre.
+    dehors = ndimage.distance_transform_edt(~masque)
+    dedans_ = ndimage.distance_transform_edt(masque)
+    couture = np.clip(1.0 - np.maximum(dehors, dedans_) / (COUTURE_M / PAS), 0, 1)
+    couture = ndimage.gaussian_filter(couture, 4)
+    H = H * (1 - couture) + ndimage.gaussian_filter(H, 7) * couture
+    C = C * (1 - couture[:, :, None]) + np.stack([ndimage.gaussian_filter(C[:, :, k], 5) for k in range(3)], axis=2) * couture[:, :, None]
     return H, C
 
 
