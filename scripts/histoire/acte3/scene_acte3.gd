@@ -25,6 +25,7 @@ var nom_scene := ""
 var deroulement  # deroulement.gd
 var etape := {}
 var reglages := {}
+var _journal := ""        # l'objectif de la fiche, pendant que les dragons s'annoncent
 var _a_dire: Array = []   # [{"qui", "texte", "voix", "apres_s"}]
 var _prochaine := 0.0
 var _finie := false
@@ -234,6 +235,7 @@ func loin_du_lac() -> float:
 ## les rappelle quand il revient. Refusé (une vague, un autre évènement) : on réessaie toutes
 ## les « reessai_s ». Chaque changement est au journal.
 func garder_les_dragons(delta: float) -> void:
+	_dire_qu_ils_viennent()
 	_dragons_reessai -= delta
 	if _dragons_reessai > 0.0:
 		return
@@ -253,7 +255,7 @@ func garder_les_dragons(delta: float) -> void:
 		noter("lac : les dragons sont repartis, ils sont rappelés au retour du héros")
 		_dragons_la = false
 	_dragons_essais += 1
-	var refus: String = horloge.appeler(DRAGONS)
+	var refus: String = horloge.appeler(DRAGONS, float(reglages.get("signes_s", -1.0)))
 	if refus == "":
 		noter("lac : les dragons sont appelés (essai %d)" % _dragons_essais)
 		_dragons_la = true
@@ -261,6 +263,35 @@ func garder_les_dragons(delta: float) -> void:
 	elif refus != _dragons_refus:
 		noter("lac : dragons pas encore, essai %d : %s" % [_dragons_essais, refus])
 		_dragons_refus = refus
+
+
+# Tant que leurs signes durent, l'objectif dit ce qui se passe (« signes_journal ») ; là, ou
+# repartis, il redevient celui de la fiche.
+func _dire_qu_ils_viennent() -> void:
+	var horloge := HorlogeDuMonde.de(self)
+	var texte := str(reglages.get("signes_journal", ""))
+	if texte == "" or etape.is_empty():
+		return
+	var viennent: bool = horloge != null and horloge.etat(DRAGONS) == HorlogeDuMonde.SIGNES
+	if viennent == (_journal != ""):
+		return
+	if viennent:
+		_journal = str(etape["journal"])
+		etape["journal"] = texte
+	else:
+		_rendre_l_objectif()
+	noter("étape %s : l'objectif dit « %s »" % [etape.get("id", "?"), etape["journal"]])
+	deroulement.change.emit()
+
+
+func _rendre_l_objectif() -> void:
+	if _journal != "":
+		etape["journal"] = _journal
+		_journal = ""
+
+
+func _exit_tree() -> void:
+	_rendre_l_objectif()
 
 
 ## Devant la vue du héros, à plat, à [param distance] mètres.

@@ -161,7 +161,8 @@ static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
 
 ## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son
 ## heure. Renvoie pourquoi c'est impossible, "" si c'est fait.
-func appeler(id: String) -> String:
+## [param signes_s] : combien de temps il s'annonce cette fois ; sans lui, celui des données.
+func appeler(id: String, signes_s := -1.0) -> String:
 	if id not in _ordre:
 		return "« %s » n'est pas sur cette carte en ce moment." % id
 	var raison := pourquoi_arretee()
@@ -174,7 +175,7 @@ func appeler(id: String) -> String:
 		return "Pas maintenant : « %s » est déjà en cours. /stop pour l'arrêter." % deja
 	var fiche: Dictionary = memoire["evenements"][id]
 	fiche["prevu_s"] = fiche["quand_s"]
-	_commencer_les_signes(id)
+	_commencer_les_signes(id, signes_s)
 	return ""
 
 
@@ -339,7 +340,7 @@ func _un_plus_grand_approche(place: int) -> String:
 	return ""
 
 
-func _commencer_les_signes(id: String) -> void:
+func _commencer_les_signes(id: String, signes_s := -1.0) -> void:
 	var fiche: Dictionary = memoire["evenements"][id]
 	fiche["etat"] = SIGNES
 	fiche["rang"] = int(fiche["rang"]) + 1
@@ -347,7 +348,7 @@ func _commencer_les_signes(id: String) -> void:
 	fiche["depuis_s"] = memoire["temps_s"]
 	fiche.erase("cede_a")
 	# Même en retard, les signes durent toujours autant : jamais une venue sans prévenir.
-	fiche["quand_s"] = float(memoire["temps_s"]) + float(reglages["evenements"][id]["signes_s"])
+	fiche["quand_s"] = float(memoire["temps_s"]) + (signes_s if signes_s >= 0.0 else float(reglages["evenements"][id]["signes_s"]))
 	_noter("%s n° %d s'annonce, là dans %d s" % [id, fiche["rang"], roundi(dans(id))])
 	signes_commencent.emit(id, int(fiche["rang"]))
 	get_node("/root/Sauvegarde").demander_sauvegarde()

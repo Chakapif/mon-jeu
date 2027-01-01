@@ -151,12 +151,14 @@
 		"entre_portails_m": 2.0
 	},
 	"lac": {
-		"_": "Quête 13, étape « cethiel ». Aldric a parlé ; il se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z], hors des murs, au plus près du sol où l'on marche), muet, et le héros passe (« passe_m » : assez près pour passer devant lui). Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ». La mort de Cethiel finit l'étape ; Aldric rentre alors à sa place.",
+		"_": "Quête 13, étape « cethiel ». Aldric a parlé ; il se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z], hors des murs, au plus près du sol où l'on marche), muet, et le héros passe (« passe_m » : assez près pour passer devant lui). Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure : ils s'annoncent « signes_s », et l'objectif dit « signes_journal » ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ». La mort de Cethiel finit l'étape ; Aldric rentre alors à sa place.",
 		"centre": [
 			100.0,
 			-105.0
 		],
 		"pres_m": 75.0,
+		"signes_s": 15.0,
+		"signes_journal": "Ils t'ont senti. Tiens-toi prêt.",
 		"reessai_s": 10.0,
 		"arrivee": [
 			{
@@ -179,9 +181,11 @@
 		]
 	},
 	"vorndrak": {
-		"_": "Quête 14, étape « vorndrak ». Tant qu'il vit, le héros revenu au lac (« centre » [x, z], « pres_m ») y trouve les dragons : repartis (mort du héros, carte quittée), ils sont rappelés (horloge du monde, « dragons »), et on réessaie toutes les « reessai_s ».",
+		"_": "Quête 14, étape « vorndrak ». Tant qu'il vit, le héros revenu au lac (« centre » [x, z], « pres_m ») y trouve les dragons : repartis (mort du héros, carte quittée), ils sont rappelés (horloge du monde, « dragons », « signes_s » et « signes_journal » comme au lac), et on réessaie toutes les « reessai_s ».",
 		"centre": [100.0, -105.0],
 		"pres_m": 75.0,
+		"signes_s": 15.0,
+		"signes_journal": "Ils t'ont senti. Tiens-toi prêt.",
 		"reessai_s": 10.0
 	},
 	"melusine": {

@@ -66,7 +66,7 @@ func _tester_le_retour_des_dragons(d: Deroulement) -> void:
 	_verifier(d.etape_en_cours().get("id", "") == "vorndrak" and d.etape_en_cours().get("type", "") == "script",
 		"l'étape vorndrak est une scène qui garde les dragons")
 	var modele := GDScript.new()
-	modele.source_code = "extends Node\nvar la := \"dragons\"\nvar appels := 0\nfunc en_cours() -> String:\n\treturn la\nfunc etat(_id: String) -> String:\n\treturn \"la\"\nfunc appeler(id: String) -> String:\n\tappels += 1\n\tla = id\n\treturn \"\"\n"
+	modele.source_code = "extends Node\nvar la := \"dragons\"\nvar appels := 0\nfunc en_cours() -> String:\n\treturn la\nfunc etat(_id: String) -> String:\n\treturn \"la\"\nvar signes := 0.0\nfunc appeler(id: String, signes_s := -1.0) -> String:\n\tappels += 1\n\tsignes = signes_s\n\tla = id\n\treturn \"\"\n"
 	modele.reload()
 	var horloge: Node = modele.new()
 	horloge.add_to_group(SceneActe3.HorlogeDuMonde.GROUPE)
@@ -84,6 +84,7 @@ func _tester_le_retour_des_dragons(d: Deroulement) -> void:
 	var revenus := await _attendre(garde, func() -> bool: return horloge.appels == 1)
 	_verifier(revenus and _au_journal("les dragons sont repartis") and _au_journal("les dragons sont appelés"),
 		"revenu au lac, les dragons sont rappelés, sans attendre l'horloge (%d appel)" % horloge.appels)
+	_verifier(horloge.signes > 0.0 and horloge.signes <= 15.0, "et ils s'annoncent %.0f s" % horloge.signes)
 	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
 	for i in 3:
 		await process_frame
