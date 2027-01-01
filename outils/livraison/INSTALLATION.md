@@ -42,7 +42,8 @@ seule la version Linux est essayée. Si quelque chose ne va pas sous Windows, di
 
 ## Bon à savoir
 
-- La première ouverture est longue, une minute ou plus : l'image peut sembler arrêtée, laisse faire.
+- **Le premier chargement est long.** L'image peut rester arrêtée une minute ou deux, et Windows peut dire que le jeu
+  « ne répond pas ». Il travaille : attends, ne le ferme pas.
 - Tes parties sont gardées hors du dossier du jeu (Windows : `%APPDATA%\@PARTIES@`, Linux :
   `~/.local/share/@PARTIES@`). Une nouvelle version les retrouve, et garde d'abord une copie de
   l'ancienne dans le sous-dossier `avant`. Ce dossier ne change plus jamais, même si le jeu change de nom.
