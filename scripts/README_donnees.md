@@ -266,7 +266,8 @@ attaquer ni subir de dégâts, PV et mana remontent de **5 par seconde**. Toute
 baisse des PV ou de la mana relance l'attente (dash compris, puisqu'il coûte de
 la mana). Une attaque gratuite doit appeler `signaler_combat()`.
 
-Les vitesses sont dans `data/reglages.json`. Sur la carte d'essai, la mana est
+Les vitesses sont dans `data/reglages.json`. Sur la carte d'essai, une barre de vie
+vide est pleine en **120 s** hors combat (`vie_barre_pleine_s`), et la mana est
 une part de la barre : pleine en **20 s** hors combat et en **100 s** pendant le
 combat (`mana_barre_pleine_s`, `mana_barre_pleine_en_combat_s`). Quand la mana
 d'une classe change, la partie enregistrée suit, barre pleine.
@@ -768,7 +769,8 @@ pose et suit le défi ; `fantome_combat.gd` le fait combattre. Dans `fantomes.js
   arme (`sans_arme`). Sinon il porte les armes du héros, avec leur `modele_realiste`
   (`objets.json`).
 
-Il n'existe que là où la mort fait tout perdre (`tout_perdu_a_la_mort`). Pour une autre
+Il n'existe que là où la mort fait tout perdre (`tout_perdu_a_la_mort`) : depuis que la carte
+d'essai ramène au château, il ne s'y montre plus, même dans une partie d'avant. Pour une autre
 carte : son nom à la ligne `ton_fantome` de `systemes_reserves.json`, et le système
 allumé dans son `systemes.json`.
 
@@ -1146,11 +1148,22 @@ départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
 `recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
 jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
 restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
-mort va là. Allumés sur la carte d'essai et sur Jeanzantest. Là, `coffre_perdu_a_la_mort`
+mort va là. Allumé sur Jeanzantest, où `coffre_perdu_a_la_mort`
 vide aussi le coffre et `compte`, sauf ce que nomme `COMPTE_GARDE` (le record des vagues) :
 le signal `partie_finie` laisse le noter avant que la partie neuve s'écrive.
 `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`, plus doux, ne servent que si
 `tout_perdu_a_la_mort` est éteint.
+
+Carte d'essai et grand siège : `quete_refaite_a_la_mort`. Le héros se relève au château et garde
+tout ; seule la quête en cours repart de sa première étape. `histoire/refaire_la_quete.gd` dit ce
+qui revient en arrière (son en-tête) ; la place et les phrases sont dans `mort.json`.
+
+- Au début de chaque quête, l'état de départ est retenu avec la partie (`Joueur.histoire.depart`).
+- À la mort, `Sauvegarde.revenir_au_chateau()` écrit tout de suite la partie du réveil.
+- Une étape qui prend quelque chose au héros le dit par `memoire().prendre("pain", 1)` (ou
+  « pieces ») : il le retrouve si une mort lui fait refaire la quête.
+- Un script de quête qui note un fait dans la mémoire du monde n'a rien à prévoir : ce qui est
+  noté depuis le début de la quête s'efface avec elle.
 
 ## Habitants réalistes (système `habitants_realistes`, carte d'essai)
 
@@ -1187,6 +1200,8 @@ Mélusine (`scenes/enchanteresse.tscn`) enchante une pièce portée. Règles dan
   plus de 4 %.
 - **Prix** : `part_du_prix` du prix d'achat de la pièce, et un équipement du sac, détruit.
   Un objet protégé ne se sacrifie pas, et rien ne se passe avant « Oui ».
+- **Fenêtre** : à l'ouverture, la première pièce qu'il peut payer et le sacrifice le moins cher sont
+  déjà choisis ; ce qui manque se lit sous le titre de sa colonne et à côté du bouton.
 - Au journal : `[enchantement] Braise sur epee:rare:25#104 (arme), pour 2 or et bouclier`.
 
 ## Niveau du butin (système `butin_a_niveau`)
@@ -1259,7 +1274,9 @@ lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_li
 - `prix_par_niveau` : ce que chaque niveau de l'objet ajoute au prix d'achat. Le prix de
   revente ne suit pas le niveau.
 - Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
-- Le stock change à chaque quête rendue. Augmenter `edition` le refait aussi dans les
+- `au_moins` : ce qu'un étal brûlé garde à coup sûr, `{objet: nombre}`. Vide : éteint.
+- Le stock change à chaque quête rendue, à chaque quête de l'histoire finie et entre deux des
+  dix vagues. Un étal rebâti est de nouveau plein. Augmenter `edition` le refait aussi dans les
   parties déjà commencées.
 - `rayons` (système `trois_marchands`, carte d'essai) : qui vend quoi. Le stock reste un
   seul, tiré d'un coup ; `marchand.articles_de(id_pnj)` en donne la part d'un personnage.

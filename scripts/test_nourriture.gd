@@ -250,12 +250,14 @@ func _tester_un_repas_entier() -> void:
 	_verifier(plus_forte > 0.9 and loin - pres > 0.15, "il porte la main à la bouche (de %.2f à %.2f m)" % [loin, pres])
 	_verifier(lecteur.current_animation == "repas/Sit_Floor_Idle", "il reste assis (%s)" % lecteur.current_animation)
 	var part := float(_perso.obtenir_pv() - pv) / _perso.obtenir_pv_max()
-	_verifier(part > 0.27 and part < 0.37, "après 6 secondes, 5 %% par seconde (%.2f)" % part)
+	var par_s := float(repas.reglages["part_par_s"])
+	_verifier(par_s == 0.1 and float(repas.reglages["duree_s"]) == 10.0, "dix secondes, 10 % par seconde")
+	_verifier(part > 5.4 * par_s and part < 7.4 * par_s, "après 6 secondes, %d %% par seconde (%.2f)" % [roundi(par_s * 100.0), part])
 	var mana := float(_perso.obtenir_mana()) / _perso.obtenir_mana_max()
-	_verifier(mana > 0.27, "la mana remonte aussi, au moins 5 %% par seconde (%.2f)" % mana)
-	await _secondes(14.5)
+	_verifier(mana > 5.4 * par_s, "la mana remonte aussi, au moins %d %% par seconde (%.2f)" % [roundi(par_s * 100.0), mana])
+	await _secondes(4.8)
 	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max() and _perso.obtenir_mana() == _perso.obtenir_mana_max(),
-		"après 20 secondes, vie et mana pleines (%d sur %d, %d sur %d)" % [_perso.obtenir_pv(), _perso.obtenir_pv_max(),
+		"après 10 secondes, vie et mana pleines (%d sur %d, %d sur %d)" % [_perso.obtenir_pv(), _perso.obtenir_pv_max(),
 		_perso.obtenir_mana(), _perso.obtenir_mana_max()])
 	_verifier(repas.etat != Repas.Etat.ASSIS and not repas._barre.visible, "le repas est fini, la réglette partie")
 	_verifier(_journal("fini, rassasié : pain, vie %d → %d sur %d, mana " % [pv, _perso.obtenir_pv_max(), _perso.obtenir_pv_max()]) and _journal("→ %d sur %d en " % [_perso.obtenir_mana_max(), _perso.obtenir_mana_max()]), "le journal le raconte, vie et mana (%s)" % _derniere("fini"))

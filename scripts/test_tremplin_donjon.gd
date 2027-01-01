@@ -154,6 +154,7 @@ func _tester_iles_fermees() -> void:
 	await _images(10)
 	_ouvrir_le_journal()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # mourir ici n'efface pas la partie
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	var personnage: Object = root.get_node("Joueur").personnage
 
 	# Avec /immortel, la foudre tombe et il vit.

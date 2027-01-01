@@ -57,6 +57,7 @@
 			"exemple": "[ennemi] mort : elephant_guerre#41 en (178.0, 0.0, 40.0), par epee",
 			"combat": "la mort de la bête, rien d'autre",
 			"journal": "Abats la bête d'Aldric, au-delà de l'arène.",
+			"memoire": {"mort:elephant_guerre": true},
 			"lieu": [
 				178,
 				0,
@@ -160,10 +161,10 @@
 			"fini_par": "temps : phrases minutées par le jeu, le héros dans le cercle ; sorti, elles reprennent à son retour",
 			"type": "script",
 			"script": "res://scripts/histoire/acte2a/voix_dans_l_orage.gd",
-			"journal": "Le nuage ne s'en va pas. Quelque chose parle dedans.",
+			"journal": "Reste sous le nuage. Écoute la voix.",
 			"lieu_vivant": "orages",
 			"rayon_m": 26,
-			"fin_apres_s": 6,
+			"fin_apres_s": 4.4,
 			"eclair": {
 				"haut_m": 26,
 				"energie": 7.0,
@@ -174,46 +175,46 @@
 			},
 			"suite": [
 				{
-					"apres_s": 4,
+					"apres_s": 1.0,
 					"qui": "",
 					"texte": "La pluie s'arrête. Le nuage, lui, reste.",
 					"voix": ""
 				},
 				{
-					"apres_s": 7,
+					"apres_s": 5.0,
 					"qui": "",
 					"texte": "Une voix, très haut. Elle ne crie pas.",
 					"voix": "",
 					"eclair": true
 				},
 				{
-					"apres_s": 5,
+					"apres_s": 4.9,
 					"qui": "",
 					"texte": "« Tue-nous. »",
 					"voix": ""
 				},
 				{
-					"apres_s": 6,
+					"apres_s": 3.6,
 					"qui": "",
 					"texte": "« Nous sommes cinq. »",
 					"voix": "",
 					"eclair": true
 				},
 				{
-					"apres_s": 7,
+					"apres_s": 3.9,
 					"qui": "",
 					"texte": "« Il nous a attachés là-haut, la nuit où elle est revenue. »",
 					"voix": ""
 				},
 				{
-					"apres_s": 6,
+					"apres_s": 6.2,
 					"qui": "",
 					"texte": "« Tue-nous. »",
 					"voix": "",
 					"eclair": true
 				},
 				{
-					"apres_s": 9,
+					"apres_s": 3.6,
 					"qui": "",
 					"texte": "Le tonnerre roule, loin. Puis plus rien.",
 					"voix": ""

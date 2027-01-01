@@ -25,7 +25,7 @@ extends Node
 ## Le temps est celui du jeu. Il s'arrête avec la pause (chat, menu, longue-vue), et tant
 ## que pourquoi_arretee() dit quelque chose. Il s'écrit avec la partie, à la place des lieux
 ## vivants (Sauvegarde.lieux) : quitter ne fait rien éviter, et la mort qui efface la partie
-## l'efface aussi.
+## l'efface aussi. Celle qui fait refaire la quête arrête seulement ce qui est en cours (calmer()).
 ##
 ## Coût : deux pas par seconde, quelques additions.
 
@@ -152,6 +152,18 @@ func _oublier_pour_la_force(id: String) -> void:
 		fiche["sans_force"] = maxi(int(fiche["rang"]) - (0 if fiche["etat"] == ATTENTE else 1), 0)
 
 
+## Vrai si [param id] (pnjs.json) est d'un événement que l'histoire retient encore (« ennemis ») :
+## mort, il ne revient pas de lui-même. L'histoire le rappelle quand elle a besoin de lui.
+static func ennemi_retenu(noeud: Node, id: String) -> bool:
+	var faits: Array = Catalogue.reglages_horloge().get("morts", {}).get(id, [])
+	if faits.any(noeud.get_node("/root/Joueur").histoire.sait) and attend_la_fin(noeud, {"pendant_l_histoire": false}):
+		return true
+	for regle: Dictionary in Catalogue.reglages_horloge().get("evenements", {}).values():
+		if id in regle.get("ennemis", []) and attend_la_fin(noeud, regle):
+			return true
+	return false
+
+
 static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
 	if bool(regle.get("pendant_l_histoire", true)) or not Catalogue.systeme_actif("histoire"):
 		return false
@@ -161,7 +173,10 @@ static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
 
 ## Un essai (« Y aller ») : ses signes commencent tout de suite, et sa vraie venue garde son
 ## heure. Renvoie pourquoi c'est impossible, "" si c'est fait.
-func appeler(id: String) -> String:
+## [param signes_s] : combien de temps il s'annonce cette fois ; sans lui, celui des données. Donné,
+## c'est l'histoire qui appelle : elle passe devant un événement libre moins important. Annoncé, il
+## est reporté à sa venue suivante ; déjà là, il finit de son côté, en même temps que l'autre.
+func appeler(id: String, signes_s := -1.0) -> String:
 	if id not in _ordre:
 		return "« %s » n'est pas sur cette carte en ce moment." % id
 	var raison := pourquoi_arretee()
@@ -170,12 +185,25 @@ func appeler(id: String) -> String:
 	var deja := en_cours()
 	if a_part(id):
 		deja = id if etat(id) != ATTENTE else ""
+	elif deja != "" and signes_s >= 0.0 and _ordre.find(id) < _ordre.find(deja):
+		_noter("%s %s : l'histoire appelle %s" % [deja, "reporté" if etat(deja) == SIGNES else "continue de son côté", id])
+		if etat(deja) == SIGNES:
+			finir(deja)
+		deja = ""
 	if deja != "":
 		return "Pas maintenant : « %s » est déjà en cours. /stop pour l'arrêter." % deja
 	var fiche: Dictionary = memoire["evenements"][id]
 	fiche["prevu_s"] = fiche["quand_s"]
-	_commencer_les_signes(id)
+	_commencer_les_signes(id, signes_s)
 	return ""
+
+
+## Il s'annonce déjà : il sera là dans [param dans_s] secondes au plus.
+func hater(id: String, dans_s: float) -> void:
+	if etat(id) != SIGNES or dans(id) <= dans_s:
+		return
+	memoire["evenements"][id]["quand_s"] = float(memoire["temps_s"]) + dans_s
+	_noter("%s n° %d se hâte, là dans %d s" % [id, rang(id), roundi(dans_s)])
 
 
 ## Vrai s'il est là pour un essai, avant son heure.
@@ -235,6 +263,9 @@ func pourquoi_arretee() -> String:
 	var retour := heros.get_node_or_null("RetourAuSpawn")
 	if retour != null and retour.en_cours() or not get_node("/root/Joueur").personnage.est_vivant():
 		return "héros à terre"
+	var passage := arbre.current_scene.get_node_or_null("PassageMonde") if arbre.current_scene != null else null
+	if passage != null and passage.ailleurs():
+		return "héros dans un autre monde"  # le château n'est pas attaqué sans lui ; une vague déjà là attend
 	if arbre.get_first_node_in_group("essai_en_cours") != null \
 			or arbre.get_nodes_in_group("gestes_boss").any(_en_cours) \
 			or arbre.get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours() and not v.seule):
@@ -339,7 +370,7 @@ func _un_plus_grand_approche(place: int) -> String:
 	return ""
 
 
-func _commencer_les_signes(id: String) -> void:
+func _commencer_les_signes(id: String, signes_s := -1.0) -> void:
 	var fiche: Dictionary = memoire["evenements"][id]
 	fiche["etat"] = SIGNES
 	fiche["rang"] = int(fiche["rang"]) + 1
@@ -347,7 +378,7 @@ func _commencer_les_signes(id: String) -> void:
 	fiche["depuis_s"] = memoire["temps_s"]
 	fiche.erase("cede_a")
 	# Même en retard, les signes durent toujours autant : jamais une venue sans prévenir.
-	fiche["quand_s"] = float(memoire["temps_s"]) + float(reglages["evenements"][id]["signes_s"])
+	fiche["quand_s"] = float(memoire["temps_s"]) + (signes_s if signes_s >= 0.0 else float(reglages["evenements"][id]["signes_s"]))
 	_noter("%s n° %d s'annonce, là dans %d s" % [id, fiche["rang"], roundi(dans(id))])
 	signes_commencent.emit(id, int(fiche["rang"]))
 	get_node("/root/Sauvegarde").demander_sauvegarde()
@@ -395,6 +426,30 @@ func _relire() -> void:
 		if not memoire["evenements"].has(id) and _lisible(anciens[id]):
 			memoire["evenements"][id] = anciens[id]
 	lieux[SYSTEME] = {"etape": "", "memoire": memoire}
+
+
+## Après la mort du héros (refaire_la_quete.gd), dans la mémoire [param lue] d'une partie : ce qui est
+## en cours s'en va comme par finir(), et rien ne s'annonce avant le répit. Ce qui est acquis (la
+## victoire sur les dragons, les îles), les rangs et la force ne changent pas.
+static func calmer(lue: Dictionary) -> void:
+	if not _nombre(lue.get("temps_s")) or not lue.get("evenements") is Dictionary:
+		return
+	var tous := Catalogue.reglages_horloge()
+	var calme := float(lue["temps_s"]) + float(tous["repit_s"])
+	lue["repit_s"] = calme
+	for id: String in lue["evenements"]:
+		var fiche: Variant = lue["evenements"][id]
+		if not _lisible(fiche) or fiche["etat"] == ATTENTE or not tous["evenements"].has(id):
+			continue
+		var entre: Array = tous["evenements"][id]["entre_s"]
+		fiche["quand_s"] = maxf(float(fiche["prevu_s"]) if _nombre(fiche.get("prevu_s"))
+			else float(fiche["depuis_s"]) + randf_range(entre[0], entre[1]), calme)
+		fiche.erase("prevu_s")
+		fiche["etat"] = ATTENTE
+		fiche["depuis_s"] = lue["temps_s"]
+		if fiche["garde"].has("manche"):  # le combat des dragons (memoire_evenement.gd, oublier_la_manche())
+			fiche["garde"]["manche"] = 0.0
+			fiche["garde"]["etat"] = {}
 
 
 static func _lisible(fiche: Variant) -> bool:

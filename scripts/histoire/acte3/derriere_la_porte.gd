@@ -7,6 +7,7 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   « monde »   où il faut aller (data/mondes.json) ;
 ##   « dedans »  phrases dites en y arrivant ;
 ##   « journal_dedans », « journal_gagne »  l'objectif derrière la porte, puis une fois gagné ;
+##   « dit_gagne »  phrases dites quand le combat est gagné, là-bas ;
 ##   « vaincu »  l'expression du journal qui dit le combat gagné ; sans elle, voir suffit.
 ## L'étape est faite au retour. Revenu sans avoir gagné : la porte reste ouverte,
 ## rien n'est compté. Les duels (Benkei, Talos, Garlon) sont des essais : en partant, ils rendent la partie
@@ -37,6 +38,11 @@ func but_de_l_histoire() -> Variant:
 	return null
 
 
+## Le combat gagné, il ne reste ici que le portail à repasser (ecran_histoire.gd).
+func il_faut_rentrer() -> bool:
+	return _gagne or not etape.has("vaincu")
+
+
 func _cle() -> String:
 	return ("fait:vaincu_" if etape.has("vaincu") else "vu:monde_") + str(etape["monde"])
 
@@ -64,6 +70,7 @@ func _sur_ligne(texte: String) -> void:
 		deroulement.memoire().noter(_cle())
 		noter("derrière la porte : le combat est gagné, il reste à revenir")
 		_objectif(str(etape.get("journal_gagne", "")))
+		dire(etape.get("dit_gagne", []))
 
 
 # Un seul but à la fois. "" : celui de la fiche, qui reste en mémoire d'une carte à l'autre.

@@ -50,6 +50,7 @@ func _lancer() -> void:
 	var ligne := _la_ligne()
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 900:
 		await process_frame

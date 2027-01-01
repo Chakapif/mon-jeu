@@ -57,6 +57,8 @@ Champs communs : `id`, `type`, `journal` (une phrase courte, 70 signes au plus :
 tant qu'elle dure), `phrases` (dites quand elle commence ; pour `parler`, dites par le personnage
 quand on lui parle), `phrases_fin`, `memoire` (notée quand elle est faite), `revient` (["qui"] : un mort
 qui revient, seulement si l'histoire le dit).
+Dans un autre monde (`mondes.json`), l'objectif change : `journal_la_bas` quand l'étape s'y joue (`monde`) ;
+sinon `journal_ailleurs`, et le repère est sur le portail du retour. Sans lui : « Repasse le portail. », puis `journal`.
 
 | type | ce qui la finit |
 |---|---|
@@ -101,7 +103,9 @@ prendre une porte, ni parler, ni attendre. Le reste est sous `en_chemin` :
 - `demande` (`{"systeme"}`, `{"lieu_vivant"}` ou `{"groupe"}`) : ce qui doit être sur la carte. Absent trente
   secondes : impossible, elle se ferme sans rien dire au joueur ; seul le journal de partie dit pourquoi ;
 - `consignes` (`{"lac": {"journal", "ou"}}`) : l'objectif d'un de ses temps, quand un script qui en hérite
-  appelle `consigne("lac")` ; `montrer(point)` y met le repère.
+  appelle `consigne("lac")` ; `montrer(point)` y met le repère ;
+- `montre_aussi` (`[x, y, z]`) : un second repère sur les deux cartes, le but d'après, quand l'étape n'est
+  qu'un moyen d'y aller (le canon, et le phare qu'il vise).
 **Clair pour le joueur** : un seul but à la fois, une ligne d'objectif qui dit quoi faire, un repère au bon
 endroit. Chaque détour a une phrase de quelqu'un (`dit`, `qui` non vide) qui dit pourquoi y aller.
 Déjà faite ou impossible, la mémoire garde `passe:<quête>/<étape>` ; `phrases_fin` se dit donc avec

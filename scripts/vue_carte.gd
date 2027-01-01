@@ -169,6 +169,8 @@ func reperes() -> Array[Dictionary]:
 				_ajouter_le_voleur(liste, zone, au_sol(ennemi))
 			elif ennemi.is_in_group("boss"):
 				_ajouter(liste, zone, "boss", au_sol(ennemi), "neutre" if ennemi.est_neutre() else "")
+			elif ennemi.is_in_group("derniers_de_vague"):  # vagues.gd : même loin, dans sa direction
+				_ajouter_au_bord(liste, zone, "ennemi", au_sol(ennemi))
 			else:
 				_ajouter(liste, zone, "ennemi", au_sol(ennemi))
 	for voleur in get_tree().get_nodes_in_group("voleurs"):  # tué, l'objet volé attend sur lui

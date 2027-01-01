@@ -35,7 +35,7 @@ func _lancer() -> void:
 	_scene.free()
 	for carte: String in Cartes.CARTES:
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-		_verifier(Catalogue.systeme_actif("meubles_maison") == (carte == "essai"), "%s : %s" % [carte, "allumé" if carte == "essai" else "éteint"])
+		_verifier_le_systeme("meubles_maison", carte)
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 

@@ -11,6 +11,8 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
+const PORTES := "PortailsDeMorvan"
+const DES_PORTES := 12  # la quête qui les ouvre
 const GENS := {"gaspard": "pnj_marchand", "melusine": "pnj_enchanteresse", "roland": "pnj_maitre_d_armes"}
 
 var _echecs := 0
@@ -171,6 +173,16 @@ func _difference(a: Dictionary, b: Dictionary) -> Array:
 	return d
 
 
+# Ce qui tient les portes de Morvan reste exprès sur la carte après la quête 12 (portes_qui_restent.gd), même quand
+# aucune n'est allumée : après elle, et seulement s'il y est, la carte d'avant le compte. Rien d'autre n'est permis.
+func _avec_les_portes(avant: Dictionary, numero: int) -> Dictionary:
+	if numero <= DES_PORTES or not _carte.has_node(PORTES):
+		return avant
+	var permis := avant.duplicate(true)
+	permis["noeuds"].append(PORTES)
+	return permis
+
+
 func _chaque_quete_rend_la_carte() -> void:
 	print("\n-- Chaque quête, puis la quête 1 : la carte comme avant --")
 	await _aller(1)
@@ -186,12 +198,12 @@ func _chaque_quete_rend_la_carte() -> void:
 		await _secondes(2.0)
 		await _aller(1)
 		# Ce qui se fond (la nuit, le ciel) a quinze secondes pour revenir.
-		var d := _difference(avant, _etat())
+		var d := _difference(_avec_les_portes(avant, numero), _etat())
 		for i in 30:
 			if d.is_empty():
 				break
 			await _secondes(0.5)
-			d = _difference(avant, _etat())
+			d = _difference(_avec_les_portes(avant, numero), _etat())
 		if not d.is_empty():
 			restes.append("%d : %s (repère : %s)" % [numero, "; ".join(d), get_nodes_in_group("but_histoire").map(
 				func(n: Node) -> String: return "%s, visible %s" % [n.get_path(), n.is_visible_in_tree()] if n.is_inside_tree() else "hors de l'arbre")])

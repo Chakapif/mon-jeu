@@ -160,7 +160,7 @@ func _ready() -> void:
 		add_child(load("res://scripts/elephants_guerre.gd").new())
 	if Catalogue.systeme_actif("particules_hors_de_vue"):
 		add_child(load("res://scripts/particules_hors_de_vue.gd").new())
-	if Catalogue.systeme_actif("ton_fantome"):
+	if load("res://scripts/registre_fantomes.gd").actif():
 		add_child(load("res://scripts/fantomes_de_la_carte.gd").new())
 	if Catalogue.systeme_actif("galerie"):
 		add_child(load("res://scripts/galerie/arene.gd").new())  # avant la carte des chemins

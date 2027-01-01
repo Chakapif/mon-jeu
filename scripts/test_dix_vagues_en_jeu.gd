@@ -116,16 +116,33 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
 	var reglages: Dictionary = Recit.quete(QUETE)["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == "armee")[0]["reglages"]
-	_verifier(float(reglages["pauses_longues"]["6"]) >= 120.0, "après la sixième, le temps d'aller au bois et de rebâtir (%.0f s)" % reglages["pauses_longues"]["6"])
+	_verifier(float(reglages["pause_s"]) == 15.0 and float(reglages["pauses_longues"]["6"]) == 45.0, "15 s entre deux vagues, 45 après la sixième (%.0f, %.0f)" % [reglages["pause_s"], reglages["pauses_longues"]["6"]])
 	reglages["pause_s"] = 1.0
 	reglages["premiere_pause_s"] = 1.0
 	root.get_node("Joueur").personnage.immortel = true
 	await _ouvrir_la_carte()
 	var d = root.get_node("Histoire").deroulement
+	_verifier(root.get_node("Sons").evenements.has(reglages["cor"]), "le cor est un son du jeu")
 	d.preparer(10)
 	d.finir_etape("mur")
 	await _avant_l_armee(d)
 	_verifier(str(d.etape_en_cours().get("id", "")) == "armee", "l'étape de l'armée")
+	await _tenir(1)
+	reglages["pause_s"] = 8.0  # la pause d'après la deuxième, assez longue pour être lue
+	await _tenir(2)
+	await _secondes(1.0)
+	var dit := str(d.etape_en_cours().get("journal", ""))
+	_verifier(dit == "Ils reviennent. Soigne-toi, tiens-toi prêt.", "entre deux vagues, l'objectif : « %s »" % dit)
+	var cors := func() -> int: return _lignes.filter(func(l: String) -> bool: return l.contains("un cor : la vague 3 sur 10 vient dans 5 s")).size()
+	_verifier(cors.call() == 0, "pas encore de cor")
+	await _secondes(3.0)
+	_verifier(cors.call() == 1, "un cor, cinq secondes avant, une fois")
+	for i in 20:
+		await _secondes(0.5)
+		if get_first_node_in_group("vagues").en_cours():
+			break
+	_verifier(str(d.etape_en_cours().get("journal", "")) == "Tiens le château.", "la vague là, l'objectif redevient le sien : « %s »" % d.etape_en_cours().get("journal", ""))
+	reglages["pause_s"] = 1.0
 	await _tenir(4)
 	_verifier(_tenues() == 4, "quatre vagues tenues (%d), étape « %s »" % [_tenues(), d.etape_en_cours().get("id", "")])
 	print("   la carte est rouverte")

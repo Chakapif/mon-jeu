@@ -40,9 +40,11 @@ const RELEVE := "relevé"  # l'origine de ceux d'un nécromancien (necromanciens
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Naissance := preload("res://scripts/naissance_ennemis.gd")
+const FlechesDesDerniers := preload("res://scripts/fleches_des_derniers.gd")
 const HAUT := Vector3.UP
 const TAILLE_D_UN_GROS := 6.0  # un éléphant et son archer : vus par-dessus un mur
 const ESSAIS_D_UN_GROS := 40  # images à lui chercher une place, puis il ne vient pas
+const DERNIERS_APRES_S := 30.0  # choix provisoire : peu d'ennemis depuis ce temps, on montre où ils sont
 const PATIENCE_D_UN_GROS := 5.0  # fois « delai_retour » : il contourne, ou perce un mur
 
 var numero := 0  # 0 : aucune série en cours
@@ -63,6 +65,8 @@ var _tours: RefCounted  # partagés par toute la vague ; null : chacun frappe d�
 var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
 var _placement := 0.0
 var _duree := 0.0  # secondes de jeu depuis le début de la vague
+var _fleches: FlechesDesDerniers  # null : cette carte ne les montre pas, ou à sa façon (vagues_chateau.gd)
+var _peu_depuis := 0.0  # secondes où il ne reste que les derniers, tous arrivés
 var _nombre := 0   # squelettes de la vague
 var _echecs := 0
 ## Aucun squelette n'arrive à moins de cette distance de l'escalier des îles.
@@ -79,6 +83,11 @@ func _ready() -> void:
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv_joueur)
 	_preparer_annonce()
 	_declarer_commandes()
+	if Catalogue.systeme_actif("histoire"):
+		_fleches = FlechesDesDerniers.new(_derniers, _joueur)
+		add_child(_fleches)
+		# Le héros dans un autre monde, la carte est cachée et ne calcule plus : la flèche resterait là.
+		visibility_changed.connect(func() -> void: _fleches.visible = is_visible_in_tree())
 	_reprendre()
 
 
@@ -222,6 +231,7 @@ func venir(n: int, qui: Array, nouvelle: bool) -> void:
 	for fiche: Dictionary in _gardees:
 		_precharger(fiche["id"])
 	_duree = 0.0
+	_peu_depuis = 0.0
 	_nombre = _gardees.size()
 	get_node("/root/Debug").noter("vagues", "vague %d %s : %d ennemis" % [n, "venue seule" if nouvelle else "reprise", _nombre])
 	if nouvelle:
@@ -392,6 +402,7 @@ func _demarrer_la_vague() -> void:
 	_tours = Renforts.tours(numero)
 	_composer(numero)
 	_duree = 0.0
+	_peu_depuis = 0.0
 	_nombre = _a_creer.size()
 	get_node("/root/Debug").noter("vagues", "vague %d lancée : %d ennemis" % [numero, _nombre])
 	_annoncer("VAGUE %d" % numero)
@@ -429,11 +440,29 @@ func _physics_process(delta: float) -> void:
 		return
 	_duree += delta
 	_vivants = _vivants.filter(func(e): return is_instance_valid(e) and e.est_vivant())
+	_suivre_les_derniers(delta)
 	if _tours != null:
 		_tours.avancer(delta)
 	_faire_entrer(delta)
 	if restants() == 0 and _retenues.is_empty():
 		_finir_la_vague()
+
+
+# Il en reste peu, depuis un moment : l'un d'eux est peut-être arrêté derrière un mur, et la vague ne
+# finit pas sans lui. Chacun a sa flèche au bord de l'écran, et son point au bord de la minimap.
+func _suivre_les_derniers(delta: float) -> void:
+	var peu: bool = _fleches != null and restants() == _vivants.size() and _vivants.size() <= int(_fleches._fiche["nombre"])
+	var avant := _peu_depuis
+	_peu_depuis = _peu_depuis + delta if peu else 0.0
+	for ennemi: Node in _derniers():
+		ennemi.add_to_group("derniers_de_vague")
+	if avant < DERNIERS_APRES_S and _peu_depuis >= DERNIERS_APRES_S and not _vivants.is_empty():
+		get_node("/root/Debug").noter("vagues", "vague %d : les derniers sont montrés : %s" % [numero, ", ".join(
+			_vivants.map(func(e: Node3D) -> String: return "%s en %s" % [e.id_pnj, e.global_position.snappedf(0.1)]))])
+
+
+func _derniers() -> Array:
+	return _vivants if en_cours() and _peu_depuis >= DERNIERS_APRES_S else []
 
 
 func _faire_entrer(delta: float) -> void:

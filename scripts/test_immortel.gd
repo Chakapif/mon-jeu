@@ -78,7 +78,7 @@ func _lancer() -> void:
 	_verifier("/immortel : " in Commandes.executer("/aide personnage") and Commandes.commencant_par("im") == ["immortel"],
 		"dans /aide et la complétion")
 
-	_verifier(Catalogue.systeme_actif("tout_perdu_a_la_mort"), "ici, une mort effacerait la partie")
+	_verifier(root.get_node("Sauvegarde").quete_refaite(), "ici, une mort ferait refaire la quête")
 	await _allumer()
 	await _signe_a_l_ecran()
 	for chemin: String in CHEMINS:
@@ -95,6 +95,7 @@ func _lancer() -> void:
 	_verifier(_signe() == null, "désactivé : plus de signe")
 	# Sinon la carte se recharge après une mort, sous le test.
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	for chemin: String in CHEMINS:
 		await _mourir(chemin)
 
@@ -320,7 +321,8 @@ func _chute() -> void:
 	_corps.global_position = Vector3(0.0, seuil + 3.0, 0.0)
 	_corps.velocity = Vector3.DOWN * 20.0
 	await _images(60)
-	_verifier(_corps.global_position.distance_to(_depart()) < 2.0 and _corps.is_on_floor(), "chute hors de la carte : ramené au départ")
+	var chateau: Vector3 = root.get_node("Sauvegarde").ou_se_relever(_depart())
+	_verifier(_corps.global_position.distance_to(chateau) < 2.0 and _corps.is_on_floor(), "chute hors de la carte : ramené au château, comme après une mort (%s)" % _corps.global_position.snappedf(0.1))
 	_verifier(_morts == 0 and _perso.obtenir_pv() >= pv and _biens() == biens, "chute : rien de perdu, vie comprise")
 
 

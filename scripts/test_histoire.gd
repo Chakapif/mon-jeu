@@ -697,7 +697,8 @@ func _tester_a_tester() -> void:
 		var joueur = Joueur.new()
 		var d := _nouveau(joueur)
 		var fiche := d.preparer(numero)
-		var ok: bool = d.quete_en_cours().get("id", "") == voulue["id"] and d.numero_etape() == 0 \
+		var ok: bool = d.quete_en_cours().get("id", "") == voulue["id"] \
+			and d.etape_en_cours().get("id", "") == Recit.etapes_jouees(voulue)[0].get("id", "") \
 			and joueur.personnage.obtenir_niveau() == int(fiche.get("niveau", 1))
 		for avant: Dictionary in Recit.quetes():
 			ok = ok and joueur.histoire.sait("fait:" + avant["id"]) == (avant["rang"] < voulue["rang"])

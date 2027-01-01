@@ -9,7 +9,7 @@
 			"id": "pierre",
 			"type": "parler",
 			"qui": "melusine",
-			"journal": "Mélusine rentre de la pierre du lac. Elle est au marché de la forteresse.",
+			"journal": "Au bord du lac, Mélusine a trouvé une pierre gravée. Elle t'attend au marché.",
 			"phrases": [
 				{
 					"qui": "melusine",
@@ -41,7 +41,7 @@
 			"id": "aldric",
 			"type": "parler",
 			"qui": "aldric",
-			"journal": "Aldric se met en travers du chemin, à l'entrée de l'arène.",
+			"journal": "Aldric se met en travers du chemin, à l'entrée de l'arène. Parle-lui.",
 			"phrases": [
 				{
 					"qui": "aldric",

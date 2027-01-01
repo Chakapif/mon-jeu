@@ -41,6 +41,7 @@ func _tout_tester() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme(SYSTEME, true)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _ouvrir_le_chateau()
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
 	_verifier(_chateau.murs.size() == _chateau.reglages["pans"].size() and _chateau.murs.size() == 7,
@@ -686,6 +687,7 @@ func _tester_la_mort() -> void:
 		and not _lire()["partie"].has("chateau"), "la partie neuve a un château neuf")
 	_sauvegarde.actif = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_nettoyer()
 
 

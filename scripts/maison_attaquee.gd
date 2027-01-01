@@ -24,10 +24,21 @@ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const GardeDuCoffre := preload("res://scripts/garde_du_coffre.gd")
 const Fissures := preload("res://scripts/fissures.gd")
 const CRANS := 3          # une pièce se fend deux fois, puis tombe
+const PETITES_PIECES := "maison, petites pièces"  # leur sol, sur la carte des chemins
+const DEMI_CARRE := 0.5   # m : ce carré laisse aux corps leur place le long des murs
 const NOMS := {"mur": "un mur", "porte": "la porte"}
 
 var reglages: Dictionary
 var maison: Node3D        # maison.gd
+
+## Vrai : une pièce large d'une seule case n'abrite plus le héros. Seulement la nuit de la quête 12
+## (histoire/acte3/nuit_au_toit.gd) ; ailleurs, les ennemis y renoncent.
+var petites_pieces := false:
+	set(oui):
+		if oui != petites_pieces:
+			petites_pieces = oui
+			_noter("petites pièces : %s" % ("les ennemis y entrent" if oui else "de nouveau un abri"))
+			ouvrir_les_chemins()
 
 var _usure := {}          # place -> part de la solidité perdue, de 0 à 1
 var _calme := {}          # place -> secondes depuis le dernier coup
@@ -287,7 +298,56 @@ func ouvrir_les_chemins() -> void:
 			# Un mur se casse, mais la porte d'abord. Certaines cartes de chemins n'ont pas de murs.
 			if not _trous.has(ou) and maison.plan.pieces[ou]["piece"] == "mur" and navigation.has_method("murer"):
 				navigation.murer(_cle(ou))
+		if navigation.has_method("retirer_un_pays"):
+			navigation.retirer_un_pays(PETITES_PIECES)
+			var sol := _sol_des_petites_pieces(navigation) if petites_pieces else null
+			if sol != null and sol.get_polygon_count() > 0:
+				navigation.ajouter_un_pays(PETITES_PIECES, sol, Vector3.ZERO)
 	_cles = cles
+
+
+# Trop étroite pour la carte des chemins : ses murs se cassent, mais derrière il n'y a pas de sol, et les
+# ennemis renoncent. Le voici : un carré au milieu de chaque case, relié à celui d'à côté. Une pièce où
+# tient un carré de quatre cases a déjà le sien.
+func _sol_des_petites_pieces(navigation: Node) -> NavigationMesh:
+	var closes: Dictionary = maison.plan.fermees()
+	for ou: Vector3i in _trous:  # un mur vient de tomber : on y passe encore
+		for case: Vector2i in Plan.cases_de(ou):
+			if maison.plan.a_un_sol(case):
+				closes[case] = true
+	var petites: Array = closes.keys().filter(func(case: Vector2i) -> bool: return not _au_large(case, closes))
+	var sommets := PackedVector3Array()
+	for case: Vector2i in petites:
+		var milieu: Vector3 = Plan.centre(Plan.sol(case)) + Vector3.UP * maison.plan.niveau(Plan.sol(case))
+		for coin: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+			sommets.append(milieu + coin * DEMI_CARRE)
+	var maillage := NavigationMesh.new()
+	maillage.cell_size = navigation._maillage.cell_size  # les mêmes que toute la carte
+	maillage.cell_height = navigation._maillage.cell_height
+	maillage.set_vertices(sommets)
+	for i in petites.size():
+		var a := i * 4
+		maillage.add_polygon(PackedInt32Array([a, a + 1, a + 2, a + 3]))
+		var b := petites.find(petites[i] + Vector2i.RIGHT) * 4
+		if b >= 0 and not maison.plan.pieces.has(Plan.bord(petites[i], Vector2i.RIGHT)):
+			maillage.add_polygon(PackedInt32Array([a + 1, b, b + 3, a + 2]))
+		b = petites.find(petites[i] + Vector2i.DOWN) * 4
+		if b >= 0 and not maison.plan.pieces.has(Plan.bord(petites[i], Vector2i.DOWN)):
+			maillage.add_polygon(PackedInt32Array([a + 3, a + 2, b + 1, b]))
+	return maillage
+
+
+# Vrai si cette case fait partie d'un carré de quatre, sans mur au milieu.
+func _au_large(case: Vector2i, cases: Dictionary) -> bool:
+	for coin: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
+		var a := case + coin
+		var b := a + Vector2i.RIGHT
+		var c := a + Vector2i.DOWN
+		if [a, b, c, c + Vector2i.RIGHT].all(func(une: Vector2i) -> bool: return cases.has(une)) \
+				and not [Plan.bord(a, Vector2i.RIGHT), Plan.bord(c, Vector2i.RIGHT), Plan.bord(a, Vector2i.DOWN),
+				Plan.bord(b, Vector2i.DOWN)].any(func(ou: Vector3i) -> bool: return maison.plan.pieces.has(ou)):
+			return true
+	return false
 
 
 func _cle(ou: Vector3i) -> String:

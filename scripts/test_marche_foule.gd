@@ -50,6 +50,7 @@ func _lancer() -> void:
 		if current_scene != null and current_scene.has_node("Vagues"):
 			break
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_corps = current_scene.get_node("Player")
 	_vagues = current_scene.get_node("Vagues")
 	for i in 1200:

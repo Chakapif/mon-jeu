@@ -17,6 +17,7 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
 	_dragons_a_leur_heure = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _il_ne_vient_pas(1)
 	await _une_partie_d_avant()
 	await _par_un_essai()

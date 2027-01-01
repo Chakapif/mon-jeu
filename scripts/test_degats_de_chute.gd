@@ -72,6 +72,7 @@ func _lancer() -> void:
 	root.get_node("Debug")._modules["log"] = _journal
 	await _ouvrir("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 
 	print("-- Tomber --")
 	for cas: Array in [[9.8, 0], [12.0, 16], [15.0, 40], [20.0, 80]]:

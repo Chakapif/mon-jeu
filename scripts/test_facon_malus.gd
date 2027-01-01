@@ -118,6 +118,7 @@ func _lancer() -> void:
 	_facons.prendre("soldat")
 	await _physique(5)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	p.immortel = false
 	_combat.tuer(true, "essai")
 	await _physique(3)

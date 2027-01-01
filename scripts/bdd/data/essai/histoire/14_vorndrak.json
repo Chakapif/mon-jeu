@@ -1,5 +1,5 @@
 {
-	"_etat": "branché : d'abord la longue-vue, prise sur le chemin (en_chemin.gd : la visée ouverte au bord du lac, ou laissée après 30 s) ; puis Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis la tombe du Livre, dont la porte s'ouvre dans la cour à la mort de Vorndrak ; puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). Les portes de Morvan reposées dans la cour après un rechargement : décor de la fiche 12 (acte3/portes_qui_restent.gd), la tombe du Livre avec elles. À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
+	"_etat": "branché : l'étape « longue_vue » est retirée, elle garde son rang pour les parties d'avant ; d'abord Vorndrak (même combat que Cethiel, rappelé au lac s'il est reparti, scripts/histoire/acte3/vorndrak_revient.gd ; il reste seul en vol ; sa mort se lit « [combat] mort du dragon volant », dragon_combat.gd : il n'est pas dans pnjs.json), puis la tombe du Livre, dont la porte s'ouvre dans la cour à la mort de Vorndrak, seule allumée (acte3/scenes.json, « allume ») ; puis Mélusine relit la pierre, pose son livre et marche seule vers le portail noir (scripts/histoire/acte3/melusine_part.gd). Les portes de Morvan reposées dans la cour après un rechargement : décor de la fiche 12 (acte3/portes_qui_restent.gd), la tombe du Livre avec elles. À venir : la nuit où il la pleure. CHOIX PROVISOIRES.",
 	"titre": "Vorndrak",
 	"acte": 3,
 	"lieu": "au-dessus des îles",
@@ -7,37 +7,16 @@
 	"etapes": [
 		{
 			"id": "longue_vue",
+			"retiree": true,
 			"type": "script",
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "^\\[longue_vue\\] visée ouverte en ",
 			"exemple": "[longue_vue] visée ouverte en (62.0, 1.6, -100.0)",
-			"journal": "Regarde-le à la longue-vue ({longue_vue}) : il tourne sur le lac.",
-			"lieu": [
-				60,
-				0,
-				-104
-			],
-			"ou": "au bord du lac, là où Cethiel est tombée",
-			"en_chemin": {
-				"dit": [
-					{"qui": "", "texte": "Il tourne trop haut pour l'œil. Sors ta longue-vue.", "voix": ""},
-					{"qui": "melusine", "texte": "Regarde-le de loin, d'abord. Il descendra bien assez tôt.", "voix": ""}
-				]
-			},
-			"phrases_fin": [
-				{
-					"qui": "",
-					"texte": "Il tourne autour d'elle. Il ne te regarde pas.",
-					"voix": "",
-					"si": {
-						"non:passe:14_vorndrak/longue_vue": true
-					}
-				}
-			]
+			"journal": "(retirée)"
 		},
 		{
 			"id": "vorndrak",
-			"d_avance": true,
+			"d_avance": "13_la_dame_du_lac",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/vorndrak_revient.gd",
 			"quand": "dragon_tue",
@@ -46,7 +25,7 @@
 			"memoire": {
 				"mort:vorndrak": true
 			},
-			"journal": "Il tourne au-dessus du lac. Monte aux îles : au sommet, le souffle te porte.",
+			"journal": "Rejoins-le : au bord du lac, l'escalier monte d'île en île. Tout en haut, le souffle te porte.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -85,9 +64,12 @@
 				0,
 				-8
 			],
-			"ou": "dans la cour de la forteresse, parmi les portes",
+			"ou": "dans la cour de la forteresse",
 			"monde": "tombe_du_livre",
 			"vaincu": "^\\[tombe_du_livre\\] le groupe « colonnes » est vaincu",
+			"dit_gagne": [
+				{"qui": "", "texte": "Il n'y a plus de livre ici. Quelqu'un est passé avant toi.", "voix": ""}
+			],
 			"combat": "les quatre morts de la salle abattus dans la lumière, puis le retour",
 			"phrases_fin": [
 				{

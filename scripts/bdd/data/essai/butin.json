@@ -31,6 +31,13 @@
 			"coffre:CoffreChateau": {"objets": [{"objet": "potion_vie", "quantite": 3}], "pieces": 200},
 			"coffre:tour": {"objets": [{"objet": "potion_vie", "quantite": 2}, {"objet": "potion_mana", "quantite": 2}], "pieces": 400},
 			"coffre:aube": {"objets": [{"objet": "jambieres", "rarete": "rare"}]}
+		},
+		"_laisses": "Un boss qui ne se combat qu'une fois : ce que le héros n'a pas pris sur son corps l'attend dans un coffre, à cette place de la carte (scripts/butin_laisse.gd). « etape » : l'histoire l'a dépassée. « lieu » : ce lieu vivant en est là. « sauf_s_il_l_a » : pas de coffre si le héros a déjà cette pièce, d'où qu'elle vienne. Places et phrases : choix provisoires.",
+		"laisses": {
+			"ennemi:garm": {"etape": "08_le_chien_de_la_porte/garm", "x": -148.6, "z": -10.7, "cap_deg": 70, "nom": "Le butin de Garm", "dit": "Le butin de Garm t'attend dans un coffre, là où s'ouvrait son arche."},
+			"ennemi:gardien_orages": {"lieu": ["orages", "calme"], "x": -94.75, "z": 60.0, "cap_deg": -41, "nom": "Le butin du gardien des orages", "dit": "Le butin du gardien t'attend dans un coffre, au bord du cercle des orages."},
+			"ennemi:dragon_boss": {"etape": "13_la_dame_du_lac/cethiel", "x": 53.0, "z": -106.5, "cap_deg": 90, "nom": "Le butin de Cethiel", "dit": "Le butin de Cethiel t'attend dans un coffre, au bord du lac.", "sauf_s_il_l_a": "cape:epique"},
+			"ennemi:vorndrak": {"etape": "14_vorndrak/vorndrak", "x": 55.0, "z": -94.0, "cap_deg": 90, "nom": "Le butin de Vorndrak", "dit": "Le butin de Vorndrak t'attend dans un coffre, au bord du lac.", "sauf_s_il_l_a": "cuirasse:epique"}
 		}
 	},
 	"cases_sac": 32,

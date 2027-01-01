@@ -32,6 +32,7 @@ func _lancer() -> void:
 	await scene_changed
 	_scene = current_scene
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # sinon la carte se recharge
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	var evenement := _scene.find_child("EvenementManche", true, false)
 	if evenement != null:
 		evenement.free()

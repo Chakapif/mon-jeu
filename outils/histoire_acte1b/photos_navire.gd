@@ -26,7 +26,7 @@ func _lancer() -> void:
 	Engine.max_fps = 0
 	RenderingServer.render_loop_enabled = false  # sans carte graphique, chaque image coûte : seulement les photos
 	Catalogue.choisir_reglages("essai")
-	for nom in ["vagues", "tout_perdu_a_la_mort"]:
+	for nom in ["vagues", "tout_perdu_a_la_mort", "quete_refaite_a_la_mort"]:
 		Catalogue.forcer_systeme(nom, false)
 	root.get_node("Sauvegarde").actif = false
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])

@@ -71,6 +71,7 @@ func _lancer() -> void:
 	root.get_node("Debug")._modules["log"] = _journal
 	await _ouvrir("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 
 	print("-- Rien à signaler --")
 	_seuil_sous_le_terrain()

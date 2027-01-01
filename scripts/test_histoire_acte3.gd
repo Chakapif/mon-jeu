@@ -50,7 +50,7 @@ func _lancer() -> void:
 	await _tester_le_visiteur("dos")
 	_tester_le_rechargement()
 	await _tester_l_acte()
-	await _tester_la_longue_vue_attend()
+	_tester_la_longue_vue_retiree()
 	await _tester_les_portes_qui_restent()
 	await _tester_le_retour_attend()
 	_tester_le_signe_du_butin()
@@ -66,7 +66,7 @@ func _tester_le_retour_des_dragons(d: Deroulement) -> void:
 	_verifier(d.etape_en_cours().get("id", "") == "vorndrak" and d.etape_en_cours().get("type", "") == "script",
 		"l'étape vorndrak est une scène qui garde les dragons")
 	var modele := GDScript.new()
-	modele.source_code = "extends Node\nvar la := \"dragons\"\nvar appels := 0\nfunc en_cours() -> String:\n\treturn la\nfunc etat(_id: String) -> String:\n\treturn \"la\"\nfunc appeler(id: String) -> String:\n\tappels += 1\n\tla = id\n\treturn \"\"\n"
+	modele.source_code = "extends Node\nvar la := \"dragons\"\nvar appels := 0\nfunc en_cours() -> String:\n\treturn la\nfunc etat(_id: String) -> String:\n\treturn \"la\"\nvar signes := 0.0\nfunc appeler(id: String, signes_s := -1.0) -> String:\n\tappels += 1\n\tsignes = signes_s\n\tla = id\n\treturn \"\"\n"
 	modele.reload()
 	var horloge: Node = modele.new()
 	horloge.add_to_group(SceneActe3.HorlogeDuMonde.GROUPE)
@@ -84,6 +84,7 @@ func _tester_le_retour_des_dragons(d: Deroulement) -> void:
 	var revenus := await _attendre(garde, func() -> bool: return horloge.appels == 1)
 	_verifier(revenus and _au_journal("les dragons sont repartis") and _au_journal("les dragons sont appelés"),
 		"revenu au lac, les dragons sont rappelés, sans attendre l'horloge (%d appel)" % horloge.appels)
+	_verifier(horloge.signes > 0.0 and horloge.signes <= 15.0, "et ils s'annoncent %.0f s" % horloge.signes)
 	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
 	for i in 3:
 		await process_frame
@@ -93,54 +94,31 @@ func _tester_le_retour_des_dragons(d: Deroulement) -> void:
 	await process_frame
 
 
-# 14, sur le chemin : Vorndrak tourne trop haut, on le regarde à la longue-vue (en_chemin.gd).
-# La vraie ligne de longue_vue.gd finit l'étape ; la suite est Vorndrak, comme avant.
-func _tester_la_longue_vue(d: Deroulement) -> void:
-	print("\n-- 14 : Vorndrak à la longue-vue, au bord du lac --")
+# 14 : Cethiel morte, la première chose est Vorndrak ; l'objectif dit par où monter.
+func _tester_la_premiere_etape(d: Deroulement) -> void:
+	print("\n-- 14 : d'abord Vorndrak, l'escalier des îles --")
 	var e: Dictionary = d.etape_en_cours()
-	_verifier(e.get("id", "") == "longue_vue" and e.get("script", "") == "res://scripts/histoire/en_chemin.gd",
-		"Cethiel morte : la première chose est la longue-vue, prise sur le chemin (%s)" % e.get("id", ""))
-	_verifier(not e.has("quand") and not e.has("cible") and str(e.get("trace", "")).contains("longue_vue"),
-		"elle se finit par la vraie ligne de la longue-vue, rien d'autre")
-	_heros.global_position = Vector3(62.0, 0.0, -100.0)
-	var garde: Node = EnChemin.new()
-	root.add_child(garde)
-	garde.commencer(d, e)
-	for i in 3:
-		garde._vivre(1.0)
-	_verifier(_au_journal("dit :  : Il tourne trop haut"), "au journal : il tourne trop haut pour l'œil")
-	d.sur_trace("[longue_vue] visée ouverte en (62.0, 1.6, -100.0)")
-	await process_frame
-	_verifier(d.etape_en_cours().get("id", "") == "vorndrak", "la visée ouverte, l'étape est faite : Vorndrak (%s)" % d.etape_en_cours().get("id", ""))
-	_verifier(_au_journal("étape longue_vue : ") and _au_journal("étape vorndrak : "), "au journal : l'étape de la longue-vue, puis Vorndrak")
-	_verifier(_dites.any(func(t: String) -> bool: return "tourne autour" in t), "ce qu'on voit dedans est dit")
-	await process_frame
-	_verifier(not is_instance_valid(garde) or garde.is_queued_for_deletion(), "l'étape passée, son nœud s'en va")
-	if is_instance_valid(garde):
-		garde.free()
+	_verifier(e.get("id", "") == "vorndrak", "Cethiel morte : la première chose est Vorndrak (%s)" % e.get("id", ""))
+	_verifier("l'escalier monte d'île en île" in str(e["journal"]) and "escalier" in str(e["ou"]), "l'objectif dit par où : « %s », %s" % [e["journal"], e["ou"]])
+	_verifier(not _au_journal("étape longue_vue : "), "la longue-vue n'est plus demandée")
 
 
-# 14 : la longue-vue jamais sortie : l'étape attend, le temps et la route n'y font rien.
-func _tester_la_longue_vue_attend() -> void:
-	print("\n-- 14 : la longue-vue pas encore sortie, l'étape attend --")
-	var joueur = Joueur.new()
-	var d := _nouveau(joueur)
-	d.preparer(14)
-	_verifier(d.etape_en_cours().get("id", "") == "longue_vue", "au début de la 14 : la longue-vue")
-	var garde := _en_chemin(d)
-	for ou: Vector3 in [Vector3(62.0, 0.0, -100.0), Vector3(300.0, 0.0, 300.0)]:
-		_heros.global_position = ou
-		_veiller(garde, 400)
-	_verifier(d.etape_en_cours().get("id", "") == "longue_vue", "resté au lac, puis parti : elle attend")
-	d.signaux = true
-	d.sur_evenement("dragon_tue", "vorndrak")
-	_verifier(d.etape_en_cours().get("id", "") == "longue_vue", "Vorndrak abattu avant : retenu, elle attend encore")
-	d.sur_trace("[longue_vue] visée ouverte en (62.0, 1.6, -100.0)")
-	_verifier(d.etape_en_cours().get("id", "") == "livre", "la visée ouverte : faite, et Vorndrak aussi (%s)" % d.etape_en_cours().get("id", ""))
-	_ranger_les_gardes()
-	_oublier(d)
-	joueur.free()
-	await process_frame
+# Une partie d'avant, gardée à la longue-vue : elle s'ouvre à la suite, Vorndrak abattu ou non.
+func _tester_la_longue_vue_retiree() -> void:
+	print("\n-- 14 : une partie gardée à la longue-vue, étape retirée --")
+	for abattu: bool in [false, true]:
+		var joueur = Joueur.new()
+		var d := _nouveau(joueur)
+		d.signaux = true
+		d.preparer(14)
+		joueur.quetes.obtenir_quete(d.id_etat(d.quete_en_cours())).etape_actuelle = 0
+		if abattu:
+			joueur.histoire.noter("avance:14_vorndrak/vorndrak")
+		d.relancer()
+		var voulue := "livre" if abattu else "vorndrak"
+		_verifier(d.etape_en_cours().get("id", "") == voulue, "Vorndrak %s : elle s'ouvre à « %s » (%s)" % ["déjà abattu" if abattu else "vivant", voulue, d.etape_en_cours().get("id", "")])
+		_oublier(d)
+		joueur.free()
 
 
 # 12, décor qui dure : les portes de Morvan sont reposées dans la cour après un rechargement
@@ -175,14 +153,18 @@ func _tester_les_portes_qui_restent() -> void:
 	_heros.global_position = Vector3(66.5, 0.0, -8.0)
 	var posees := await _attendre(decor, func() -> bool: return root.get_node_or_null("PortailsDeMorvan") != null)
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(posees and portes != null and portes.portails.size() == 4, "dans la cour : les quatre portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
+	_verifier(posees and portes != null and portes.portails.is_empty(),
+		"à la 15, dans la cour : aucune porte allumée (%d)" % (portes.portails.size() if portes != null else 0))
+	_finir_l_histoire(d)
+	await _attendre(decor, func() -> bool: return portes != null and portes.portails.size() == 4)
+	_verifier(portes != null and portes.portails.size() == 4, "l'histoire finie : les quatre portes sont là (%d)" % (portes.portails.size() if portes != null else 0))
 	if portes != null:
 		var ids: Array = portes.portails.map(func(p: Dictionary) -> String: return str(p["fiche"]["id"]))
 		_verifier("naneferkaptah" in ids and "garlon" in ids and "morvan" not in ids, "dont la tombe du Livre et la clairière de Garlon, sans l'arène vide : %s" % [ids])
 		_verifier(portes.portails.all(func(p: Dictionary) -> bool: return p["ouvert"]), "chacune mène quelque part : aucune porte sombre")
 	for id: String in ["humbaba", "passeur", "popiel"]:
 		_verifier(_au_journal("portail de %s : éteint" % id), "%s : éteinte, pas ouverte, et c'est au journal" % id)
-	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 4"), "au journal : les portes reposées")
+	_verifier(_au_journal("portes de Morvan sont toujours dans la cour : 0"), "au journal : les portes reposées")
 	# La carte rouverte encore une fois, les portes vivent : rien n'est posé deux fois.
 	var autre: Node = (load(PORTES_QUI_RESTENT) as GDScript).new()
 	root.add_child(autre)
@@ -252,9 +234,13 @@ func _tester_le_retour(d: Deroulement) -> void:
 	var garde := _en_chemin(d)
 	_veiller(garde)
 	_verifier(d.etape_en_cours().get("id", "") == "oeuf" and _au_journal("dit :  : L'œuf est froid"), "il porte l'œuf : le feu de la forteresse l'attend")
-	d.sur_trace("[œuf de dragon] étape : couve")
+	ici.dragon = {"etape": "couve"}
+	_veiller(garde)
+	_verifier(d.etape_en_cours().get("id", "") == "oeuf" and "éclore" in str(d.etape_en_cours()["journal"]), "posé, il chauffe : on attend qu'il éclose (« %s »)" % d.etape_en_cours()["journal"])
+	ici.dragon = {"etape": "petit"}
+	d.sur_trace("[œuf de dragon] étape : petit")
 	await process_frame
-	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "l'œuf posé devant le feu : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "l'œuf éclos : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
 	ici.dragon = avant
 	gardien.free()
 	var sorcier := _lieu_de_test("sorcier", "bientot")
@@ -340,9 +326,9 @@ func _tester_le_retour_attend() -> void:
 	ici.dragon = {"etape": "porte"}
 	_veiller(garde)
 	_verifier(e["journal"] == fiche["journal"] and absf(float(e["repere"][2]) - 9.0) < 1.0, "pris : au feu (« %s », %s)" % [e["journal"], e.get("repere")])
-	ici.dragon = {"etape": "couve"}
-	d.sur_trace("[œuf de dragon] étape : couve")
-	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "posé : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
+	ici.dragon = {"etape": "petit"}
+	d.sur_trace("[œuf de dragon] étape : petit")
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "éclos : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
 	_ranger_les_gardes()
 	_verifier(e == fiche, "la fiche est rendue telle quelle")
 	var sorcier := _lieu_de_test("sorcier", "ouvert")
@@ -426,6 +412,18 @@ func _poser_le_heros() -> void:
 	_heros.add_to_group("joueur")
 	monde.add_child(_heros)
 	_heros.global_position = Vector3(66.5, 0.0, -8.0)
+
+
+func _finir_l_histoire(d: Deroulement) -> void:
+	for garde in 200:
+		var e := d.etape_en_cours()
+		if e.is_empty():
+			break
+		if e["type"] == "choisir":
+			d.choisir(str(e["options"][0]["id"]))
+		else:
+			d.finir_etape(str(e.get("id", "")))
+	_verifier(d.quete_en_cours().is_empty(), "l'histoire est finie (%s)" % d.cle_de_l_etape())
 
 
 func _nouveau(joueur) -> Deroulement:
@@ -525,10 +523,12 @@ func _tester_le_visiteur(comment: String) -> void:
 	await process_frame
 	_verifier(not is_instance_valid(scene), "la scène finie s'en va : un autre héros pourra la rejouer")
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(portes != null and await _attendre(portes, func() -> bool: return portes.portails.size() == 3) and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
-		"ses trois portails dans la cour ; ils restent")
+	var allumees := func() -> Array: return portes.portails.map(func(p: Dictionary) -> String: return p["fiche"]["id"])
+	var sa_porte := {"forge": ["benkei"], "sabres": ["benkei"], "labyrinthe": ["talos"], "clairiere": ["garlon"]}
+	_verifier(portes != null, "ses portails restent dans la cour")
 	for etape: String in ["forge", "sabres", "breche", "labyrinthe", "clairiere", "maison", "nuit"]:
 		_verifier(str(d.etape_en_cours().get("id", "")) == etape, "puis « %s »" % etape)
+		_verifier(await _attendre(portes, func() -> bool: return allumees.call() == sa_porte.get(etape, [])), "allumées : %s (%s)" % [sa_porte.get(etape, []), allumees.call()])
 		d.finir_etape(etape)
 	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
 	_verifier(d.quete_en_cours().get("numero", 0) == 13, "la 13 suit")
@@ -554,10 +554,14 @@ func _tester_le_visiteur(comment: String) -> void:
 	else:
 		_verifier(true, "les trois mondes sont là")
 	if comment == "reste":
-		joueur.histoire.noter("mort:vorndrak")
-		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 4)
-		_verifier(suivants and _au_journal("portail de Morvan : naneferkaptah") and not _au_journal("portail de Morvan : popiel"),
-			"le ciel ouvert, une seule autre porte s'ouvre dans la cour, celle de la tombe du Livre (%d)" % portes.portails.size())
+		for garde in 10:
+			if d.cle_de_l_etape() == "14_vorndrak/livre":
+				break
+			d.finir_etape(str(d.etape_en_cours().get("id", "")))
+		var suivants := await _attendre(portes, func() -> bool: return portes.portails.size() == 1 and portes.portails[0]["fiche"]["id"] == "naneferkaptah")
+		await _attendre(portes, func() -> bool: return _dites.any(func(t: String) -> bool: return "Le ciel s'est ouvert" in t))
+		_verifier(suivants and _au_journal("portail de Morvan : naneferkaptah") and not _au_journal("portail de Morvan : popiel") and _dites.any(func(t: String) -> bool: return "Le ciel s'est ouvert" in t),
+			"le ciel ouvert, celles de la 12 s'éteignent et une seule s'ouvre, celle de la tombe du Livre %s" % [portes.portails.map(func(p: Dictionary) -> String: return p["fiche"]["id"])])
 	else:
 		_verifier(_au_journal("les anciens retirés") and root.get_children().filter(func(n: Node) -> bool:
 			return str(n.name).begins_with("PortailsDeMorvan") and not n.is_queued_for_deletion()).size() == 1,
@@ -600,7 +604,7 @@ func _tester_le_rechargement() -> void:
 			_oublier(d)
 			joueur.free()
 			continue
-		d.sur_trace("[carte] ouverte : essai")
+		d.sur_trace("[histoire] passage : portails")
 		if d.etape_en_cours() == avant:  # celle-là, c'est son combat qui la finit
 			d.sur_trace(str(avant.get("exemple", "")))
 		_verifier(not avant.is_empty() and d.etape_en_cours() != avant,
@@ -670,7 +674,7 @@ func _tester_l_acte() -> void:
 		"Aldric est au journal")
 	_verifier(d.quete_en_cours().get("numero", 0) == 14 and joueur.histoire.est_mort("cethiel"), "Cethiel morte : la 14 commence")
 	_verifier(_dites.any(func(t: String) -> bool: return "eau du lac devient noire" in t), "l'eau devient noire")
-	await _tester_la_longue_vue(d)
+	_tester_la_premiere_etape(d)
 	await _tester_le_retour_des_dragons(d)
 	d.sur_trace("[combat] mort du dragon volant en (80, 30, -90)")
 	_verifier(d.etape_en_cours().get("id", "") == "livre" and joueur.histoire.est_mort("vorndrak"), "Vorndrak tombe : le ciel s'ouvre, et une porte avec lui")
@@ -713,7 +717,7 @@ func _tester_l_acte() -> void:
 	_verifier("dix-neuf ans" in maelle and "pas revenue seule" in maelle, "Maëlle : « %s »" % maelle.replace("\n", " / "))
 	_verifier(d.situation(Recit.par_numero(15)) == "finie" and d.quete_en_cours().get("numero", 0) == 16, "la 15 finie, la 16 suit")
 	for morceau: String in ["quête 13 commencée", "étape pierre", "étape aldric", "étape montreur", "étape cethiel", "quête 13 finie",
-			"quête 14 commencée", "étape longue_vue", "étape vorndrak", "étape livre", "étape ciel", "quête 14 finie", "quête 15 commencée", "étape oeuf", "étape sorcier", "étape tour", "étape route",
+			"quête 14 commencée", "étape vorndrak", "étape livre", "étape ciel", "quête 14 finie", "quête 15 commencée", "étape oeuf", "étape sorcier", "étape tour", "étape route",
 			"quête 15 finie", "dit : melusine", "dit : aldric", "dit : maelle", "scène lac : commence"]:
 		_verifier(_au_journal(morceau), "au journal : %s" % morceau)
 	var journal := d.lignes_du_journal()

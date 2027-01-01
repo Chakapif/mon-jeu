@@ -12,6 +12,7 @@ extends "res://scripts/test_couronne_pendant_une_vague.gd"
 func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	print("\n-- La vague est là, l'étape commence --")
 	await _au_gardien()
 	await _faire_venir()
@@ -84,6 +85,7 @@ func _a_l_etape(quete: int, etape: String) -> void:
 	root.get_node("Joueur").reinitialiser()
 	await _rouvrir()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_trouver_le_lieu()
 	_d().preparer(quete)
 	for i in 10:

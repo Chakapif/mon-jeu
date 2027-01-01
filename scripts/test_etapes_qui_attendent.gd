@@ -373,12 +373,11 @@ func _les_dragons() -> void:
 	var joueur = Joueur.new()
 	var d := _derouler(joueur)
 	d.signaux = true
-	d.preparer(14)
-	_verifier(_etape(d) == "longue_vue", "l'étape d'avant (%s)" % _etape(d))
+	_amener(d, "13", "cethiel")
 	d.sur_evenement("dragon_tue", "vorndrak")
-	_verifier(_etape(d) == "longue_vue", "abattu avant la longue-vue : elle attend (%s)" % _etape(d))
-	d.sur_trace("[longue_vue] visée ouverte en (62.0, 1.6, -100.0)")
-	_verifier(_etape(d) == "livre", "puis il compte, rien n'est à refaire (%s)" % _etape(d))
+	_verifier(_etape(d) == "cethiel", "abattu avant Cethiel, pendant la 13 : elle attend (%s)" % _etape(d))
+	d.finir_etape("cethiel")
+	_verifier(d.cle_de_l_etape() == "14_vorndrak/livre", "puis il compte, rien n'est à refaire (%s)" % d.cle_de_l_etape())
 	await _ranger(d)
 	joueur.free()
 
@@ -426,7 +425,6 @@ func _sans_une_phrase() -> void:
 	lieu.queue_free()
 
 	d.preparer(14)
-	d.finir_etape("longue_vue")
 	d.finir_etape("vorndrak")
 	d.finir_etape("livre")
 	var elle := _figurant("var id_pnj := \"pnj_enchanteresse\"\n", "pnj_amicaux", Vector3(70.0, 0.0, -14.4))
@@ -592,7 +590,7 @@ func _les_etapes_sur_le_chemin() -> void:
 	# Vraiment déjà faites : elles passent.
 	var d := _derouler(joueur)
 	for cas: Array in [["1", "loup", func() -> void: joueur.compagnon = {"nom": "loup", "couche": false}],
-			["15", "oeuf", func() -> void: joueur.dragon = {"etape": "couve"}],
+			["15", "oeuf", func() -> void: joueur.dragon = {"etape": "petit"}],
 			["12", "maison", func() -> void: root.get_node("Sauvegarde").compte["maison"] = [{"piece": "sol", "place": [0, 0, 0]}, {"piece": "lit", "place": [0, 0, 1]}]]]:
 		_depouiller(joueur)
 		_amener(d, cas[0], cas[1])

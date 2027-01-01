@@ -95,6 +95,8 @@ var _depart_chute := Transform3D.IDENTITY
 var de_lui := "du dragon vert"
 ## Tenu par un évènement : ni soin, ni retour après sa mort.
 var sans_soin := false
+## Mort dans l'évènement, qui l'aurait retiré : son corps reste à fouiller, puis il ne revient pas seul.
+var sans_retour := false
 ## Faux : pour lui, le vol en cours n'en est pas un. Il n'y vient pas, sa vie
 ## s'arrête au palier du sol, et ce vol n'est pas compté.
 var vol_compte := true
@@ -810,7 +812,7 @@ func _attendre(delta: float) -> void:
 		_dragon.visible = false
 		cible.queue_free()
 		cible = null
-	if _temps >= reglages["retour_apres_s"] and not sans_soin \
+	if _temps >= reglages["retour_apres_s"] and not sans_soin and not sans_retour \
 			and not (situation == Situation.CADAVRE and is_inf(_fin_du_corps)):
 		_revenir()
 

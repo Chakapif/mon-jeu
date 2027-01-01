@@ -386,6 +386,7 @@
 			"trace": "\\[garm\\] gagné|^\\[ennemi\\] mort : garm#",
 			"exemple": "[garm] gagné en 212 s (pierres 4)",
 			"journal": "Passe l'arche. Étrangle Garm avec sa chaîne.",
+			"journal_la_bas": "Étrangle Garm avec sa chaîne.",
 			"phrases": [
 				{
 					"qui": "",
@@ -416,6 +417,7 @@
 			"trace": "^\\[monde\\] arrivé dans « gnipa »",
 			"exemple": "[monde] arrivé dans « gnipa » en 412 ms",
 			"journal": "Passe l'arche froide, devant la porte des ruines.",
+			"journal_ailleurs": "Repasse le portail, puis passe l'arche froide.",
 			"lieu": [
 				-152,
 				0,
@@ -457,103 +459,72 @@
 			"script": "res://scripts/histoire/acte2a/aux_ruines.gd",
 			"combat": "aucun à gagner : une scène",
 			"mode": "nuit",
-			"approche_m": 30,
-			"journal": "Reviens devant la porte des ruines. Plus rien ne la garde.",
+			"approche_m": 24,
+			"journal": "Les morts sortent. Cherche la sœur d'Isaure.",
 			"nuit": {
-				"tombe_en_s": 5.0,
+				"tombe_en_s": 2.0,
 				"ciel": 0.06,
 				"soleil": 0.04,
 				"teinte": "6f7fb0",
-				"porte_s": 7.0,
-				"ouvre_s": 8.0,
-				"soeur_s": 46.0,
-				"ferme_s": 86.0,
-				"ferme_en_s": 5.0,
-				"jour_s": 92.0,
-				"jour_en_s": 6.0,
-				"fin_s": 100.0
+				"porte_s": 0.3,
+				"ouvre_s": 2.0,
+				"soeur_s": 2.2,
+				"ferme_s": 12.3,
+				"ferme_en_s": 2.0,
+				"jour_s": 12.8,
+				"jour_en_s": 3.0,
+				"fin_s": 14.5
 			},
 			"ombres": {
-				"nombre": 260,
-				"premiere_s": 12.0,
-				"derniere_s": 74.0,
-				"vitesse_min": 1.1,
-				"vitesse_max": 1.6,
-				"eventail_deg": 80.0,
-				"loin_m": 50.0,
-				"rayon_m": 0.26,
-				"taille_m": 1.75
+				"modele": "res://assets/histoire/ombres/foule.glb",
+				"nombre": 60,
+				"premiere_s": 1.0,
+				"derniere_s": 11.5,
+				"vitesse_min": 1.5,
+				"vitesse_max": 2.3,
+				"largeur_m": 2.6,
+				"eventail_deg": 90.0,
+				"loin_m": 26.0,
+				"ecart_de_la_soeur_m": 2.4,
+				"partent_en_s": 1.5
 			},
 			"soeur": {
-				"vitesse": 1.4,
-				"arret_m": 1.7,
-				"vient_au_plus_s": 30.0,
-				"montre_s": 9.0,
+				"modele": "res://assets/histoire/ombres/soeur.glb",
+				"taille_m": 1.72,
+				"vitesse_min": 1.2,
+				"vitesse_max": 2.8,
+				"arret_m": 3.0,
+				"arrete_s": 8.0,
+				"montre_s": 4.3,
 				"repart_m_s": 1.3,
-				"bord": "dfe6ff",
-				"rayon_m": 0.24,
-				"taille_m": 1.68,
-				"epaule_m": [
-					0.22,
-					1.35
-				],
-				"bras_m": 0.68
+				"part_en_s": 1.8,
+				"teinte": "e9eeff",
+				"corps": 0.95,
+				"eclat": 0.5,
+				"lueur": "cfdcff",
+				"lueur_energie": 1.1,
+				"lueur_portee_m": 4.5
 			},
 			"suite": [
 				{
 					"quand": "",
-					"apres_s": 1.0,
+					"apres_s": 0.2,
 					"qui": "",
-					"texte": "La nuit tombe d'un coup. Ce n'est pas l'heure.",
+					"texte": "La nuit tombe d'un coup.",
 					"voix": ""
 				},
 				{
 					"quand": "porte",
-					"apres_s": 0.5,
+					"apres_s": 3.6,
 					"qui": "",
-					"texte": "La porte s'entrouvre. Pas plus large qu'une main.",
-					"voix": ""
-				},
-				{
-					"quand": "porte",
-					"apres_s": 7.0,
-					"qui": "",
-					"texte": "Il en sort du froid. Puis quelqu'un.",
-					"voix": ""
-				},
-				{
-					"quand": "porte",
-					"apres_s": 8.0,
-					"qui": "",
-					"texte": "Des centaines. Ils passent sans te regarder.",
+					"texte": "Ils passent sans te regarder.",
 					"voix": ""
 				},
 				{
 					"quand": "soeur",
-					"apres_s": 0.5,
+					"apres_s": 0.2,
 					"qui": "",
-					"texte": "Une seule s'arrête.",
-					"voix": ""
-				},
-				{
-					"quand": "soeur",
-					"apres_s": 3.5,
-					"qui": "",
-					"texte": "Elle lève la main, et montre ta main gauche.",
-					"voix": ""
-				},
-				{
-					"quand": "fin",
-					"apres_s": 0.5,
-					"qui": "",
-					"texte": "La porte se referme.",
-					"voix": ""
-				},
-				{
-					"quand": "fin",
-					"apres_s": 6.0,
-					"qui": "",
-					"texte": "Personne n'est resté de ce côté.",
+					"texte": "Une seule s'arrête, et montre ta main gauche.",
 					"voix": ""
 				}
 			],
@@ -567,7 +538,18 @@
 			],
 			"ou": "aux ruines sous la neige",
 			"ici": true,
+			"journal_ailleurs": "Repasse le portail, puis va devant la porte des ruines.",
 			"phrases_fin": [
+				{
+					"qui": "",
+					"texte": "La porte se referme.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Personne n'est resté de ce côté.",
+					"voix": ""
+				},
 				{
 					"qui": "",
 					"texte": "Isaure doit savoir. Son étal est au marché de la forteresse.",

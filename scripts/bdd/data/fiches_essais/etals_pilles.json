@@ -23,6 +23,11 @@
 			"cle": "pillage.reste"
 		},
 		{
+			"nom": "Pains et potions sauvés à coup sûr",
+			"fichier": "marchand.json",
+			"cle": "au_moins"
+		},
+		{
 			"nom": "Bûches pour rebâtir un étal",
 			"fichier": "horloge_du_monde.json",
 			"cle": "pillage.rebatir"

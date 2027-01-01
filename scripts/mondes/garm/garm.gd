@@ -1226,6 +1226,7 @@ func _mourir() -> void:
 	corps.tenir("mort")
 	_changer(Garm.TOMBE)
 	_changer_etat(Etat.MORT)
+	_laisser_butin_fixe(INF, 2.0)  # comme tout ennemi (ennemi.gd), jusqu'à la fouille
 	mort.emit()
 	vaincu.emit()
 

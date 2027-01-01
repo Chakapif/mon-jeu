@@ -235,7 +235,7 @@ func _quete_8() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("la porte des ruines s'entrouvre"), 15.0), "la porte s'entrouvre")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("ombres vont passer"), 5.0), "les ombres vont passer")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("l'ombre s'arrête devant le héros"), 90.0), "une seule s'arrête et montre la main gauche")
-	_verifier(_a_vu("dit :  : Elle lève la main") or await _jusqu_a(func() -> bool: return _a_vu("dit :  : Elle lève la main"), 8.0), "au journal : « Elle lève la main, et montre ta main gauche. »")
+	_verifier(_a_vu("dit :  : Une seule s'arrête") or await _jusqu_a(func() -> bool: return _a_vu("dit :  : Une seule s'arrête"), 8.0), "au journal : « Une seule s'arrête, et montre ta main gauche. »")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("passage : ombres"), 80.0), "la porte se referme, le jour revient (passage : ombres)")
 	_verifier(_a_vu("la porte des ruines se referme") and _a_vu("le jour revient"), "au journal : la porte refermée, le jour")
 	dit = _parler("pnj_marchande_armes")
@@ -369,24 +369,18 @@ func _jusqu_au_roi() -> Node3D:
 	return tumulus
 
 
-# Le vieux roi sur son trône de pierre, au fond de la grande salle (en_chemin.gd) : devant lui,
-# la ligne du trône au journal, l'étape est faite.
+# Le vieux roi sur son trône de pierre, au fond de la grande salle : on lui parle, l'étape est faite.
+# Passé devant lui avant, encore là quand elle commence : tout est dans test_deja_passe.gd.
 func _le_trone() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("dit : thibault : Le vieux roi"), 3.0) and _etape() == "trone",
 		"Thibault parle du vieux roi : l'étape du trône (%s)" % _etape())
-	var trones := current_scene.find_children("Trone", "StaticBody3D", true, false).filter(func(n: Node) -> bool: return n.get_node_or_null("Devant") != null)
-	_verifier(trones.size() == 1, "le trône est dans la grande salle (%d)" % trones.size())
-	if trones.size() != 1:
-		return
-	var devant: Node3D = trones[0].get_node("Devant")
-	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, devant.global_position - Vector3.UP * 0.7))
-	_verifier(await _jusqu_a(func() -> bool: return _etape() != "trone", 5.0), "devant le trône, l'étape est faite (%s)" % _etape())
-	_verifier(_a_vu("\\[salle\\] devant le trône") and _a_vu("dit :  : Il ne lève pas les yeux"), "au journal : devant le trône, et ce qu'on voit")
+	var dit := _parler("pnj_vieux_roi")
+	_verifier(_etape() == "toit" and dit.contains("Il ne répond pas"), "parler au vieux roi : l'étape est faite (%s) : %s" % [_etape(), dit.replace("\n", " / ")])
 
 
 # Le souffle du toit du donjon (en_chemin.gd) : le tremplin lance le héros, l'étape est faite.
 func _le_toit() -> void:
-	_verifier(_etape() == "toit" and _a_vu("dit :  : Du toit du donjon"), "puis le toit du donjon (%s)" % _etape())
+	_verifier(_etape() == "toit" and await _jusqu_a(func() -> bool: return _a_vu("dit : thibault : Prends le vent du toit"), 3.0), "puis le toit du donjon (%s)" % _etape())
 	# Hors du groupe « tremplin » (batiment_ouvert.gd : le dragon ne mène qu'aux îles).
 	var tremplin := current_scene.get_node_or_null("Chateau/Donjon/DonjonOuvert/Haut/Tremplin") as Node3D
 	_verifier(tremplin != null, "le tremplin est sur le toit du donjon")

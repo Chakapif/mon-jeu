@@ -386,7 +386,8 @@ func _mort_pour_de_vrai() -> void:
 	var copie = JSON.parse_string(FileAccess.get_file_as_string("user://" + _copies("mort").back()))
 	var ecrite = JSON.parse_string(FileAccess.get_file_as_string(FICHIER))
 	_verifier(int(copie["partie"]["joueur"]["personnage"]["niveau"]) == 60, "la copie a le niveau d'avant")
-	_verifier(int(ecrite["partie"]["joueur"]["personnage"]["niveau"]) == 1, "la règle ne change pas : la partie est perdue")
+	_verifier(int(ecrite["partie"]["joueur"]["personnage"]["niveau"]) == 60 and ecrite["partie"]["joueur"]["histoire"].get("a_refaire") == true,
+		"la règle ne change pas : rien n'est perdu, la quête est à refaire")
 	await _secondes(12.0)
 
 

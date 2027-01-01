@@ -1,10 +1,10 @@
 {
 	"id": "maitre_d_armes",
 	"nom": "Maître d'armes et arbres enregistrés",
-	"description": "L'arbre de talents s'enregistre tout seul à chaque point mis, et survit à la mort : ses points se remettent un par un, dans le même ordre, avec les niveaux regagnés. On garde trois arbres, avec chacun sa barre de sorts. Prendre, rendre ou changer d'arbre est gratuit partout, hors combat ; Roland ouvre la même fenêtre.",
+	"description": "L'arbre de talents s'enregistre tout seul à chaque point mis, et reste tel quel après une mort. Là où la mort fait tout perdre, ses points se remettent un par un, dans le même ordre, avec les niveaux regagnés. On garde trois arbres, avec chacun sa barre de sorts. Prendre, rendre ou changer d'arbre est gratuit partout, hors combat ; Roland ouvre la même fenêtre.",
 	"ou": "Dans la cour du château, entre ses deux mannequins de bois.",
 	"lieu": [86, 0.5, 3],
-	"comment": "Prendre quelques talents (N), mourir, puis regagner des niveaux : l'arbre revient. En haut de la fenêtre, choisir l'arbre 1, 2 ou 3. Clic droit sur Roland : la fenêtre s'ouvre à son nom.",
+	"comment": "Prendre quelques talents (N), mourir : ils sont toujours là. En haut de la fenêtre, choisir l'arbre 1, 2 ou 3. Clic droit sur Roland : la fenêtre s'ouvre à son nom.",
 	"trace": "\\[talents\\] (arbre|fenêtre ouverte chez)",
 	"reglages": [],
 	"etat": "jouable",

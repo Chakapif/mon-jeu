@@ -1410,6 +1410,10 @@ static func _charger_objets() -> Dictionary:
 			"rotation_degres": o.get("rotation_degres", []),
 			"lancer": o.get("lancer", {}),  # {} : ne se lance pas (objets_a_lancer.json)
 		}
+		# Sa clé toute seule (« cuirasse ») est celle d'une pièce de niveau 1 : elle a les mêmes
+		# champs qu'une clé composée (obtenir_objet). Un outil n'a pas de niveau.
+		if dict[o.id]["emplacement"] != "" and o.type != "outil":
+			dict[o.id].merge({"niveau": 1, "tendance": "", "enchantement": ""})
 	return dict
 
 

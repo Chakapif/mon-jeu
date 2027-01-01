@@ -44,6 +44,7 @@ func _lancer() -> void:
 		_frappes.append([sort, voulu / float(Caracteristiques.reglage("critique_multiplie")) if critique else float(voulu)]))
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	_donnees.relire_donnees()
 	await _banc.ouvrir("essai")
 	_combat = _banc.combat

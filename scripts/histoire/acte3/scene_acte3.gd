@@ -25,6 +25,9 @@ var nom_scene := ""
 var deroulement  # deroulement.gd
 var etape := {}
 var reglages := {}
+var _journal := ""        # l'objectif de la fiche, pendant que les dragons s'annoncent
+var _dit := ""            # ce que l'objectif dit à la place, « » : celui de la fiche
+var _deja_mort := false
 var _a_dire: Array = []   # [{"qui", "texte", "voix", "apres_s"}]
 var _prochaine := 0.0
 var _finie := false
@@ -231,8 +234,8 @@ func loin_du_lac() -> float:
 
 ## Le héros est au lac : les dragons y sont, ou on les appelle (horloge du monde, sans attendre
 ## leur heure). Repartis (le héros est mort, la carte a été quittée, personne n'est venu) : on
-## les rappelle quand il revient. Refusé (une vague, un autre évènement) : on réessaie toutes
-## les « reessai_s ». Chaque changement est au journal.
+## les rappelle quand il revient. Une vague libre ne les retient pas (horloge_du_monde.gd).
+## Refusé (un combat, une scène) : on réessaie toutes les « reessai_s ». Chaque changement est au journal.
 func garder_les_dragons(delta: float) -> void:
 	_dragons_reessai -= delta
 	if _dragons_reessai > 0.0:
@@ -248,12 +251,14 @@ func garder_les_dragons(delta: float) -> void:
 		if not _dragons_la:
 			noter("lac : les dragons sont déjà en chemin (%s)" % horloge.etat(DRAGONS))
 		_dragons_la = true
+		if horloge.etat(DRAGONS) == HorlogeDuMonde.LA:  # avant, la venue d'avant est encore en mémoire
+			_rappeler_le_mort()
 		return
 	if _dragons_la:
 		noter("lac : les dragons sont repartis, ils sont rappelés au retour du héros")
 		_dragons_la = false
 	_dragons_essais += 1
-	var refus: String = horloge.appeler(DRAGONS)
+	var refus: String = horloge.appeler(DRAGONS, float(reglages.get("signes_s", -1.0)))
 	if refus == "":
 		noter("lac : les dragons sont appelés (essai %d)" % _dragons_essais)
 		_dragons_la = true
@@ -261,6 +266,54 @@ func garder_les_dragons(delta: float) -> void:
 	elif refus != _dragons_refus:
 		noter("lac : dragons pas encore, essai %d : %s" % [_dragons_essais, refus])
 		_dragons_refus = refus
+
+
+# La quête recommencée : celui qu'elle demande (« demande », scenes.json) est encore mort dans la
+# venue d'avant. Deux regards de suite : sa vraie mort, elle, finit l'étape tout de suite.
+func _rappeler_le_mort() -> void:
+	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	if evenement == null or not evenement.has_method("deja_mort") or not evenement.deja_mort(str(reglages.get("demande", ""))):
+		_deja_mort = false
+		return
+	_dragons_reessai = minf(_dragons_reessai, 2.0)
+	if _deja_mort:
+		noter("lac : %s est déjà mort dans cette venue, la quête le redemande" % reglages["demande"])
+		evenement.recommencer()
+	_deja_mort = not _deja_mort
+
+
+# Tant que leurs signes durent, l'objectif dit ce qui se passe (« signes_journal ») ; pendant la
+# scène de l'arrivée aussi (« scene_journal »). Ensuite, ou repartis, il redevient celui de la fiche.
+func _dire_qu_ils_viennent() -> void:
+	var horloge := HorlogeDuMonde.de(self)
+	if etape.is_empty() or not reglages.has("signes_journal"):
+		return
+	var voulu := ""
+	if horloge != null and horloge.etat(DRAGONS) == HorlogeDuMonde.SIGNES:
+		voulu = str(reglages["signes_journal"])
+	elif horloge != null and horloge.etat(DRAGONS) == HorlogeDuMonde.LA:
+		var evenement := get_tree().get_first_node_in_group("evenement_manche")
+		if evenement != null and evenement.scene_en_cours():
+			voulu = str(reglages.get("scene_journal", ""))
+	if voulu == _dit:
+		return
+	_dit = voulu
+	_rendre_l_objectif()
+	if voulu != "":
+		_journal = str(etape["journal"])
+		etape["journal"] = voulu
+	noter("étape %s : l'objectif dit « %s »" % [etape.get("id", "?"), etape["journal"]])
+	deroulement.change.emit()
+
+
+func _rendre_l_objectif() -> void:
+	if _journal != "":
+		etape["journal"] = _journal
+		_journal = ""
+
+
+func _exit_tree() -> void:
+	_rendre_l_objectif()
 
 
 ## Devant la vue du héros, à plat, à [param distance] mètres.
@@ -281,6 +334,7 @@ func _process(delta: float) -> void:
 	if visible != ici:
 		visible = ici  # le nœud vit sous /root/Histoire : rien de lui ne se voit sur une autre carte
 		noter("%s %s (carte %s)" % [name, "de nouveau là" if ici else "caché", carte()])
+	_dire_qu_ils_viennent()  # où que soit le héros : il a pu partir pendant l'annonce
 	_prochaine -= delta
 	if _prochaine <= 0.0 and not _a_dire.is_empty():
 		var phrase: Dictionary = _a_dire.pop_front()

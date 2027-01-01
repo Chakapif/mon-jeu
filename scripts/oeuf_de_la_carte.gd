@@ -1,10 +1,10 @@
 extends Node3D
 ## =============================================================================
-## oeuf_de_la_carte.gd — L'œuf de dragon : trouvé, couvé une minute, puis une monture
+## oeuf_de_la_carte.gd — L'œuf de dragon : trouvé, couvé, puis une monture
 ## =============================================================================
 ## Système « oeuf_dragon » (data/systemes.json), créé par main.gd. Le dragon volant laisse
 ## un œuf là où il s'écrase, si le héros n'en a pas déjà un ni de dragon. Clic droit pour
-## le prendre, puis pour le poser devant un feu de camp : une minute, et il éclot. Le petit
+## le prendre, puis pour le poser devant un feu de camp : il chauffe, et il éclot. Le petit
 ## suit le héros, grandit, puis se laisse monter (dragon_allie.gd).
 ##
 ## Où il en est est dans la partie (joueur.gd, « dragon ») : on le retrouve en rouvrant le
@@ -20,6 +20,7 @@ const Oeuf := preload("res://scripts/oeuf_dragon.gd")
 const Feu := preload("res://scripts/feu_de_camp.gd")
 const Prise := preload("res://scripts/prise_oeuf.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const COULEUR := Color(0.86, 0.74, 0.58)
@@ -66,8 +67,11 @@ func _allumer_les_feux() -> void:
 		feux.append(feu)
 
 
+# La carte des chemins dit où l'on va à pied, mais passe au-dessus du sol : la hauteur est celle du terrain.
 func _au_sol(point: Vector3) -> Vector3:
-	return _navigation.point_praticable(point)
+	var ou: Vector3 = _navigation.point_praticable(point)
+	var y: Variant = PlaceDeCombat.terrain(get_parent() as Node3D, ou + Vector3.UP * 2.0)
+	return ou if y == null else Vector3(ou.x, y, ou.z)
 
 
 # --- Le trouver ---------------------------------------------------------------
@@ -103,7 +107,7 @@ func _prendre() -> void:
 	oeuf.queue_free()
 	oeuf = null
 	_changer({"etape": "porte"})
-	_dire("Un œuf de dragon. Il lui faut un feu, une minute.")
+	_dire("Un œuf de dragon. Il lui faut un feu.")
 
 
 # --- Le couver ----------------------------------------------------------------
@@ -111,7 +115,7 @@ func _prendre() -> void:
 func _poser_devant(feu: Node3D) -> void:
 	_changer({"etape": "couve", "reste_s": float(Allie.reglages()["oeuf"]["attente_devant_le_feu_s"]),
 		"feu": float(feux.find(feu))})
-	_dire("L'œuf chauffe. Encore une minute.")
+	_dire("L'œuf chauffe. Il va éclore.")
 
 
 # Toujours du même côté, hors des pierres : on l'y retrouve en rouvrant le jeu.
@@ -251,7 +255,7 @@ func _commande(arguments: PackedStringArray) -> String:
 			return "Un œuf de dragon. Pose-le devant un feu de camp."
 		"porte":
 			_poser_devant(_feu_le_plus_proche())
-			return "L'œuf est posé devant le feu. Encore une minute."
+			return "L'œuf est posé devant le feu. Il va éclore."
 		"couve":
 			_joueur.dragon["reste_s"] = 0.0
 			return "L'œuf éclot."

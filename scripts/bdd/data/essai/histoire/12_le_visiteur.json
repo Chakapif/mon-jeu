@@ -74,9 +74,8 @@
 			"fini_par": "temps : une scène minutée par le jeu, dès que le héros est dans la cour",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/visiteur.gd",
-			"quand": "carte_ouverte:essai",
-			"trace": "\\[carte\\] ouverte : essai",
-			"exemple": "[carte] ouverte : essai",
+			"trace": "\\[histoire\\] passage : portails",
+			"exemple": "[histoire] passage : portails",
 			"journal": "Un vieil homme attend dans la cour vide.",
 			"lieu": [
 				66.5,
@@ -105,7 +104,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "\\[metier\\] forgé : ",
 			"exemple": "[metier] forgé : epee_deux_mains devient epee_deux_mains:peu_commun:36",
-			"journal": "Porte l'épée à deux mains, et retrempe-la à l'enclume.",
+			"journal": "Isaure t'a donné une épée à deux mains. Prends-la en main, et retrempe-la à l'enclume.",
 			"lieu": [
 				87.4,
 				0,
@@ -144,13 +143,14 @@
 			"trace": "\\[histoire\\] passage : retour de pont_des_sabres",
 			"exemple": "[histoire] passage : retour de pont_des_sabres",
 			"journal": "Passe la porte du pont des mille sabres. Bats celui qui le garde.",
+			"journal_dedans": "Bats celui qui garde le pont.",
 			"journal_gagne": "C'est fini. Reviens dans la cour.",
 			"lieu": [
 				66.5,
 				0,
 				-8
 			],
-			"ou": "dans la cour vide, parmi les portes",
+			"ou": "dans la cour de la forteresse",
 			"monde": "pont_des_sabres",
 			"vaincu": "^\\[benkei\\] vaincu",
 			"combat": "le moine du pont vaincu, puis le retour",
@@ -215,13 +215,21 @@
 			"trace": "\\[histoire\\] passage : retour de labyrinthe",
 			"exemple": "[histoire] passage : retour de labyrinthe",
 			"journal": "Passe la porte du labyrinthe. Bats ce qui garde l'autre côté.",
+			"journal_dedans": "Bats ce qui garde l'autre côté.",
 			"journal_gagne": "C'est fini. Reviens dans la cour.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "De loin, il t'enterre sous ses pierres. C'est sous lui qu'il est faible : il a un clou au talon.",
+					"voix": ""
+				}
+			],
 			"lieu": [
 				66.5,
 				0,
 				-8
 			],
-			"ou": "dans la cour vide, parmi les portes",
+			"ou": "dans la cour de la forteresse",
 			"monde": "labyrinthe",
 			"vaincu": "^\\[talos\\] vaincu",
 			"combat": "le gardien de bronze vaincu, puis le retour",
@@ -260,11 +268,17 @@
 			"trace": "\\[histoire\\] passage : retour de clairiere",
 			"exemple": "[histoire] passage : retour de clairiere",
 			"journal": "Passe la porte de la clairière. Bats le cavalier qui la garde.",
+			"journal_dedans": "Bats le cavalier qui garde la clairière.",
 			"journal_gagne": "C'est fini. Reviens dans la cour.",
 			"phrases": [
 				{
 					"qui": "isaure",
 					"texte": "Reste la dernière porte. Celui qui la garde aussi attend qu'on le libère.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "Celui-là, personne ne l'a jamais vu. La neige, elle, le voit.",
 					"voix": ""
 				}
 			],
@@ -273,7 +287,7 @@
 				0,
 				-8
 			],
-			"ou": "dans la cour vide, parmi les portes",
+			"ou": "dans la cour de la forteresse",
 			"monde": "clairiere",
 			"vaincu": "^\\[garlon\\] vaincu",
 			"combat": "le cavalier de la clairière vaincu, puis le retour"
@@ -327,7 +341,7 @@
 			"script": "res://scripts/histoire/acte3/nuit_au_toit.gd",
 			"trace": "\\[histoire\\] passage : la nuit au toit",
 			"exemple": "[histoire] passage : la nuit au toit, 5 morts abattus",
-			"journal": "La nuit vient. Ils ont suivi tes traces.",
+			"journal": "La nuit vient. Ils ont suivi tes traces. Défends ta maison : bats-les tous.",
 			"lieu": [
 				42,
 				0,
@@ -343,7 +357,7 @@
 				"squelette_bretteur",
 				"squelette_arbaletrier"
 			],
-			"viennent_dans_s": 20,
+			"viennent_dans_s": 15,
 			"rayon_m": 22,
 			"maison_m": 60,
 			"trop_loin_m": 90,
@@ -377,7 +391,7 @@
 	"phrases_fin": [
 		{
 			"qui": "",
-			"texte": "Il n'y a plus personne. Les portes restent.",
+			"texte": "Il n'y a plus personne. Les portes se sont éteintes.",
 			"voix": "",
 			"si": {
 				"non:choix:visiteur": true
@@ -392,7 +406,7 @@
 		"emplacement": "arme",
 		"rarete": "epique"
 	},
-	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé ses portes ouvertes.",
+	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Ses trois portes se sont éteintes après lui.",
 	"a_tester": {
 		"commande": "/lieu chateau"
 	},

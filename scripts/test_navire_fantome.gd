@@ -129,7 +129,8 @@ func _il_passe() -> void:
 	_verifier(monde.environment.fog_depth_end < avant * 0.6, "on voit moins loin sur la grève (%.0f m au lieu de %.0f)" % [monde.environment.fog_depth_end, avant])
 	var de: float = _navire.pont.global_position.z
 	await _secondes(2.0)
-	_verifier(absf(_navire.pont.global_position.z - de - 4.0) < 0.2, "il avance de 2 m par seconde (%.2f m en 2 s)" % (_navire.pont.global_position.z - de))
+	var vitesse := float(_navire.reglages["couloir"]["vitesse"])
+	_verifier(absf(_navire.pont.global_position.z - de - 2.0 * vitesse) < 0.1 * vitesse, "il avance de %.1f m par seconde (%.2f m en 2 s)" % [vitesse, _navire.pont.global_position.z - de])
 
 
 func _on_tient_dessus() -> void:

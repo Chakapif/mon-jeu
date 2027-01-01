@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/evenement_manche.gd" id="evenement_manche"]
 [ext_resource type="PackedScene" path="res://scenes/essais/mannequins.tscn" id="essai_mannequins"]
 [ext_resource type="PackedScene" path="res://scenes/coffre_personnel.tscn" id="coffre_personnel"]
+[ext_resource type="Script" path="res://scripts/butin_laisse.gd" id="butin_laisse"]
 [ext_resource type="PackedScene" path="res://scenes/objets_au_sol.tscn" id="objets_au_sol"]
 [ext_resource type="PackedScene" path="res://scenes/canon.tscn" id="canon"]
 [ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="essai_outils"]
@@ -73,6 +74,9 @@ acteurs = {"boss": NodePath("../BossDragon"), "dragon_volant": NodePath("../Drag
 
 [node name="CoffrePersonnel" parent="Essais" instance=ExtResource("coffre_personnel")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 110, 0.97, -4.6)
+
+[node name="ButinLaisse" type="Node" parent="Essais"]
+script = ExtResource("butin_laisse")
 
 [node name="ObjetsAuSol" parent="Essais" instance=ExtResource("objets_au_sol")]
 

@@ -4,7 +4,7 @@
 
 Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le panneau « À tester », depuis une partie neuve sur la carte d'essai.
 
-**147 choses : 109 sur le chemin de l'histoire, 6 à y mettre, 11 hors de la release ; les autres sont partout (règles, outils du joueur).**
+**148 choses : 110 sur le chemin de l'histoire, 6 à y mettre, 12 hors de la release ; les autres sont partout (règles, outils du joueur).**
 
 ## Mondes et cartes
 
@@ -102,6 +102,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Chose | Quête | État | Aujourd'hui, sans commande | Lien |
 |---|---|---|---|---|
 | Les habitants : Maëlle, Gaspard, Isaure, Thibault, Roland, Mélusine, Aldric, Barnabé le chauffeur |  | partout | dès la partie neuve |  |
+| Le vieux roi, à qui parler | 9 — trone : après Thibault | dans l'histoire | par la quête 2 — Assis sur son trône, dans la grande salle de la forteresse : clic droit. |  |
 | La réputation auprès des habitants | 1 — à la fin de dix des quêtes | dans l'histoire | par la quête 1 — essai/histoire/reputation.json : elle ouvre les outils de Gaspard, cuivre à 2, fer à 5, or à 7, cristal à 10 ; ni équipement ni potion. |  |
 
 ## Bêtes et ennemis
@@ -114,7 +115,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Les petits de Cethiel | 13 | dans l'histoire | par la quête 13 |  |
 | Le loup à sauver | 1 — loup : trois morts gardent une bête à terre, sur la route des os ; la fiole de Maëlle la relève | dans l'histoire | par la quête 1 — À cinquante mètres du départ, près du chemin du château. |  |
 | Le gobelin voleur | 5 — retour : il prend l'anneau sur le chemin du retour | dans l'histoire | par la quête 5 — Sort d'un des neuf terriers. |  |
-| Ton fantôme, celui d'avant |  | partout | en mourant |  |
+| Ton fantôme, celui d'avant |  | plus tard | pas dans la release — Éteint sur la carte d'essai : à la mort, le héros se relève au château et garde tout. |  |
 | La harde qui fait le tour du lac |  | à mettre dans l'histoire | **rien n'y mène** — Scène faite (scenes/mondes/troupeau.tscn), posée par aucun lieux.json. | Aucune bête choisie en galerie : le cerf est parti (65158eaf4a) et troupeau.gd n'a plus de modèle. Sa place au lac reste vide tant qu'un cerf animé n'est pas pris ; rien n'est posé (quête 13). |
 | Les mannequins de Roland | 10 — paille | dans l'histoire | par la quête 10 — Roland veut voir le bras du héros avant l'armée. |  |
 | L'œuf de dragon, le petit, puis la monture | 14 | dans l'histoire | par la quête 14 — Le dragon abattu laisse un œuf là où il tombe (quête 14) ; à la quête 15, il se couve devant le feu de la forteresse, et éclot. |  |
@@ -136,7 +137,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | L'esquive parfaite, la parade au bouclier |  | partout | dès la partie neuve |  |
 | Les bombes et objets à lancer | 2 — bombes : Gaspard en donne trois avant la nuit | dans l'histoire | par la quête 2 |  |
 | Les coups et sorts de départ (coup rapide, coup puissant, élan, poignards, parade, esquive, roulade…) | 1 — la quête 1 se bat avec eux | dans l'histoire | dès la partie neuve |  |
-| Les règles du combat : dégâts, chute, à terre, étourdi, chiffres, cibles |  | technique |  |  |
+| Les règles du combat : dégâts, chute, à terre, étourdi, chiffres, cibles ; la mort, qui ramène au château, la quête en cours à refaire |  | technique |  |  |
 | Un coup doré non paré étourdit |  | partout | à pied — Dans tous les combats de l'histoire : le parer, ou être étourdi une seconde et demie. |  |
 | L'interface : barres, fenêtres, curseur, thèmes, réglages de l'image, contrôles |  | technique |  |  |
 

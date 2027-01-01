@@ -1,12 +1,12 @@
 {
-	"_": "Les étapes qui sont des scènes (grande scène, combat de quête, dialogue important) : pendant l'une d'elles, l'horloge du monde attend (scripts/histoire_acte1b/retenue_du_monde.gd) ; rien de ce qu'elle mène (vagues, dragons, navire) ne s'annonce ni n'arrive. max_s : au plus tant de secondes de jeu par scène, puis le monde reprend. Les quêtes qui sont elles-mêmes un compte à rebours (2, 10, 11, 16) n'y sont pas, ni la première (au réveil, rien ne vient avant 480 s). Ni celles qui ont besoin de l'horloge pendant leur scène : la 5 (le navire est lui-même l'événement en cours, rien d'autre ne vient, et il doit pouvoir repasser), la 13 et la 14 (elles appellent les dragons). PROVISOIRE.",
+	"_": "Les étapes qui sont des scènes (grande scène, combat de quête, dialogue important) : pendant l'une d'elles, l'horloge du monde attend (scripts/histoire_acte1b/retenue_du_monde.gd) ; rien de ce qu'elle mène (vagues, dragons, navire) ne s'annonce ni n'arrive. max_s : au plus tant de secondes de jeu par scène, puis le monde reprend ; le navire fantôme, lui, ne vient pas de toute la scène, et s'en va si elle commence (navire_fantome.gd). Les quêtes qui sont elles-mêmes un compte à rebours (2, 10, 11, 16) n'y sont pas, ni la première (au réveil, rien ne vient avant 480 s). Ni celles qui ont besoin de l'horloge pendant leur scène : la 5 (le navire est lui-même l'événement en cours, rien d'autre ne vient, et il doit pouvoir repasser), la 13 et la 14 (elles appellent les dragons). PROVISOIRE.",
 	"max_s": 300,
 	"scenes": {
 		"03_le_village_vide": ["plancher"],
 		"04_le_phare": ["gardien"],
 		"06_l_eglise_noire": ["messe", "registre"],
 		"07_le_cercle_des_orages": ["gardien", "voix"],
-		"08_le_chien_de_la_porte": ["garm"],
+		"08_le_chien_de_la_porte": ["garm", "ombres"],
 		"09_le_roi_sans_couronne": ["roi"],
 		"12_le_visiteur": ["visiteur", "nuit"],
 		"17_morvan": ["devant"],

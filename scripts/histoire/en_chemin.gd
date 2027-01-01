@@ -14,6 +14,8 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ##   "demande"     {"systeme": …}, {"lieu_vivant": …} ou {"groupe": …} : ce qui doit être sur la
 ##                 carte. Absent ABSENT_S de suite, elle est impossible : elle se ferme sans un mot au
 ##                 joueur, ni dans son journal ; le nôtre écrit pourquoi ;
+##   "montre_aussi" [x, y, z] : un second repère sur les deux cartes, le but d'après (le phare, que le
+##                 canon vise), en plus de celui de l'étape ;
 ##   "consignes"   {"lac": {"journal", "ou"}} : l'objectif d'un de ses temps (consigne()).
 ## Un script qui en hérite redéfinit _suivre(), deja(), _manque_sur_la_carte().
 ## Déjà faite ou impossible : la mémoire du monde le sait, « passe:<quête>/<étape> » = "déjà" ou
@@ -21,12 +23,15 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ## donc avec "si": {"non:passe:01_trois_tas_d_os/loup": true}.
 ## La carte rouverte, elle recommence : rien n'est donné deux fois.
 
+const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
 const PRES_M := 25.0
 const VEILLE_S := 0.5
 const RENDU_S := 60.0    # entre deux fois où ce qui manque est rendu
 const ABSENT_S := 30.0   # la carte met du temps à se poser
 const REPERE_M := 2.0    # le repère bouge de moins que ça : il reste
 const CHAMPS := ["journal", "ou", "repere", "ici"]
+const GROUPE_BUT := "but_histoire"  # ecran_histoire.gd
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 
 var _regle: Dictionary = {}
 var _cle := ""  # <quête>/<étape>, pour la mémoire du monde
@@ -36,6 +41,7 @@ var _rendu_dans := 0.0
 var _absent_s := 0.0
 var _fiche_d_avant := {}   # ce que consigne() et montrer() changent, rendu en partant
 var _consigne := ""
+var _aussi: Node3D          # « montre_aussi », tant que l'étape dure
 
 
 func _au_debut() -> void:
@@ -48,8 +54,9 @@ func _vivre(delta: float) -> void:
 	if _veille > 0.0:
 		return
 	_veille = VEILLE_S
+	_montrer_aussi()
 	_donner()
-	if deja(str(_regle.get("deja", ""))):
+	if deja(str(_regle.get("deja", ""))) or deroulement.memoire().sait(Refaire.faite(_cle)):
 		_passer("déjà")
 		return
 	_dire_une_fois()
@@ -126,6 +133,30 @@ func montrer(ou: Vector3) -> void:
 	deroulement.change.emit()
 
 
+# Les deux cartes montrent tout ce qui est dans le groupe du but (vue_carte.gd). Dans un autre
+# monde, ce but n'existe pas.
+func _montrer_aussi() -> void:
+	var ou: Array = _regle.get("montre_aussi", [])
+	var passage: Node = PassageMonde.de(heros()) if heros() != null else null
+	if ou.size() != 3 or passage != null and passage.ailleurs():
+		_cacher_aussi()
+		return
+	if is_instance_valid(_aussi):
+		return
+	_aussi = Node3D.new()
+	_aussi.name = "AussiHistoire"
+	_aussi.add_to_group(GROUPE_BUT)
+	get_tree().current_scene.add_child(_aussi)
+	_aussi.global_position = vecteur(ou)
+	noter("repère : un second, en x %.0f z %.0f (%s)" % [ou[0], ou[2], id_etape])
+
+
+func _cacher_aussi() -> void:
+	if is_instance_valid(_aussi):
+		_aussi.queue_free()
+	_aussi = null
+
+
 # La fiche reste en mémoire d'une carte à l'autre : elle est rendue telle quelle.
 func _garder_la_fiche() -> void:
 	if _fiche_d_avant.is_empty():
@@ -144,10 +175,12 @@ func _rendre_la_fiche() -> void:
 
 
 func _a_la_fin() -> void:
+	_cacher_aussi()
 	_rendre_la_fiche()
 
 
 func _exit_tree() -> void:
+	_cacher_aussi()
 	_rendre_la_fiche()
 
 
@@ -206,6 +239,7 @@ func mettre_au_sac(dons: Dictionary, comment: String) -> bool:
 		sac.ramasser(cle, int(dons[cle]))
 		get_node("/root/Debug").noter_objet(comment, cle, int(dons[cle]), "étape %s" % id_etape)
 		noter("%s : %s ×%d (%s)" % [comment, cle, int(dons[cle]), id_etape])
+		PiecesDesQuetes.montrer_un_don(get_node("/root/Joueur"), cle, int(dons[cle]))
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	return true
 

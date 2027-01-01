@@ -40,6 +40,7 @@ func _lancer() -> void:
 			choix = Array(argument.trim_prefix("seulement=").split(","))
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme("attaque_1_zone", false)
 	Catalogue.obtenir_pnj(Pluie.ID)["niveaux_donnes"] = 0  # tous les combats au même niveau
 	root.get_node("Joueur").reinitialiser()

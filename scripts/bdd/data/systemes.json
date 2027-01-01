@@ -22,6 +22,7 @@
 	"clic_gauche_cible": false,
 	"barre_au_centre": false,
 	"tout_perdu_a_la_mort": false,
+	"quete_refaite_a_la_mort": false,
 	"coffre_perdu_a_la_mort": false,
 	"niveaux_perdus_a_la_mort": false,
 	"equipement_perdu_a_la_mort": false,

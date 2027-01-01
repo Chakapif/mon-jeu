@@ -109,7 +109,7 @@ func _verifier_la_carte(carte: String, nouveaux: bool) -> void:
 		_scene.free()
 		await process_frame
 	Catalogue.choisir_reglages(carte)
-	for nom in ["vagues", "tout_perdu_a_la_mort"]:
+	for nom in ["vagues", "tout_perdu_a_la_mort", "quete_refaite_a_la_mort"]:
 		Catalogue.forcer_systeme(nom, false)
 	_scene = load(CARTES[carte]).instantiate()
 	root.add_child(_scene)

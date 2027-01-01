@@ -24,6 +24,7 @@ const AccueilJoueurs := preload("res://scripts/livraison/accueil_joueurs.gd")
 const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
+const Passage := preload("res://scripts/passage_de_carte.gd")
 ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
 const FORCER_D_AVANCE := "--ouverture-d-avance"
 ## Un test sans fenêtre l'allume aussi.
@@ -134,7 +135,7 @@ func _proposer_la_decouverte() -> void:
 		for carte: String in boutons:
 			boutons[carte].get_parent().visible = carte == PartieDecouverte.CARTE
 		boutons[PartieDecouverte.CARTE].text = "Jeu libre"
-		boutons[PartieDecouverte.CARTE].get_parent().get_node("Explication").text = "Tout le monde ouvert, sans guide. Ici, mourir fait tout perdre."
+		boutons[PartieDecouverte.CARTE].get_parent().get_node("Explication").text = "Tout le monde ouvert, sans guide. Ici, mourir ramène au château."
 		cartes.add_child(decouverte)
 		cartes.move_child(decouverte, 0)
 		bouton.grab_focus()
@@ -196,7 +197,7 @@ static func etat_sauvegarde(chemin: String) -> String:
 	var partie = lu.get("partie", lu) if lu is Dictionary else null
 	if partie is Dictionary and partie.get("quitter_tue") is bool and partie["quitter_tue"] \
 			and partie.get("quitte_expres") is bool and partie["quitte_expres"]:
-		return "Quitté en plein combat : tu es mort"
+		return "Quitté en plein combat : il est à refaire"
 	var joueur = partie.get("joueur") if partie is Dictionary else null
 	var personnage = joueur.get("personnage") if joueur is Dictionary else null
 	if not personnage is Dictionary:
@@ -252,6 +253,7 @@ func _ouvrir(carte: String) -> void:
 	# La carte s'installe d'un coup : l'image va s'arrêter, l'écran le dit avant.
 	chargement.text = Mots.dire("installation")
 	Mots.noter(get_node("/root/Debug"), "accueil, %s" % carte, chargement.text)
+	Passage.couvrir(get_tree())  # il reste jusqu'au jeu rendu, et retient les touches
 	for i in 2:
 		await get_tree().process_frame
 	# La scène et ses scripts se lisent ici, dans le jeu (jamais dans un fil) ; le lourd est déjà là.

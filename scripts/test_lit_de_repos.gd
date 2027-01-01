@@ -235,7 +235,9 @@ func _tester_un_ennemi(lit: Node3D) -> void:
 func _tester_la_mort(lit: Node3D) -> void:
 	print("\n-- D'où l'on repart --")
 	var retour: Node = _heros().get_node("RetourAuSpawn")
-	_verifier(retour._point_de_depart().is_equal_approx(lit.lever()), "du lit où il a dormi")
+	_verifier(retour._point_de_depart().is_equal_approx(_auto.ou_se_relever(Vector3.INF)), "du château, sur la carte d'essai")
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
+	_verifier(retour._point_de_depart().is_equal_approx(lit.lever()), "sans cette règle, du lit où il a dormi")
 	_verifier(_auto.position_valide(_heros(), lit.lever()), "il y a la place de se lever")
 	var garde: Variant = _auto.compte[Lit.CLE_COMPTE]
 	lit.free()
@@ -263,6 +265,8 @@ func _tester_la_maison_posee() -> void:
 	_verifier(lit.etat == Lit.Etat.LIBRE, "il se relève tout seul, dans la maison")
 	await _tester_la_marche("et repart en marchant, dans la maison")
 	var lever: Vector3 = lit.lever()
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	_verifier(_auto.perdre_la_partie(_heros().get_node("RetourAuSpawn")._point_de_depart()), "la partie est perdue")
 	await _ouvrir()
 	await _images(30)

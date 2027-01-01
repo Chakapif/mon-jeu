@@ -45,6 +45,7 @@ func _lancer() -> void:
 				"carte %s : météorites %s" % [carte, "allumées" if carte == "essai" else "éteintes"])
 	Catalogue.forcer_systeme("coups_plafonnes", false)  # la règle d'origine ; plafonnés : test_dragons_un_coup.gd
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme("duel_dragons", false)  # Cethiel seule ; à deux : test_duel_dragons.gd
 	var ancienne := current_scene.get_instance_id()
 	reload_current_scene()

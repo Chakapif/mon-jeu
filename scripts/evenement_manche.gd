@@ -78,7 +78,7 @@ var journal: Array[String] = []
 var _en_place := false
 ## Force la reprise d'une partie quittée, quel que soit le réglage des données.
 var reprise_imposee := false
-var _poses := {}       # nom : [fichier de scène, pose de départ]
+var _poses := {}       # nom : [fichier de scène, pose de départ, parent, nom du nœud]
 var _servis := {}      # acteurs entrés en scène depuis leur dernière remise à neuf
 var _attente_lac := 0.0        # temps passé près du lac sans que la scène parte
 var _montee_en_cours := false   # les îles sortent encore de l'eau
@@ -138,7 +138,7 @@ func _ready() -> void:
 	for nom in acteurs:
 		var acteur := _acteur(nom)
 		if acteur != null and acteur.scene_file_path != "":
-			_poses[nom] = [acteur.scene_file_path, acteur.transform]
+			_poses[nom] = [acteur.scene_file_path, acteur.transform, acteur.get_parent(), acteur.name]
 	# Différé : les décors et le mécanisme des manches sont alors tous prêts.
 	_premier_depart.call_deferred()
 
@@ -385,6 +385,8 @@ func victoire() -> bool:
 
 ## La manche ne finit pas tant que l'évènement n'est pas gagné.
 func _retenir(oui: bool) -> void:
+	if oui and _a_son_heure:
+		return  # venus de l'horloge : aucune série à retenir, et une vague libre peut finir de son côté
 	var source := get_tree().get_first_node_in_group("vagues")
 	if source == null or not source.has_method("retenir_fin"):
 		return
@@ -515,6 +517,10 @@ func _tout_oublier(acquis := {}) -> void:
 	var numero := memoire.manche if _a_son_heure else manche_imposee
 	if numero == 0:
 		numero = int(source.get("numero")) if source != null else memoire.manche
+	# Ils étaient repartis, ou vaincus : une mort du héros ne les ramène pas, l'histoire les rappelle.
+	if _a_son_heure and _l_histoire_dure() and _horloge.etat(DRAGONS) != HorlogeDuMonde.LA \
+			and not _mort_dans_l_histoire(_cycle().get("dragon", "dragon_volant")):
+		numero = 0
 	_victoire = false
 	memoire.acquis = acquis
 	memoire.oublier_la_manche(numero)
@@ -525,6 +531,9 @@ func _tout_oublier(acquis := {}) -> void:
 ## rentrées, dragon sur son circuit.
 func _remettre_a_neuf(nom: String) -> void:
 	var ancien := _acteur(nom)
+	if ancien == null and _poses.has(nom) and _l_histoire_dure() and is_instance_valid(_poses[nom][2]):
+		_en_mettre_un_neuf(nom)  # son corps fouillé est parti, et rien d'autre ne le ramène
+		return
 	if ancien == null or not _poses.has(nom) or not _servis.get(nom, false):
 		return
 	_servis.erase(nom)
@@ -544,7 +553,61 @@ func _remettre_a_neuf(nom: String) -> void:
 	_ecouter(nom, neuf)
 
 
+func _en_mettre_un_neuf(nom: String) -> void:
+	var neuf: Node3D = (load(_poses[nom][0]) as PackedScene).instantiate()
+	neuf.name = _poses[nom][3]
+	neuf.transform = _poses[nom][1]
+	(_poses[nom][2] as Node).add_child(neuf)
+	_ecouter(nom, neuf)
+
+
+# --- Ce que l'histoire sait des deux dragons -----------------------------------------
+# Tués par elle, ils ne reviennent pas tant qu'elle dure. On lit seulement sa mémoire (« fait » de
+# chaque acteur, evenements_manche.json), rien n'est gardé ici : une quête recommencée, dont les
+# faits sont effacés, ramène ceux qu'elle a tués, et eux seuls.
+
+func _l_histoire_dure() -> bool:
+	return _horloge != null and _horloge.retenu(DRAGONS)
+
+
+func _mort_dans_l_histoire(nom: String) -> bool:
+	var fait := str(_fiche.get("acteurs", {}).get(nom, {}).get("fait", ""))
+	return fait != "" and _l_histoire_dure() and get_node("/root/Joueur").histoire.sait(fait)
+
+
+# Une venue qui commence, ou qui recommence après une mort du héros : Cethiel déjà morte, seul
+# Vorndrak est là, les îles levées. Les deux morts : tout est joué, et la victoire reste, avec les
+# îles (le portail noir de la quête 16 en a besoin).
+func _suivre_l_histoire() -> void:
+	var boss: String = _cycle().get("boss", "boss")
+	var dragon: String = _cycle().get("dragon", "dragon_volant")
+	if not _a_son_heure or not est_la_manche() or not memoire.etat.is_empty() or not _mort_dans_l_histoire(boss):
+		return
+	memoire.acquis[_cycle().get("iles", "iles")] = true
+	if _mort_dans_l_histoire(dragon):
+		_victoire = true
+		memoire.acquis[VICTOIRE] = true
+		memoire.etat = {"etape": _fiche.get("etapes", []).size(), "morts": [boss, dragon], "phase": "combat", "cycle_fini": true}
+	else:
+		memoire.etat = {"etape": 2, "morts": [boss], "phase": "montee"}
+	_noter("l'histoire sait déjà mort : %s" % ", ".join(memoire.etat["morts"]))
+	memoire.enregistrer()
+
+
+## L'histoire attend la mort de [param nom] (« boss », « dragon_volant »), et il est déjà mort ici :
+## la quête a été recommencée. La venue repart, avec ceux que l'histoire ne sait pas morts.
+func deja_mort(nom: String) -> bool:
+	return memoire != null and est_la_manche() and not _en_cours and _est_mort(nom) and not _mort_dans_l_histoire(nom)
+
+
+func recommencer() -> void:
+	_noter("la quête recommence, la venue aussi")
+	memoire.oublier_la_manche(memoire.manche)
+	_commencer()
+
+
 func _commencer() -> void:
+	_suivre_l_histoire()
 	_taire_la_voix()
 	_oublier_la_barriere()
 	_tour += 1
@@ -675,7 +738,8 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 		"presenter":
 			await _presenter(action[1], d_un_coup)
 		"retirer":
-			_cacher(action[1])
+			if not _laisser_le_corps(action[1]):
+				_cacher(action[1])
 		"assombrir":
 			_ciel.assombrir(0.0 if d_un_coup else action[1] * allure)
 		"eclaircir":
@@ -709,6 +773,18 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 				await _sorcier_part()
 		_:
 			push_warning("evenement_manche.gd : action inconnue %s" % [action[0]])
+
+
+# Le dragon volant mort ne se retire pas : il finit sa chute, et son corps reste jusqu'à la fouille
+# (dragon_combat.gd). Caché à cet instant, il s'arrêtait en l'air, invisible, sans son butin.
+func _laisser_le_corps(nom: String) -> bool:
+	var acteur := _acteur(nom)
+	var combat := acteur.get_node_or_null("Combat") if acteur != null else null
+	if combat == null or not "sans_retour" in combat or combat.situation == combat.Situation.VIVANT:
+		return false
+	combat.sans_retour = true
+	_noter("%s n'est pas retiré : son corps attend la fouille" % nom)
+	return true
 
 
 func _presenter(nom: String, d_un_coup: bool) -> void:

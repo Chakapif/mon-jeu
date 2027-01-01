@@ -174,7 +174,7 @@
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland vient vers toi, du mur des noms, dans la cour.",
+			"journal": "Roland vient vers toi, du mur des noms, dans la cour. Parle-lui.",
 			"phrases": [
 				{
 					"qui": "roland",
@@ -215,7 +215,7 @@
 				"dit": [
 					{
 						"qui": "roland",
-						"texte": "Il y a un coffre, dans le donjon. Ce que tu y laisses reste, même sans toi.",
+						"texte": "Il y a un coffre, dans le donjon. Ce que tu y mets ne se perd jamais, et tu le retrouves aussi chez toi.",
 						"voix": ""
 					}
 				]

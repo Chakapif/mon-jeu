@@ -65,6 +65,7 @@ func _ouvrir(carte: String, manche := 0, systemes := {}) -> void:
 	EvenementManche.manche_imposee = manche
 	Catalogue.choisir_reglages("" if carte == "jeu" else carte)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	for nom: String in systemes:
 		Catalogue.forcer_systeme(nom, systemes[nom])
 	_joueur.reinitialiser()

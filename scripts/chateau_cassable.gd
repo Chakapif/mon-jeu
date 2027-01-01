@@ -74,6 +74,7 @@ func _rendre_reparable(mur: Node) -> void:
 		AReparer.poser(mur, mur.to_local(mur.milieu(cote)) + Vector3.UP * taille.y / 2.0,
 			Vector3(float(mur.reglages["largeur_m"]), taille.y, taille.z + MARGE), {
 				"nom": "le mur",
+				"au_chateau": true,
 				"objet": reglages["mur"]["objet"],
 				"son": "coup_de_pioche",
 				"combien": func() -> int: return mur.coups_a_refaire(cote) * int(reglages["mur"]["par_coup"]),
@@ -82,6 +83,7 @@ func _rendre_reparable(mur: Node) -> void:
 	var tour: Vector3 = mur.taille_de_la_tour()
 	AReparer.poser(mur, Vector3.UP * taille.y / 2.0, Vector3(tour.x, taille.y, tour.z + MARGE), {
 		"nom": "la tour du mur",
+		"au_chateau": true,
 		"objet": reglages["mur"]["objet"],
 		"son": "coup_de_pioche",
 		"combien": func() -> int: return mur.coups_a_refaire(MurCassable.MILIEU) * int(reglages["mur"]["par_coup"]),
@@ -118,6 +120,7 @@ func _poser_une_porte(nom: String, fiche: Dictionary, chateau: Node) -> void:
 	AReparer.poser(porte, Vector3(0.0, porte.ouverture.y / 2.0, -float(fiche["recul_m"])),
 		Vector3(porte.ouverture.x, porte.ouverture.y, 1.0), {
 			"nom": fiche["nom"],
+			"au_chateau": true,
 			"objet": fiche["objet"],
 			"son": "coupe_bois",
 			"combien": func() -> int: return int(fiche["reparer"]) if porte.est_perce() else 0,

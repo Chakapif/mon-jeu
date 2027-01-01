@@ -65,6 +65,7 @@ func _petit_monde() -> void:
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("boss_final", true)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	_personnage = root.get_node("Joueur").personnage
 	_monde = Node3D.new()

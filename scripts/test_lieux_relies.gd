@@ -30,6 +30,7 @@ func _lancer() -> void:
 	print("=== Les lieux reliés à l'histoire ===")
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme("meteorites", false)
 	root.get_node("Debug").ligne_notee.connect(_lignes.append)
 	var voulues := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a in PARTIES)

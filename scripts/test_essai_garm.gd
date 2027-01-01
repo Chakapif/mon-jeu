@@ -45,6 +45,7 @@ func _lancer() -> void:
 		_cartes()
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.obtenir_pnj("garm")["niveaux_donnes"] = 0  # tous les combats au même niveau
 	root.get_node("Joueur").reinitialiser()
 	_monde = Node3D.new()
@@ -845,3 +846,4 @@ func _mort() -> void:
 		_verifier(not passage.ailleurs() and _heros.global_position.distance_to(depart.position) < 1.5,
 			"%s : il revient au départ (à %.1f m)" % [ou, _heros.global_position.distance_to(depart.position)])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)

@@ -28,6 +28,7 @@ func _lancer() -> void:
 	DirAccess.remove_absolute(CHEMIN)
 	_dragons_a_leur_heure = false
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _rouvrir()
 	for numero: String in PAR_COMMANDE:
 		Histoire.ici(current_scene)._commande({"numero": numero})

@@ -18,6 +18,7 @@ const Compte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
+const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
 
 const PREFIXE := "histoire_"
 const RAYON_M := 10.0
@@ -39,6 +40,8 @@ signal quete_commencee(fiche: Dictionary)
 signal etape_commencee(etape: Dictionary)
 signal etape_finie(etape: Dictionary)
 signal quete_finie(fiche: Dictionary)
+## Le héros est mort : la quête en cours repart de sa première étape.
+signal quete_recommencee(fiche: Dictionary)
 ## Une quête « a_venir » : pas encore de vrai lieu ni de vrai combat. Sa page (titre, « passe »),
 ## puis la suivante ; sa mémoire est posée comme si elle était faite (première option des choix).
 signal quete_a_venir(fiche: Dictionary)
@@ -50,6 +53,8 @@ var joueur  # joueur.gd (l'autoload, ou un Joueur.new() des tests)
 var dossier := Recit.DOSSIER
 ## Le compte de la sauvegarde (le mur des noms) ; une fonction, car il est relu.
 var lire_compte := func() -> Dictionary: return {}
+## Les lieux et le château, tels qu'ils sont : {"lieux", "chateau"} (histoire.gd). Retenus au début d'une quête.
+var lire_le_monde := func() -> Dictionary: return {}
 var _regex := {}
 var _note_en_cours := false
 ## Vrai en jeu : ecoute_du_jeu.gd donne les vrais signaux (sur_evenement). Les lignes du journal
@@ -173,10 +178,63 @@ func _commencer(fiche: Dictionary) -> void:
 		quete_a_venir.emit(fiche)
 		change.emit()
 		return
+	memoire().depart = Refaire.depart(fiche, memoire().faits, _le_monde())
 	_noter("quête %s commencée : %s" % [Recit.dite_de(fiche), fiche["titre"]])
 	quete_commencee.emit(fiche)
 	_dire(fiche.get("phrases", []))
 	_entrer_etape()
+
+
+# --- Après une mort ------------------------------------------------------------
+
+func _le_monde() -> Dictionary:
+	var monde: Dictionary = lire_le_monde.call()
+	monde["dragon"] = joueur.dragon
+	monde["loup"] = not joueur.compagnon.is_empty()
+	return monde
+
+
+## Une partie commencée avant cette règle, ouverte au milieu d'une quête : son état de départ est
+## refait d'après la fiche, une fois, et gardé avec la partie.
+func retenir_le_depart() -> void:
+	var fiche := quete_en_cours()
+	if fiche.is_empty() or str(memoire().depart.get("quete", "")) == str(fiche["id"]):
+		return
+	memoire().depart = Refaire.deviner(fiche, memoire().faits, _le_monde())
+	_noter("quête %s : pas d'état de départ dans cette partie, refait d'après la fiche (%d faits sur %d)" % [
+		Recit.dite_de(fiche), memoire().depart["faits"].size(), memoire().faits.size()])
+
+
+## La partie relue après une mort (sauvegarde.gd) : la quête est déjà à sa première étape, il reste
+## à rendre ce qu'elle avait pris, à le dire, et à y entrer. Faux s'il n'y a rien à refaire.
+func recommencer() -> bool:
+	rendre_ce_qui_a_ete_pris()
+	if not memoire().a_refaire:
+		return false
+	memoire().a_refaire = false
+	_vague_repart = false
+	var fiche := quete_en_cours()
+	if fiche.is_empty():
+		return false
+	_noter("quête %s recommencée après une mort (%d) : %s" % [Recit.dite_de(fiche), int(memoire().depart.get("fois", 1)), fiche["titre"]])
+	quete_recommencee.emit(fiche)
+	_entrer_etape()
+	return true
+
+
+## Sac plein : le reste attend qu'il y ait une place (histoire.gd essaie de nouveau). [param dire_plein] :
+## le journal dit ce qui attend.
+func rendre_ce_qui_a_ete_pris(dire_plein := true) -> void:
+	for cle: String in memoire().a_rendre.keys():
+		var nombre: int = memoire().a_rendre[cle]
+		if cle == "pieces":
+			joueur.inventaire.gagner_pieces(nombre)
+		elif not joueur.inventaire.ramasser(cle, nombre):
+			if dire_plein:
+				_noter("sac plein, encore à rendre : %s ×%d" % [cle, nombre])
+			continue
+		memoire().a_rendre.erase(cle)
+		_noter("rendu, la quête est à refaire : %s ×%d" % [cle, nombre])
 
 
 # Ce qu'une quête faite laisse dans la mémoire du monde, sans le compte : la première option
@@ -222,6 +280,11 @@ func relancer() -> void:
 		for avant: Dictionary in quete_en_cours()["etapes"].slice(0, numero_etape()):
 			if avant.get("dure_la_quete", false):
 				etape = avant
+	# Son fait retenu pendant une étape retirée depuis : la partie s'ouvre droit sur elle.
+	if memoire().sait(AVANCE + cle_de_l_etape()):
+		_noter("étape %s : son fait est déjà arrivé, elle est faite" % etape.get("id", "?"))
+		_compter(etape_en_cours())
+		return
 	if not etape.is_empty() and etape["type"] == "script":
 		_noter("étape %s : script relancé à l'ouverture de la carte" % etape.get("id", "?"))
 		script_demande.emit(etape)
@@ -263,6 +326,8 @@ func finir_etape(id_etape := "") -> void:
 	if etape.is_empty() or id_etape != "" and str(etape.get("id", "")) != id_etape:
 		return
 	memoire().compteurs.erase(_cle_compteur())
+	if cle_de_l_etape() in Refaire.FAITES_POUR_DE_BON:
+		memoire().noter(Refaire.faite(cle_de_l_etape()))
 	_appliquer(etape.get("memoire", {}))
 	for qui: String in etape.get("revient", []):
 		memoire().ressusciter(qui)
@@ -596,6 +661,7 @@ func _replique(qui: String, etape_seulement: bool) -> String:
 						if porte == "":
 							return _texte(etape.get("pas_encore", []))
 						joueur.inventaire.retirer(porte, 1)
+						memoire().prendre(porte, 1)
 					var dite := _texte(etape.get("phrases", []))
 					finir_etape(str(etape.get("id", "")))
 					return dite

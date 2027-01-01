@@ -732,8 +732,9 @@ func _ailleurs() -> void:
 		_verifier(_d() == null and root.get_node("Sauvegarde").chemin == attendu
 			and attendu.begins_with(NORMALE.get_basename()), "%s : pas de découverte, sa partie dans %s" % [carte, attendu])
 		_verifier(Catalogue.systeme_actif(Partie.SYSTEME) == (carte == "essai"), "%s : système %s" % [carte, "allumé" if carte == "essai" else "éteint"])
-		# Sur Jeanzantest aussi, depuis le 29/12 : chaque partie y repart de zéro (test_partie_neuve.gd).
-		_verifier(root.get_node("Sauvegarde").tout_perdu() == (carte != "jeu"), "%s : la mort coûte comme avant" % carte)
+		# Jeanzantest : chaque partie y repart de zéro (test_partie_neuve.gd). Carte d'essai : au château.
+		_verifier(root.get_node("Sauvegarde").tout_perdu() == (carte == "jeanzantest") and root.get_node("Sauvegarde").quete_refaite() == (carte == "essai"),
+			"%s : la mort y suit la règle de la carte" % carte)
 		_verifier(get_nodes_in_group("mort_gratuite").is_empty(), "%s : aucune mort gratuite" % carte)
 		if carte == "essai":
 			_verifier(get_first_node_in_group("liste_a_tester") != null, "la liste des essais est revenue")

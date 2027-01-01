@@ -134,6 +134,7 @@ func _ready() -> void:
 	_retour.focus_mode = Control.FOCUS_NONE
 	_retour.visible = false
 	_retour.pressed.connect(revenir)
+	_retour.add_to_group("coin_de_la_minimap")  # l'objectif de l'histoire se met dessous (ecran_histoire.gd)
 	add_child(_retour)
 	_retour.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(MARGE))
 	_retour.position.y += SOUS_LES_IMAGES

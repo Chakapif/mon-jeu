@@ -37,6 +37,7 @@ func _lancer() -> void:
 	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _lignes.append(t))
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 900:
 		await process_frame
@@ -115,12 +116,13 @@ func _dalles(x: float, z: float) -> Variant:
 
 
 func _la_porte_de_morvan() -> Node3D:
+	root.get_node("Histoire")._commande({"numero": "14", "etape": "livre"})  # elle ne s'allume qu'à son étape
+	await _images(5)
 	var y: Variant = _dalles(COUR.x, COUR.y)
 	_verifier(y != null and absf(float(y)) < 3.0, "le sol de la cour est sous ses pieds (%s)" % y)
 	print("   sol de la cour en %s : %s m" % [COUR, y])
 	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, Vector3(COUR.x, (0.0 if y == null else float(y)) + 0.3, COUR.y)))
 	await _images(20)
-	root.get_node("Joueur").histoire.noter("mort:vorndrak")
 	var ici := _joueur.global_position
 	var portes: Node3D = PortailsDeMorvan.poser(root, root.get_node("Histoire").deroulement, ici + Vector3.FORWARD * 9.0, Vector3.FORWARD)
 	await _images(5)

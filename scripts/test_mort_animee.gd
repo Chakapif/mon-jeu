@@ -417,6 +417,7 @@ func _lancer() -> void:
 	await _charger("essai")
 	# D'abord la scène seule, sans rechargement : ce que donne l'interrupteur éteint.
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 
 	print("--- au sol, W tenue ---")
 	_replacer()

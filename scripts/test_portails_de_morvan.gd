@@ -12,6 +12,9 @@ extends SceneTree
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const SceneActe3 := preload("res://scripts/histoire/acte3/scene_acte3.gd")
 const PortailsDeMorvan := preload("res://scripts/histoire/acte3/portails_de_morvan.gd")
+const Joueur := preload("res://scripts/joueur.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
+const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const CENTRE := Vector2(90.0, 0.0)  # le milieu du château (horloge_du_monde.json, « vague »)
 ## [x, z, regard en degrés depuis le nord (-z), vers la droite], et ce que c'est.
 const ENDROITS := [
@@ -44,6 +47,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	root.get_node("Joueur").relire_donnees()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _lignes.append(t))
 	var monde: Node3D = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(monde)
@@ -110,13 +114,17 @@ func _lancer() -> void:
 	_finir()
 
 
-# Le ciel ouvert (quête 14) et Morvan parti : toutes ses portes ensemble, sauf les éteintes. Aucune n'en touche une autre, on
+# L'histoire finie : toutes ses portes ensemble, sauf les éteintes. Aucune n'en touche une autre, on
 # entre dans celle qu'on voit ; toutes entre les murs.
 func _toutes(ici: Vector3, morvan: Vector3, dos: Vector3) -> void:
-	var memoire = root.get_node("Joueur").histoire
-	for fait: String in ["mort:vorndrak", "vu:depart_de_morvan"]:
-		memoire.noter(fait)
-	var portes: Node3D = PortailsDeMorvan.poser(root, root.get_node("Histoire").deroulement, morvan, dos)
+	var joueur = Joueur.new()
+	var d := Deroulement.new(joueur)
+	for fiche: Dictionary in Recit.quetes(d.dossier):
+		var etat: EtatQuete = joueur.quetes.enregistrer_quete(d.id_etat(fiche), fiche["etapes"].size())
+		etat.commencer()
+		while not etat.est_terminee():
+			etat.avancer_etape()
+	var portes: Node3D = PortailsDeMorvan.poser(root, d, morvan, dos)
 	var voulues: int = SceneActe3.lire("visiteur")["portails"].filter(func(p: Dictionary) -> bool: return not p.get("eteint", false)).size()
 	var ou: Array = portes.portails.map(func(p: Dictionary) -> Vector3: return p["noeud"].global_position)
 	var pres := INF
@@ -130,9 +138,8 @@ func _toutes(ici: Vector3, morvan: Vector3, dos: Vector3) -> void:
 	_verifier(ou.size() == voulues and pres >= float(SceneActe3.lire("visiteur")["portail_m"][0]), "les %d ouvertes ensemble : aucune n'en touche une autre (%.1f m entre %s)" % [ou.size(), pres, lesquelles])
 	_verifier(ou.all(portes.entre_les_murs), "toutes entre les murs %s" % [ou.filter(func(p: Vector3) -> bool: return not portes.entre_les_murs(p))])
 	portes.queue_free()
-	for fait: String in ["mort:vorndrak", "vu:depart_de_morvan"]:
-		memoire.faits.erase(fait)
 	await process_frame
+	joueur.free()
 
 
 func _finir() -> void:

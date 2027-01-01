@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "Les scènes de l'acte 3 (quêtes 12 à 15), jouées par scripts/histoire/acte3/*.gd. Secondes, mètres. Les phrases s'écrivent comme dans les fiches : {\"qui\", \"texte\", \"voix\"} (voix vide en attendant). CHOIX PROVISOIRES : tout se change.",
 	"visiteur": {
-		"_": "Quête 12. Morvan paraît devant le héros quand il est dans la cour de la carte d'essai (« cour » [x, z], « cour_m »). Il parle, puis attend : le héros reste (« reste ») ou s'en va (« dos »). Dans les deux cas c'est non, et il ouvre ses portails. « taille_m » : un vieil homme, pas le géant du lac. « devant_m » : où il paraît, devant la vue. « parle_m » : le héros assez près pour qu'il parle ; « parle_au_plus_tard_s » : il parle quand même. « entre_phrases_s » : le temps entre deux phrases. « attend_s » : le silence qui vaut un refus. « dos_m » : plus loin, le héros lui a tourné le dos. « portails » : le nom, le monde derrière (data/mondes.json, sinon le portail reste sombre et ne mène nulle part), l'angle et la distance depuis Morvan, du côté opposé au héros. Un portail avec « si » (mémoire du monde) ne s'ouvre que quand c'est vrai : le ciel ouvert (quête 14), la tombe du Livre s'ouvre dans la cour, avec « portails_suivants ». « eteint » : vrai, la porte ne s'ouvre pas, le monde derrière n'existe pas encore ; l'enlever la rend. Chaque porte, et Morvan, se pose sur un sol où le héros va à pied (carte des chemins, sinon tout droit), jamais sur un toit ni le haut d'un mur, rien dans le passage, à « entre_portails_m » au moins des autres ; sinon au plus près, puis près du héros. « murs » : l'intérieur de la cour ; quand le héros y est, aucune porte ne se pose dehors.",
+		"_": "Quête 12. Morvan paraît devant le héros quand il est dans la cour de la carte d'essai (« cour » [x, z], « cour_m »). Il parle, puis attend : le héros reste (« reste ») ou s'en va (« dos »). Dans les deux cas c'est non, et il ouvre ses portails. « taille_m » : un vieil homme, pas le géant du lac. « devant_m » : où il paraît, devant la vue. « parle_m » : le héros assez près pour qu'il parle ; « parle_au_plus_tard_s » : il parle quand même. « entre_phrases_s » : le temps entre deux phrases. « attend_s » : le silence qui vaut un refus. « dos_m » : plus loin, le héros lui a tourné le dos. « portails » : le nom, le monde derrière (data/mondes.json, sinon le portail reste sombre et ne mène nulle part), l'angle et la distance depuis Morvan, du côté opposé au héros. « allume » : depuis quelle étape, et avant laquelle, une porte est allumée (« quête/étape » ou « quête ») ; hors de là elle s'éteint et s'en va ; l'histoire finie, toutes sont allumées. « de_morvan » : les trois que sa scène ouvre ; lui parti, il ne reste que celle de la première étape, et chacune se rallume à la sienne. « annonce » : elle s'ouvre avec « portails_suivants ». « eteint » : vrai, la porte ne s'ouvre pas, le monde derrière n'existe pas encore ; l'enlever la rend. Chaque porte, et Morvan, se pose sur un sol où le héros va à pied (carte des chemins, sinon tout droit), jamais sur un toit ni le haut d'un mur, rien dans le passage, à « entre_portails_m » au moins des autres ; sinon au plus près, puis près du héros. « murs » : l'intérieur de la cour ; quand le héros y est, aucune porte ne se pose dehors.",
 		"cour": [
 			66.5,
 			-8.0
@@ -13,7 +13,7 @@
 		"parle_m": 7.0,
 		"parle_au_plus_tard_s": 12.0,
 		"entre_phrases_s": 4.5,
-		"attend_s": 25.0,
+		"attend_s": 15.0,
 		"dos_m": 26.0,
 		"geste_s": 3.0,
 		"apres_portails_s": 4.0,
@@ -26,6 +26,8 @@
 		"portails": [
 			{
 				"id": "benkei",
+				"de_morvan": true,
+				"allume": {"depuis": "12_le_visiteur/forge", "avant": "12_le_visiteur/breche"},
 				"nom": "le pont des mille sabres",
 				"monde": "pont_des_sabres",
 				"angle_deg": -55,
@@ -33,6 +35,8 @@
 			},
 			{
 				"id": "garlon",
+				"de_morvan": true,
+				"allume": {"depuis": "12_le_visiteur/clairiere", "avant": "12_le_visiteur/maison"},
 				"nom": "la clairière de Garlon",
 				"monde": "clairiere",
 				"angle_deg": 0,
@@ -40,6 +44,8 @@
 			},
 			{
 				"id": "talos",
+				"de_morvan": true,
+				"allume": {"depuis": "12_le_visiteur/labyrinthe", "avant": "12_le_visiteur/clairiere"},
 				"nom": "le labyrinthe",
 				"monde": "labyrinthe",
 				"angle_deg": 55,
@@ -52,19 +58,16 @@
 				"monde": "foret_de_cedres",
 				"angle_deg": -110,
 				"distance_m": 10.0,
-				"si": {
-					"fait:14_vorndrak": true
-				}
+				"allume": {"depuis": "15_celle_qui_attendait"}
 			},
 			{
 				"id": "naneferkaptah",
+				"annonce": true,
+				"allume": {"depuis": "14_vorndrak/livre", "avant": "14_vorndrak/ciel"},
 				"nom": "la tombe du Livre",
 				"monde": "tombe_du_livre",
 				"angle_deg": 110,
-				"distance_m": 10.0,
-				"si": {
-					"mort:vorndrak": true
-				}
+				"distance_m": 10.0
 			},
 			{
 				"id": "passeur",
@@ -73,9 +76,7 @@
 				"monde": "passeur",
 				"angle_deg": -28,
 				"distance_m": 15.0,
-				"si": {
-					"fait:14_vorndrak": true
-				}
+				"allume": {"depuis": "15_celle_qui_attendait"}
 			},
 			{
 				"id": "popiel",
@@ -84,9 +85,7 @@
 				"monde": "ile_de_l_immortel",
 				"angle_deg": 28,
 				"distance_m": 15.0,
-				"si": {
-					"fait:14_vorndrak": true
-				}
+				"allume": {"depuis": "15_celle_qui_attendait"}
 			}
 		],
 		"phrases": [
@@ -130,7 +129,7 @@
 		"parti": [
 			{
 				"qui": "",
-				"texte": "Il n'y a plus personne. Les portes restent.",
+				"texte": "Il n'y a plus personne. Une seule porte reste ouverte.",
 				"voix": ""
 			}
 		],
@@ -151,12 +150,16 @@
 		"entre_portails_m": 2.0
 	},
 	"lac": {
-		"_": "Quête 13, étape « cethiel ». Aldric a parlé ; il se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z], hors des murs, au plus près du sol où l'on marche), muet, et le héros passe (« passe_m » : assez près pour passer devant lui). Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ». La mort de Cethiel finit l'étape ; Aldric rentre alors à sa place.",
+		"_": "Quête 13, étape « cethiel ». Aldric a parlé ; il se tient sur le chemin du lac (« aldric_sur_le_chemin » [x, z], hors des murs, au plus près du sol où l'on marche), muet, et le héros passe (« passe_m » : assez près pour passer devant lui). Au lac (« centre », « pres_m »), les dragons sont appelés (horloge du monde, « dragons ») sans attendre leur heure : ils s'annoncent « signes_s », et l'objectif dit « signes_journal », puis « scene_journal » pendant la scène de leur arrivée ; refusé (un autre événement en cours), on réessaie toutes les « reessai_s ». « demande » : celui que l'étape attend (evenements_manche.json) ; mort dans une venue d'avant alors que l'histoire ne le sait plus, la venue recommence. La mort de Cethiel finit l'étape ; Aldric rentre alors à sa place.",
 		"centre": [
 			100.0,
 			-105.0
 		],
 		"pres_m": 75.0,
+		"demande": "boss",
+		"scene_journal": "Vorndrak arrive. Le lac bouge : elle va sortir.",
+		"signes_s": 15.0,
+		"signes_journal": "Ils t'ont senti. Tiens-toi prêt.",
 		"reessai_s": 10.0,
 		"arrivee": [
 			{
@@ -179,21 +182,26 @@
 		]
 	},
 	"vorndrak": {
-		"_": "Quête 14, étape « vorndrak ». Tant qu'il vit, le héros revenu au lac (« centre » [x, z], « pres_m ») y trouve les dragons : repartis (mort du héros, carte quittée), ils sont rappelés (horloge du monde, « dragons »), et on réessaie toutes les « reessai_s ».",
+		"_": "Quête 14, étape « vorndrak ». Tant qu'il vit, le héros revenu au lac (« centre » [x, z], « pres_m ») y trouve les dragons : repartis (mort du héros, carte quittée), ils sont rappelés (horloge du monde, « dragons », « signes_s » et « signes_journal » comme au lac), et on réessaie toutes les « reessai_s ».",
 		"centre": [100.0, -105.0],
 		"pres_m": 75.0,
+		"demande": "dragon_volant",
+		"signes_s": 15.0,
+		"signes_journal": "Ils t'ont senti. Tiens-toi prêt.",
 		"reessai_s": 10.0
 	},
 	"melusine": {
-		"_": "Quête 14. Le héros revient près de Mélusine ou de son lutrin (« parle_m », à plat ; « lutrin » [x, z]), et tant qu'il n'y est pas, une ligne au journal toutes les « guet_s » secondes : elle dit ce qu'elle a mal lu, pose son livre, puis marche seule « marche_m » mètres en « marche_s » secondes vers la grande porte (« vers » [x, z]), le chemin du lac et du portail noir, et ne se voit plus. Absente de la carte (rouverte, ou enchantements éteints) : cherchée de nouveau, puis ses phrases sont dites sans elle après « sans_elle_s ».",
+		"_": "Quête 14. Le héros revient près de Mélusine ou de son lutrin (« parle_m », à plat ; « lutrin » [x, z]), et tant qu'il n'y est pas, une ligne au journal toutes les « guet_s » secondes : elle dit ce qu'elle a mal lu, pose son livre, puis marche seule « marche_m » mètres en « marche_s » secondes vers la grande porte (« vers » [x, z]), le chemin du lac et du portail noir, et ne se voit plus. Une porte du château fermée sur son chemin s'ouvre à « ouvre_m » devant elle, et se referme à « referme_m » derrière. Absente de la carte (rouverte, ou enchantements éteints) : cherchée de nouveau, puis ses phrases sont dites sans elle après « sans_elle_s ».",
 		"parle_m": 10.0,
 		"lutrin": [70.0, -14.4],
 		"guet_s": 15.0,
 		"entre_phrases_s": 4.5,
 		"pose_s": 2.5,
 		"marche_m": 28.0,
-		"marche_s": 20.0,
-		"allure_m_s": 1.4,
+		"marche_s": 14.0,
+		"allure_m_s": 2.0,
+		"ouvre_m": 5.0,
+		"referme_m": 3.5,
 		"vers": [
 			48.0,
 			-10.0

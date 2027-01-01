@@ -463,6 +463,7 @@ func _tester_en_jeu() -> void:
 
 	# Une vraie mort qui ne coûte que cela : la liste de rachat perd l'équipement.
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", true)
 	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 	p.definir_pv(0)

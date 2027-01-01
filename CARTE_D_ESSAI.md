@@ -31,6 +31,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | De vrais boutons dans les fenêtres | jouable |
 | La branche du Sicaire | jouable |
 | Butin à ton niveau | jouable |
+| Butin laissé : un boss qui ne revient pas garde sa pièce dans un coffre | jouable |
 | Butin sans hasard : chaque boss, gardien et coffre donne sa pièce, une fois par héros | jouable |
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
@@ -206,6 +207,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
 | Six potions de plus chez Gaspard | jouable |
+| Mourir ramène au château | jouable |
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
@@ -685,6 +687,20 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 | Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 16.0, "poids_sans_a_lancer": 20.0 }, { "categorie": "armure", "poids": 24.0, "poids_sans_a_lancer": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 15.0, "poids_sans_a_lancer": 25.0 }, { "categorie": "a_lancer", "poids": 20.0 }] | `scripts/bdd/data/butin.json` |
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "cape_elfe", "poids": 2.0 }, { "objet": "robe_magicien", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+
+## Butin laissé : un boss qui ne revient pas garde sa pièce dans un coffre
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+Garm, le gardien des orages, Cethiel et Vorndrak ne se combattent qu'une fois dans l'histoire. Reparti sans fouiller leur corps, le héros retrouve leur butin dans un coffre : devant les ruines, au bord du cercle des orages, et au bord du lac pour les deux dragons. Rien ne se gagne deux fois : tant que le corps porte encore son butin, il n'y a pas de coffre ; et pas de coffre pour une pièce des dragons que le héros a déjà. Places et phrases : choix provisoires.
+
+- **Où** : Devant les ruines sous la neige, au bord du cercle des orages, et sur la rive du lac.
+- **Comment l'essayer** : Battre l'un des quatre, partir sans fouiller, fermer la partie et la rouvrir : une phrase dit où attend le coffre. L'ouvrir, puis rouvrir la partie : il n'est plus là.
+- **Pour le mettre dans le jeu** : Copier « laisses », sous « sans_hasard », de essai/butin.json dans butin.json, et poser le nœud ButinLaisse dans la carte de jeu.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| quels boss, où est leur coffre, et sa phrase | {  } | { "marchand": { "paliers": [{ "quetes": 0.0, "rarete": "commun" }, { "quetes": 2.0, "rarete": "peu_commun" }] }, "ennemi_ordinaire": { "pieces": 25.0, "potion": "potion_vie", "potion_toutes_les": 10.0, "arme_blanche": true }, "sources": { "ennemi:necromancien": { "objets": [{ "objet": "grimoire", "r… (la suite dans le fichier) | `scripts/bdd/data/butin.json` |
 
 ## Butin sans hasard : chaque boss, gardien et coffre donne sa pièce, une fois par héros
 
@@ -1776,6 +1792,7 @@ Une vague trouve une porte ou un mur ouvert, et personne pour l'arrêter : elle 
 |---|---|---|---|
 | Coups qu'un étal supporte | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
 | Articles que le marchand sauve | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
+| Pains et potions sauvés à coup sûr | {  } | { "potion_vie": 4.0, "potion_mana": 4.0, "pain": 4.0 } | `scripts/bdd/data/marchand.json` |
 | Bûches pour rebâtir un étal | 6 | 6 | `scripts/bdd/data/horloge_du_monde.json` |
 | Durée du feu (s) | 60 | 60 | `scripts/bdd/data/horloge_du_monde.json` |
 | À partir de quelle venue | 2 | 2 | `scripts/bdd/data/horloge_du_monde.json` |
@@ -2212,7 +2229,7 @@ Rien ne se lance : des oiseaux s'envolent, la terre se soulève, une lueur monte
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Première vague, écart entre deux, durée des signes (s) | { "systeme": "vagues", "priorite": 10.0, "premier_s": 480.0, "entre_s": [480.0, 960.0], "signes_s": 60.0, "reste_s": 240.0 } | { "systeme": "vagues", "priorite": 10.0, "premier_s": 480.0, "entre_s": [480.0, 960.0], "signes_s": 60.0, "reste_s": 240.0 } | `scripts/bdd/data/horloge_du_monde.json` |
-| Premiers dragons, écart entre deux, durée des signes (s) | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0, "pendant_l_histoire": false, "quetes": ["13_la_dame_du_lac", "14_vorndrak"] } | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0, "pendant_l_histoire": false, "quetes": ["13_la_dame_du_lac", "14_vorndrak"] } | `scripts/bdd/data/horloge_du_monde.json` |
+| Premiers dragons, écart entre deux, durée des signes (s) | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0, "pendant_l_histoire": false, "force_monte_pendant_l_histoire": false, "quetes": ["13_la_dame_du_lac", "14_vorndrak"], "ennemis": ["dragon_boss"] } | { "systeme": "horloge_du_monde", "priorite": 20.0, "premier_s": 3600.0, "entre_s": [3600.0, 5400.0], "signes_s": 180.0, "reste_s": 720.0, "pendant_l_histoire": false, "force_monte_pendant_l_histoire": false, "quetes": ["13_la_dame_du_lac", "14_vorndrak"], "ennemis": ["dragon_boss"] } | `scripts/bdd/data/horloge_du_monde.json` |
 | Répit après un grand événement (s) | 90 | 90 | `scripts/bdd/data/horloge_du_monde.json` |
 | Secondes entre deux coups au château | 15 | 15 | `scripts/bdd/data/horloge_du_monde.json` |
 | Ce que veut une vague, et combien de coups elle donne | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0, "pille": true }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | { "porte": { "part": 5.0, "des_la": 1.0, "troupe": 1.0, "coups": 6.0, "pille": true }, "eprouver": { "part": 3.0, "des_la": 2.0, "troupe": 0.5, "coups": 2.0 }, "passer": { "part": 1.0, "des_la": 3.0, "troupe": 0.0, "coups": 0.0 } } | `scripts/bdd/data/horloge_du_monde.json` |
@@ -2413,9 +2430,9 @@ Sept bûchers, du départ jusqu'à la porte de guerre. On allume le premier, et 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| secondes contre le bois pour qu'il prenne | 5 | 5 | `scripts/bdd/data/lieux_vivants/feux.json` |
+| secondes contre le bois pour qu'il prenne | 3 | 3 | `scripts/bdd/data/lieux_vivants/feux.json` |
 | secondes avant que le feu suivant réponde | 7 | 7 | `scripts/bdd/data/lieux_vivants/feux.json` |
-| place des bûchers (m) | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "prend_s": 9.0, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true, "prend_s": 14.0 }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | `scripts/bdd/data/lieux_vivants/feux.json` |
+| place des bûchers (m) | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | [{ "nom": "la fourche du départ", "x": -39.0, "z": 152.0, "a_la_torche": true, "prend_s": 2.0 }, { "nom": "la colline du sud-est, tenue", "x": 40.0, "z": 72.0, "a_la_torche": true, "gardes": ["fonceur", "souffleur"] }, { "nom": "la grande tour du château", "x": 105.0, "z": 0.0 }, { "nom": "la colline du nord-est", "x": 48.0, "z": -75.0 }, { "nom": "le bord de la route", "x": 8.0, "z": -137.0 }, { "nom": "le carrefour du nord, bois mouillé", "x": -52.0, "z": -148.0, "a_la_torche": true }, { "nom": "la porte de guerre", "x": -75.0, "z": -203.0 }] | `scripts/bdd/data/lieux_vivants/feux.json` |
 | coups des gardes | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | `scripts/bdd/data/lieux_vivants/feux.json` |
 
 ## La tombe du géant
@@ -2498,7 +2515,7 @@ Quand l'ordinateur n'arrive plus à suivre, le jeu ralentit un instant au lieu d
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
 
-Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa mana en 5 secondes, une part à chaque seconde. Un coup reçu, une attaque ou une touche de déplacement le relève tout de suite. Le lit sert entre les combats : il faut 10 secondes sans coup reçu ni ennemi tout près. Après une mort, on repart du dernier lit où l'on a dormi.
+Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa mana en 5 secondes, une part à chaque seconde. Un coup reçu, une attaque ou une touche de déplacement le relève tout de suite. Le lit sert entre les combats : il faut 10 secondes sans coup reçu ni ennemi tout près.
 
 - **Où** : Dans les maisons posées avec /poser maison ; la première attend près d'une tour du dôme.
 - **Comment l'essayer** : Perdre un peu de vie, s'éloigner des ennemis, attendre 10 secondes, puis clic droit sur le lit. Essayer aussi juste après un coup : une phrase dit pourquoi c'est refusé.
@@ -2515,10 +2532,10 @@ Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa ma
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
 
-Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu repars de là et non du départ. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Détruit, il ne perd rien : reconstruis-le, tout y est encore. Celui du château n'est jamais touché.
+Deux meubles pour ta maison, un seul de chaque. Le lit : on s'y repose entre deux combats. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Détruit, il ne perd rien : reconstruis-le, tout y est encore. Celui du château n'est jamais touché.
 
 - **Où** : Dans la maison que tu construis (touche H).
-- **Comment l'essayer** : H, puis 5 pour le lit et 6 pour le coffre, sur un sol déjà posé. R les tourne. Pour le lit : mourir, puis regarder d'où l'on repart. Pour le coffre : y ranger un objet sans valeur, attirer deux squelettes dans la maison et rester près d'eux.
+- **Comment l'essayer** : H, puis 5 pour le lit et 6 pour le coffre, sur un sol déjà posé. R les tourne. Pour le lit : perdre un peu de vie, puis s'y allonger. Pour le coffre : y ranger un objet sans valeur, attirer deux squelettes dans la maison et rester près d'eux.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lit_et_coffre » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction », et « maison_attaquee » pour que le coffre puisse être détruit.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -2573,7 +2590,7 @@ Une longue-vue de qualité commune, en bois et laiton. Dans la version des joueu
 Trois squelettes s'acharnent sur un loup. Eux battus, une potion de vie le relève, et il te suit. Il mord l'ennemi que tu as choisi, pour un dixième de tes dégâts, et le ralentit par moments. Il ne se mêle pas des boss : il s'assied et attend.
 
 - **Où** : En forêt, à une cinquantaine de mètres du départ, près du chemin du château.
-- **Comment l'essayer** : Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il est perdu. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.
+- **Comment l'essayer** : Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il reste avec toi, sauf pendant la quête où tu l'as sauvé : elle est à refaire. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « loup_compagnon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir l'endroit du sauvetage pour cette carte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -2641,10 +2658,10 @@ La maison que l'on construit change d'allure : murs de rondins sur un pied de pi
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-L'arbre de talents s'enregistre tout seul à chaque point mis, et survit à la mort : ses points se remettent un par un, dans le même ordre, avec les niveaux regagnés. On garde trois arbres, avec chacun sa barre de sorts. Prendre, rendre ou changer d'arbre est gratuit partout, hors combat ; Roland ouvre la même fenêtre.
+L'arbre de talents s'enregistre tout seul à chaque point mis, et reste tel quel après une mort. Là où la mort fait tout perdre, ses points se remettent un par un, dans le même ordre, avec les niveaux regagnés. On garde trois arbres, avec chacun sa barre de sorts. Prendre, rendre ou changer d'arbre est gratuit partout, hors combat ; Roland ouvre la même fenêtre.
 
 - **Où** : Dans la cour du château, entre ses deux mannequins de bois.
-- **Comment l'essayer** : Prendre quelques talents (N), mourir, puis regagner des niveaux : l'arbre revient. En haut de la fenêtre, choisir l'arbre 1, 2 ou 3. Clic droit sur Roland : la fenêtre s'ouvre à son nom.
+- **Comment l'essayer** : Prendre quelques talents (N), mourir : ils sont toujours là. En haut de la fenêtre, choisir l'arbre 1, 2 ou 3. Clic droit sur Roland : la fenêtre s'ouvre à son nom.
 - **Pour le mettre dans le jeu** : Il n'y passe pas : comme l'arbre de talents, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Le nombre d'arbres est dans scripts/bdd/data/talents.json (arbres_enregistres).
 
 ## Mana : remontée rapide
@@ -3036,9 +3053,9 @@ Certaines nuits de brume, un grand navire mort longe la grève, lanternes vertes
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Première venue, écart entre deux, durée des signes (s) | { "systeme": "navire_fantome", "a_part": true, "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | { "systeme": "navire_fantome", "a_part": true, "priorite": 5.0, "premier_s": 1500.0, "entre_s": [1500.0, 2700.0], "signes_s": 60.0, "reste_s": 150.0 } | `scripts/bdd/data/horloge_du_monde.json` |
-| Son couloir et sa vitesse (m, m/s) | { "x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0 } | { "x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0 } | `scripts/bdd/data/navire_fantome.json` |
+| Son couloir et sa vitesse (m, m/s) | { "x": -176.0, "de_z": -176.0, "a_z": -81.0, "y_eau": -0.6, "vitesse": 0.8, "greve": [-150.0, -173.0], "cote_x": -128.0 } | { "x": -176.0, "de_z": -176.0, "a_z": -81.0, "y_eau": -0.6, "vitesse": 0.8, "greve": [-150.0, -173.0], "cote_x": -128.0 } | `scripts/bdd/data/navire_fantome.json` |
 | La cloche : quand elle sonne, et le sursis après le dernier coup | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "navire_cloche", "place": [0.0, 6.8, 6.75] } | { "coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "navire_cloche", "place": [0.0, 6.8, 6.75] } | `scripts/bdd/data/navire_fantome.json` |
-| La brume et sa nuit | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -160.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -160.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | `scripts/bdd/data/navire_fantome.json` |
+| La brume et sa nuit | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -190.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | { "couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9, "pres_m": 25.0, "loin_m": 110.0, "serre": 0.7, "retombe_s": 25.0, "nuit": { "ciel": 0.3, "soleil": 0.22, "teinte": [0.55, 0.72, 0.78] }, "bancs": [{ "x": -204.0, "haut_m": 34.0, "force": 0.95 }, { "x": -190.0, "haut_m": 7.0, "force": 0.5 }, { "x": -133.0, "haut_m": 3.0, "force": 0.35 }], "longueur_m": 460.0, "milieu_z": -20.0 } | `scripts/bdd/data/navire_fantome.json` |
 | Qui est à bord, montée après montée | { "a_la_fois": 3.0, "passages": [[{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 5.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_gabier", "a_s": 0.5, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }, { "id": "noye_harponneur", "a_s": 6.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_gabier", "a_s": 14.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_harponneur", "a_s": 4.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 10.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }]] } | { "a_la_fois": 3.0, "passages": [[{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 5.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_gabier", "a_s": 0.5, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }, { "id": "noye_harponneur", "a_s": 6.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_gabier", "a_s": 14.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }], [{ "id": "noye_harponneur", "a_s": 0.0, "place": [0.0, 0.0, 10.0] }, { "id": "noye_harponneur", "a_s": 4.0, "place": [0.0, 0.0, -8.0] }, { "id": "noye_gabier", "a_s": 10.0, "place": [0.0, 0.0, 0.0], "d_en_haut": true, "haut": 13.0 }]] } | `scripts/bdd/data/navire_fantome.json` |
 | La chute du gabier et le harpon | { "chute": { "annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35 }, "harpon": { "annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4 } } | { "chute": { "annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35 }, "harpon": { "annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4 } } | `scripts/bdd/data/navire_fantome.json` |
 | La trappe : temps par planche, portée | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "frappe_sous_le_pont", "lueur": { "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee_m": 3.2, "hauteur_m": 0.3 } } | { "place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "frappe_sous_le_pont", "lueur": { "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee_m": 3.2, "hauteur_m": 0.3 } } | `scripts/bdd/data/navire_fantome.json` |
@@ -3101,9 +3118,10 @@ Pain, viande séchée, fromage, poisson fumé et ragoût : utilisés depuis le s
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| durée du repas (s) | 20 | 20 | `scripts/bdd/data/nourriture.json` |
-| part de la vie et de la mana rendue chaque seconde | 0.05 | 0.05 | `scripts/bdd/data/nourriture.json` |
+| durée du repas (s) | 10 | 10 | `scripts/bdd/data/nourriture.json` |
+| part de la vie et de la mana rendue chaque seconde | 0.1 | 0.1 | `scripts/bdd/data/nourriture.json` |
 | un ennemi à moins que ça empêche de manger (m) | 12 | 12 | `scripts/bdd/data/nourriture.json` |
+| sans manger, hors combat : temps pour remplir une barre de vie vide (s) | 0 | 120 | `scripts/bdd/data/reglages.json` |
 
 ## Un numéro par objet
 
@@ -3196,13 +3214,13 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 Le dragon volant vaincu laisse un œuf. Une minute devant un feu de camp, et il éclot : le petit te suit, grandit, puis te porte. En selle, tes touches de sorts lancent son souffle, aussi fort que toi, pas plus. Il n'approche pas des îles encore fermées par la foudre, et il se pose dès qu'un boss se bat.
 
 - **Où** : L'œuf : là où le dragon volant s'écrase. Les deux feux de camp : près du départ et de l'autre côté de la carte.
-- **Comment l'essayer** : Abattre le dragon volant, clic droit sur l'œuf, puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol pour mettre pied à terre. Si tu meurs, il est perdu. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.
+- **Comment l'essayer** : Abattre le dragon volant, clic droit sur l'œuf, puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol pour mettre pied à terre. Si tu meurs, il reste comme il était au début de la quête en cours : trouvé, éclos ou grandi pendant elle, c'est à refaire. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « oeuf_dragon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir où poser les feux de camp sur cette carte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| temps devant le feu (s) | 60 | 60 | `scripts/bdd/data/oeuf_dragon.json` |
-| temps pour grandir (s) | 180 | 180 | `scripts/bdd/data/oeuf_dragon.json` |
+| temps devant le feu (s) | 15 | 15 | `scripts/bdd/data/oeuf_dragon.json` |
+| temps pour grandir (s) | 60 | 60 | `scripts/bdd/data/oeuf_dragon.json` |
 | vitesse en vol (m/s) | 22 | 22 | `scripts/bdd/data/oeuf_dragon.json` |
 | vitesse avec Maj (m/s) | 30 | 30 | `scripts/bdd/data/oeuf_dragon.json` |
 | plafond (m) | 90 | 90 | `scripts/bdd/data/oeuf_dragon.json` |
@@ -3627,6 +3645,22 @@ Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les p
 | Part de la vie que rend la grande potion de vie | 0.6 | 0.6 | `scripts/bdd/data/objets.json` |
 | Ce que vend Gaspard, et combien | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "ob… (la suite dans le fichier) | `scripts/bdd/data/marchand.json` |
 
+## Mourir ramène au château
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+Le héros meurt : il se relève au château, vie et mana pleines. Il garde tout : niveau, équipement, sac, or, talents, coffre, maison, quêtes finies. Seule la quête en cours repart de sa première étape : ce qu'elle a changé dans le monde, ce qu'elle a pris et les boss qu'elle demande reviennent comme à son début. Quitter le combat final ou l'assaut du siège fait pareil.
+
+- **Où** : Partout sur la carte d'essai, au grand siège et dans les autres mondes.
+- **Comment l'essayer** : Avancer de quelques étapes dans une quête, puis se laisser battre. Au réveil, l'objectif dit que tout est à refaire, puis montre la première étape.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « quete_refaite_a_la_mort » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « histoire », et une ligne « jeu » dans « chateau » de mort.json. « tout_perdu_a_la_mort », s'il est allumé, passe avant.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où l'on se relève, par carte | { "essai": [80.0, 0.5, 0.0] } | { "essai": [80.0, 0.5, 0.0] } | `scripts/bdd/data/mort.json` |
+| ce que dit l'objectif au réveil | Tu reviens de loin. Tout est à refaire. | Tu reviens de loin. Tout est à refaire. | `scripts/bdd/data/mort.json` |
+| combien de temps il le dit (s) | 4 | 4 | `scripts/bdd/data/mort.json` |
+
 ## Rachat chez les marchands
 
 **État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
@@ -3778,7 +3812,7 @@ Des modèles anciens se dessinent avec un modèle photographié du même rôle e
 La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes. Quand on approche, le sorcier s'y montre, lève son épée et rentre ; la vue se ferme à mesure qu'on avance. Le franchir lance le vrai combat contre lui : y mourir, ou fermer le jeu pour fuir, coûte ce que la mort coûte ailleurs, et aucune commande n'en fait sortir. On y entre à tout niveau, et des os d'anciens héros gisent devant. Mort là-bas, le portail est refermé : le héros suivant attend que le sorcier revienne. Sa lueur baisse avant qu'il se referme. Pour un essai sans rien perdre : /phase 1. Tant que l'histoire dure, il ne vient pas de lui-même et son portail ne mène nulle part : il s'ouvre une fois l'histoire finie, ou par un essai (/lieu sorcier).
 
 - **Où** : Dans la plaine vide : la foudre violette se voit de loin.
-- **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. En vrai, on y perd tout. À tester : les os d'anciens héros devant le portail, te plaisent-ils ou faut-il les retirer ; ce qu'on ressent en approchant ; la lueur qui baisse avant la fermeture ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).
+- **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. En vrai, y mourir ramène au château. À tester : les os d'anciens héros devant le portail, te plaisent-ils ou faut-il les retirer ; ce qu'on ressent en approchant ; la lueur qui baisse avant la fermeture ; l'arrêt de l'image en entrant, écrit au journal ([lecture]).
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_sorcier" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_sorcier": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/retour_du_sorcier.tscn dans la carte (sa place : data/lieux_vivants/sorcier.json).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -4166,10 +4200,10 @@ Un autre monde, atteint par un portail à la quête 12 : une salle à colonnes e
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
-Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son équipement et ses sorts : une silhouette pâle, à demi transparente. Il te regarde passer sans t'attaquer. Si tu le défies, il se bat comme un joueur : il dashe, lève son bouclier, frappe et lance ses sorts. Le battre rend un seul de ses objets, à choisir.
+En réserve : il ne se montre que là où la mort fait tout perdre, et ce n'est plus le cas sur la carte d'essai. Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son équipement et ses sorts : une silhouette pâle, à demi transparente. Il te regarde passer sans t'attaquer. Si tu le défies, il se bat comme un joueur : il dashe, lève son bouclier, frappe et lance ses sorts. Le battre rend un seul de ses objets, à choisir.
 
 - **Où** : Là où tu es mort, à 20 m au moins du départ. Un crâne pâle le montre sur la carte. Trois fantômes au plus : le plus faible s'efface.
-- **Comment l'essayer** : Mourir en portant au moins un objet, puis revenir sur place : clic droit sur le fantôme pour le défier. Sans mourir : F1, « Ton fantôme », ou « /fantome » dans le terminal. Quand son bouclier est levé, rien ne passe : attendre, puis frapper pendant qu'il est à découvert. Son gros coup fait sortir des pointes de givre, avec un bord doré : lever le bouclier ou reculer. Derrière un mur, sa foudre n'arrive pas.
+- **Comment l'essayer** : D'abord, dans F1, allumer « Tout perdu à la mort ». Mourir en portant au moins un objet, puis revenir sur place : clic droit sur le fantôme pour le défier. Sans mourir : F1, « Ton fantôme », ou « /fantome » dans le terminal. Quand son bouclier est levé, rien ne passe : attendre, puis frapper pendant qu'il est à découvert. Son gros coup fait sortir des pointes de givre, avec un bord doré : lever le bouclier ou reculer. Derrière un mur, sa foudre n'arrive pas.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « ton_fantome » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il n'a de sens que là où la mort fait tout perdre (« tout_perdu_a_la_mort »).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -4250,11 +4284,11 @@ Les quatre tours du dôme sont en pierre sombre, avec une galerie de bois, un to
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
 
-La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'objets, de quêtes ni de réputation, marchand remis à neuf. La carte aussi repart de zéro. Seul reste le contenu du coffre personnel.
+Sur Jeanzantest seulement ; la carte d'essai a sa règle à elle, « Mourir ramène au château ». La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'objets, de quêtes ni de réputation, marchand remis à neuf. La carte aussi repart de zéro. Seul reste le contenu du coffre personnel.
 
-- **Où** : Partout sur la carte d'essai.
+- **Où** : Partout sur Jeanzantest.
 - **Comment l'essayer** : Monter d'un niveau, ramasser de l'or, puis se laisser battre.
-- **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json. S'il est allumé, il passe avant « quete_refaite_a_la_mort ».
 
 ## Tout vendre, et protéger un objet de la vente
 
@@ -4305,10 +4339,10 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 
 **État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
 
-Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. Il ne dit rien pour l'instant. Le coffre personnel est passé dans le coin, à gauche du trône.
+Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. On peut lui parler ; il ne répond pas. Le coffre personnel est passé dans le coin, à gauche du trône.
 
 - **Où** : Dans la grande tour du château, au fond de la salle.
-- **Comment l'essayer** : Entrer dans la grande tour et marcher tout droit jusqu'au trône.
+- **Comment l'essayer** : Entrer dans la grande tour et marcher tout droit jusqu'au trône. Clic droit sur le vieux roi, de près.
 - **Pour le mettre dans le jeu** : Rien à faire de plus : il vient avec la grande tour ouverte (système « donjon_ouvert »).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

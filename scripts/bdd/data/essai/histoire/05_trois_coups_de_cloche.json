@@ -19,7 +19,7 @@
 			"type": "attendre",
 			"trace": "\\[navire\\] le héros est à bord|\\[histoire\\] passage : navire",
 			"exemple": "[navire] le héros est à bord, à 40 s du passage",
-			"journal": "Le feu l'a appelé. Le navire longe la côte. Monte à bord.",
+			"journal": "Une cloche, au large. Attends-le sur la grève.",
 			"phrases_fin": [
 				{
 					"qui": "",
@@ -64,7 +64,7 @@
 			"secours": false,
 			"type": "choisir",
 			"choix": "soeur",
-			"journal": "Au fond de la cale, quelqu'un se relève.",
+			"journal": "Au fond de la cale, quelqu'un se relève. Bats-toi.",
 			"phrases": [
 				{
 					"qui": "",

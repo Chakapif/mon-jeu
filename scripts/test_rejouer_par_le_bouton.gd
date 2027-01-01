@@ -77,6 +77,7 @@ func _lancer() -> void:
 	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void: _journal.append(texte))
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	seed(5)
 	var scene: String = Cartes.CARTES["essai"]["scene"]

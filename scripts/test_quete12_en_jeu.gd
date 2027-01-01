@@ -104,6 +104,7 @@ func _lancer() -> void:
 	print("=== Quête 12, en jeu ===")
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	root.get_node("Debug").ligne_notee.connect(_lignes.append)
 	for reste in [CHEMIN, CHEMIN + ".precedent"]:
 		DirAccess.remove_absolute(reste)
@@ -126,15 +127,20 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
-# Toutes dans la cour, entre les murs.
+# Morvan a ouvert les trois (le journal dit où), toutes entre les murs ; lui parti, il en reste une.
 func _verifier_les_places() -> void:
-	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() >= 3, 20.0)
+	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() == 1, 20.0)
 	var ou := {}
-	for p: Dictionary in _portes().portails:
-		ou[p["fiche"]["id"]] = p["noeud"].global_position.round()
+	var ligne := RegEx.create_from_string("portail de Morvan : (\\w+) \\(.*\\), \\(([-\\d.]+), [-\\d.]+, ([-\\d.]+)\\), ouvert")
+	for l: String in _lignes:
+		var vu := ligne.search(l)
+		if vu != null:
+			ou[vu.get_string(1)] = Vector3(float(vu.get_string(2)), 0.0, float(vu.get_string(3)))
 	var dehors := ou.keys().filter(func(id: String) -> bool: return ou[id].x < 62.0 or ou[id].x > 118.0 or absf(ou[id].z) > 28.0)
 	_verifier(dehors.is_empty(), "les portes sont entre les murs, dehors : %s (%s)" % [dehors, ou])
 	_verifier(ou.keys() == ["benkei", "garlon", "talos"], "trois portes, aucune vers l'arène vide (%s)" % [ou.keys()])
+	var reste: Array = _portes().portails.map(func(p: Dictionary) -> String: return p["fiche"]["id"])
+	_verifier(reste == ["benkei"], "il reste celle de la première étape (%s)" % [reste])
 
 
 func _le_mur() -> void:
@@ -214,7 +220,7 @@ func _la_clairiere() -> void:
 	await _ouvrir()
 	_verifier(_etape() == "clairiere", "rouverte : la même étape (« %s »)" % _etape())
 	_poser(66.5, -8.0)
-	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() >= 3, 20.0)
+	await _jusqu_a(func() -> bool: return _portes() != null and _portes().portails.size() == 1, 20.0)
 	await _secondes(1.0)
 	var porte: Node3D = _portes().portails.filter(func(p: Dictionary) -> bool: return p["fiche"]["id"] == "garlon")[0]["noeud"]
 	var but := get_first_node_in_group("but_histoire") as Node3D
@@ -334,9 +340,8 @@ func _rien_ne_se_laisse_ni_ne_se_perd() -> void:
 	_verifier(_etape() == "breche" and joueur.inventaire.compter("pierre") == 4 and fendu > 0 and mur.coups_a_refaire(1) == fendu,
 		"rouverte : la même étape, ses 4 pierres, le mur tel quel (« %s », %d, %d)" % [_etape(), joueur.inventaire.compter("pierre"), mur.coups_a_refaire(1)])
 	_poser(66.5, -8.0)
-	_verifier(await _passer_la_porte("talos", "labyrinthe"), "la porte du labyrinthe")
-	await _rentrer()
-	_verifier(_etape() == "breche", "elle ne ferme pas le mur (« %s »)" % _etape())
+	await _secondes(4.0)
+	_verifier(_portes() == null or _portes().portails.is_empty(), "le mur d'abord : aucune porte n'est allumée")
 	joueur.inventaire.ajouter("pierre", 10)
 	_poser(86.0, 26.0)
 	await _secondes(1.5)

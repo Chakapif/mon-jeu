@@ -79,8 +79,8 @@
 	"coups": {"ordinaire_part": 0.15, "tours_s": [1.4, 2.2], "entre_gros_coups_s": 3.0, "entre_parades_s": 5.0},
 	"_coups": "ordinaire_part : la part de vie que retire un coup ordinaire au héros équipé comme prévu ; les gros coups annoncés ont la leur dans pnjs.json (24 à 29 %). tours_s : deux ennemis au plus lèvent leur arme en même temps, et le temps avant que chaque tour serve à nouveau (tours_de_frappe.gd).",
 	"repere_m": 5.0,
-	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 3, "brute": {"pnj": "squelette_golem", "echelle": 1.0, "vie": 2.4, "degats": 1.0, "place": [16.6, 0, -9.4]}},
-	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",
+	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 8, "brute": {"pnj": "squelette_golem", "echelle": 1.0, "vie": 2.4, "degats": 1.0, "place": [16.6, 0, -9.4]}},
+	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser ; on en monte autant (preparatifs.pierres.nombre). La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",
 	"porteurs_du_belier": {"pnj": ["squelette_hache", "squelette_bretteur"], "nombre": 6, "vie": 1.0, "releve_s": 20},
 	"_porteurs_du_belier": "De vrais squelettes, qu'on tue : à chaque mort le bélier perd une part de son allure (nombre de porteurs debout sur « nombre ») ; sans porteurs il s'arrête jusqu'à la relève, releve_s plus tard. vie : multiplie celle de la fiche. Choix d'essai, à revoir.",
 	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "entrent_d_abord": 3, "entrent_s": 8, "devant_m": 1.4},
@@ -89,7 +89,7 @@
 	"preparatifs": {
 		"signal": {"texte": "allumer le feu du signal", "s": 5.0, "ou": [8, 7, 58], "aube_plus_tot_s": 60},
 		"etayer": {"texte": "étayer la porte", "s": 5.0, "ou": [12, 0, -0.6]},
-		"pierres": {"texte": "monter des pierres au-dessus de la porte", "s": 7.0, "ou": [12, 9, -2.6], "nombre": 3},
+		"pierres": {"texte": "monter des pierres au-dessus de la porte", "s": 7.0, "ou": [12, 9, -2.6], "nombre": 8},
 		"huile": {"texte": "remplir le chaudron d'huile", "s": 4.0, "ou": [-2.9, 9, 1.0], "pendant_l_assaut": true},
 		"barricade": {"texte": "dresser la barricade", "s": 6.0, "ou": [-12, 0, 36], "vie": 1500}
 	},
@@ -157,9 +157,9 @@
 	"la_mort": {
 		"phrase": "Tiens jusqu'à l'aube.\nSi cette porte cède, tu meurs.",
 		"phrase_sans_perte": "Tiens jusqu'à l'aube.\nEssai : ta partie ne risque rien.",
-		"phrase_quitte": "Tu as quitté le siège en plein assaut : tu es mort."
+		"phrase_quitte": "Tu as quitté le siège en plein assaut : tout est à refaire."
 	},
-	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« tout_perdu_a_la_mort »). Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
+	"_la_mort": "Tomber, à n'importe quel moment, ou perdre la porte de la grande salle : la mort de la carte d'essai (« quete_refaite_a_la_mort ») : retour au château, la quête du siège à refaire. Quitter pendant l'assaut compte comme une mort ; un plantage, non. Un moment lancé d'un bouton d'essai ne coûte rien. phrase : dite avant l'assaut.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
 	"foule_mortelle": {"serre_m": 2.5, "marge_m": 3.0, "profondeur_m": 110, "chaussee_m": 7.0, "un_mort_m2": 2.6, "geste_s": 0.8, "autour": 6, "lisiere_m": 4.0, "ouvre_m": 3.5, "sortent": 3, "pnj": ["squelette_guerrier", "squelette_hache", "squelette_bretteur"]},

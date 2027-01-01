@@ -22,6 +22,7 @@ func _lancer() -> void:
 	_ouvrir_le_journal()
 	_auto._automatique = true
 	_auto._autre_chemin = FICHIER
+	_regle_du_fantome()
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_la_carte()
 	for monde: String in PassageMonde.mondes():
@@ -121,3 +122,11 @@ func _reprendre() -> void:
 	_fantomes.fenetre.bouton_prendre.pressed.emit()
 	await _pas(200)
 	_verifier(_moi.inventaire.compter(PORTE["arme"]) == 1 and _figures().is_empty(), "son épée est reprise, le fantôme est parti")
+
+
+# Le fantôme ne se montre que là où la mort fait tout perdre : la carte d'essai n'a plus cette règle, elle est
+# allumée ici pour lui, avant que la carte s'ouvre.
+func _regle_du_fantome() -> void:
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("ton_fantome", true)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)

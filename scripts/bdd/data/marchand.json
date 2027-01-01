@@ -13,6 +13,8 @@
 	"toujours": {"bois": ["hache_bucheron"], "pierre": ["pioche"], "longue_vue_commune": ["longue_vue_commune"], "sacs_a_vendre": ["sac_40", "sac_48", "sac_56", "sac_64"]},
 	"_sans_fin": "Ces objets ne s'épuisent jamais, même achetés plusieurs fois de suite.",
 	"sans_fin": ["longue_vue_commune", "sac_40", "sac_48", "sac_56", "sac_64"],
+	"_au_moins": "Étal brûlé : ce qui est sauvé à coup sûr, {objet: nombre}, en plus des articles les moins chers.",
+	"au_moins": {},
 	"qualites_par_piece": {},
 	"_equipements": "Vide : l'équipement est tiré au sort dans stock, à son prix. Sinon, à sa place : nombre [min, max] objets différents de stock, tous de cette rarete, à ce prix chacun, en cuivre (10000 = 1 or).",
 	"equipements": {},
