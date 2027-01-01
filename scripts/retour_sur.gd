@@ -28,7 +28,10 @@ const GROUPE := &"retour_sur"
 const SOL_M := 1.5    # le sol doit être à moins de ça sous les pieds
 const EAU_M := 0.5    # de l'eau jusqu'aux genoux, pas plus
 const HAUT_M := 6.0   # un refuge est au niveau du sol : on n'y cherche pas de toit
-const PLACE_AVIS := Vector2(16, 86)   # sous les barres de vie et de mana (hud.tscn)
+# À droite du suivi des quêtes (16 à 280, suivi_quetes.gd) et des cartes du joueur, qui
+# tiennent la colonne sous les barres de vie ; sous les potions qui agissent (248, 14 à 75,
+# barre_effets.gd).
+const PLACE_AVIS := Vector2(292, 82)
 
 var _reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 ## Ce que l'écran dit pendant une protection annoncée ; null tant qu'aucune ne l'a été.

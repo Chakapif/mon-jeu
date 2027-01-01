@@ -162,6 +162,14 @@ func _la_protection_dure() -> void:
 	var duree := float(_abri._reglages["repit_s"])
 	_verifier(_avis() != null and _avis().is_visible_in_tree() and "%d" % ceili(duree) in _avis().text,
 		"l'écran le dit : « %s »" % (_avis().text if _avis() != null else "rien"))
+	# Le suivi des quêtes descend aussi bas que ses objectifs : la ligne n'est jamais dans
+	# sa colonne, quel que soit le nombre de quêtes suivies.
+	var suivi := current_scene.get_node_or_null("SuiviQuetes")
+	_verifier(suivi != null and _avis() != null
+		and _avis().get_global_rect().position.x >= suivi.panneau.get_global_rect().end.x,
+		"la ligne est à côté du suivi des quêtes, pas dessus (ligne à x %.0f, suivi jusqu'à x %.0f)" % [
+			_avis().get_global_rect().position.x if _avis() != null else -1.0,
+			suivi.panneau.get_global_rect().end.x if suivi != null else -1.0])
 	await _secondes(duree - 1.0)
 	_verifier(_perso.repit and _perso.obtenir_pv() == vie, "%.0f s plus tard, le squelette contre lui ne l'a pas touché" % (duree - 1.0))
 	_verifier(_avis() != null and _avis().is_visible_in_tree() and "1" in _avis().text,
