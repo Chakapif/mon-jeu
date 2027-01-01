@@ -1643,6 +1643,27 @@ func _monter_ce_qui_se_monte(der, cle: String) -> String:
 var _sur_la_rampe := false
 
 
+## Monté sur son dragon sans le vouloir (F devant un corps, le dragon juste à côté : quête 15, 053264) : à six
+## mètres de haut, il n'entre plus nulle part. F encore, et il attend d'être au sol.
+func _descendre_du_dragon() -> void:
+	if _cle_en_cours.begins_with("16_") or _cle_en_cours.begins_with("17_"):
+		return
+	var monture := get_first_node_in_group("dragon_allie")
+	if monture == null or monture.get("en_selle") != true:
+		return
+	_noter("monté sur son dragon sans le vouloir, en %s : F, il descend" % _arrondi(_joueur.global_position))
+	print("MONTÉ PAR ERREUR | %s | il descend de son dragon" % _cle_en_cours)
+	_lacher_tout()
+	for essai in 4:
+		if _fini_sur_mort or not _heros_la() or not is_instance_valid(monture) or monture.get("en_selle") != true:
+			break
+		await _appuyer(KEY_F)
+		await _attendre(1.5)
+	var depuis := _temps
+	while _heros_la() and not _joueur.is_on_floor() and _temps - depuis < 15.0:
+		await _attendre(0.3)
+
+
 ## En haut du phare, et ce qu'il cherche est en bas : il redescend par la rampe, comme il est monté
 ## (044795 : il sautait, 16 m de chute, 3563 points de vie, puis cinq minutes de repos). La rampe
 ## est lue dans phare.gd (reglages.rampe) : son rayon, l'angle du départ, ses tours.
@@ -3670,6 +3691,11 @@ func _aller_vers(cible_brut, distance: float, limite := 30.0, a_pied := false) -
 		await physics_frame
 		cible = cible_brut if is_instance_valid(cible_brut) else null
 		if not _heros_la():
+			return false
+	if _traversee != "" and _module_joue == "":
+		await _descendre_du_dragon()
+		cible = cible_brut if is_instance_valid(cible_brut) else null
+		if _fini_sur_mort or not _heros_la():
 			return false
 	if _traversee != "" and not _sur_la_rampe and is_instance_valid(cible):
 		await _descendre_du_phare(cible.global_position)
