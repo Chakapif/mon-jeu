@@ -1,0 +1,23 @@
+{
+	"id": "butin_laisse",
+	"f1": "heros/objets",
+	"nom": "Butin laissé : un boss qui ne revient pas garde sa pièce dans un coffre",
+	"description": "Garm, le gardien des orages, Cethiel et Vorndrak ne se combattent qu'une fois dans l'histoire. Reparti sans fouiller leur corps, le héros retrouve leur butin dans un coffre : devant les ruines, au bord du cercle des orages, et au bord du lac pour les deux dragons. Rien ne se gagne deux fois : tant que le corps porte encore son butin, il n'y a pas de coffre ; et pas de coffre pour une pièce des dragons que le héros a déjà. Places et phrases : choix provisoires.",
+	"ou": "Devant les ruines sous la neige, au bord du cercle des orages, et sur la rive du lac.",
+	"lieu": null,
+	"sans_bouton": "Il faut avoir vaincu le boss dans l'histoire, puis être reparti sans le fouiller.",
+	"comment": "Battre l'un des quatre, partir sans fouiller, fermer la partie et la rouvrir : une phrase dit où attend le coffre. L'ouvrir, puis rouvrir la partie : il n'est plus là.",
+	"trace": "\\[butin\\] laissé derrière, l'attend dans un coffre : ",
+	"reglages": [
+		{
+			"nom": "quels boss, où est leur coffre, et sa phrase",
+			"fichier": "scripts/bdd/data/butin.json",
+			"cle": "sans_hasard"
+		}
+	],
+	"etat": "jouable",
+	"issue": 9,
+	"passer_au_jeu": "Copier « laisses », sous « sans_hasard », de essai/butin.json dans butin.json, et poser le nœud ButinLaisse dans la carte de jeu.",
+	"noeud": "ButinLaisse",
+	"systeme": ""
+}

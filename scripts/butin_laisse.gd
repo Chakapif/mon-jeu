@@ -14,6 +14,8 @@ extends Node
 ## « sans_hasard », data/essai/butin.json.
 ##   "etape" : "<quête>/<étape>"   l'histoire l'a dépassée ;
 ##   "lieu"  : ["<id>", "<étape>"] ce lieu vivant en est là ;
+##   "sauf_s_il_l_a" : "cuirasse:epique" : pas de coffre s'il a déjà cette pièce (sur lui, dans son
+##             sac ou dans son coffre), d'où qu'elle vienne ;
 ##   "nom"   : écrit au-dessus du coffre ; "dit" : la phrase, une fois par ouverture de la carte.
 
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
@@ -50,8 +52,24 @@ func _process(delta: float) -> void:
 ## Vrai si ce boss est vaincu, que le héros n'a pas tout pris, et qu'aucun corps ne le porte encore.
 func du(source: String, fiche: Dictionary) -> bool:
 	return not GainsFixes.contenu(get_node("/root/Joueur"), source).is_empty() and _vaincu(fiche) \
+		and not _tombe_encore() and not _il_l_a(str(fiche.get("sauf_s_il_l_a", ""))) \
 		and not get_tree().get_nodes_in_group("ennemis").any(func(e: Node) -> bool:
 			return e.get("butin") is Dictionary and str(e.butin.get(GainsFixes.GAIN, "")).begins_with(source + "#"))
+
+
+# Vorndrak tué en vol ne porte son butin qu'une fois par terre (dragon_combat.gd).
+func _tombe_encore() -> bool:
+	return get_tree().get_nodes_in_group("dragon_combat").any(func(d: Node) -> bool: return d.situation == d.Situation.CHUTE)
+
+
+func _il_l_a(piece: String) -> bool:
+	if piece == "":
+		return false
+	var joueur := get_node("/root/Joueur")
+	var cles: Array = joueur.inventaire.vers_dictionnaire().keys()
+	cles.append_array(get_node("/root/Sauvegarde").coffre.vers_dictionnaire().keys())
+	cles.append_array(joueur.personnage.equipement.vers_dictionnaire().values())
+	return cles.any(func(c: Variant) -> bool: return str(c) == piece or str(c).begins_with(piece + ":"))
 
 
 func _vaincu(fiche: Dictionary) -> bool:

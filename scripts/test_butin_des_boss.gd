@@ -17,7 +17,7 @@ extends "res://scripts/test_boss_victoires.gd"
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const SCRIPT_ENNEMI := "res://scripts/ennemi.gd"
-const BUTINS := ["morts", "garm", "orages", "roi", "dragons", "sac_plein", "coffre", "pas_deux_fois", "partie_d_avant", "mort"]
+const BUTINS := ["morts", "garm", "orages", "roi", "dragons", "sac_plein", "coffre", "pas_deux_fois", "partie_d_avant", "dragons_laisses", "mort"]
 ## Ceux qui n'ont leur place que dans leur combat : une partie à eux, plus bas ou dans un autre essai.
 const A_PART := ["garm", "gardien_orages", "dragon_boss", "vorndrak", "gobelin_voleur"]
 ## Ils redéfinissent leur mort sans rien laisser, et c'est voulu : aucun butin dans butin.json.
@@ -513,6 +513,32 @@ func _butin_partie_d_avant() -> void:
 	await _rentrer()
 	await _fermer_et_rouvrir()
 	await _deux_coffres()
+
+
+# Les deux dragons morts dans l'histoire, leurs corps partis sans rien donner : deux coffres au lac.
+func _butin_dragons_laisses() -> void:
+	const CETHIEL := "ennemi:dragon_boss"
+	const VORNDRAK := "ennemi:vorndrak"
+	_oublier_les_gains()
+	await _a_l_etape("13", "cethiel")
+	await _aucun_coffre(CETHIEL, "pas encore vaincue")
+	await _a_l_etape("14", "vorndrak")
+	await _aucun_coffre(VORNDRAK, "pas encore vaincu")
+	await _a_l_etape("15", "oeuf")
+	await _prendre_le_coffre(CETHIEL, "F")
+	await _prendre_le_coffre(VORNDRAK, "clic")
+	await _fermer_et_rouvrir()
+	await _aucun_coffre(CETHIEL, "pris, la partie rouverte")
+	await _aucun_coffre(VORNDRAK, "pris, la partie rouverte")
+	# La quête 14 recommencée après l'avoir pris : Vorndrak revient, pas une seconde cuirasse.
+	await _a_l_etape("14", "vorndrak")
+	await _a_l_etape("15", "oeuf")
+	await _aucun_coffre(VORNDRAK, "déjà pris, la quête refaite")
+	# La cuirasse reçue autrement : pas de coffre pour elle.
+	_oublier_les_gains()
+	_joueur().inventaire.ajouter("cuirasse:epique:60:force")
+	await _jusqu_a(func() -> bool: return _coffre(CETHIEL) != null, 8.0)
+	_verifier(_coffre(CETHIEL) != null and _coffre(VORNDRAK) == null, "il a déjà une cuirasse épique : seul le coffre de Cethiel attend")
 
 
 func _vider(corps: Node3D) -> void:
