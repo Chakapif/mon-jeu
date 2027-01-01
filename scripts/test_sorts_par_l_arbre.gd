@@ -162,6 +162,8 @@ func _lancer_chaque_sort() -> void:
 	ennemi.position = _scene.get_node("Player").position + Vector3(0.0, 0.0, 5.0)
 	(_scene.get_node("Ennemis") if _scene.has_node("Ennemis") else _scene).add_child(ennemi)
 	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	ennemi.personnage.definir_pv_max(1000000)  # il doit tenir jusqu'au dernier sort
+	ennemi.personnage.definir_pv(1000000)
 	await _images()
 	for sort: String in _appris.slice(1) + _appris.slice(0, 1):
 		print("-- %s --" % sort)

@@ -1145,6 +1145,8 @@ func _controler_les_autres_cartes() -> void:
 		await _changer_de_carte(cas[0])
 		var personnage: Personnage = _joueur.personnage
 		if cas[0] == "essai":
+			BancTalents.savoir(_joueur)  # ses info-bulles, pas ce qui s'apprend (test_arbre_entier.gd)
+			await _images(3)
 			_controler_l_essai_au_survol()
 			_verifier(current_scene.get_node("Essais/Rochers").get_child_count() > 0, "essai : ses gros rochers sont là")
 		_verifier([personnage.obtenir_pv(), personnage.obtenir_pv_max(), personnage.obtenir_mana(), personnage.obtenir_mana_max()]
@@ -1192,7 +1194,6 @@ func _controler_les_iles_fermees() -> void:
 
 # Sur la carte d'essai, les info-bulles : la part de l'attaque et les dégâts, sans rien des styles.
 func _controler_l_essai_au_survol() -> void:
-	BancTalents.savoir(_joueur)  # ses info-bulles, pas ce qui s'apprend (test_arbre_entier.gd)
 	var lues: Array = _barre().filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String: return _infobulle(current_scene, id))
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
 	var vaut := func(id: String) -> String: return fournisseur._en_part_de_l_attaque(
