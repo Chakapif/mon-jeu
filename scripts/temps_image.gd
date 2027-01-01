@@ -28,6 +28,8 @@ var _debut_physique := 0  # microsecondes ; 0 : pas de pas de physique dans cett
 var _debut_image := 0
 var _scripts := 0.0
 var _pas := 0             # pas de physique de cette image
+var _debut_dessin := 0
+var _affichage := 0.0     # de la fin des scripts à l'image rendue, à l'horloge
 var _lenteur: Lenteur     # une ligne au journal quand une image traîne
 
 
@@ -40,6 +42,7 @@ func _ready() -> void:
 	get_tree().physics_frame.connect(_physique_commence)
 	get_tree().process_frame.connect(_image_commence)
 	RenderingServer.frame_pre_draw.connect(_dessin_commence)
+	RenderingServer.frame_post_draw.connect(_dessin_fini)
 	_lenteur = Lenteur.new()
 	add_child(_lenteur)
 
@@ -64,15 +67,24 @@ func _image_commence() -> void:
 			_scripts, physique]
 		var duree := (ici - _debut_image) / 1000000.0
 		_compter(temps, duree)
-		_lenteur.regarder(temps, duree, _pas)
+		_lenteur.regarder(temps, duree, _pas, _affichage)
 	_debut_image = ici
 	_debut_physique = 0
 	_scripts = 0.0
+	_affichage = 0.0
 	_pas = 0
 
 
 func _dessin_commence() -> void:
-	_scripts = (Time.get_ticks_usec() - _debut_image) / 1000.0
+	_debut_dessin = Time.get_ticks_usec()
+	_scripts = (_debut_dessin - _debut_image) / 1000.0
+	_lenteur.scripts_finis()
+
+
+# « carte » et « dessin », chronométrés par Godot, parlent de l'image d'il y a trois tours : une image
+# figée par son dessin ne les montre pas. Ceci, oui.
+func _dessin_fini() -> void:
+	_affichage = (Time.get_ticks_usec() - _debut_dessin) / 1000.0
 
 
 ## [param temps] : une image, en millisecondes, dans l'ordre de NOMS. [param duree] : secondes.

@@ -4,9 +4,13 @@ extends Node
 ## =============================================================================
 ## Posé par temps_image.gd, donc seulement avec --debug. Une image de plus de SEUIL_MS :
 ## une ligne au journal, une par seconde au plus.
-##   [lenteur] image 162 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas ; 6 images
-##   lentes en 1.0 s ; 12 ennemis, 3 corps, 4 tirs, 7 effets, 1 débris ; 6480 nœuds,
+##   [lenteur] image 182 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas, affichage 41 ;
+##   6 images lentes en 1.0 s ; 12 ennemis, 3 corps, 4 tirs, 7 effets, 1 débris ; 6480 nœuds,
 ##   55 paires ; calcul témoin 0.21 à 0.50 ms, d'habitude 0.06 ; mémoire libre du PC 900 Mo
+##
+## « carte » et « dessin » viennent de Godot et parlent de l'image d'il y a trois tours. « affichage » est à
+## nous, pour cette image-ci : de la fin des scripts à l'image rendue, attente de l'écran comprise. Une image
+## figée où lui seul est long : Godot prépare une matière ou une image qu'il n'avait encore jamais dessinée.
 ##
 ## Le calcul témoin est toujours le même, et ne dépend de rien dans le jeu :
 ##  - aussi rapide que d'habitude : c'est le jeu qui a trop à faire ;
@@ -42,9 +46,14 @@ func _exit_tree() -> void:
 	ResourceLoader.remove_resource_format_loader(_lectures)
 
 
+## Les scripts de cette image ont fini, son dessin commence : ce qui suit n'est plus une lecture.
+func scripts_finis() -> void:
+	_lectures.marquer_la_fin()
+
+
 ## Une image vient de finir. [param temps] : carte, dessin, scripts et physique, en
-## millisecondes ; [param duree] : en secondes ; [param pas] : ses pas de physique.
-func regarder(temps: Array, duree: float, pas: int) -> void:
+## millisecondes ; [param duree] : en secondes ; [param pas] : ses pas de physique ; [param affichage] : ms.
+func regarder(temps: Array, duree: float, pas: int, affichage := 0.0) -> void:
 	var lu := _lectures.bilan()
 	if lu != "":
 		get_node("/root/Debug").noter("disque", lu)
@@ -60,12 +69,12 @@ func regarder(temps: Array, duree: float, pas: int) -> void:
 	var ici := Time.get_ticks_usec()
 	if ici - _derniere < ENTRE_DEUX_US:
 		return
-	get_node("/root/Debug").noter("lenteur", _ligne(temps, duree, pas, (ici - _derniere) / 1000000.0))
+	get_node("/root/Debug").noter("lenteur", _ligne(temps, duree, pas, affichage, (ici - _derniere) / 1000000.0))
 	_derniere = ici
 	_lentes = 0
 
 
-func _ligne(temps: Array, duree: float, pas: int, depuis: float) -> String:
+func _ligne(temps: Array, duree: float, pas: int, affichage: float, depuis: float) -> String:
 	var arbre := get_tree()
 	var vivants := 0
 	var corps := 0
@@ -75,8 +84,8 @@ func _ligne(temps: Array, duree: float, pas: int, depuis: float) -> String:
 		else:
 			vivants += 1
 	var temoin := _temoin()
-	return "image %d ms : carte %.0f, dessin %.0f, scripts %.0f, physique %.0f en %d pas ; %d image(s) lente(s)%s ; " % [
-			roundi(duree * 1000.0), temps[0], temps[1], temps[2], temps[3], pas, _lentes,
+	return "image %d ms : carte %.0f, dessin %.0f, scripts %.0f, physique %.0f en %d pas, affichage %.0f ; %d image(s) lente(s)%s ; " % [
+			roundi(duree * 1000.0), temps[0], temps[1], temps[2], temps[3], pas, affichage, _lentes,
 			" en %.1f s" % depuis if depuis < 10.0 else ""] \
 		+ "%d ennemis, %d corps, %d tirs, %d effets, %d débris ; %d nœuds, %d paires ; " % [
 			vivants, corps, _compter(TIRS), _compter(EFFETS), arbre.get_node_count_in_group(DEBRIS),

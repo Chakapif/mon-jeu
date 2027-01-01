@@ -60,11 +60,11 @@ func _une_image_qui_traine() -> void:
 	tir.add_to_group("projectiles_joueur")
 	root.add_child(tir)
 	for i in 4:
-		lenteur.regarder([20.0, 28.0, 38.0, 96.0], 0.162, 8)
+		lenteur.regarder([20.0, 28.0, 38.0, 96.0], 0.162, 8, 41.0)
 	_verifier(lignes.size() == 1, "quatre images de 162 ms de suite : une seule ligne")
 	if not lignes.is_empty():
 		print("    ", lignes[0])
-		_verifier(lignes[0].contains("image 162 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas")
+		_verifier(lignes[0].contains("image 162 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas, affichage 41 ;")
 			and lignes[0].contains(" 1 tirs,") and lignes[0].contains("calcul témoin ") and not lignes[0].contains("inconnu"),
 			"elle dit les temps, ce qui vivait et le calcul témoin")
 	OS.delay_msec(1100)  # en temps réel : avec --fixed-fps, un minuteur du jeu va plus vite
@@ -102,6 +102,14 @@ func _un_fichier_lu_en_jeu() -> void:
 	OS.delay_msec(80)
 	temps._lenteur.regarder([1.0, 1.0, 1.0, 1.0], 0.1, 1)
 	_verifier(lignes.is_empty(), "déjà en mémoire, il ne se lit plus %s" % [lignes])
+	# Le dernier fichier lu ne porte pas le dessin qui suit.
+	var dernier := load("res://assets/sons/os/os_2.ogg")
+	temps._dessin_commence()
+	OS.delay_msec(120)  # le dessin d'une matière jamais vue
+	temps._dessin_fini()
+	_verifier(temps._affichage >= 119.0, "l'arrêt est compté dans « affichage » (%.0f ms)" % temps._affichage)
+	temps._lenteur.regarder([1.0, 1.0, 1.0, 1.0], 0.13, 1, temps._affichage)
+	_verifier(dernier != null and lignes.is_empty(), "et pas au fichier lu juste avant : %s" % [lignes])
 	root.get_node("Debug").ligne_notee.disconnect(ecouter)
 	temps.free()
 
