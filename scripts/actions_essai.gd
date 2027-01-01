@@ -18,6 +18,7 @@ const Mots := preload("res://scripts/mots_proches.gd")
 const Benkei := preload("res://scripts/mondes/benkei/benkei.gd")
 const SYSTEME := "actions_essai"
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+const MesureFluidite := preload("res://scripts/mesure/mesure_fluidite.gd")
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
 const ORIGINE := "appelé par une action d'essai"
 const PRES := 60.0        # m : les ennemis que donne « etat »
@@ -39,6 +40,8 @@ static func declarer(arbre: SceneTree) -> void:
 
 	_ajouter(arbre, "etat", "où en est la partie : héros, sac, équipement, quêtes, ennemis proches, cible",
 		_etat, {}, LECTURE)
+	_ajouter(arbre, "mesure", "mesure les arrêts d'image sur ce PC, en deux minutes au plus ; le jeu est en pause, ta partie ne change pas",
+		func(a: SceneTree, _recus: Dictionary) -> Dictionary: return _oui(MesureFluidite.demander(a)), {}, HORS_PARTIE)
 	_ajouter(arbre, "reglages", "les systèmes et les réglages du panneau F1, allumés ou non", _reglages, {}, LECTURE)
 	_ajouter(arbre, "fenetre", "petites fenêtres de l'écran : ajouter, enlever, deplacer, liste", _fenetre, {
 		"faire": texte.call("ajouter, enlever, deplacer ou liste", "liste"),

@@ -107,6 +107,7 @@
 		"planeur": {"faire": "Saute du tremplin, puis plane aussi loin que tu veux.", "regarder": "Le plaisir du vol, et jusqu'où tu vas."},
 		"geant": {"faire": "Suis l'allée de feux jusqu'à ses pieds, puis retourne-toi.", "regarder": "Les feux qui s'éteignent derrière toi, et sa taille."},
 		"longue_vue": {"faire": "V de nouveau la range.", "regarder": "Pratique pour te déplacer d'un essai à l'autre."},
+		"mesure_fluidite": {"faire": "Réponds « Lancer la mesure » et ne touche à rien : la caméra visite dix endroits toute seule. Échap arrête.", "regarder": "Le résultat à la fin : les arrêts, et le temps d'une matière jamais vue, avant et après."},
 		"image": {"faire": "Essaie Haute, Moyenne et Basse, face aux arbres.", "regarder": "Laquelle est à la fois belle et fluide chez toi ?"},
 		"loup": {"faire": "Bats les trois squelettes, puis clic droit sur lui.", "regarder": "T'aide-t-il assez en combat ?"},
 		"colline_des_feux": {"faire": "Monte en haut, jusqu'au bûcher : personne ne t'attaque. Ses deux gardes viennent avec la quête 10 bis.", "regarder": "Le début te paraît-il plus juste, le loup sans eux à côté ?"},
