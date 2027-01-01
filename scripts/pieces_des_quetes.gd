@@ -52,6 +52,11 @@ static func donner(joueur: Object, fiche: Dictionary, rang: int, donne: Dictiona
 	return true
 
 
+## Dit à l'écran ce qu'une étape vient de mettre dans le sac (en_chemin.gd).
+static func montrer_un_don(joueur: Object, cle: String, nombre: int) -> void:
+	_montrer(joueur, "Reçu : %s%s" % [Butin.nom(cle), " × %d" % nombre if nombre > 1 else ""], _couleur(cle))
+
+
 ## Les pièces des quêtes finies que ce héros n'a pas encore : une partie d'avant, ou
 ## un sac qui était plein. [param deroulement] dit lesquelles sont finies et leurs « si ».
 static func rattraper(joueur: Object, deroulement: Object, noter := Callable()) -> void:
