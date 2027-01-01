@@ -60,13 +60,15 @@ func debut(pilote, etape: Dictionary) -> bool:
 	if _final == null:
 		_mains.noter("quête 16, étape %s : aucun combat final sur cette carte (système « boss_final » éteint ?)" % id)
 		return false
-	if id == "portail" and not _final.en_cours():
+	# Mort pendant le combat final, il se relève au château et la quête repart (1er janvier) : à la 17, à l'étape
+	# « pere », le combat n'est plus en cours. Il remonte au portail noir, comme à la 16 (054013 : il restait au château).
+	if not _final.en_cours():
 		_montee = Montee.new(_mains)
 		var pourquoi := _montee.preparer()
 		if pourquoi != "":
-			_mains.noter("quête 16, étape portail : pas de chemin, %s" % pourquoi)
+			_mains.noter("quête 16, étape %s : pas de chemin, %s" % [id, pourquoi])
 			return false
-		_mains.noter("quête 16, étape portail : il monte au portail noir")
+		_mains.noter("quête 16, étape %s : il monte au portail noir" % id)
 		return true
 	if _final.en_cours():
 		_mains.noter("quête 16, étape %s : le combat final continue (%s)" % [id, _etat()])

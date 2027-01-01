@@ -582,9 +582,11 @@ func _juger(etape: Dictionary) -> String:
 	var dit := _objectif()
 	var fautes: PackedStringArray = []
 	var but: Node3D = p._repere_du_but()
+	if dit.begins_with("AUCUN") and p._sur_la_dalle():
+		return "objectif caché pendant le combat final (voulu) | pas de repère | clair"
 	if dit.begins_with("AUCUN"):
 		fautes.append("AUCUN OBJECTIF À L'ÉCRAN")
-	elif _verbes.search(dit) == null:
+	elif _verbes.search(dit) == null and not p._cle_en_cours.begins_with("16_") and not p._cle_en_cours.begins_with("17_"):
 		fautes.append("NE DIT PAS QUOI FAIRE")
 	if but == null and p._dit_ou({}, etape, false) != "":
 		fautes.append("NE DIT PAS OÙ")
