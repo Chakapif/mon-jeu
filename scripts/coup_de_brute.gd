@@ -8,6 +8,8 @@ extends Node
 ## maximale, quels que soient son niveau et son armure. Les coups reçus ne l'arrêtent pas.
 
 const Effets := preload("res://scripts/effets_danger.gd")
+const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
+const MurEntre := preload("res://scripts/mur_entre.gd")
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)  # comme les gardiens
 
 var _ennemi: CharacterBody3D
@@ -59,11 +61,12 @@ func avancer(delta: float) -> void:
 	_reste -= delta
 	if _reste >= 0.0:
 		return
-	var atteint: bool = touche(_ennemi._joueur.global_position) and _ennemi._voit_joueur()
+	var atteints := Cibles.touchables(_ennemi).filter(func(qui: Node3D) -> bool:
+		return touche(qui.global_position) and (_ennemi._voit_joueur() if qui == _ennemi._joueur else not MurEntre.arrete(_ennemi, qui)))
 	baisser()
 	_ennemi.coup_donne.emit()
-	if atteint:
-		_ennemi._joueur.get_node("CombatJoueur").recevoir_part_de_vie(float(_fiche["part_de_vie"]), _ennemi.personnage.obtenir_nom())
+	for atteint: Node3D in atteints:
+		atteint.get_node("CombatJoueur").recevoir_part_de_vie(float(_fiche["part_de_vie"]), _ennemi.personnage.obtenir_nom())
 
 
 ## Le coup est donné, ou il ne partira pas.
