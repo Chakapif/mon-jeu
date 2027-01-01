@@ -49,24 +49,29 @@
 		},
 		{
 			"id": "trone",
-			"_choix": "Choix provisoires : textes et places. Il est muet jusqu'à la quête 11 : une description répond pour lui.",
+			"_choix": "Choix provisoires : textes et places. Il parle (décision de l'utilisateur, 01/01) ; la première phrase le décrit.",
 			"type": "parler",
 			"qui": "osric",
 			"journal": "Va voir le vieux roi, sur son trône, dans la grande salle.",
 			"phrases": [
 				{
 					"qui": "",
-					"texte": "Il ne lève pas les yeux. Ses mains serrent la pierre du trône.",
+					"texte": "Même assis, il est plus grand que toi. Sa main repose sur son épée.",
 					"voix": ""
 				},
 				{
-					"qui": "",
-					"texte": "Tu dis le mot : couronne. Ses doigts blanchissent. Il ne répond pas.",
+					"qui": "osric",
+					"texte": "Une couronne... J'en ai connu un qui n'a pas su lâcher la sienne.",
 					"voix": ""
 				},
 				{
-					"qui": "",
-					"texte": "Là-haut, le vent cogne au toit du donjon. C'est lui qu'il écoute.",
+					"qui": "osric",
+					"texte": "Il veille, pour que les siens dorment. Souviens-t'en, quand tu tendras la main.",
+					"voix": ""
+				},
+				{
+					"qui": "osric",
+					"texte": "Va. Le vent du donjon te portera. Moi, il ne me porte plus.",
 					"voix": ""
 				}
 			],

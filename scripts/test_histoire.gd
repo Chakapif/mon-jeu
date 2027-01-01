@@ -799,8 +799,8 @@ func _tester_la_relance() -> void:
 	Recit.oublier()
 
 
-## Le vieux roi, Aldebrand (clé « osric ») : un seul nom, écrit une fois (personnages.json). Muet jusqu'à la mort de
-## Roland ; lui parler ne donne qu'une description. La quête 11 le lève, il parle ensuite.
+## Le vieux roi, Aldebrand (clé « osric ») : un seul nom, écrit une fois (personnages.json). Il parle
+## à la quête 9, pas avant ; lui parler donne toujours une réponse. À partir de la 11, il ne parle plus de Roland.
 func _tester_le_vieux_roi() -> void:
 	print("\n-- Le vieux roi --")
 	var osric: Dictionary = Recit.personnages().get("osric", {})
@@ -820,18 +820,23 @@ func _tester_le_vieux_roi() -> void:
 	print("        %s" % [dit])
 	var parle_avant := false
 	for numero: int in dit:
-		if numero < 11:
+		if numero < 9:
 			parle_avant = parle_avant or (dit[numero] as Array).any(func(l: String) -> bool: return l.begins_with("osric :"))
-	_verifier([2, 10, 11, 12, 18].all(func(n: int) -> bool: return dit.has(n)) and not parle_avant,
-		"on parle de lui aux quêtes 2, 10, 11, 12 et 18 ; lui ne dit rien avant la 11")
+	_verifier([2, 9, 10, 11, 12, 18].all(func(n: int) -> bool: return dit.has(n)) and not parle_avant,
+		"on parle de lui aux quêtes 2, 9, 10, 11, 12 et 18 ; dans une scène, lui ne dit rien avant la 9")
 	var joueur = Joueur.new()
 	var d := _nouveau(joueur)
-	d.preparer(5)
-	var muet := d.replique("osric")
+	var assis := ""
+	for n: int in [1, 5, 8, 10]:
+		d.preparer(n)
+		assis = d.replique("osric")
+		_verifier(assis == "Roland tient ces murs mieux que moi. Va, il t'attend.", "quête %d, il répond : « %s »" % [n, assis])
+	d.preparer(11)
+	var pendant := d.replique("osric")
+	_verifier(pendant != "" and not "Roland" in pendant, "quête 11, il ne parle plus de Roland : « %s »" % pendant)
 	d.preparer(12)
 	var debout := d.replique("osric")
-	_verifier(muet.begins_with("Il ") and debout != muet and debout != "",
-		"lui parler avant la 11 : une description (« %s ») ; après : il répond (« %s »)" % [muet, debout])
+	_verifier(debout != assis and debout != "", "après la 11 : « %s »" % debout)
 	# Le cavalier de la quête 10 : son signe dans une seule donnée, dit une fois, au départ.
 	var cavalier: Dictionary = Recit.personnages().get("cavalier", {})
 	var ou_dit: Array[String] = []
