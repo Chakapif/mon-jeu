@@ -496,14 +496,14 @@ func _vague_dans_le_chateau() -> void:
 	await _amener("10", "armee")
 	await _mourir_dans_la_vague("10_les_dix_vagues", false)
 	print("\n-- Une vague dans le château : une vague libre --")
-	await _amener("6", "eglise")
+	await _amener("7", "aldric")  # aucune scène de l'histoire : l'horloge ne les coupe pas par une vague
 	Horloge.imposee = 1
 	var horloge := get_first_node_in_group("horloge_du_monde")
 	var refus: String = horloge.appeler("vagues")
 	_verifier(refus == "", "elle est appelée, comme à son heure %s" % refus)
 	while horloge.etat("vagues") == Horloge.SIGNES:
 		horloge.avancer(0.5)
-	await _mourir_dans_la_vague("06_l_eglise_noire", true)
+	await _mourir_dans_la_vague("07_le_cercle_des_orages", true)
 	Horloge.imposee = 0
 
 
