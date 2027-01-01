@@ -189,10 +189,11 @@ func _preparer_les_matieres() -> void:
 		for zone in zones:
 			if is_instance_valid(zone) and not coup:
 				zone.lacher(_monde, true)
-	for noeud: Node3D in zones + [pieces]:
+	zones.append(pieces)
+	for noeud in zones:
 		if is_instance_valid(noeud):
 			noeud.queue_free()
-	_noter("%d matières et %d zones du combat préparées d'avance, en %d ms" % [matieres.size(), zones.size(), Time.get_ticks_msec() - debut])
+	_noter("%d matières et %d zones du combat préparées d'avance, en %d ms" % [matieres.size(), zones.size() - 1, Time.get_ticks_msec() - debut])
 
 
 ## Le héros repart : il retrouve tout ce qu'il avait.
