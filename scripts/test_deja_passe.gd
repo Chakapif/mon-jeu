@@ -3,12 +3,15 @@ extends SceneTree
 ## test_deja_passe.gd — Ce qu'une étape attend est arrivé AVANT elle : elle se fait quand même
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_deja_passe.gd
-## Sur la vraie carte d'essai, sans jamais la fermer : le héros fait d'abord la chose, l'étape
-## commence ensuite, et elle doit pouvoir se finir. Code 1 si échec.
+## Sur la vraie carte d'essai, sans jamais la fermer : le héros fait d'abord la chose, pour de vrai,
+## l'étape commence ensuite, et la refaire doit la finir. Rien n'est simulé au journal : une ligne que
+## le jeu n'écrit qu'une fois par carte ouverte ne passerait pas. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
+const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
+const SOMMET_DE_LA_TOUR := 33.65
 
 var _echecs := 0
 var _journal: Array[String] = []
@@ -41,6 +44,9 @@ func _lancer() -> void:
 	_verifier(_histoire != null and _heros != null, "la carte d'essai et son histoire")
 	if _echecs == 0:
 		await _le_vieux_roi()
+		await _les_choses_refaites()
+		await _un_lieu_deja_gagne("7", "nuage", "orages", "voix")
+		await _un_lieu_deja_gagne("9", "tumulus", "tumulus", "armee")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -117,3 +123,133 @@ func _le_vieux_roi() -> void:
 	dialogue._ouvrir(roi)
 	_verifier(_etape() == "toit" and dialogue.texte.text != "…" and dialogue.texte.text != "", "lui reparler : « %s »" % dialogue.texte.text)
 	dialogue.fermer()
+
+
+# --- Les étapes finies par une ligne du jeu, sans script à elles -----------------------------
+
+func _les_choses_refaites() -> void:
+	await _refaire("1", "souffle", _sur_le_tremplin.bind("Essais/Tremplin"))
+	await _refaire("2", "coffre", _ouvrir_le_coffre)
+	await _refaire("4", "canon", _tirer_au_canon)
+	await _refaire("8", "geant", _aux_pieds_du_geant)
+	await _refaire("9", "toit", _sur_le_tremplin.bind("Chateau/Donjon/DonjonOuvert/Haut/Tremplin"))
+	await _refaire("9", "rocher", _pousser_le_rocher)
+	await _refaire("14", "longue_vue", _sortir_la_longue_vue)
+	await _refaire("15", "tour", _en_haut_de_la_tour)
+
+
+# [param faire] avant la quête, puis l'étape, puis [param faire] encore : elle est faite.
+func _refaire(quete: String, etape: String, faire: Callable) -> void:
+	print("\n-- %s, %s --" % [quete, etape])
+	var fiche: Dictionary = Recit.trouver(quete)
+	var voulue: Dictionary = fiche["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == etape)[0]
+	var ligne := RegEx.create_from_string(str(voulue["trace"]))
+	var dite := func(t: String) -> bool: return ligne.search(t) != null
+	_histoire.deroulement.preparer(3)  # une quête qui n'attend rien de tout cela
+	_journal.clear()
+	await faire.call()
+	_verifier(_journal.any(dite), "faite une première fois, avant l'étape")
+	await _poser(Vector3(0.0, 1.0, 0.0))
+	_aller_a(quete, etape)
+	await _attendre(2.0)
+	_verifier(_etape() == etape, "l'étape commence (%s)" % _etape())
+	_journal.clear()
+	await faire.call()
+	_verifier(_journal.any(dite) and _etape() != etape, "refaite, l'étape est finie (%s)" % _etape())
+
+
+# [param lieu] gagné bien avant la quête : y arriver suffit, son combat n'est pas attendu de nouveau.
+func _un_lieu_deja_gagne(quete: String, etape: String, lieu: String, suivante: String) -> void:
+	print("\n-- %s, %s : « %s » déjà gagné --" % [quete, etape, lieu])
+	_histoire.deroulement.preparer(3)
+	var la: Node3D = LieuVivant.trouver(self, lieu)
+	_verifier(la.s_engager(), "il se bat là, avant l'étape %s" % la.pas_calme())
+	la.se_degager(LieuVivant.GAGNE)
+	await _attendre(1.0)
+	_aller_a(quete, etape)
+	await _attendre(1.0)
+	_verifier(_etape() == etape, "l'étape commence, le lieu est « %s » (%s)" % [la.etape, _etape()])
+	await _poser(la.global_position + Vector3(0.0, 1.0, 30.0))
+	await _attendre(2.0)
+	_verifier(_etape() == suivante, "il y arrive : le combat n'est pas attendu de nouveau (%s)" % _etape())
+
+
+func _aller_a(quete: String, etape: String) -> void:
+	_histoire.deroulement.preparer(quete)
+	for garde in 12:
+		if _etape() == etape:
+			break
+		_histoire.deroulement.finir_etape(_etape())
+
+
+func _sur_le_tremplin(chemin: String) -> void:
+	var tremplin := current_scene.get_node(chemin) as Node3D
+	await _poser(tremplin.global_position + Vector3(0.0, 0.5, 4.0))
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, tremplin.global_position + Vector3.UP * 0.2))
+	await _attendre(1.0)
+	_heros.get_node("VolPlane").arreter("essai : la suite")
+
+
+func _ouvrir_le_coffre() -> void:
+	var fenetre: Node = current_scene.find_children("*", "CanvasLayer", true, false).filter(
+		func(n: Node) -> bool: return n.get_script() != null and n.get_script().resource_path.ends_with("/fenetre_coffre.gd"))[0]
+	fenetre.ouvrir()
+	await _attendre(0.5)
+	fenetre.fermer()
+
+
+func _tirer_au_canon() -> void:
+	var canon := current_scene.get_node("Essais/Canon") as Node3D
+	await _poser(canon.global_position + Vector3(0.0, 0.3, 1.8))
+	canon.entrer()
+	canon.lacet = -PI / 2.0
+	canon.angle = 42.0
+	canon._orienter()
+	await _attendre(0.3)
+	canon.permis = true
+	canon.tirer()
+	await _attendre(0.3)
+	_heros.get_node("VolPlane").arreter("essai : la suite")
+
+
+# Puis il s'en va : l'allée se rallume derrière lui (tombe_du_geant.gd).
+func _aux_pieds_du_geant() -> void:
+	var tombe: Node3D = LieuVivant.trouver(self, "tombe_du_geant")
+	await _poser(tombe.to_global(Vector3(0.0, 1.5, 7.0)))
+	await _attendre(6.0)
+
+
+func _pousser_le_rocher() -> void:
+	var rocher: Node3D = null
+	for un: Node3D in get_first_node_in_group("systeme_rochers_roulants").rochers:
+		if rocher == null or un.maison().distance_to(Vector3(-78.0, 0.0, -10.0)) < rocher.maison().distance_to(Vector3(-78.0, 0.0, -10.0)):
+			rocher = un
+	await _attendre(3.0)
+	OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, rocher.global_position + Vector3(rocher.rayon() + 0.8, 0.0, 0.0)))
+	await physics_frame
+	rocher._recevoir(_heros, 8.0)
+	await _attendre(1.0)
+	await _poser(Vector3(0.0, 1.0, 0.0))
+	for i in 60:
+		if not rocher.roule:
+			break
+		await _attendre(1.0)
+	await _attendre(2.0)
+
+
+func _sortir_la_longue_vue() -> void:
+	var vue: Node = current_scene.find_children("*", "CanvasLayer", true, false).filter(
+		func(n: Node) -> bool: return n.get_script() != null and n.get_script().resource_path.ends_with("/longue_vue.gd"))[0]
+	vue.ouvrir()
+	for i in 30:
+		await process_frame
+	vue.fermer()
+	for i in 60:
+		await process_frame
+
+
+func _en_haut_de_la_tour() -> void:
+	var tour := current_scene.find_child("TourSud", true, false) as Node3D
+	await _poser(tour.to_global(Vector3(0.0, 1.0, 16.0)))
+	await _poser(tour.to_global(Vector3(5.0, SOMMET_DE_LA_TOUR, 0.0)))
+	await _attendre(1.0)
