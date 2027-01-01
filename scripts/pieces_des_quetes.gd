@@ -12,7 +12,9 @@ extends RefCounted
 ## - "a_deux_mains": "cape" dans « donne » : pour qui tient une arme à deux mains, la pièce de cet
 ##   emplacement à la place d'un bouclier qu'il ne pourrait pas porter ;
 ## - elle vaut au moins ce qu'il porte là : sa couleur monte juste assez, jusqu'à PLUS_BELLE,
-##   jamais légendaire.
+##   jamais légendaire. Une pièce montée se revend au prix de la couleur écrite (pour_la_revente()) ;
+## - il ne reçoit jamais une pièce qu'il a déjà (même objet, même couleur, même niveau, dans le sac
+##   ou sur lui) : alors celle d'un autre emplacement, là où elle lui sert le plus.
 ## Une seule fois par héros : ce qui est donné est noté (morceau « pieces_des_quetes »
 ## de la partie). Sac plein : rien n'est perdu, la pièce reste due et vient à la
 ## prochaine ouverture de la carte, quand il y a une place. Une partie d'avant, qui a
@@ -27,6 +29,7 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const MORCEAU := "pieces_des_quetes"
 const META := "pieces_des_quetes"
 const META_MONTEES := "pieces_des_quetes_montees"
+const MORCEAU_MONTEES := "pieces_des_quetes_montees"
 const ARME := "arme"
 const COULEUR_PLEIN := Color(1.0, 0.5, 0.4)
 ## La couleur qu'une pièce de quête ne dépasse pas, même pour égaler ce qu'il porte. Provisoire.
@@ -55,6 +58,8 @@ static func donner(joueur: Object, fiche: Dictionary, rang: int, donne: Dictiona
 		_noter(joueur, noter, "sac plein, pièce due : %s (quête %s)" % [cle, numero])
 		return false
 	_donnees(joueur).append(cle_don)
+	if donne.has("emplacement") and str(Butin.objet_possede(cle)["rarete"]) != str(donne.get("rarete", Butin.RARETE_COMMUNE)):
+		_montees(joueur)[_sans_rune(cle)] = str(donne.get("rarete", Butin.RARETE_COMMUNE))
 	var texte := "%s : %s, dans ton sac" % [fiche.get("titre", "Quête finie"), Butin.nom(cle)]
 	if pourquoi != "":
 		texte += " (%s)" % pourquoi
@@ -91,10 +96,64 @@ static func fabriquer(joueur: Object, donne: Dictionary) -> String:
 	var id := str(donne.get("objet", ""))
 	if id != "" and not Catalogue.obtenir_objet(id).is_empty():
 		return Butin.cle(id, rarete)  # un objet écrit : tel quel, comme avant
-	id = objet_de(joueur, emplacement_de(joueur, donne))
-	if id == "":
-		return ""
-	return au_moins_ce_qu_il_porte(joueur, Butin.au_niveau(joueur, id, rarete))
+	var voulu := emplacement_de(joueur, donne)
+	var cle := _piece_a(joueur, voulu, rarete)
+	if cle == "" or not _l_a_deja(joueur, cle):
+		return cle
+	# Il l'a déjà (dans le sac, portée, achetée, ou reçue avec les autres pièces d'une partie
+	# d'avant) : la pièce d'un autre emplacement, là où elle lui sert le plus.
+	var autre := _ailleurs(joueur, voulu, rarete)
+	return autre if autre != "" else cle
+
+
+# La pièce de cet emplacement pour ce héros, dans cette couleur au moins ("" : rien n'y va).
+static func _piece_a(joueur: Object, emplacement: String, rarete: String) -> String:
+	var id := objet_de(joueur, emplacement)
+	return au_moins_ce_qu_il_porte(joueur, Butin.au_niveau(joueur, id, rarete)) if id != "" else ""
+
+
+# « bottes:rare:12 » : le même objet, de la même couleur, au même niveau, c'est la même pièce,
+# quelles que soient sa tendance et sa rune.
+static func _piece_nue(cle: String) -> String:
+	var objet := Butin.objet_possede(cle)
+	return "%s:%s:%d" % [objet["id"], objet["rarete"], int(objet.get("niveau", 1))]
+
+
+# Vrai si le héros a déjà cette pièce, sur lui ou dans son sac.
+static func _l_a_deja(joueur: Object, cle: String) -> bool:
+	if joueur == null or not Butin.a_un_niveau(cle):
+		return false
+	var siennes: Array = []
+	if joueur.get("personnage") != null:
+		var equipement: Equipement = joueur.personnage.equipement
+		siennes.append_array(equipement.vers_dictionnaire().keys().map(func(place: String) -> String: return equipement.a_lui(place)))
+	if joueur.get("inventaire") != null:
+		siennes.append_array(joueur.inventaire.vers_dictionnaire().keys())
+	var voulue := _piece_nue(cle)
+	return siennes.any(func(sienne: String) -> bool: return sienne != "" and Butin.a_un_niveau(sienne) and _piece_nue(sienne) == voulue)
+
+
+# La pièce d'un autre emplacement que [param voulu], qu'il n'a pas encore : celle qui ajoute le
+# plus à ce qu'il porte là (une place vide d'abord). Jamais une autre arme, ni un bouclier pour
+# qui tient une arme à deux mains. "" : il a déjà tout.
+static func _ailleurs(joueur: Object, voulu: String, rarete: String) -> String:
+	var mieux := ""
+	var mieux_vaut := -INF
+	var vus := {}
+	for place: Dictionary in Catalogue.lister_emplacements():
+		var sorte := str(place["accepte"])
+		if vus.has(sorte) or sorte == voulu or sorte == ARME or (sorte == "bouclier" and Catalogue.a_deux_mains(_arme_tenue(joueur))):
+			continue
+		vus[sorte] = true
+		var cle := _piece_a(joueur, sorte, rarete)
+		if cle == "" or _l_a_deja(joueur, cle):
+			continue
+		var portee := _la_moins_bonne(joueur, cle)
+		var vaut := Butin.cote(joueur, cle) - (Butin.cote(joueur, portee) if portee != "" else 0.0)
+		if vaut > mieux_vaut:
+			mieux = cle
+			mieux_vaut = vaut
+	return mieux
 
 
 ## L'emplacement de la pièce [param donne] pour ce héros : celui qui est écrit, ou celui de
@@ -184,6 +243,8 @@ static func _ce_qui_a_change(joueur: Object, donne: Dictionary, cle: String) -> 
 	var dit := ""
 	if donne.has("emplacement") and emplacement_de(joueur, donne) != str(donne["emplacement"]):
 		dit += ", à la place d'un %s : il tient une arme à deux mains" % donne["emplacement"]
+	if donne.has("emplacement") and str(Catalogue.obtenir_objet(cle).get("emplacement", "")) != emplacement_de(joueur, donne):
+		dit += ", à la place de %s : il avait déjà cette pièce" % emplacement_de(joueur, donne)
 	var ecrite := str(donne.get("rarete", Butin.RARETE_COMMUNE))
 	if donne.has("emplacement") and str(Butin.objet_possede(cle)["rarete"]) != ecrite:
 		dit += ", au lieu de %s : il portait %s" % [ecrite, _la_moins_bonne(joueur, cle)]
@@ -204,6 +265,8 @@ static func ranger(joueur: Node) -> void:
 		return
 	sauvegarde.ranger(MORCEAU, func() -> Variant: return ecrire(joueur),
 		func(valeur: Variant) -> void: lire(joueur, valeur))
+	sauvegarde.ranger(MORCEAU_MONTEES, func() -> Variant: return ecrire_les_montees(joueur),
+		func(valeur: Variant) -> void: lire_les_montees(joueur, valeur))
 
 
 ## null tant que rien n'est donné : la partie reste celle d'avant.
@@ -237,6 +300,27 @@ static func lire_les_montees(joueur: Object, valeur: Variant) -> void:
 			if cle is String and valeur[cle] is String and not Catalogue.obtenir_rarete(valeur[cle]).is_empty():
 				lues[cle] = valeur[cle]
 	joueur.set_meta(META_MONTEES, lues)
+
+
+## [param cle] telle que le marchand la rachète au Joueur du jeu : une pièce de quête dont la
+## couleur a monté parce qu'il portait mieux se revend au prix de la couleur prévue par la quête,
+## pour qu'acheter une belle pièce avant de finir une quête ne rapporte rien.
+static func pour_la_revente(cle: String) -> String:
+	var arbre := Engine.get_main_loop() as SceneTree
+	var joueur: Node = arbre.root.get_node_or_null("Joueur") if arbre != null else null
+	if joueur == null or not joueur.has_meta(META_MONTEES):
+		return cle
+	var prevue := str(_montees(joueur).get(_sans_rune(cle), ""))
+	if prevue == "":
+		return cle
+	var objet := Butin.objet_possede(cle)
+	return Butin.cle(objet["id"], prevue, int(objet.get("niveau", 1)), objet.get("tendance", ""), objet.get("enchantement", ""))
+
+
+# La clé sans sa rune : une pièce enchantée après coup reste la même pièce.
+static func _sans_rune(cle: String) -> String:
+	var objet := Butin.objet_possede(cle)
+	return Butin.cle(objet["id"], objet["rarete"], int(objet.get("niveau", 1)), objet.get("tendance", ""))
 
 
 static func _montees(joueur: Object) -> Dictionary:
