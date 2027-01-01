@@ -130,8 +130,8 @@ func _sur_le_heros(heros: Node3D) -> void:
 	await _images(6)
 	var noms: Array = portes.en_cours(heros).map(func(e: Dictionary) -> String: return e["nom"])
 	_verifier(Etourdissement.est_etourdi(heros) and "Étourdi" in noms and _notes.any(func(n: String) -> bool: return "héros : Étourdi, 2.0 s" in n),
-		"le héros étourdi : « Étourdi » dans sa ligne et au journal (étourdi : %s, aucun mot permis : %s, effets : %s)" % [
-			Etourdissement.est_etourdi(heros), get_first_node_in_group(Etourdissement.SANS_TEXTE) != null, noms])
+		"le héros étourdi : « Étourdi » dans sa ligne et au journal (étourdi : %s, combat final : %s, effets : %s)" % [
+			Etourdissement.est_etourdi(heros), get_first_node_in_group(Etourdissement.COMBAT_FINAL) != null, noms])
 	Etourdissement.lever(heros)
 	LigneEffets.retirer(heros, "Maudit")
 	await _images(3)

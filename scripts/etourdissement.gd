@@ -17,6 +17,8 @@ extends Node
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const VueTroublee := preload("res://scripts/vue_troublee.gd")
 const LigneEffets := preload("res://scripts/ligne_effets.gd")
+## Le groupe des punitions du combat final (punitions.gd) : là, aucune ligne d'effet sous les barres du héros.
+const COMBAT_FINAL := &"punitions_boss_final"
 const NOM := "Etourdissement"
 const HAUTEUR_ETOILES := 0.9  # au-dessus de l'os de la tête
 ## Tant qu'un nœud de ce groupe existe (le combat final : punitions.gd), rien n'est
@@ -57,7 +59,7 @@ static func appliquer(joueur: Node, duree: float) -> void:
 		etat.name = NOM
 		joueur.add_child(etat)
 	etat.restant = maxf(etat.restant, duree)
-	if joueur.get_tree().get_first_node_in_group(SANS_TEXTE) == null:  # jamais dans le combat final
+	if joueur.get_tree().get_first_node_in_group(COMBAT_FINAL) == null:  # jamais dans le combat final
 		LigneEffets.montrer(joueur, "Étourdi", "etourdi", etat.restant)  # sous ses barres de vie
 	etat._afficher()
 	etat._tomber()

@@ -87,6 +87,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
 | Les effets des dragons | jouable |
 | Effets des coups du héros | jouable |
 | Effets préparés pendant le chargement | jouable |
+| Effets visibles : ce qui agit sur un boss, un ennemi ou le héros, et le temps qui reste | jouable |
 | Éléphant : le même calcul de chemin que les autres | jouable |
 | L'éléphant détruit le décor | jouable |
 | Éléphant de guerre, version sauvage | jouable |
@@ -1549,6 +1550,23 @@ Contre les arrêts de l'image en plein combat : les portails et les acteurs de l
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Dès le début de la partie, ouvrir la longue-vue, puis taper /vague 10 : l'image ne doit plus s'arrêter plusieurs secondes. F1 l'éteint ; à comparer après avoir fermé puis relancé le jeu, car une matière déjà vue reste prête.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "effets_prepares" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+## Effets visibles : ce qui agit sur un boss, un ennemi ou le héros, et le temps qui reste
+
+**État** : jouable (suivi : [#1958](https://github.com/Chakapif/mon-jeu/issues/1958))
+
+Sous la barre fine d'un boss, tout en haut de l'écran, une ligne montre ce qui agit sur lui : une icône, le nom de l'effet et les secondes qui restent (« À découvert 4 s »). Au-dessus de la barre d'un ennemi ordinaire : une case avec l'icône et un voile qui descend ; quand il est visé, les secondes s'y lisent. Sous les barres de vie du héros : une petite ligne, de la même façon. Rien ne s'ajoute au milieu de l'écran.
+
+- **Où** : Contre les boss de la carte d'essai dont la barre est en haut, sur tout ennemi étourdi ou ralenti, et sur le héros étourdi.
+- **Comment l'essayer** : /barres_essai pose douze squelettes devant le héros : en étourdir un, une case paraît au-dessus de sa barre avec le temps qui reste. Contre un boss, au moment où il perd ses défenses : « À découvert » et les secondes, sous sa barre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « effets_visibles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. La ligne des boss demande aussi « barres_en_haut », la case des ennemis « barres_plates ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Sous un boss : côté de l'icône (px) | 16 | 16 | `scripts/bdd/data/effets_visibles.json` |
+| Sous un boss : taille du texte (px) | 12 | 12 | `scripts/bdd/data/effets_visibles.json` |
+| Sous les barres du héros : taille du texte (px) | 11 | 11 | `scripts/bdd/data/effets_visibles.json` |
+| Sur un ennemi : côté de la case (px) | 12 | 12 | `scripts/bdd/data/barres_plates.json` |
 
 ## Éléphant : le même calcul de chemin que les autres
 
