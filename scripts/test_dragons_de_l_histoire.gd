@@ -24,6 +24,7 @@ const Kill := preload("res://scripts/commande_kill.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const PARTIES := ["signes", "vague", "seuls", "chute", "cethiel", "vorndrak", "suite"]
 const ENFIN := "fait:15_celle_qui_attendait"
+const A_DECOUVERT := Vector3(67.0, 1.5, -119.0)  # près du lac, hors de l'escalier des îles
 
 
 func _lancer() -> void:
@@ -192,14 +193,19 @@ func _partie_signes() -> void:
 	var vole: float = volant.corps().global_position.distance_to(avant)
 	_verifier(_vorndrak_vole() and vole > 1.0, "la scène finie, Vorndrak est toujours là, et il vole : %.1f m en trois secondes" % vole)
 	_verifier(attaques.can_process() and not attaques.suspendu, "ses attaques ne sont ni arrêtées ni suspendues")
-	# Son mur se trace sur la carte des chemins, calculée à part en temps réel : l'essai a avancé le monde
-	# bien plus vite qu'une partie, il la laisse finir (test_duel_dragons.gd fait de même).
+	# En LAC, le héros est juste sous l'escalier des îles : le mur de Vorndrak s'y trace sur les marches, où le
+	# feu est interdit (dragon_attaques.gd, _sur_la_montee), et aucun ne se pose. Il en sort, quinze mètres plus
+	# loin, à découvert. La carte des chemins, qui porte le tracé, se calcule à part : l'essai la laisse finir.
+	_placer(A_DECOUVERT)
+	await _secondes(0.5)
+	var sol: Vector3 = attaques._sol(_corps.global_position)
+	_verifier(attaques._iles_sous(attaques._sol(sol + Vector3.UP * 3.0)) == null and not attaques.en_zone_sure(sol),
+		"le héros est à découvert : ni sous l'escalier des îles, ni en lieu sûr")
 	var chemins: Node = load("res://scripts/navigation_ennemis.gd").pour(attaques)
-	var prete_avant: bool = chemins.est_prete()
 	var limite := Time.get_ticks_msec() + 180000
 	while not chemins.est_prete() and Time.get_ticks_msec() < limite:
 		await physics_frame
-	_verifier(chemins.est_prete(), "la carte des chemins est prête (elle l'était déjà à la fin de la scène : %s)" % prete_avant)
+	_verifier(chemins.est_prete(), "la carte des chemins est prête")
 	du_duel.clear()
 	annoncees.clear()
 	var a_attaque: bool = await _jusqu_a(func() -> bool: return not annoncees.is_empty(), 60.0)
