@@ -32,6 +32,10 @@ class FauxJournal extends Node:
 			lignes.append(message)
 
 
+func _sait_deja() -> bool:
+	return false
+
+
 func _lancer() -> void:
 	print("=== Les sorts de l'arbre de talents ===")
 	await _derouler(FICHE, 8, [["jeu", _ailleurs], ["jeanzantest", _ailleurs], ["donnees", _donnees_des_talents], ["charge", _charge],

@@ -64,6 +64,11 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+## Ses sorts de base sans point : ici, on juge les coups. Les essais de l'arbre répondent non.
+func _sait_deja() -> bool:
+	return true
+
+
 func _ouvrir(carte: String) -> void:
 	_poses.clear()  # ils partent avec la carte d'avant
 	var chemin: String = Cartes.CARTES[carte]["scene"]
@@ -84,7 +89,7 @@ func _ouvrir(carte: String) -> void:
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_donnees = root.get_node("Joueur")
-	if carte == "essai":
+	if carte == "essai" and _sait_deja():
 		BancTalents.savoir(_donnees)
 	_boite(SOL + Vector3(0.0, -0.5, 0.0), Vector3(200.0, 1.0, 200.0))
 
