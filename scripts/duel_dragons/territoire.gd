@@ -51,8 +51,8 @@ func suivre(delta: float) -> void:
 	var sorti := not dans_sa_zone(ici, -float(reglage("retour_m")) if dehors else 0.0)
 	if sorti != dehors:
 		dehors = sorti
-		if _engage() and duel.est_la("cethiel"):
-			duel.noter("le héros %s la zone de Cethiel, à %.0f m du lac" % ["sort de" if dehors else "revient dans", _loin(ici)])
+		if duel.est_la("cethiel"):
+			duel.noter("le héros %s la zone de Cethiel, à %.0f m du lac, en %s" % ["sort de" if dehors else "revient dans", _loin(ici), ici.snappedf(1.0)])
 	_attaque_il_y_a += delta
 	_soigner(delta)
 	if au_chateau and _attaque_il_y_a < float(reglage("poursuivi_s")):
