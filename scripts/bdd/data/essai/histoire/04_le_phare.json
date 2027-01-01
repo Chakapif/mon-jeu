@@ -23,7 +23,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "\\[canon\\] tiré, ",
 			"exemple": "[canon] tiré, cap nord-ouest, angle 40°, force 45 m/s, arrivée prévue à 210 m",
-			"journal": "Monte à la tour de guet. Son canon porte jusqu'à la côte.",
+			"journal": "Le phare s'est éteint. Va voir : le canon de la tour t'y portera.",
 			"lieu": [
 				68.7,
 				0,
@@ -31,6 +31,7 @@
 			],
 			"ou": "la tour de guet, dans la cour de la forteresse",
 			"en_chemin": {
+				"montre_aussi": [-121, 0, -168],
 				"dit": [
 					{
 						"qui": "roland",
