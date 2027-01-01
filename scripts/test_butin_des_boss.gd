@@ -4,18 +4,20 @@ extends "res://scripts/test_boss_victoires.gd"
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_butin_des_boss.gd
 ##   ... -- seulement=garm,orages     quelques parties (voir BUTINS)
+##   ... -- seulement=relue partie=<fichier>   une partie enregistrée qui a passé les quêtes 7 et 8
 ## Butin sans hasard (gains_fixes.gd) : ce qu'un boss devait laisser et ne laisse pas est perdu
 ## pour toute la partie. Chaque ennemi qui a sa ligne dans butin.json, tué là où le joueur le
 ## rencontre : l'invite « fouiller » se lit, puis la vraie touche F, ou le vrai clic droit sur le
 ## signe, met l'objet dans le sac. Jamais un ramassage appelé par le code.
 ## Fabriqué : l'étape est amenée par /histoire, un seul coup énorme suffit, et le héros est posé
 ## près du corps. « morts » relit aussi le code : une mort redéfinie ne peut plus oublier le butin.
+## Reparti sans fouiller, un coffre attend sur la carte (butin_laisse.gd) : jamais deux fois.
 ## Le grand siège et son seigneur draugr : test_butin_du_seigneur.gd. Code 1 si échec.
 
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const SCRIPT_ENNEMI := "res://scripts/ennemi.gd"
-const BUTINS := ["morts", "garm", "orages", "roi", "dragons", "sac_plein"]
+const BUTINS := ["morts", "garm", "orages", "roi", "dragons", "sac_plein", "coffre", "pas_deux_fois", "partie_d_avant", "mort"]
 ## Ceux qui n'ont leur place que dans leur combat : une partie à eux, plus bas ou dans un autre essai.
 const A_PART := ["garm", "gardien_orages", "dragon_boss", "vorndrak", "gobelin_voleur"]
 ## Ils redéfinissent leur mort sans rien laisser, et c'est voulu : aucun butin dans butin.json.
@@ -136,8 +138,17 @@ func _clic_droit_sur(signe: Node3D) -> void:
 		await process_frame
 
 
+# Un héros neuf pour ces sources : ni gains, ni ce qu'il en a dans le sac, qui se remplirait.
 func _oublier_les_gains() -> void:
 	_joueur().gains_fixes.clear()
+	_vider_le_sac()
+
+
+func _vider_le_sac() -> void:
+	var sac: Inventaire = _joueur().inventaire
+	for cle: String in sac.vers_dictionnaire():
+		if ":" in cle:
+			sac.retirer(cle, sac.compter(cle))
 
 
 func _bourses_de(qui: String, depuis: int) -> int:
@@ -163,6 +174,8 @@ func _butin_morts() -> void:
 		await _secondes(0.1)
 		_verifier(not ennemi.est_vivant() and ennemi.butin.get("gain", "") == source + "#0",
 			"%s, tué : son corps porte son butin (%s)" % [id, GainsFixes.decrire([] if ennemi.butin.is_empty() else [ennemi.butin])])
+		await _prendre(ennemi, source, "F")
+		_vider_le_sac()
 		ennemi.queue_free()
 		await _secondes(0.1)
 
@@ -340,3 +353,215 @@ func _butin_sac_plein() -> void:
 	sac.retirer("dague", pleines)
 	await _prendre(garm, "ennemi:garm", "F")
 	await _rentrer()
+
+
+# --- Reparti sans fouiller : le coffre (butin_laisse.gd) ------------------------------------
+
+const GARM := "ennemi:garm"
+const ORAGES := "ennemi:gardien_orages"
+
+
+func _coffre(source: String) -> Node3D:
+	return current_scene.get_node_or_null("ButinLaisse_" + source.get_slice(":", 1)) as Node3D
+
+
+func _place_de(source: String) -> Vector3:
+	var fiche: Dictionary = GainsFixes.reglages()["laisses"][source]
+	return Vector3(float(fiche["x"]), 0.0, float(fiche["z"]))
+
+
+# Posé à sa place, debout sur le sol, libre tout autour, vu comme les autres coffres, et pris en joueur.
+func _prendre_le_coffre(source: String, facon: String) -> void:
+	_placer_au_sol(_place_de(source) + Vector3(0.0, 0.0, 9.0))
+	_verifier(await _jusqu_a(func() -> bool: return _coffre(source) != null, 8.0), "%s : un coffre l'attend" % source)
+	var coffre := _coffre(source)
+	if coffre == null:
+		return
+	await _secondes(0.5)
+	var ici := coffre.global_position
+	_verifier(Vector2(ici.x, ici.z).distance_to(Vector2(_place_de(source).x, _place_de(source).z)) < 0.1, "%s : à sa place %s" % [source, ici.snappedf(0.1)])
+	_verifier(_libre_autour(coffre), "%s : ni dans un mur, ni sous le sol, et rien devant lui" % source)
+	_verifier(_lignes.any(func(l: String) -> bool: return "l'attend dans un coffre : " + source in l), "%s : écrit au journal" % source)
+	var fiche: Dictionary = GainsFixes.reglages()["laisses"][source]
+	var nom := coffre.get_node_or_null("SigneButin/Nom") as Label3D
+	_verifier(nom != null and nom.text == fiche["nom"], "%s : son nom se lit au-dessus (« %s »)" % [source, nom.text if nom != null else "aucun"])
+	_verifier(await _jusqu_a(func() -> bool: return _fouille()._messages.get_children().any(func(l: Label) -> bool: return l.text == fiche["dit"]), 6.0),
+		"%s : la phrase se lit (« %s »)" % [source, fiche["dit"]])
+	await _prendre_dans(coffre, source, facon)
+	_verifier(coffre.est_ouvert(), "%s : vidé, son couvercle reste levé" % source)
+
+
+func _prendre_dans(coffre: Node3D, source: String, facon: String) -> void:
+	_verifier(await _s_approcher(coffre), "%s : on peut se tenir à portée du coffre" % source)
+	var invite := coffre.get_node_or_null("SigneButin/Invite") as Label3D
+	_verifier(invite != null and invite.is_visible_in_tree() and "ouvrir" in invite.text, "%s : l'invite se lit (« %s »)" % [source, invite.text if invite != null else "aucune"])
+	if coffre.butin.is_empty() or invite == null:
+		return
+	var sac: Inventaire = _joueur().inventaire
+	var objet: String = coffre.butin.get("cle", "")
+	var avant: int = sac.compter(objet) if objet != "" else sac.pieces
+	if facon == "F":
+		await _touche_f()
+	else:
+		await _clic_droit_sur(coffre.get_node("SigneButin"))
+	await _secondes(0.3)
+	_verifier((sac.compter(objet) == avant + 1) if objet != "" else sac.pieces > avant, "%s, %s : %s pris" % [source, facon, objet if objet != "" else "ses pièces"])
+	_verifier(GainsFixes.deja(_joueur(), source), "%s : tout est ramassé, une fois pour toutes" % source)
+
+
+# Une boîte un peu plus petite que lui, juste au-dessus du sol, puis l'endroit où l'on se tient.
+func _libre_autour(coffre: Node3D) -> bool:
+	for quoi: Array in [[Vector3(0.0, 0.5, 0.0), Vector3(1.1, 0.6, 0.8)], [Vector3(0.0, 1.0, 1.5), Vector3(0.9, 1.4, 0.9)]]:
+		var demande := PhysicsShapeQueryParameters3D.new()
+		demande.shape = BoxShape3D.new()
+		demande.shape.size = quoi[1]
+		demande.transform = coffre.global_transform * Transform3D(Basis(), quoi[0])
+		demande.collision_mask = 1
+		demande.exclude = [coffre.get_rid(), _heros().get_rid()]
+		for touche: Dictionary in coffre.get_world_3d().direct_space_state.intersect_shape(demande):
+			print("        touche ", touche["collider"].get_path())
+			return false
+	return true
+
+
+func _aucun_coffre(source: String, quand: String) -> void:
+	await _secondes(4.5)
+	_verifier(_coffre(source) == null, "%s, %s : pas de coffre" % [source, quand])
+
+
+# Parti sans fouiller : Garm au retour de son monde, le gardien une fois la partie rouverte.
+func _butin_coffre() -> void:
+	_oublier_les_gains()
+	await _a_l_etape("8", "garm")
+	await _aucun_coffre(GARM, "pas encore vaincu")
+	await _par_la_porte("cour_de_garm")
+	await _tuer_garm()
+	await _rentrer()
+	await _prendre_le_coffre(GARM, "F")
+	await _fermer_et_rouvrir()
+	await _aucun_coffre(GARM, "pris, la partie rouverte")
+	_oublier_les_gains()
+	await _a_l_etape("7", "gardien")
+	await _tuer_le_gardien()
+	await _aucun_coffre(ORAGES, "son corps porte encore tout")
+	await _fermer_et_rouvrir()
+	await _prendre_le_coffre(ORAGES, "clic")
+	await _fermer_et_rouvrir()
+	await _aucun_coffre(ORAGES, "pris, la partie rouverte")
+	# Le jeu fermé chez Garm, son corps pas fouillé.
+	_oublier_les_gains()
+	await _a_l_etape("8", "garm")
+	await _par_la_porte("cour_de_garm")
+	await _tuer_garm()
+	await _fermer_et_rouvrir()
+	await _prendre_le_coffre(GARM, "clic")
+
+
+# Pris sur le corps, pris à moitié, sac plein, combattu de nouveau par le bouton d'essai.
+func _butin_pas_deux_fois() -> void:
+	await _fermer_et_rouvrir()  # le coffre vidé par la partie d'avant reste ouvert jusque-là
+	_oublier_les_gains()
+	await _a_l_etape("8", "garm")
+	await _par_la_porte("cour_de_garm")
+	await _prendre(await _tuer_garm(), GARM, "F")
+	await _rentrer()
+	await _aucun_coffre(GARM, "pris sur le corps")
+	await _fermer_et_rouvrir()
+	await _aucun_coffre(GARM, "pris sur le corps, la partie rouverte")
+	# À moitié : l'objet, pas les pièces.
+	_joueur().gains_fixes = [GARM + "#0"]
+	await _jusqu_a(func() -> bool: return _coffre(GARM) != null, 8.0)
+	var coffre := _coffre(GARM)
+	_verifier(coffre != null and coffre.butin["id"] == "piece" and coffre._restes.is_empty(), "pris à moitié : le coffre ne tient que le reste")
+	if coffre != null:
+		await _prendre_dans(coffre, GARM, "F")
+	# Le bouton d'essai ramène Garm pendant que le coffre attend : un seul des deux donne.
+	await _fermer_et_rouvrir()
+	_oublier_les_gains()
+	_verifier(await _jusqu_a(func() -> bool: return _coffre(GARM) != null, 8.0), "rien de pris : le coffre attend")
+	await _par_la_commande("/garm", "cour_de_garm")
+	await _prendre(await _tuer_garm(), GARM, "F")
+	await _rentrer()
+	await _aucun_coffre(GARM, "pris sur le corps pendant qu'il attendait")
+	# Sac plein devant le coffre : rien ne se perd.
+	_oublier_les_gains()
+	await _jusqu_a(func() -> bool: return _coffre(GARM) != null, 8.0)
+	coffre = _coffre(GARM)
+	if coffre == null:
+		_verifier(false, "le coffre est revenu")
+		return
+	var sac: Inventaire = _joueur().inventaire
+	var pleines: int = sac.nombre_de_cases() - sac.places_prises()
+	sac.ajouter("dague", pleines)
+	await _s_approcher(coffre)
+	await _touche_f()
+	await _secondes(1.5)
+	_verifier(_coffre(GARM) == coffre and not coffre.butin.is_empty() and not GainsFixes.deja(_joueur(), GARM), "sac plein : tout reste dans le coffre")
+	sac.retirer("dague", pleines)
+	await _prendre_dans(coffre, GARM, "clic")
+
+
+# Les parties d'avant : les deux boss vaincus, leurs corps vides, la partie enregistrée.
+func _butin_partie_d_avant() -> void:
+	_oublier_les_gains()
+	await _a_l_etape("7", "gardien")
+	_vider(await _tuer_le_gardien())
+	await _jusqu_a(func() -> bool: return _etape_ici() != "gardien", 8.0)
+	await _a_l_etape("8", "garm")
+	await _par_la_porte("cour_de_garm")
+	_vider(await _tuer_garm())
+	await _rentrer()
+	await _fermer_et_rouvrir()
+	await _deux_coffres()
+
+
+func _vider(corps: Node3D) -> void:
+	corps.butin = {}
+	corps.autres_butins = []
+
+
+func _deux_coffres() -> void:
+	await _prendre_le_coffre(GARM, "clic")
+	await _prendre_le_coffre(ORAGES, "F")
+	await _fermer_et_rouvrir()
+	await _aucun_coffre(GARM, "pris, la partie rouverte")
+	await _aucun_coffre(ORAGES, "pris, la partie rouverte")
+
+
+# Une vraie partie enregistrée (« partie=<fichier> »), relue telle quelle.
+func _butin_relue() -> void:
+	var fichier := ""
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("partie="):
+			fichier = argument.trim_prefix("partie=")
+	var sauvegarde := root.get_node("Sauvegarde")
+	change_scene_to_file("res://scenes/accueil.tscn")
+	await _jusqu_a(func() -> bool: return current_scene != null and current_scene.scene_file_path == "res://scenes/accueil.tscn", 20.0)
+	sauvegarde.fermer_carte()
+	_verifier(DirAccess.copy_absolute(fichier, ProjectSettings.globalize_path(CHEMIN)) == OK, "la partie %s est copiée" % fichier.get_file())
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	sauvegarde.chemin = CHEMIN
+	sauvegarde.demarrer()
+	change_scene_to_file("res://scenes/essai.tscn")
+	await _carte_prete()
+	print("        niveau %d, étape %s, déjà gagné : %s" % [_joueur().personnage.obtenir_niveau(), _cle(), _joueur().gains_fixes])
+	_verifier(not GainsFixes.deja(_joueur(), GARM) and not GainsFixes.deja(_joueur(), ORAGES), "ce héros n'a rien eu des deux boss")
+	await _deux_coffres()
+
+
+# La mort fait tout perdre : la partie neuve n'a ni gains, ni coffre, ni boss vaincu.
+func _butin_mort() -> void:
+	await _a_l_etape("9", "roi")
+	_oublier_les_gains()
+	_verifier(await _jusqu_a(func() -> bool: return _coffre(GARM) != null, 8.0), "avant de mourir, le coffre attend")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	_joueur().personnage.immortel = false
+	_heros().get_node("CombatJoueur").intouchable = false
+	var carte := current_scene.get_instance_id()
+	_joueur().personnage.modifier_pv(-100000000)
+	_verifier(await _jusqu_a(func() -> bool: return current_scene != null and current_scene.get_instance_id() != carte, 60.0), "la mort recharge la carte")
+	await _secondes(6.0)
+	_verifier(_joueur().gains_fixes.is_empty() and _joueur().personnage.obtenir_niveau() == 1, "une partie neuve")
+	_verifier(_coffre(GARM) == null and _coffre(ORAGES) == null, "aucun coffre dans la partie neuve")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
