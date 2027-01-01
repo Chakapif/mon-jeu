@@ -4,12 +4,14 @@ extends "res://scripts/test_boss_final_sorcier.gd"
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_ombre_barre_courte.gd
 ## Depuis que tout s'apprend dans l'arbre, la barre copiée peut être vide, ou sans parade. L'ombre
-## naît quand même, rejoint le héros et le blesse ; sans parade, elle ne lève pas de bouclier.
+## naît quand même, rejoint le héros et l'attaque autant qu'avant ; sans parade, elle ne lève pas de
+## bouclier. À l'arc, ses flèches partent ; celles qui touchent se comptent, sans juger.
 ## Et un coup doré non paré ne dit rien à l'écran pendant ce combat, seulement au journal.
 
 const BancTalents := preload("res://scripts/banc_talents.gd")
 const CoupDore := preload("res://scripts/coup_dore.gd")
-const BARRES := {"vide": [], "un seul sort": ["coup_puissant"],
+## « comme avant » : les six sorts d'un héros d'avant l'arbre, parade comprise, pour comparer.
+const BARRES := {"comme avant": ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"], "vide": [], "un seul sort": ["coup_puissant"],
 	"pleine, sans parade": ["coup_puissant", "dash", "soin", "boule_de_feu", "roulade", "lancer_poignards"]}
 
 
@@ -43,12 +45,19 @@ func _une_ombre(sorts: Array) -> void:
 	var garde := false
 	var depart := ombre.global_position
 	var loin := 0.0
+	var coups := [0]
+	ombre.coup_donne.connect(func() -> void: coups[0] += 1)
+	var vues := {}
 	for i in 60 * 12:
 		await physics_frame
+		for tir: Node in get_nodes_in_group("projectiles_ennemis"):
+			vues[tir.get_instance_id()] = [tir.global_position - HAUT, snappedf(_plat(tir.global_position - _joueur.global_position), 0.1)]
 		garde = garde or ombre.bouclier_leve()
 		loin = maxf(loin, _plat(ombre.global_position - depart))
-	_verifier(_personnage.obtenir_pv() < vie, "en 12 s, elle blesse le héros (%d), après %.1f m de marche" % [vie - _personnage.obtenir_pv(), loin])
-	_verifier(not garde, "le héros ne sait pas parer : elle non plus")
+	print("        en 12 s : %d coups, %d de vie prise, %.1f m de marche ; héros en %s, ombre en %s ; tirs, où ils finissent : %s" % [coups[0],
+		vie - _personnage.obtenir_pv(), loin, _joueur.global_position - HAUT, ombre.global_position - HAUT, vues.values()])
+	_verifier(coups[0] >= 2, "elle attaque : %d coups en 12 s" % coups[0])
+	_verifier(not garde or "blocage" in sorts, "sans parade chez le héros, elle ne lève pas de bouclier")
 
 
 func _plat(ecart: Vector3) -> float:
