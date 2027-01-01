@@ -104,8 +104,12 @@ func _les_os() -> void:
 	for e: Node in get_nodes_in_group("ennemis"):
 		if e is Node3D and e.has_method("est_vivant") and not e.est_vivant():
 			e.free()
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	var avant := [personnage.obtenir_niveau(), personnage.vers_dictionnaire()["experience"]]
 	_poser(PORTE)
 	_verifier(await _jusqu_a(func() -> bool: return _repere() != Vector3.INF, 15.0), "un corps est là, le repère est dessus (%s)" % _repere())
+	var apres := [personnage.obtenir_niveau(), personnage.vers_dictionnaire()["experience"]]
+	_verifier(apres == avant, "posé déjà mort, il ne donne ni niveau ni expérience (%s puis %s)" % [avant, apres])
 	var corps := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e is Node3D and e.has_method("est_vivant") and not e.est_vivant() and _a_plat(e.global_position, _repere()) < 3.0)
 	_verifier(corps.size() == 1, "un seul (%d)" % corps.size())
