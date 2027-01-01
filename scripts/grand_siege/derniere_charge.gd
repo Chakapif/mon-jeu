@@ -58,6 +58,7 @@ var _depuis := 0.0              # dans la phase
 var _attente := -1.0
 var _dit := {}                  # les phrases déjà dites
 var _places: Array[Vector3] = []
+var _traine := 0.0              # m : le retard du héros sur sa place
 var _a_terre := {}              # cavalier -> secondes depuis sa chute
 var _prochain_sillon := 0.0
 var _arrete := 0.0              # s depuis que le roi est au milieu
@@ -355,6 +356,7 @@ func _partir() -> void:
 	_vitesse = 0.0
 	_prochain_sillon = 0.0
 	_arrete = 0.0
+	_traine = 0.0
 	_viser("charger" if cheval.en_selle else "rattraper")
 	nuit.son("cri_de_la_charge")
 	nuit.son("galop")
@@ -387,6 +389,7 @@ func _traverser(delta: float) -> void:
 	var reste := _long - _tete
 	_vitesse = move_toward(_vitesse, minf(pleine, sqrt(2.0 * 6.0 * maxf(reste, 0.0))), 6.0 * delta)
 	_tete = minf(_tete + _vitesse * delta, _long)
+	_mesurer_le_retard(delta)
 	_renverser()
 	if reste > 0.4:
 		return
@@ -618,8 +621,17 @@ func _porter_la_torche(place: Transform3D) -> void:
 	_torche.global_transform = Transform3D(place.basis.orthonormalized(), place.origin + place.basis.orthonormalized() * Vector3(t[0], haut, t[2]))
 
 
+# Ceux de derrière le restent : si le héros traîne, ils se retiennent, sa vue n'est jamais dans un cheval.
 func _recul(i: int) -> float:
-	return float(reglages["rangs"][i][0])
+	var recul := float(reglages["rangs"][i][0])
+	return recul + _traine if recul > float(reglages["heros_derriere_m"]) else recul
+
+
+func _mesurer_le_retard(delta: float) -> void:
+	var voulu := 0.0
+	if cheval.en_selle and phase == Phase.TRAVERSE:
+		voulu = maxf(_tete - _chemin.get_closest_offset(nuit.heros().global_position) - float(reglages["heros_derriere_m"]), 0.0)
+	_traine = move_toward(_traine, minf(voulu, 25.0), 14.0 * delta)
 
 
 func _dans_le_rang(i: int) -> Transform3D:
