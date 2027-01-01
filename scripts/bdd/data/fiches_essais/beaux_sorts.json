@@ -5,7 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"commande": "/lieu mannequins",
-	"comment": "Viser un squelette (clic droit), puis touche {sort_5} (boule de feu) ou {sort_6} (foudre) sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.",
+	"comment": "Viser un squelette (clic droit), puis lancer la boule de feu ou la foudre, apprises dans les talents ({talents}), sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.",
 	"trace": "\\[effets\\] (boule de feu \\(joueur\\) : nouvelle explosion|foudre : nouvel éclair)",
 	"reglages": [
 		{
