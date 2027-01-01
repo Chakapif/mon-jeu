@@ -15,12 +15,14 @@ const HAUT_M := 30.0     # plus haut que ses mâts
 const PAS_M := 0.5
 const LOIN_M := 14.0     # au-delà du flanc, on ne cherche plus
 const SOL_M := 40.0
+const BOUTS_M := 4.0   # la proue et la poupe dépassent la boîte du pont : le rayon vers le haut tranche
 
 
-## Vrai si [param corps] est sous le pont : dans son emprise, plus bas que lui, le navire au-dessus.
+## Vrai si [param corps] est sous le navire : entre ses flancs, plus bas que le pont, la coque au-dessus,
+## proue et poupe comprises.
 static func enferme(pont: CollisionObject3D, corps: Node3D, boite: Dictionary) -> bool:
 	var ici := pont.to_local(corps.global_position)
-	if absf(ici.x) > float(boite["demi_x"]) or ici.z < float(boite["de_z"]) or ici.z > float(boite["a_z"]) or ici.y >= float(boite["de_y"]):
+	if absf(ici.x) > float(boite["demi_x"]) or ici.z < float(boite["de_z"]) - BOUTS_M or ici.z > float(boite["a_z"]) + BOUTS_M or ici.y >= float(boite["de_y"]):
 		return false
 	var de := corps.global_position + Vector3.UP * POITRINE_M
 	return _rayon(pont, corps, de, de + Vector3.UP * HAUT_M, true).get("collider") == pont
