@@ -22,6 +22,8 @@ var _boite := AABB()
 var _hauteur := HAUTEUR
 var _zoom := 1.0
 var _tenu := false
+var _a_remesurer := false
+var _images := 0
 var _guide := false          # la souris l'a pris : il ne tourne plus seul
 
 
@@ -85,17 +87,28 @@ func poser(venu: Node3D) -> bool:
 	vider()
 	modele = venu
 	_pivot.add_child(modele)
-	_faire_son_geste()
-	_boite = mesurer(modele)
-	var grand := maxf(_boite.size.y, Vector2(_boite.size.x, _boite.size.z).length())
-	if grand <= 0.0 or not is_finite(grand):
-		vider()
-		return false
-	modele.global_position -= Vector3(_boite.get_center().x, _boite.position.y, _boite.get_center().z)
-	_pivot.scale = Vector3.ONE * TAILLE / grand
 	_hauteur = HAUTEUR
 	_zoom = 1.0
 	_guide = false
+	if not _cadrer():
+		vider()
+		return false
+	# Son geste ne prend qu'à l'image suivante : on ne le montre, et on ne le mesure pour de bon, qu'après.
+	_a_remesurer = _faire_son_geste()
+	_pivot.visible = not _a_remesurer
+	return true
+
+
+func _cadrer() -> bool:
+	var tour := _pivot.rotation
+	_pivot.transform = Transform3D.IDENTITY
+	_boite = mesurer(modele)
+	var grand := maxf(_boite.size.y, Vector2(_boite.size.x, _boite.size.z).length())
+	if grand <= 0.0 or not is_finite(grand):
+		return false
+	modele.global_position -= Vector3(_boite.get_center().x, _boite.position.y, _boite.get_center().z)
+	_pivot.scale = Vector3.ONE * TAILLE / grand
+	_pivot.rotation = tour
 	_placer_la_camera()
 	return true
 
@@ -105,11 +118,15 @@ func vider() -> void:
 	if is_instance_valid(modele):
 		modele.free()
 	modele = null
+	_a_remesurer = false
+	_images = 0
 	_pivot.transform = Transform3D.IDENTITY
+	_pivot.visible = true
 
 
-# Sa pose de repos, en boucle, sans changer l'animation : le jeu peut avoir la même en mémoire.
-func _faire_son_geste() -> void:
+# Sa pose de repos, en boucle, sans changer l'animation : le jeu peut avoir la même en mémoire. Faux s'il n'en a pas.
+func _faire_son_geste() -> bool:
+	var bouge := false
 	for lecteur: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
 		var gestes := Array(lecteur.get_animation_list()).filter(func(nom: String) -> bool: return nom != "RESET")
 		if gestes.is_empty():
@@ -121,12 +138,21 @@ func _faire_son_geste() -> void:
 				break
 		lecteur.animation_finished.connect(func(_nom: StringName) -> void: lecteur.play(voulu))
 		lecteur.play(voulu)
-		lecteur.advance(0.0)
+		bouge = true
+	return bouge
 
 
 func _process(delta: float) -> void:
 	if modele == null:
 		return
+	if _a_remesurer:
+		_images += 1
+		if _images < 2:
+			return
+		_images = 0
+		_a_remesurer = false
+		_pivot.visible = true
+		_cadrer()
 	if not _guide:
 		_pivot.rotation.y += TAU / tour_s * delta
 	_placer_la_camera()
@@ -173,7 +199,7 @@ static func mesurer(racine: Node3D) -> AABB:
 	if racine is MeshInstance3D:
 		mailles.append(racine)
 	for maille: MeshInstance3D in mailles:
-		if maille.mesh == null or maille.mesh.get_surface_count() == 0 or not maille.is_visible_in_tree():
+		if maille.mesh == null or maille.mesh.get_surface_count() == 0 or not _se_voit(maille, racine):
 			continue
 		var squelette := maille.get_node_or_null(maille.skeleton) as Skeleton3D
 		var sienne := _dans_sa_pose(maille, squelette) if maille.skin != null and squelette != null \
@@ -181,6 +207,18 @@ static func mesurer(racine: Node3D) -> AABB:
 		boite = sienne if vide else boite.merge(sienne)
 		vide = false
 	return boite
+
+
+# Visible lui-même, sans regarder au-dessus de [param racine] : le socle le cache le temps de le mesurer.
+static func _se_voit(maille: Node3D, racine: Node3D) -> bool:
+	var n: Node = maille
+	while n != null:
+		if n is Node3D and not n.visible:
+			return false
+		if n == racine:
+			return true
+		n = n.get_parent()
+	return true
 
 
 static func _dans_sa_pose(maille: MeshInstance3D, squelette: Skeleton3D) -> AABB:
