@@ -2,7 +2,7 @@
 	"id": "butin_sans_hasard",
 	"f1": "heros/objets",
 	"nom": "Butin sans hasard : chaque boss, gardien et coffre donne sa pièce, une fois par héros",
-	"description": "Plus aucun tirage sur un corps ni dans un coffre. Chaque boss, gardien et coffre donne toujours la même chose, écrite dans butin.json, tant que ce héros ne l'a pas ramassée : chaque objet est gagné quand il est pris, pas quand le boss meurt ; un nouveau héros, après une mort, peut tout regagner. Un ennemi ordinaire laisse toujours {butin.json:sans_hasard.ennemi_ordinaire.pieces} pièces, une potion toutes les {butin.json:sans_hasard.ennemi_ordinaire.potion_toutes_les} victoires, et son arme blanche tant que le héros n'en a pas. Choix provisoires (issue #9, docs/conception/2026-12-30-butin-sans-hasard.md).",
+	"description": "Plus aucun tirage sur un corps ni dans un coffre. Chaque boss, gardien et coffre donne toujours la même chose, écrite dans butin.json, tant que ce héros ne l'a pas ramassée : chaque objet est gagné quand il est pris, pas quand le boss meurt. Une mort ne le redonne pas : le héros garde ce qu'il a pris. Une nouvelle partie peut tout regagner. Un ennemi ordinaire laisse toujours {butin.json:sans_hasard.ennemi_ordinaire.pieces} pièces, une potion toutes les {butin.json:sans_hasard.ennemi_ordinaire.potion_toutes_les} victoires, et son arme blanche tant que le héros n'en a pas. Choix provisoires (issue #9, docs/conception/2026-12-30-butin-sans-hasard.md).",
 	"ou": "Partout sur la carte d'essai et au grand siège.",
 	"lieu": null,
 	"sans_bouton": "Ça se joue partout : chaque boss, chaque gardien et chaque coffre.",

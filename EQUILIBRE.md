@@ -52,6 +52,10 @@ mesurant. Un chiffre mesuré remplace un chiffre proposé, avec sa date.
 
 ## 4. Recommencer après une mort
 
+Depuis le 01/01/2027, choix provisoire ([#7](https://github.com/Chakapif/mon-jeu/issues/7)) : sur la carte d'essai, une mort ramène
+au château, le héros garde tout, et seule la quête en cours recommence. Ce qui suit a été décidé avant, pour un héros neuf après
+chaque mort. Il ne sert plus que là où la mort fait tout perdre.
+
 - **Décidé** : le coffre a 100 cases. On peut y garder de l'équipement pour les héros suivants.
 - **Décidé** : on gagne des pierres d'expérience, qu'on peut aussi garder au coffre, pour remonter vite un nouveau héros.
 - *Proposé* : chaque boss, lieu et coffre donne un nombre fixe de pierres. Elles s'empilent. Au niveau 60, l'expérience en trop
