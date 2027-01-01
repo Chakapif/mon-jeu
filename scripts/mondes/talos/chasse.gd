@@ -115,9 +115,30 @@ func corps_a_menager() -> Array:
 	return [_temoin] if en_cours() and _temoin != null else []
 
 
-## Les cases dont les murs ne bougent pas pendant la chasse : celles des pièges qui n'ont pas servi.
+## Les cases dont les murs ne bougent pas pendant la chasse : celles de sa route vers le héros
+## et celles des pièges qui n'ont pas servi.
 func cases_gelees() -> Dictionary:
-	return pieges.cases_gelees() if pieges != null else {}
+	var gelees: Dictionary = pieges.cases_gelees() if pieges != null else {}
+	for case in route_gardee():
+		gelees[case] = true
+	return gelees
+
+
+## Sa route vers le héros, case par case. Les murs la lui gardent : ailleurs tout le dédale
+## est retiré au hasard à chaque mugissement, et sans cela il repartirait chaque fois par un
+## autre chemin, sans jamais arriver (« route_gardee », talos.json).
+func route_gardee() -> Array[int]:
+	var vide: Array[int] = []
+	if not en_cours() or _heros == null or not bool(chasse.get("route_gardee", true)):
+		return vide
+	var heros := _plan(_heros)
+	var moi := _murs.case_de(_ici.x, _ici.y)
+	var lui := _murs.case_de(heros.x, heros.y)
+	if moi < 0:
+		moi = _porte_de_la_mer()
+	if lui < 0:
+		lui = _porte_de_la_mer() if _au_nord(heros) else _case_la_plus_proche(heros)
+	return _murs.trajet(moi, lui)
 
 
 ## Ses deux pieds, dans le monde (pour ce qui le fauche).

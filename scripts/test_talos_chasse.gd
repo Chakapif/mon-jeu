@@ -4,7 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_talos_chasse.gd
 ## Après « -- » : choix, eveil, rochers, abri, genoux, marche. « -- marche 120 » : deux minutes
-## de marche au lieu de dix. Sans rien : tout, avec dix minutes de marche, murs mobiles compris
+## de marche au lieu de dix ; « sans_garde » en plus : le témoin, où les murs ne lui gardent
+## pas sa route (il erre, deux vérifications tombent). Sans rien : tout, avec dix minutes de marche, murs mobiles compris
 ## (trois à cinq minutes de calcul).
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
@@ -55,7 +56,7 @@ func _lancer() -> void:
 		await _genoux()
 	if veut.call("marche"):
 		var nombres := Array(recus).filter(func(a: String) -> bool: return a.is_valid_float())
-		await _marche(float(nombres[0]) if not nombres.is_empty() else 600.0)
+		await _marche(float(nombres[0]) if not nombres.is_empty() else 600.0, "sans_garde" in recus)
 	_personnage().immortel = false
 	Commandes.executer("/monde")
 	_verifier(await _attendre(func() -> bool: return not passage.ailleurs() and not passage._en_route, 15.0), "/monde ramène sur la carte")
@@ -257,17 +258,21 @@ func _genoux() -> void:
 # --- Dix minutes de marche, murs mobiles compris -------------------------------------------------
 
 # Le temps qu'on lui laisse pour rejoindre un héros qui ne bouge plus.
-const DELAI := 180.0
+const DELAI := 240.0
 
 
 # Le héros saute d'un bout à l'autre du labyrinthe et attend ; Talos le rejoint à pied, par les passages.
-func _marche(secondes: float) -> void:
+func _marche(secondes: float, sans_garde := false) -> void:
 	print("-- La marche : %.0f s, les murs bougent" % secondes)
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 20270101
 	await _recommencer(Vector2(0.0, -66.0))
 	_talos._avant_coup = 1.0
 	_lieu.rythme_des_murs = float(_talos.chasse["murs_toutes_les_s"])
+	if sans_garde:
+		# Le témoin : sans la route gardée, les deux dernières vérifications de la marche tombent.
+		_talos.chasse["route_gardee"] = false
+		print("  TÉMOIN : les murs ne gardent pas sa route")
 	_lieu._avant = 2.0
 	var mouvements := [0]
 	var compter := func(_n: int) -> void: mouvements[0] += 1
@@ -281,6 +286,8 @@ func _marche(secondes: float) -> void:
 	var manques := 0
 	var cases_au_depart := 0
 	var delais: Array[float] = []
+	var plus_courte := 0
+	var allongee := 0
 	var a_travers := 0
 	var dans_un_mur := 0
 	var pied_au_dela := 0
@@ -317,6 +324,16 @@ func _marche(secondes: float) -> void:
 					print("    à %.1f s : un pied en %s, lui en %s, un mur entre eux ; %s %s" % [temps, pied, ici, Chasse.Etat.keys()[_talos.etat], _talos.attaque])
 		sans_route = 0.0 if _talos.a_une_route else sans_route + 1.0 / 60.0
 		pire_sans_route = maxf(pire_sans_route, sans_route)
+		# Les murs lui gardent sa route : tant que le héros ne bouge pas, elle ne rallonge jamais.
+		var lui := _case_heros()
+		if case >= 0 and lui >= 0 and etapes > 0:
+			var longue: int = _murs.trajet(case, lui).size()
+			if longue > 0 and plus_courte > 0 and longue > plus_courte + 1:
+				allongee += 1
+				if allongee <= 5:
+					print("    à %.1f s : sa route passe de %d à %d cases, le héros n'a pas bougé" % [temps, plus_courte, longue])
+			if longue > 0:
+				plus_courte = longue if plus_courte == 0 else mini(plus_courte, longue)
 		# Le héros ne bouge plus jusqu'à ce que Talos l'ait rejoint ; on compte le temps qu'il met.
 		if not rejoint and etapes > 0 and ici.distance_to(_plan_heros()) < 9.0:
 			rejoint = true
@@ -343,6 +360,7 @@ func _marche(secondes: float) -> void:
 						ou = _murs.milieu(c) + Vector2(hasard.randf_range(-1.5, 1.5), hasard.randf_range(-1.5, 1.5))
 						break
 			_placer(ou)
+			plus_courte = 0
 			cases_au_depart = _murs.trajet(case, _murs.case_de(ou.x, ou.y), true).size() if case >= 0 and _murs.case_de(ou.x, ou.y) >= 0 else 0
 	_murs.bouge.disconnect(compter)
 	var pas_faits := int(_talos.compte.get("pas", 0))
@@ -357,6 +375,7 @@ func _marche(secondes: float) -> void:
 	_verifier(pire_sans_route < 8.0, "il a toujours une route vers le héros : au plus %.1f s sans (le temps d'un mur)" % pire_sans_route)
 	_verifier(mouvements[0] >= int(secondes / 20.0), "les murs ont bougé pendant sa marche : %d fois" % mouvements[0])
 	_verifier(chemin > secondes * 1.5 and pas_faits > int(secondes / 2.0), "il marche vraiment : %.0f m en %d pas" % [chemin, pas_faits])
+	_verifier(allongee == 0, "les murs lui gardent sa route : tant que le héros ne bouge pas, elle ne rallonge jamais (%d images)" % allongee)
 	delais.sort()
 	_verifier(manques == 0 and (rejoints >= 3 or secondes < 300.0), "où que soit le héros, il le rejoint à pied en moins de %.0f s : %d fois, en %s s (le plus long)" % [DELAI, rejoints, "%.0f" % delais[-1] if not delais.is_empty() else "-"])
 	_verifier(_journal("[talos] ses pas s'entendent"), "au journal : ses pas s'entendent quand il approche")

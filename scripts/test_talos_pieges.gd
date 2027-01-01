@@ -147,8 +147,8 @@ func _pose() -> void:
 	var ici := _lieu.to_local(_heros.global_position)
 	_verifier(pieges.all(func(p: Piege) -> bool: return p.position.distance_to(ici) >= float(p.commun["loin_du_heros_m"])), "aucun ne sort de terre près du héros")
 	var gelees: Dictionary = _lieu._cases_du_fil()
-	_verifier(gelees.size() == pieges.size() * 2 and pieges.all(func(p: Piege) -> bool: return gelees.has(p.place[0]) and gelees.has(p.place[1])),
-		"leurs %d cases sont gelées : ce sont elles que les murs lisent" % gelees.size())
+	_verifier(pieges.all(func(p: Piege) -> bool: return gelees.has(p.place[0]) and gelees.has(p.place[1])),
+		"leurs %d cases sont gelées : les murs les lisent, avec la route de Talos (%d en tout)" % [pieges.size() * 2, gelees.size()])
 	var avant := _murs.passages.map(func(p: RefCounted) -> bool: return p.ouvert)
 	for k in 4:
 		await _mugir()
@@ -248,7 +248,7 @@ func _sous_talos() -> void:
 		and _journal("[talos] la boule de pierre : il tombe à genoux"), "au journal : le piège part, il prend Talos, Talos tombe à genoux")
 	await _pas(5)
 	_verifier(piege.etat == Piege.Etat.USE and not is_instance_valid(piege.boule) and _journal("[piege] la boule de pierre est usé"), "le piège est usé : il ne sert qu'une fois")
-	_verifier(not _lieu._cases_du_fil().has(piege.place[0]), "ses cases ne sont plus gelées : ses murs bougeront de nouveau")
+	_verifier(piege.cases.is_empty() and not _talos.pieges.cases_gelees().has(piege.place[0]), "il ne gèle plus ses cases : ses murs bougeront de nouveau")
 	_verifier(_talos.signe.allume and _talos.vulnerable(), "le signe blanc « frappe maintenant » est allumé")
 	var avant: int = pv.call()
 	_talos.cible.subir_degats(500)
