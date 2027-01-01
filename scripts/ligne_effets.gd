@@ -73,7 +73,11 @@ func _init(genre := "boss") -> void:
 	_rangee.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_rangee.offset_top = float(_genre.get("marge_px", 2.0))
 	resized.connect(_ajuster)
-	set_process(false)
+
+
+# Godot allume _process à l'entrée dans la scène : éteint tant qu'aucun effet n'est là.
+func _ready() -> void:
+	set_process(not _cases.is_empty())
 
 
 func poser(nom: String, icone: String, duree: float) -> void:
@@ -154,20 +158,16 @@ func _ecrire(case: Dictionary, nom: String) -> void:
 # effet arrive ou part, ou que la barre change de largeur.
 func _ajuster() -> void:
 	visible = not _cases.is_empty()
-	var hauteur := 0.0
 	if visible:
-		hauteur = maxf(float(_genre.get("icone_px", 16.0)), float(_genre.get("texte_px", 12)) * 1.4) \
-				+ float(_genre.get("marge_px", 2.0))
+		for avec: bool in [true, false]:
+			_avec_noms = avec
+			for nom: String in _cases:
+				_ecrire(_cases[nom], nom)
+			if size.x <= 0.0 or _rangee.get_combined_minimum_size().x <= size.x:
+				break
+	var hauteur := _rangee.get_combined_minimum_size().y + _rangee.offset_top if visible else 0.0
 	if not is_equal_approx(custom_minimum_size.y, hauteur):
 		custom_minimum_size.y = hauteur
-	if not visible:
-		return
-	for avec: bool in [true, false]:
-		_avec_noms = avec
-		for nom: String in _cases:
-			_ecrire(_cases[nom], nom)
-		if size.x <= 0.0 or _rangee.get_combined_minimum_size().x <= size.x:
-			break
 
 
 func _image(icone: String, nom: String) -> TextureRect:
