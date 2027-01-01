@@ -48,6 +48,7 @@ func preparer(nuit: Node3D, nombre: int, sans_cavalier := false, robe := Color.B
 	_matiere.set_shader_parameter("la_main", Vector2i(main % int(_gestes["large"]), main / int(_gestes["large"])))
 	_matiere.set_shader_parameter("robe", Vector3(robe.r, robe.g, robe.b))
 	_matiere.set_shader_parameter("couleur_housse", Vector3(housse.r, housse.g, housse.b))
+	_matiere.set_shader_parameter("usure", 1.0)
 	material_override = _matiere
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_etats.clear()

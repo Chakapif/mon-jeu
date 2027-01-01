@@ -8,6 +8,7 @@ extends Node3D
 
 const Troupe := preload("res://scripts/grand_siege/troupe_a_cheval.gd")
 const Jambes := preload("res://scripts/grand_siege/jambes_en_selle.gd")
+const CAPE := preload("res://scripts/grand_siege/roi.gdshader")
 
 var nuit: Node3D
 var reglages: Dictionary
@@ -17,6 +18,7 @@ var _corps: Node3D
 var _squelette: Skeleton3D
 var _jambes: SkeletonModifier3D
 var _cheval: MultiMeshInstance3D
+var _etoffe: ShaderMaterial
 
 
 func _init() -> void:
@@ -31,6 +33,8 @@ func _ready() -> void:
 		add_child(_corps)
 		for dessin: GeometryInstance3D in _corps.find_children("*", "GeometryInstance3D", true, false):
 			dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if dessin is MeshInstance3D:
+				_habiller(dessin)
 		var squelettes := _corps.find_children("*", "Skeleton3D", true, false)
 		_squelette = squelettes[0] if not squelettes.is_empty() else null
 		var lecteur := _corps.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -42,6 +46,20 @@ func _ready() -> void:
 	add_child(_cheval)
 	_cheval.top_level = true
 	_cheval.preparer(nuit, 1, true, _couleur("robe"), _couleur("housse"))
+
+
+# Les images de son corps, dans une matière où sa cape bouge.
+func _habiller(dessin: MeshInstance3D) -> void:
+	var avant := dessin.get_active_material(0) as BaseMaterial3D
+	if avant == null or _etoffe != null:
+		return
+	_etoffe = ShaderMaterial.new()
+	_etoffe.shader = CAPE
+	_etoffe.set_shader_parameter("couleur", avant.albedo_texture)
+	_etoffe.set_shader_parameter("relief", avant.normal_texture)
+	_etoffe.set_shader_parameter("metal", avant.metallic_texture if avant.metallic_texture != null else avant.roughness_texture)
+	_etoffe.set_shader_parameter("croupe", 0.0)  # debout, elle pend jusqu'au sol
+	dessin.set_surface_override_material(0, _etoffe)
 
 
 func _couleur(nom: String) -> Color:
@@ -57,6 +75,8 @@ func monter() -> void:
 	if en_selle:
 		return
 	en_selle = true
+	if _etoffe != null:
+		_etoffe.set_shader_parameter("croupe", float(reglages["croupe_m"]))
 	if _squelette == null:
 		return
 	_jambes = Jambes.new()
@@ -68,6 +88,9 @@ func monter() -> void:
 func chevaucher(place: Transform3D, quoi: String, vitesse: float, delta: float, vent: float) -> void:
 	global_transform = place
 	_cheval.souffler(vent)
+	if _etoffe != null:
+		_etoffe.set_shader_parameter("vent", vent)
+		_etoffe.set_shader_parameter("horloge", Time.get_ticks_msec() / 1000.0)
 	_cheval.poser(0, Transform3D(place.basis.scaled(Vector3.ONE * float(reglages["cheval_taille"])), place.origin), quoi, vitesse, delta)
 	if _corps != null:
 		var s: Array = reglages["selle_m"]

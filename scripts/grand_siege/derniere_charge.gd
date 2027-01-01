@@ -23,6 +23,9 @@ const Herse := preload("res://scripts/grand_siege/herse.gd")
 const Troupe := preload("res://scripts/grand_siege/troupe_a_cheval.gd")
 const Cheval := preload("res://scripts/grand_siege/cheval_du_heros.gd")
 const Roi := preload("res://scripts/grand_siege/roi_a_cheval.gd")
+const Cris := preload("res://scripts/cris_du_chef.gd")
+const Flamme := preload("res://scripts/grand_siege/flamme.gd")
+const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const DONNEES := "res://scripts/bdd/data/mondes/grand_siege/derniere_charge.json"
 const REDIRE_S := 15.0          # l'objectif reste à l'écran (etat_de_la_porte.gd l'efface après 16 s)
 const BRAS_LOIN := 12.0         # m : ce qu'une arme à distance couche dans la foule, au plus loin
@@ -45,6 +48,7 @@ var debout: Array[int] = []
 
 var _roi: Node3D
 var _troupe: MultiMeshInstance3D
+var _torche: Node3D
 var _chemin := Curve3D.new()
 var _long := 0.0
 var _rang := 0.0                # m du chemin où le roi se range, avant de partir
@@ -56,6 +60,7 @@ var _dit := {}                  # les phrases déjà dites
 var _places: Array[Vector3] = []
 var _a_terre := {}              # cavalier -> secondes depuis sa chute
 var _prochain_sillon := 0.0
+var _arrete := 0.0              # s depuis que le roi est au milieu
 var _prochain_renfort := 0.0
 var _prochaine_chute := 0.0
 var _frappe_dans := 0.0
@@ -65,7 +70,9 @@ var _objectif := ""
 var _redire := 0.0
 var _charge_d_alors: Node3D     # la charge de la crête de cette nuit-là ; une autre, la nuit est repartie
 var _combat: Node
-var _vue := -1.0                # secondes depuis que la vue se tourne vers la crête ; négatif : non
+var _oeil: Camera3D             # la vue qui monte vers la crête, le temps du cavalier seul
+var _vue_rendue := false
+var _tenait := false            # un bouton de la souris déjà tenu quand la vue est partie : il ne la rend pas
 
 
 func _init() -> void:
@@ -119,6 +126,7 @@ func _remettre() -> void:
 	if phase == Phase.ATTEND:
 		_attente = -1.0
 		return
+	_rendre_la_vue()
 	if is_instance_valid(cheval):
 		cheval.descendre("la nuit recommence")
 	_lacher_le_combat()
@@ -131,12 +139,14 @@ func _remettre() -> void:
 	cheval = null
 	_roi = null
 	_troupe = null
+	_torche = null
+	_oeil = null
 	phase = Phase.ATTEND
 	_attente = -1.0
 	_tete = 0.0
 	_vitesse = 0.0
 	_depuis = 0.0
-	_vue = -1.0
+	_vue_rendue = false
 	_objectif = ""
 	_renverses = 0
 	_dit.clear()
@@ -246,6 +256,12 @@ func _appeler() -> void:
 	for i in int(reglages["cavaliers"]):
 		debout.append(i)
 		_places.append(Vector3.ZERO)
+	_torche = Node3D.new()
+	_torche.name = "Torche"
+	add_child(_torche)
+	_torche.add_child(Forteresse.vue("torche"))
+	var t: Dictionary = reglages["torche"]
+	Flamme.poser(_torche, Vector3.ZERO, float(t["taille"]), float(t["portee_m"]), float(t["force"]))
 	cheval = Cheval.new()
 	cheval.nuit = nuit
 	cheval.reglages = reglages["cheval"]
@@ -297,7 +313,7 @@ func _sur_le_chemin(m: float, cote: float) -> Transform3D:
 		devant = Vector3.FORWARD
 	var etroit: Array = reglages["etroit_z"]
 	var serre := smoothstep(float(etroit[0]) - 5.0, float(etroit[0]), ici.z) * (1.0 - smoothstep(float(etroit[1]), float(etroit[1]) + 5.0, ici.z))
-	var large := cote * lerpf(1.0, float(reglages["de_cote_etroit_m"]) / float(reglages["de_cote_m"]), serre)
+	var large := lerpf(cote, clampf(cote, -float(reglages["de_cote_etroit_m"]), float(reglages["de_cote_etroit_m"])), serre)
 	var base := Basis.looking_at(-devant.normalized())  # les modèles regardent vers +z
 	return Transform3D(base, ici + base.x * large)
 
@@ -336,6 +352,7 @@ func _partir() -> void:
 	_depuis = 0.0
 	_vitesse = 0.0
 	_prochain_sillon = 0.0
+	_arrete = 0.0
 	_viser("charger" if cheval.en_selle else "rattraper")
 	nuit.son("cri_de_la_charge")
 	nuit.son("galop")
@@ -369,7 +386,11 @@ func _traverser(delta: float) -> void:
 	_vitesse = move_toward(_vitesse, minf(pleine, sqrt(2.0 * 6.0 * maxf(reste, 0.0))), 6.0 * delta)
 	_tete = minf(_tete + _vitesse * delta, _long)
 	_renverser()
-	if reste <= 0.4:
+	if reste > 0.4:
+		return
+	# Le roi est arrêté ; le héros, en selle derrière lui, a le temps d'arriver à côté.
+	_arrete += delta
+	if not cheval.en_selle or lui.global_position.distance_to(centre()) < 5.0 or _arrete > float(reglages["encerclement"]["rejoint_s"]):
 		_etre_encercles()
 
 
@@ -519,6 +540,7 @@ func _sonner_le_cor(pourquoi: String) -> void:
 
 
 func _finir() -> void:
+	_rendre_la_vue()
 	nuit.noter("la dernière charge finit : %s vivant, %d cavaliers debout%s" % [roi, debout.size(),
 		", la nuit est perdue" if nuit.acte == Nuit.Acte.PERDU else ", les secours ont brisé l'armée"])
 	phase = Phase.FINIE
@@ -557,6 +579,7 @@ func _placer(delta: float) -> void:
 	var place_du_roi := _sur_le_chemin(_tete, 0.0)
 	_roi.chevaucher(place_du_roi, "cabre" if en_rond and phase == Phase.ENCERCLES and _depuis < 2.8 else au_galop, _vitesse, delta, vent)
 	var taille := Vector3.ONE * float(reglages["cavaliers_taille"])
+	var place_de_la_torche := _dans_le_rang(0)
 	for i in _places.size():
 		var t: Transform3D
 		if en_rond:
@@ -570,6 +593,8 @@ func _placer(delta: float) -> void:
 		else:
 			t = _dans_le_rang(i)
 		_places[i] = t.origin
+		if i == 0:
+			place_de_la_torche = t
 		if not en_rond and _tete - _recul(i) < 0.0:
 			_troupe.cacher(i)  # pas encore sorti de l'ombre de la salle
 			continue
@@ -580,36 +605,67 @@ func _placer(delta: float) -> void:
 			base = base.rotated(base.z, _a_terre[i] * 1.45)
 			origine.y += 0.35 * _a_terre[i]
 		_troupe.poser(i, Transform3D(base * Basis.from_scale(taille), origine), au_galop, _vitesse, delta, 1.0 if phase == Phase.RASSEMBLEMENT or en_rond else 0.0)
+	_porter_la_torche(place_de_la_torche)
+
+
+# Dans la main du premier cavalier ; lui tombé, elle brûle par terre, à côté.
+func _porter_la_torche(place: Transform3D) -> void:
+	var t: Array = reglages["torche"]["ou"]
+	var haut := float(t[1]) * (1.0 - 0.9 * float(_a_terre.get(0, 0.0)))
+	_torche.global_transform = Transform3D(place.basis.orthonormalized(), place.origin + place.basis.orthonormalized() * Vector3(t[0], haut, t[2]))
 
 
 func _recul(i: int) -> float:
-	return (i / 2 + 1) * float(reglages["derriere_m"])
+	return float(reglages["rangs"][i][0])
 
 
 func _dans_le_rang(i: int) -> Transform3D:
-	return _sur_le_chemin(_tete - _recul(i), (1.0 if i % 2 == 0 else -1.0) * float(reglages["de_cote_m"]))
+	return _sur_le_chemin(_tete - _recul(i), float(reglages["rangs"][i][1]))
 
 
-# Au son du cor, la vue se tourne vers la crête, puis revient. Un bouton de la souris la rend.
-func _tourner_la_vue(delta: float) -> void:
-	if phase != Phase.COR or _vue < -1.5:
+# Le cavalier seul paraît : la vue monte au-dessus du cercle, se tourne vers la crête, puis revient. Le
+# joueur garde ses commandes ; un bouton de la souris lui rend la vue.
+func _tourner_la_vue(_delta: float) -> void:
+	if phase != Phase.COR or _vue_rendue:
 		return
 	var c: Dictionary = reglages["cor"]
-	var avant := _vue
-	_vue = _depuis - float(c["attend_s"])
-	if _vue < 0.0:
+	var t := _depuis - float(c["attend_s"])
+	if t < 0.0:
 		return
 	var lui: CharacterBody3D = nuit.heros()
-	var bras: Node3D = lui.camera_rig
+	var sienne: Camera3D = lui.camera_rig.find_children("*", "Camera3D", true, false)[0]
 	var tourne := float(c["tourne_s"])
-	if bras.en_rotation() or not _le_heros_vit() or _vue > tourne * 2.0 + float(c["regarde_s"]):
-		_vue = -2.0  # fini, ou repris par le joueur
+	_tenait = lui.camera_rig.en_rotation() and (_oeil == null or _tenait)
+	if lui.camera_rig.en_rotation() and not _tenait or not _le_heros_vit() or t > tourne * 2.0 + float(c["regarde_s"]):
+		_rendre_la_vue()
 		return
-	if avant < 0.0:
+	if _oeil == null:
+		if get_viewport().get_camera_3d() != sienne:  # une autre vue est déjà prise (longue-vue, photo)
+			_vue_rendue = true
+			return
+		_oeil = Camera3D.new()
+		_oeil.name = "VueDeLaCrete"
+		_oeil.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(_oeil)
+		_oeil.fov = sienne.fov
+		_oeil.make_current()
 		nuit.noter("la vue se tourne vers la crête")
-	var vers := Vector3(c["crete"][0], c["crete"][1], c["crete"][2]) - lui.global_position
-	var voulu: float = atan2(-vers.x, -vers.z) if _vue < tourne + float(c["regarde_s"]) else lui.cap + PI
-	bras.tourner(angle_difference(bras.rotation.y, voulu) * minf(delta * 5.0 / tourne, 1.0), 0.0, false)
+	var crete := Vector3(c["crete"][0], c["crete"][1], c["crete"][2])
+	var recul := (lui.global_position - crete).slide(Vector3.UP).normalized() * float(c["recule_m"])
+	var la_haut := Transform3D(Basis.IDENTITY, lui.global_position + recul + Vector3.UP * float(c["monte_m"])).looking_at(crete)
+	var part := smoothstep(0.0, tourne, t) * (1.0 - smoothstep(tourne + float(c["regarde_s"]), tourne * 2.0 + float(c["regarde_s"]), t))
+	_oeil.global_transform = sienne.global_transform.interpolate_with(la_haut, part)
+	_oeil.fov = lerpf(sienne.fov, float(c["champ_deg"]), part)
+
+
+func _rendre_la_vue() -> void:
+	_vue_rendue = true
+	if not is_instance_valid(_oeil):
+		return
+	if _oeil.current:
+		(nuit.heros().camera_rig.find_children("*", "Camera3D", true, false)[0] as Camera3D).make_current()
+	_oeil.queue_free()
+	_oeil = null
 
 
 # --- Dire -----------------------------------------------------------------------------------------------
@@ -633,6 +689,10 @@ func _rappeler_l_objectif(delta: float) -> void:
 # Ce que dit le roi passe par l'histoire, comme toute parole ; sans elle, par la phrase du siège.
 func _dire_du_roi(cle: String) -> void:
 	var phrases: Array = reglages["phrases"][cle]
+	var autre := Cris.qui_parle(get_tree())  # une seule voix à la fois : le seigneur se tait
+	if autre != null:
+		autre.taire("le roi parle")
+	nuit.etat_porte.dire("")
 	var histoire := get_node_or_null("/root/Histoire")
 	if histoire != null and histoire.get("deroulement") != null:
 		histoire.deroulement.dire(phrases)

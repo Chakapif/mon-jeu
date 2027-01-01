@@ -14,9 +14,24 @@ uniform float horloge = 0.0;
 uniform float vent = 0.0;         // 0 : arrêté, 1 : au galop
 uniform vec3 robe = vec3(0.0);    // noire : une des quatre robes de la troupe ; sinon, celle-ci
 uniform vec3 couleur_housse = vec3(0.0);  // de même
+uniform float usure = 0.0;        // 1 : poil inégal et mouillé, boue, étoffe usée au bord foncé (vus de près)
 
 varying vec3 teinte;
 varying float acier;
+varying vec3 repos;               // sa place au repos, pour que l'usure reste collée à lui
+varying float bord;               // étoffe : 0 tenue, 1 le bas
+
+float alea(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+float bruit(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(alea(i), alea(i + vec3(1, 0, 0)), f.x), mix(alea(i + vec3(0, 1, 0)), alea(i + vec3(1, 1, 0)), f.x), f.y),
+			mix(mix(alea(i + vec3(0, 0, 1)), alea(i + vec3(1, 0, 1)), f.x), mix(alea(i + vec3(0, 1, 1)), alea(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 
 vec3 lire(ivec2 ou, int image, int quoi) {
 	return texelFetch(gestes, ivec2(ou.x, ou.y + (image * 2 + quoi) * lignes), 0).rgb;
@@ -53,6 +68,8 @@ void vertex() {
 		}
 		n = normalize(n + vec3(onde * 0.35 * UV.y, 0.0, onde * 0.25 * UV.y));
 	}
+	repos = VERTEX;
+	bord = sorte > 0.42 && sorte < 0.7 ? UV.y : 0.0;
 	VERTEX = p;
 	NORMAL = normalize(n);
 	teinte = COLOR.rgb;
@@ -72,5 +89,16 @@ void vertex() {
 void fragment() {
 	ALBEDO = teinte;
 	ROUGHNESS = mix(0.85, 0.6, acier);
+	if (usure > 0.0) {
+		float gros = bruit(repos * 4.5);
+		float fin = bruit(repos * vec3(38.0, 30.0, 38.0));
+		float fil = bruit(repos * vec3(9.0, 90.0, 9.0));
+		vec3 c = teinte * mix(1.0, (0.52 + 0.62 * gros) * (0.80 + 0.34 * fin), usure);
+		c *= 1.0 - usure * 0.30 * fil * step(0.001, bord);                  // la trame
+		c *= 1.0 - usure * 0.62 * smoothstep(0.84, 0.90, bord);            // le galon du bas
+		float sale = smoothstep(1.15, 0.30, repos.y + 0.55 * (gros - 0.5) + 0.25 * (fin - 0.5));
+		ALBEDO = mix(c, vec3(0.050, 0.036, 0.024) * (0.6 + 0.8 * fin), sale * usure * (1.0 - 0.6 * acier));
+		ROUGHNESS = mix(ROUGHNESS, 0.50 + 0.35 * fin, usure * (1.0 - acier));  // mouillé
+	}
 	SPECULAR = 0.3;
 }
