@@ -5,7 +5,8 @@ extends Node
 ## Système « retour_sur » (réglages : data/retour_sur.json), posé par main.gd.
 ##   - proteger()       : quelques secondes sans dégât, et les ennemis ne le visent pas.
 ##                        À l'ouverture d'une carte, le temps ne part qu'une fois
-##                        l'image affichée ;
+##                        l'image affichée. Annoncée (retour d'un autre monde) : l'écran
+##                        compte les secondes, et elle tombe dès qu'il attaque ;
 ##   - mettre_a_l_abri(): à la place voulue si elle est sûre (du sol sous les pieds, pas
 ##                        de mur, aucun ennemi tout près), sinon au refuge le plus proche ;
 ##   - mort_gratuite()  : pendant un essai et juste après, mourir ne fait rien perdre
@@ -27,10 +28,15 @@ const GROUPE := &"retour_sur"
 const SOL_M := 1.5    # le sol doit être à moins de ça sous les pieds
 const EAU_M := 0.5    # de l'eau jusqu'aux genoux, pas plus
 const HAUT_M := 6.0   # un refuge est au niveau du sol : on n'y cherche pas de toit
+const PLACE_AVIS := Vector2(16, 86)   # sous les barres de vie et de mana (hud.tscn)
 
 var _reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+## Ce que l'écran dit pendant une protection annoncée ; null tant qu'aucune ne l'a été.
+var avis: Label
+
 var _repit := 0.0
 var _sursis := 0.0
+var _annoncee := false
 
 
 static func actif() -> bool:
@@ -71,18 +77,22 @@ func _physics_process(delta: float) -> void:
 		return
 	_repit -= delta
 	if _repit <= 0.0:
-		_personnage().repit = false
-		_noter("protection finie")
+		_finir_le_repit("protection finie")
+	elif _annoncee:
+		avis.text = str(_reglages["avis"]) % ceili(_repit)
 
 
 ## [param apres_essai] : une mort des prochaines secondes ne fait rien perdre.
-func proteger(raison: String, apres_essai := false) -> void:
+## [param annoncee] : l'écran compte les secondes, et elle tombe dès qu'il attaque.
+func proteger(raison: String, apres_essai := false, annoncee := false) -> void:
 	_repit = float(_reglages["repit_s"])
 	_personnage().repit = true
 	get_tree().call_group(&"tisseombre", &"couper_sans_mal", raison)
 	if apres_essai:
 		_sursis = float(_reglages["sursis_s"])
-	_noter("%s : %.0f s sans dégât" % [raison, _repit])
+	if annoncee:
+		_annoncer()
+	_noter("%s : %.0f s sans dégât%s" % [raison, _repit, ", dit à l'écran" if annoncee else ""])
 
 
 ## Fin d'un essai, quel qu'il soit : vie et mana pleines, à [param place] si elle est sûre,
@@ -103,10 +113,43 @@ func rendre(corps: CharacterBody3D, place: Vector3, quoi: String, choisi := fals
 func lever(raison: String) -> void:
 	if _repit <= 0.0 and _sursis <= 0.0:
 		return
-	_repit = 0.0
 	_sursis = 0.0
+	_finir_le_repit("protection levée : %s" % raison)
+
+
+func _finir_le_repit(dit: String) -> void:
+	_repit = 0.0
 	_personnage().repit = false
-	_noter("protection levée : %s" % raison)
+	_annoncee = false
+	if avis != null:
+		avis.visible = false
+	_noter(dit)
+
+
+func _annoncer() -> void:
+	if avis == null:
+		var calque := CanvasLayer.new()
+		calque.name = "Avis"
+		add_child(calque)
+		avis = Label.new()
+		avis.position = PLACE_AVIS
+		avis.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		avis.add_theme_color_override("font_outline_color", Color.BLACK)
+		avis.add_theme_constant_override("outline_size", 4)
+		calque.add_child(avis)
+		var heros := get_tree().get_first_node_in_group("joueur")
+		if heros != null:
+			OutilsJoueur.combat(heros).capacite_lancee.connect(_sur_un_geste)
+			OutilsJoueur.combat(heros).coup_porte.connect(_sur_un_geste.bind({"id": "un coup porté"}).unbind(2))
+	_annoncee = true
+	avis.text = str(_reglages["avis"]) % ceili(_repit)
+	avis.visible = true
+
+
+# Se protéger, esquiver ou se soigner n'est pas attaquer (« sans_attaque », retour_sur.json).
+func _sur_un_geste(capacite: Dictionary) -> void:
+	if _annoncee and _repit > 0.0 and not str(capacite.get("effet", "")) in _reglages["sans_attaque"]:
+		_finir_le_repit("protection levée : il attaque (%s)" % capacite.get("id", "?"))
 
 
 ## Un duel ou un lieu où l'on meurt sans rien perdre met un nœud dans le groupe

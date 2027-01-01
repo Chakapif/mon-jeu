@@ -29,6 +29,10 @@ extends Node
 ##
 ## Mourir là-bas suit la règle de la carte. Si le héros se retrouve ailleurs (mort,
 ## retour au départ), la carte de départ revient d'elle-même.
+##
+## Revenir par le portail, là où la carte a son abri (retour_sur.gd, carte d'essai) : la carte se
+## montre derrière l'écran noir, mais rien n'y bouge avant que l'image soit revenue. Le héros a
+## alors ses secondes sans danger, écrites à l'écran. Sans abri, la carte repart dès qu'il est reposé.
 
 signal parti(heros: Node3D, nom: String)
 signal revenu(heros: Node3D, nom: String)
@@ -58,6 +62,7 @@ var _sortie: Transform3D
 var _en_route := false
 var _essai_voulu := false
 var _caches: Array = []   # [nœud, visible, process_mode] de la carte de départ
+var _heros_arrete: Array = []   # [process_mode, disable_mode] du héros, le temps que l'image revienne
 var _voile: ColorRect
 
 
@@ -179,15 +184,31 @@ func _aller(heros: CharacterBody3D, vers: String, fiche: Dictionary) -> void:
 
 func _rentrer() -> void:
 	await _noircir(1.0)
-	_quitter_le_monde()
+	var abri := get_tree().get_first_node_in_group(&"retour_sur")
+	if abri == null:
+		_quitter_le_monde()
+		OutilsJoueur.poser(_heros, _sortie)
+		await get_tree().physics_frame
+		await _noircir(0.0)
+		_en_route = false
+		return
+	# Ce qui était en train de frapper au départ ne finit pas son geste dans le noir.
+	_quitter_le_monde(true)
 	OutilsJoueur.poser(_heros, _sortie)
-	await get_tree().physics_frame
+	_arreter_le_heros()
 	await _noircir(0.0)
+	if is_instance_valid(abri):
+		abri.proteger("retour d'un autre monde", false, true)
+	_relancer_la_carte()
+	# Le sol vient de revenir : un pas de physique avant que le héros ne s'y appuie.
+	await get_tree().physics_frame
+	_relancer_le_heros()
 	_en_route = false
 
 
-# Rend la carte de départ et retire le monde, sans déplacer le héros.
-func _quitter_le_monde() -> void:
+# Rend la carte de départ et retire le monde, sans déplacer le héros. [param arretee] : elle se
+# montre, mais rien n'y bouge avant _relancer_la_carte().
+func _quitter_le_monde(arretee := false) -> void:
 	if not ailleurs():
 		return
 	var quitte := nom
@@ -200,12 +221,35 @@ func _quitter_le_monde() -> void:
 	for etat: Array in _caches:
 		if is_instance_valid(etat[0]):
 			etat[0].visible = etat[1]
-			etat[0].process_mode = etat[2]
-	_caches.clear()
+	if not arretee:
+		_relancer_la_carte()
 	_montrer_les_cartes(true)
 	_camera().environment = null
 	_noter("revenu de « %s »" % quitte)
 	revenu.emit(_heros, quitte)
+
+
+func _relancer_la_carte() -> void:
+	for etat: Array in _caches:
+		if is_instance_valid(etat[0]):
+			etat[0].process_mode = etat[2]
+	_caches.clear()
+
+
+# Le sol de la carte arrêtée ne porte rien : le héros ne bouge pas non plus. Son corps reste
+# dans le monde, comme dans passer_la_scene.gd : il ne « sort » de nulle part.
+func _arreter_le_heros() -> void:
+	_heros_arrete = [_heros.process_mode, _heros.disable_mode]
+	_heros.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	_heros.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _relancer_le_heros() -> void:
+	if _heros_arrete.is_empty() or not is_instance_valid(_heros):
+		return
+	_heros.process_mode = _heros_arrete[0]
+	_heros.disable_mode = _heros_arrete[1]
+	_heros_arrete.clear()
 
 
 func _physics_process(_delta: float) -> void:

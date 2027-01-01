@@ -11,6 +11,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const MONDE := "gnipa"
+const PLAINE := Vector3(30.0, 0.1, -20.0)   # un pré dégagé, hors de toute maison
 const VOYAGE_S := 40.0
 const FRAPPE_S := 25.0   # le temps qu'il faut au squelette pour toucher, largement
 
@@ -87,6 +88,10 @@ func _ouvrir() -> void:
 	_verifier(_abri != null, "la carte d'essai a son abri (retour_sur.gd)")
 	_abri.lever("essai : la carte vient de s'ouvrir")
 	_perso.plancher_pv = 1
+	_heros.global_position = PLAINE
+	_heros.velocity = Vector3.ZERO
+	_heros.reset_physics_interpolation()
+	await _images(30)
 	_squelette = load("res://scenes/ennemi.tscn").instantiate()
 	_squelette.id_pnj = "squelette_guerrier"
 	_scene.get_node("Ennemis").add_child(_squelette)
@@ -99,7 +104,14 @@ func _le_squelette_frappe(texte: String) -> void:
 	_perso.restaurer_tout()
 	var vie := _perso.obtenir_pv()
 	var touche := await _attendre(func() -> bool: return _perso.obtenir_pv() < vie, FRAPPE_S)
-	_verifier(touche, "%s (vie %d -> %d)" % [texte, vie, _perso.obtenir_pv()])
+	_verifier(touche, "%s (vie %d -> %d)%s" % [texte, vie, _perso.obtenir_pv(), "" if touche else _ou_en_est_le_squelette()])
+
+
+# Pour un échec : ce qui l'empêche de frapper.
+func _ou_en_est_le_squelette() -> String:
+	return " — squelette à %.1f m, état %s, vivant : %s, épargné : « %s », en marche : %s ; héros en %s, au sol : %s, protégé : %s, immortel : %s, invulnérable : %s" % [
+		_squelette.global_position.distance_to(_heros.global_position), _squelette.etat, _squelette.est_vivant(), _squelette.epargne,
+		_squelette.can_process(), _heros.global_position.snappedf(0.1), _heros.is_on_floor(), _perso.repit, _perso.immortel, _perso.invulnerable]
 
 
 func _partir() -> void:
@@ -173,8 +185,13 @@ func _elle_tombe_s_il_attaque() -> void:
 		await _images(3)
 		_verifier(_perso.repit, "« %s » n'est pas une attaque : il reste protégé" % calmes[0])
 		await _attendre(func() -> bool: return not _combat.en_action(), 3.0)
+	_verifier(_perso.repit, "il est encore protégé au moment d'attaquer")
 	var depuis := _lignes.size()
-	_verifier(not coups.is_empty() and _combat.lancer(coups[0]), "il attaque (« %s »)" % (coups[0] if not coups.is_empty() else "aucun coup dans sa barre"))
+	var parti := ""
+	for id: String in coups:
+		if parti == "" and _combat.lancer(id):
+			parti = id
+	_verifier(parti != "", "il attaque (« %s », parmi %s)" % [parti, coups])
 	await _images(3)
 	_verifier(not _perso.repit, "la protection tombe aussitôt")
 	_verifier(_avis() != null and not _avis().is_visible_in_tree(), "l'écran ne le dit plus")
