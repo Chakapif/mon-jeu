@@ -1,7 +1,7 @@
 {
 	"id": "trone_et_vieux_roi",
 	"nom": "Le trône et le vieux roi",
-	"description": "Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. On peut lui parler ; il ne répond pas. Le coffre personnel est passé dans le coin, à gauche du trône.",
+	"description": "Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. On peut lui parler. Le coffre personnel est passé dans le coin, à gauche du trône.",
 	"ou": "Dans la grande tour du château, au fond de la salle.",
 	"lieu": [
 		93,

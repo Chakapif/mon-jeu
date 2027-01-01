@@ -4339,7 +4339,7 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 
 **État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
 
-Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. On peut lui parler ; il ne répond pas. Le coffre personnel est passé dans le coin, à gauche du trône.
+Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. On peut lui parler. Le coffre personnel est passé dans le coin, à gauche du trône.
 
 - **Où** : Dans la grande tour du château, au fond de la salle.
 - **Comment l'essayer** : Entrer dans la grande tour et marcher tout droit jusqu'au trône. Clic droit sur le vieux roi, de près.
