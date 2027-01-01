@@ -170,6 +170,11 @@ func _jusqu_a(quoi: Callable, s: float) -> bool:
 	return quoi.call()
 
 
+func _ouverte() -> bool:
+	return current_scene != null and current_scene.scene_file_path == Cartes.CARTES["essai"]["scene"] \
+		and current_scene.is_node_ready() and _heros() != null and root.has_node("Histoire")
+
+
 func _heros() -> CharacterBody3D:
 	return get_first_node_in_group("joueur")
 
@@ -190,8 +195,7 @@ func _jouer(cas: PackedStringArray) -> void:
 	change_scene_to_file(Cartes.ACCUEIL)  # comme un vrai lancement
 	await _secondes(1.0)
 	Cartes.aller(self, Cartes.CARTES["essai"]["scene"])
-	if not await _jusqu_a(func() -> bool: return current_scene != null and current_scene.scene_file_path == Cartes.CARTES["essai"]["scene"]
-			and current_scene.is_node_ready() and _heros() != null and root.has_node("Histoire"), 90.0):
+	if not await _jusqu_a(_ouverte, 90.0):
 		quit(3)
 		return
 	await _secondes(4.0)
