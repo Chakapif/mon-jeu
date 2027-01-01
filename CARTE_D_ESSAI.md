@@ -1555,7 +1555,7 @@ Contre les arrêts de l'image en plein combat : les portails et les acteurs de l
 
 **État** : jouable (suivi : [#1958](https://github.com/Chakapif/mon-jeu/issues/1958))
 
-Sous la barre fine d'un boss, tout en haut de l'écran, une ligne montre ce qui agit sur lui : une icône, le nom de l'effet et les secondes qui restent (« À découvert 4 s »). Au-dessus de la barre d'un ennemi ordinaire : une case avec l'icône et un voile qui descend ; quand il est visé, les secondes s'y lisent. Sous les barres de vie du héros : une petite ligne, de la même façon. Rien ne s'ajoute au milieu de l'écran.
+Sous la barre fine d'un boss, tout en haut de l'écran, une ligne montre ce qui agit sur lui : une icône, le nom de l'effet et les secondes qui restent (« À découvert 4 s »). Au-dessus de la barre d'un ennemi ordinaire : une case avec l'icône et un voile qui descend ; quand il est visé, les secondes s'y lisent. Sous les barres de vie du héros : une petite ligne, de la même façon. Quand un combat donne une action spéciale, le grand bouton rond au-dessus de la barre d'objets l'offre : il brille quand elle est possible, et dit pourquoi quand elle ne l'est pas. Rien ne s'ajoute au milieu de l'écran.
 
 - **Où** : Contre les boss de la carte d'essai dont la barre est en haut, sur tout ennemi étourdi ou ralenti, et sur le héros étourdi.
 - **Comment l'essayer** : /barres_essai pose douze squelettes devant le héros : en étourdir un, une case paraît au-dessus de sa barre avec le temps qui reste. Contre un boss, au moment où il perd ses défenses : « À découvert » et les secondes, sous sa barre.
