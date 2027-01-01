@@ -1,0 +1,38 @@
+{
+	"_": "Les pièges du labyrinthe, pendant la chasse de Talos (scripts/mondes/labyrinthe/pieges.gd, piege.gd). Un piège est une ligne de « sortes » plus une scène. Mètres, secondes. Tout est provisoire.",
+	"_commun": "« nombre » : combien sont posés au début du combat. « neufs_au_moins » : il en reste toujours autant de neufs (à armer ou armés) ; quand les murs ont fini de bouger, ceux qui manquent se dévoilent, et un de plus tous les « un_de_plus_tous_les » mouvements tant qu'il y en a moins que « nombre ». « loin_du_heros_m » : un piège ne sort jamais de terre plus près du héros. « use_s » : un piège usé reste en place ce temps au moins, puis rentre sous terre au mouvement de murs suivant. « geste_s » : le temps du geste qui l'arme, à « portee_m » du mécanisme ; un coup reçu l'interrompt.",
+	"nombre": 5, "neufs_au_moins": 2, "un_de_plus_tous_les": 2, "loin_du_heros_m": 14.0, "use_s": 20.0,
+	"geste_s": 2.0, "portee_m": 3.2,
+	"_signe": "Ce qui se lit de loin, par-dessus les murs : un mât de bronze de « haut_m », un disque de « disque_m » à son sommet. À armer : le disque est de bronze nu. Armé : il luit, turquoise (« arme », lumière de « lampe_m » de portée). Usé : le mât est brisé à « brise_m », sans disque. La braise, le doré, le blanc et le violet ont déjà un sens : aucun n'est pris.",
+	"signe": { "haut_m": 13.5, "disque_m": 2.6, "brise_m": 6.0, "lampe_m": 14.0, "bronze": [0.42, 0.30, 0.16], "arme": [0.10, 0.85, 0.78], "eclat": 3.0, "use": [0.10, 0.09, 0.08] },
+	"_dalle": "La dalle qui déclenche, visible au sol : « taille » en travers puis le long du couloir, « haut_m » au-dessus du sol. Armée, son cadre luit de la couleur du signe. Elle part sous Talos comme sous le héros.",
+	"dalle": { "taille": [4.0, 4.0], "haut_m": 0.1, "cadre_m": 0.28, "pierre": [0.74, 0.68, 0.58] },
+	"_sortes": "« prete » : false, la sorte n'est pas encore écrite, elle n'est jamais posée. « nom » : au journal et à l'écran. « action » : ce que dit l'invite du geste. « cul_de_sac » : le mécanisme se pose au fond d'une impasse, la dalle dans la case d'après.",
+	"sortes": {
+		"boule": {
+			"prete": true, "nom": "la boule de pierre", "action": "retirer la cale",
+			"scene": "res://scenes/mondes/labyrinthe/pieges/boule.tscn", "cul_de_sac": true,
+			"_": "La cale retirée, la boule attend. Un pied sur la dalle : elle dévale le couloir à « vitesse_m_s » et fauche ce qu'elle trouve ; à moins de « fauche_m » d'un pied de Talos, il tombe à genoux. C'est le rocher qui roule du jeu (rocher_roulant.gd, rochers_roulants.json) : ce qu'il fait au héros et aux ennemis ne change pas.",
+			"vitesse_m_s": 14.0, "fauche_m": 1.2, "fond_m": 1.25
+		},
+		"lances": { "prete": false, "nom": "les lances de bronze" },
+		"fosse": { "prete": false, "nom": "la fosse de sable" },
+		"obelisque": { "prete": false, "nom": "l'obélisque" },
+		"disque": { "prete": false, "nom": "le disque du soleil" }
+	},
+	"_textes": "Ce que l'écran dit. Aucune touche n'y est écrite.",
+	"textes": {
+		"debut": "Cherche un mât de bronze : un piège t'y attend. Retire la cale, puis attire Talos sur la dalle.",
+		"arme": "Piège armé. Attire Talos sur la dalle, et n'y marche pas toi-même.",
+		"sous_talos": "Talos est à genoux : frappe !",
+		"sous_le_heros": "Tu as marché sur la dalle : le piège est parti, il est perdu.",
+		"manque": "Le piège est parti sans toucher Talos. Cherche un autre mât.",
+		"releve": "Talos se relève. Cherche un autre mât de bronze.",
+		"neuf": "Les murs ont bougé : un nouveau piège s'est dévoilé.",
+		"deja_arme": "Ce piège est armé : attire Talos sur la dalle.",
+		"parti": "Le piège est parti.",
+		"use": "Ce piège a déjà servi.",
+		"frappe": "Un coup t'a interrompu : recommence le geste.",
+		"trop_loin": "Tu t'es éloigné : recommence le geste."
+	}
+}

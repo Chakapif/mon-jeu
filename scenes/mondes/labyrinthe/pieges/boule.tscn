@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mondes/labyrinthe/pieges/boule.gd" id="1_boule"]
+
+[node name="Boule" type="Node3D"]
+script = ExtResource("1_boule")
+
+[node name="Mecanisme" type="Marker3D" parent="."]
+
+[node name="Dalle" type="Marker3D" parent="."]
+
+[node name="Signe" type="Marker3D" parent="."]
