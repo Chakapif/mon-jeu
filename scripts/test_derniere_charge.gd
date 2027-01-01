@@ -107,6 +107,7 @@ func _tout() -> void:
 	await _le_seigneur_debout()
 	await _un_heros_absent()
 	await _la_nuit_recommence()
+	await _mourir()
 	_verifier(_erreurs.lues.is_empty(), "aucune erreur d'un script (%d) %s" % [_erreurs.lues.size(), _erreurs.lues.slice(0, 6)])
 	print("DERNIÈRE CHARGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -265,3 +266,26 @@ func _la_nuit_recommence() -> void:
 		_verifier(_nuit.armee.sillons() == 0 and _nuit.horloge.visible and _nuit.suite.aube_repoussee == 0.0 and not _nuit.charge.commencee,
 			"   la foule est debout, l'heure est revenue, la crête est vide")
 		_verifier(_heros().find_children("JambesEnSelle", "", true, false).is_empty(), "   ses jambes sont à lui")
+
+
+# --- Mourir ---------------------------------------------------------------------------------------------------
+
+# Une vraie mort, à pied avant, en selle, encerclé, puis après le cor : il se relève, la nuit repart sans rien garder.
+func _mourir() -> void:
+	print("-- Mourir avant, pendant et après --")
+	for voulue: int in [Phase.RASSEMBLEMENT, Phase.TRAVERSE, Phase.ENCERCLES, Phase.COR]:
+		await _en_selle() if voulue > Phase.RASSEMBLEMENT else await _au_moment()
+		await _jusqu_a(func() -> bool: return _d.phase == voulue, 130.0)
+		await _secondes(1.5)
+		var monte: bool = _d.cheval.en_selle
+		_joueur.personnage.immortel = false
+		_joueur.personnage.definir_pv(0)
+		await _secondes(0.3)
+		_verifier(not _joueur.personnage.est_vivant() and not _d.cheval.en_selle and _vol().etat == VolPlane.Etat.SOL,
+			"phase %d : il meurt%s" % [voulue, ", et n'est plus en selle" if monte else ""])
+		var releve := await _jusqu_a(func() -> bool: return _joueur.personnage.est_vivant() and _d.phase == Phase.ATTEND \
+			and not _heros().get_node("RetourAuSpawn").en_cours(), 60.0)
+		_verifier(releve, "   il se relève, et la nuit est repartie (%s)" % [_d.phase])
+		_verifier(_d.get_child_count() == 0 and _nuit.armee.sillons() == 0 and _heros().knight.position.length() < 0.05
+			and _heros().find_children("JambesEnSelle", "", true, false).is_empty(), "   plus rien de la charge, ni sur lui")
+		_joueur.personnage.immortel = true
