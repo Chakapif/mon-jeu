@@ -3,8 +3,9 @@ extends SceneTree
 ## photo_nid.gd — Le nid de l'œuf au sommet des îles, en images, sur la carte d'essai
 ## =============================================================================
 ##   godot --fixed-fps 60 --path . -s res://outils/nid/photo_nid.gd -- dossier [moulage_d_origine.glb]
-## Cinq vues, chacune avant puis après, et une planche (dossier/planche.jpg) : du sol sous l'île,
-## de l'île d'avant, en arrivant sur l'île du sommet, de près, et penché sur la cuvette.
+## Six vues, chacune avant puis après, et une planche (dossier/planche.jpg) : du sol sous l'île,
+## de l'île d'avant, en arrivant sur l'île du sommet, de près, penché sur la cuvette, et tout le
+## sommet vu d'en haut.
 ## « Avant » : le moulage d'origine posé tel quel à la même place, si son fichier est donné (il
 ## n'est pas dans le dépôt) ; sinon l'île nue. « Après » : le nid du jeu et son œuf. Le héros est
 ## debout au pied, pour l'échelle.
@@ -61,7 +62,13 @@ func _lancer() -> void:
 	_iles.faire_surgir()
 	for i in 3600:
 		_nid = get_first_node_in_group("nid_de_l_oeuf")
-		if _iles.presentes and _nid != null and _nid.pret and is_instance_valid(_gardien.oeuf):
+		if _iles.presentes and _nid != null and _nid.pret:
+			break
+		await physics_frame
+	# Elles surgissent sous la carte : l'évènement du lac les monte à leur place, d'un coup.
+	_scene.get_node("Essais/EvenementManche")._presenter("iles", true)
+	for i in 600:
+		if is_instance_valid(_gardien.oeuf) and _gardien.oeuf.global_position.distance_to(_nid.oeuf_ou()) < 0.01:
 			break
 		await physics_frame
 	if _nid == null or not _nid.pret or not is_instance_valid(_gardien.oeuf):
@@ -94,6 +101,7 @@ func _lancer() -> void:
 		["3-en-arrivant", arrivee + Vector3.UP * YEUX_M, centre_nid + Vector3.UP * 1.0, 60.0],
 		["4-de-pres", centre_nid + vers_arrivee * 6.5 + cote * 5.5 + Vector3.UP * 2.1, centre_nid + Vector3.UP * 0.9, 60.0],
 		["5-la-cuvette", centre_nid + vers_arrivee * 2.6 - cote * 2.2 + Vector3.UP * 3.6, _nid.oeuf_ou(), 60.0],
+		["6-le-sommet-d-en-haut", _iles.to_global(_iles.centre(sommet)) + Vector3(0.5, 30.0, 6.0), _iles.to_global(_iles.centre(sommet)), 60.0],
 	]
 	for vue: Array in vues:
 		for apres: bool in [false, true]:
@@ -123,11 +131,15 @@ func _dire_le_sommet() -> void:
 		print("sommet : %s à %.1f m du milieu (%.1f, %.1f), à %.1f m du milieu du nid" % [chose[0],
 			(ou - milieu).length(), ou.x - milieu.x, ou.z - milieu.z, ou.distance_to(_iles.to_local(_nid.global_position))])
 	var pres := INF
+	var pousses: Array[String] = []
 	for nom: String in _iles.plantations:
 		for place: Transform3D in _iles.plantations[nom]:
 			if absf(place.origin.y - milieu.y) < 5.0:
 				pres = minf(pres, place.origin.distance_to(_iles.to_local(_nid.global_position)))
+				pousses.append("%s (%.1f, %.1f)" % [nom, place.origin.x - milieu.x, place.origin.z - milieu.z])
 	print("sommet : ce qui pousse le plus près du milieu du nid est à %.1f m" % pres)
+	print("sommet : ce qui y pousse, depuis le milieu : %s" % ", ".join(pousses))
+	print("sommet : les îles sont à %.1f m de haut (leur nœud en y %.1f)" % [_iles.to_global(milieu).y, _iles.global_position.y])
 
 
 # Le moulage d'origine, posé tel quel : son milieu sur celui du nid, son socle sur l'herbe.

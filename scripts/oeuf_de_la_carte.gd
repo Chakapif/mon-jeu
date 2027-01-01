@@ -149,6 +149,8 @@ func _tenir_le_nid() -> void:
 		return
 	var ouvert := _le_nid_est_ouvert()
 	if is_instance_valid(oeuf) and (not _au_nid or ouvert == _nid_ouvert):
+		if _au_nid:
+			oeuf.global_position = nid.oeuf_ou()  # les îles ont pu monter depuis
 		return
 	_montrer_l_oeuf(nid.oeuf_ou(), 0.0)
 	_au_nid = true

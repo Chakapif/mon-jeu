@@ -71,11 +71,17 @@ func _ouvrir_l_essai(avec_les_iles := true) -> void:
 	_nid = get_first_node_in_group("nid_de_l_oeuf")
 	if not avec_les_iles:
 		return
+	await _lever_les_iles()
+
+
+# Les îles surgissent sous la carte, puis l'évènement du lac les monte à leur place.
+func _lever_les_iles() -> void:
 	_iles.faire_surgir()
 	for i in 1800:
 		if _iles.presentes and (_nid == null or _nid.pret):
 			break
 		await physics_frame
+	current_scene.get_node("Essais/EvenementManche")._presenter("iles", true)
 	await _pas(90)  # le gardien de l'œuf regarde son nid une fois par seconde
 
 
@@ -99,17 +105,13 @@ func _le_nid_se_pose() -> void:
 	await _ouvrir_l_essai(false)
 	_verifier(_nid != null and not _nid.pret and not _carte.a_un_nid() and _carte.oeuf == null,
 		"sans les îles : le nid attend, et il n'y a pas d'œuf")
-	_iles.faire_surgir()
-	for i in 1800:
-		if _iles.presentes and _nid.pret:
-			break
-		await physics_frame
-	await _pas(90)
+	await _lever_les_iles()
 	var sommet: int = _iles.positions.size() - 1
 	var milieu: Vector3 = _iles.to_global(_iles.centre(sommet))
 	var ici: Vector3 = _nid.global_position
 	var regle: Dictionary = Allie.reglages()["nid"]
-	_verifier(_nid.pret and absf(ici.y - milieu.y) < 0.01 and sommet == 6, "posé sur l'île la plus haute, à %.1f m de haut (en %s)" % [ici.y, ici.snappedf(0.1)])
+	_verifier(_nid.pret and _nid.get_parent() == _iles and absf(ici.y - milieu.y) < 0.01 and absf(ici.y - 47.0) < 0.5 and sommet == 6,
+		"posé sur l'île la plus haute, enfant des îles, à %.1f m de haut (en %s)" % [ici.y, ici.snappedf(0.1)])
 	var du_bord: float = _iles.positions[sommet].w - (ici - milieu).length() - _nid.rayon()
 	_verifier(du_bord > 2.0, "tout entier sur l'île : son pied (%.1f m de rayon) est à %.1f m du bord" % [_nid.rayon(), du_bord])
 	var tremplin: Vector3 = _iles.to_global(_iles._point_tremplin())

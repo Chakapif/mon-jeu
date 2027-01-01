@@ -3226,8 +3226,8 @@ L'œuf du dragon volant attend dans son nid, tout en haut des îles volantes ; o
 | plafond (m) | 90 | 90 | `scripts/bdd/data/oeuf_dragon.json` |
 | part des dégâts du héros | 1 | 1 | `scripts/bdd/data/oeuf_dragon.json` |
 | attente entre deux souffles (s) | 5 | 5 | `scripts/bdd/data/oeuf_dragon.json` |
-| le nid : écart depuis le milieu de l'île la plus haute (x, z, en m) | [0.0, 0.0] | [0.0, 0.0] | `scripts/bdd/data/oeuf_dragon.json` |
-| le nid : sa taille (largeur, hauteur, largeur ; à 1, 6,9 m de large et 1,7 m de haut) | [1.15, 0.85, 1.15] | [1.15, 0.85, 1.15] | `scripts/bdd/data/oeuf_dragon.json` |
+| le nid : écart depuis le milieu de l'île la plus haute (x, z, en m) | [0.75, -5.3] | [0.75, -5.3] | `scripts/bdd/data/oeuf_dragon.json` |
+| le nid : sa taille (largeur, hauteur, largeur ; à 1, 6,9 m de large et 1,7 m de haut) | [1.1, 0.85, 1.1] | [1.1, 0.85, 1.1] | `scripts/bdd/data/oeuf_dragon.json` |
 | le nid : la quête à partir de laquelle on emporte l'œuf | 15_celle_qui_attendait | 15_celle_qui_attendait | `scripts/bdd/data/oeuf_dragon.json` |
 
 ## Ombres du soleil allégées au loin
