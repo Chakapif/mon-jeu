@@ -9,6 +9,7 @@ const Murs := preload("res://scripts/mondes/labyrinthe/murs.gd")
 const Buste := preload("res://scripts/mondes/labyrinthe/buste.gd")
 const Feu := preload("res://scripts/mondes/feu.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Coffre := preload("res://scenes/coffre.tscn")
 const Eau := preload("res://scripts/eau.gdshader")
 const IMAGES := "res://assets/lieux/labyrinthe/"
@@ -27,6 +28,7 @@ var _sol: float
 var _hauteur: Callable        # du sol, en un point
 var _lots := {}               # [maillage, matière, quartier] -> [poses]
 var _solides: StaticBody3D
+var _linteau: Array[Node3D] = []   # les pierres et les têtes de taureau de la porte de la mer
 
 
 static func matiere(nom: String, teinte := Color.WHITE, rugueux := 0.92) -> StandardMaterial3D:
@@ -196,16 +198,27 @@ func _mur_fixe(ou: Vector3, cap: float, k: int) -> void:
 	_boite(ou, Vector3(_murs.pas, _murs.haut, _murs.epais), cap)
 
 
-# Un linteau, la tête du taureau des deux côtés, deux vasques qui brûlent.
+# Un linteau, la tête du taureau des deux côtés, deux vasques qui brûlent. Le linteau de la
+# porte de la mer (au nord) est fait de pierres à part : un géant qui passe dessous l'arrache.
 func _porte(ou: Vector3, dehors: float) -> void:
 	var large := _murs.pas - _murs.epais - 0.3
 	for k in 3:
-		_semer("margelle", _murs.pierre, Transform3D(_tourne(0.0, Vector3(large / 3.0, 2.6, _murs.epais + 0.3)),
-			ou + Vector3((k - 1) * large / 3.0, 5.0, 0.0)))
+		var pose := Transform3D(_tourne(0.0, Vector3(large / 3.0, 2.6, _murs.epais + 0.3)), ou + Vector3((k - 1) * large / 3.0, 5.0, 0.0))
+		if dehors > 0.0:
+			_semer("margelle", _murs.pierre, pose)
+			continue
+		var pierre := MeshInstance3D.new()
+		pierre.mesh = Murs.maillage(IMAGES + "margelle.glb")
+		pierre.material_override = _murs.pierre
+		pierre.transform = pose
+		add_child(pierre)
+		_linteau.append(pierre)
 	for sens: float in [dehors, -dehors]:
 		var taureau := _modele(IMAGES + "taureau.glb", ou + Vector3(0.0, 4.55, sens * (_murs.epais / 2.0 + 0.55)), 0.0 if sens > 0.0 else PI, 5.0)
 		for maille: GeometryInstance3D in taureau.find_children("*", "GeometryInstance3D", true, false):
 			maille.lod_bias = SIMPLIFIE
+		if dehors < 0.0:
+			_linteau.append(taureau)
 	for cote: float in [-1.0, 1.0]:
 		var la := ou + Vector3(cote * (large / 2.0 + 1.3), 0.0, dehors * 3.4)
 		_semer("socle", _murs.pierre, Transform3D(_tourne(0.0, Vector3(1.5, 0.8, 1.5)), la))
@@ -215,6 +228,22 @@ func _porte(ou: Vector3, dehors: float) -> void:
 		add_child(feu)
 		feu.position = la + Vector3.UP * 1.45
 		Feu.allumer(feu, 1.5)
+
+
+## Vrai si le linteau de la porte de la mer est encore en place.
+func linteau_debout() -> bool:
+	return not _linteau.is_empty() and _linteau[0].visible
+
+
+## Le linteau de la porte de la mer tombe en poussière (Talos passe dessous) ; il reste tombé.
+func briser_le_linteau() -> void:
+	if not linteau_debout():
+		return
+	for piece in _linteau:
+		piece.visible = false
+	var ou: Vector3 = _linteau[0].position + Vector3(_murs.pas / 3.0, 0.0, 0.0)
+	Poussiere.souffler(self, ou, Vector3(3.2, 1.2, 1.2), 26, 3.0, Vector3.DOWN * 3.0)
+	get_node("/root/Sons").jouer("rocher_casse", to_global(ou))
 
 
 var _metal: StandardMaterial3D
