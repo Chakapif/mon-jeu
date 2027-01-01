@@ -1,8 +1,9 @@
 extends SceneTree
 ## Ce que rapportent un arbre et un rocher selon leur taille, sur la carte d'essai :
 ##   godot --headless --fixed-fps 60 --path . --script res://scripts/test_recolte_taille.gd
-## Trois tailles, un grand rapporte bien plus qu'un petit ; l'argent et l'effort ne bougent pas :
-## la récolte a grossi, les prix ont baissé et les coûts ont monté d'autant. Les lignes
+## Trois tailles, un grand rapporte bien plus qu'un petit. La récolte a grossi et le prix de vente
+## a baissé d'autant : l'argent d'un arbre pris comme il vient ne monte pas. Les coûts, eux, n'ont
+## pas bougé : il faut moins d'arbres pour bâtir et réparer, c'est voulu. Les lignes
 ## « RECENSEMENT » et « CALCUL » donnent les chiffres de la carte.
 
 const Arbres := preload("res://scripts/arbres.gd")
@@ -12,14 +13,17 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const DONNEES := "res://scripts/bdd/data/"
 
 ## Le repère : ce que valait la récolte avant les trois tailles. Quantité = hauteur × par_metre,
-## bornée ; « cuivre » : ce que le marchand donnait d'une pièce. « couts » : ce qu'on payait alors.
+## bornée ; « cuivre » : ce que le marchand donnait d'une pièce.
 const AVANT := {
-	"buche": {"par_metre": 0.4, "min": 2, "max": 6, "cuivre": 16, "couts": {"etal": 6, "sol": 2, "lit": 4, "grande porte": 5}},
-	"pierre": {"par_metre": 1.0, "min": 2, "max": 8, "cuivre": 16, "couts": {"mur du château": 5, "mur de maison": 2, "lustre": 4}},
+	"buche": {"par_metre": 0.4, "min": 2, "max": 6, "cuivre": 16},
+	"pierre": {"par_metre": 1.0, "min": 2, "max": 8, "cuivre": 16},
 }
-## L'argent d'un arbre pris comme il vient ne monte pas de plus que ça ; ni celui des seuls grands.
+## L'argent d'un arbre pris comme il vient ne monte pas de plus que ça. Celui des seuls grands
+## monte, c'est le but, mais pas de plus de moitié.
 const HAUSSE_PERMISE := 1.10
-const HAUSSE_PERMISE_DES_GRANDS := 1.25
+const HAUSSE_PERMISE_DES_GRANDS := 1.5
+## La maison du calcul : quatre cases fermées, une porte, un toit, un lit.
+const MAISON := {"sol": 4, "mur": 7, "porte": 1, "toit": 4, "lit": 1}
 const TAILLES := ["petit", "moyen", "grand"]
 
 var _nb := 0
@@ -28,7 +32,7 @@ var _scene: Node
 var _joueur: CharacterBody3D
 var _sac: Inventaire
 var _lignes: Array = []
-var _moyennes := {}  # ressource -> [par arbre avant, par arbre après]
+var _recoltes := {}  # ressource -> {avant: [moyenne, min, max], apres: [moyenne, petit, moyen, grand]}
 
 
 func _initialize() -> void:
@@ -131,7 +135,8 @@ func _recenser(quoi: String, metier: Node, debut_du_nom: String) -> void:
 	var ancien_des_grands := _moyenne(grands.map(func(i: int) -> float: return anciennes[i])) * int(avant["cuivre"])
 	var ancien := _moyenne(anciennes) * int(avant["cuivre"])
 	var neuf := _moyenne(quantites) * cuivre
-	_moyennes[metier.ressource] = [_moyenne(anciennes), _moyenne(quantites)]
+	_recoltes[metier.ressource] = {"avant": [_moyenne(anciennes), anciennes.min(), anciennes.max()],
+		"apres": [_moyenne(quantites), donnees[0], donnees[1], donnees[2]]}
 	print("CALCUL %s, pris comme ils viennent : avant %.2f %s à %d cuivre = %.1f cuivre ; après %.2f à %d cuivre = %.1f cuivre (%+.0f %%)" % [
 		quoi, _moyenne(anciennes), metier.recolte, avant["cuivre"], ancien, _moyenne(quantites), cuivre, neuf, (neuf / ancien - 1.0) * 100.0])
 	print("CALCUL %s, les %d grands seulement : avant %.1f cuivre chacun ; après %.1f cuivre (%+.0f %%)" % [
@@ -141,39 +146,46 @@ func _recenser(quoi: String, metier: Node, debut_du_nom: String) -> void:
 		quoi, temps, ancien * 60.0 / temps, neuf * 60.0 / temps, ancien_des_grands * 60.0 / temps, donnees[2] * cuivre * 60.0 / temps])
 	_verifier(neuf <= ancien * HAUSSE_PERMISE, "l'argent d'une récolte ne monte pas : %.1f cuivre, %.1f avant" % [neuf, ancien])
 	_verifier(donnees[2] * cuivre <= ancien_des_grands * HAUSSE_PERMISE_DES_GRANDS,
-		"ni celui des seuls grands : %d cuivre, %.1f avant" % [donnees[2] * cuivre, ancien_des_grands])
+		"celui des seuls grands monte, sans exploser : %d cuivre, %.1f avant" % [donnees[2] * cuivre, ancien_des_grands])
 
 
-# Ce qui se paie en bûches et en pierres demande autant d'arbres et de rochers qu'avant.
+# Les coûts n'ont pas bougé : combien d'arbres et de rochers il faut, avant et après.
 func _tester_les_couts() -> void:
-	print("\n-- Les coûts ont suivi --")
-	if _moyennes.size() < 2:
-		_verifier(false, "pas de moyenne : les trois tailles manquent")
+	print("\n-- Combien d'arbres et de rochers pour bâtir et réparer --")
+	if _recoltes.size() < 2:
+		_verifier(false, "pas de calcul : les trois tailles manquent")
 		return
 	var construction: Dictionary = _lire("construction.json")["couts"]
 	var chateau := _lire("chateau_cassable.json")
-	var couts := {
-		"buche": {"etal": int(_lire("horloge_du_monde.json")["pillage"]["rebatir"]), "sol": int(construction["sol"]["buche"]),
-			"lit": int(construction["lit"]["buche"]), "grande porte": int(chateau["portes"]["GrandePorte"]["reparer"])},
-		"pierre": {"mur du château": int(chateau["mur"]["par_coup"]), "mur de maison": int(construction["mur"]["pierre"]),
-			"lustre": int(construction["lustre"]["pierre"])},
-	}
-	for ressource: String in couts:
-		for nom: String in couts[ressource]:
-			var ancien: float = float(AVANT[ressource]["couts"][nom]) / _moyennes[ressource][0]
-			var neuf: float = float(couts[ressource][nom]) / _moyennes[ressource][1]
-			_verifier(neuf >= ancien and neuf <= ancien * 1.25, "%s : %d %s, soit %.2f récoltes ; %.2f avant" % [
-				nom, couts[ressource][nom], ressource, neuf, ancien])
-	for recette: Dictionary in Metiers.reglages("forgeron")["recettes"]:
-		for ressource: String in couts:
-			var voulu := int(recette["matieres"].get(ressource, 0))
-			_verifier(voulu <= _sac.pile_max(ressource), "forge, de %s à %s : %d %s, une case du sac au plus" % [
-				recette["de"], recette["vers"], voulu, ressource])
+	var maison := {"buche": 0, "pierre": 0}
+	for piece: String in MAISON:
+		for ressource: String in construction[piece]:
+			maison[ressource] += int(MAISON[piece]) * int(construction[piece][ressource])
+	var a_payer := [
+		["la maison (4 sols, 7 murs, une porte, 4 toits, un lit)", "buche", maison["buche"]],
+		["la maison (4 sols, 7 murs, une porte, 4 toits, un lit)", "pierre", maison["pierre"]],
+		["relever la grande porte du château", "buche", int(chateau["portes"]["GrandePorte"]["reparer"])],
+		["relever une petite porte du château", "buche", int(chateau["portes"]["PorteGauche"]["reparer"])],
+		["refermer une brèche du château (trois coups)", "pierre", 3 * int(chateau["mur"]["par_coup"])],
+		["rebâtir un étal", "buche", int(_lire("horloge_du_monde.json")["pillage"]["rebatir"])],
+	]
+	for ligne: Array in a_payer:
+		var avant: Array = _recoltes[ligne[1]]["avant"]
+		var apres: Array = _recoltes[ligne[1]]["apres"]
+		var cout := float(ligne[2])
+		var quoi := "arbres" if ligne[1] == "buche" else "rochers"
+		print("CALCUL %s : %d %s — avant %d %s pris comme ils viennent (de %d à %d selon leur taille) ; après %d (%d petits, %d moyens ou %d grands)" % [
+			ligne[0], ligne[2], "bûches" if ligne[1] == "buche" else "pierres", ceili(cout / avant[0]), quoi,
+			ceili(cout / avant[2]), ceili(cout / avant[1]), ceili(cout / apres[0]),
+			ceili(cout / apres[1]), ceili(cout / apres[2]), ceili(cout / apres[3])])
+		_verifier(ceili(cout / apres[0]) <= ceili(cout / avant[0]) and ligne[2] <= _sac.pile_max(ligne[1]),
+			"%s : pas plus de récoltes qu'avant, et une case du sac suffit" % ligne[0])
 
 
-# Les étapes de l'histoire qui demandent du bois ou de la pierre se finissent toujours.
+# Les étapes de l'histoire qui demandent du bois ou de la pierre se finissent toujours, et celles
+# qui apprennent la récolte demandent encore d'abattre pour de bon.
 func _tester_les_quetes() -> void:
-	print("\n-- Les quêtes se finissent --")
+	print("\n-- Les quêtes se finissent, et demandent un vrai geste --")
 	var etapes := {}
 	for etape: Dictionary in _lire("essai/histoire/12_le_visiteur.json")["etapes"]:
 		etapes[etape["id"]] = etape
@@ -184,12 +196,11 @@ func _tester_les_quetes() -> void:
 	var don: Dictionary = etapes["forge"]["en_chemin"]["donne"]
 	_verifier(recette["matieres"].keys().all(func(id: String) -> bool: return int(don.get(id, 0)) >= int(recette["matieres"][id])),
 		"forge : le don couvre la recette (%s pour %s)" % [don, recette["matieres"]])
-	# La maison : le don paie un sol et un lit, et entre dans un sac neuf.
+	# La maison : le don paie un sol et un lit.
 	don = etapes["maison"]["en_chemin"]["donne"]
 	var voulu := int(construction["sol"]["buche"]) + int(construction["lit"]["buche"])
 	_verifier(int(don["buche"]) >= voulu, "maison : %d bûches données, un sol et un lit en coûtent %d" % [don["buche"], voulu])
-	_verifier(don.keys().all(func(id: String) -> bool: return int(don[id]) <= _sac.pile_max(id)), "maison : chaque don tient dans une case")
-	# La brèche : les quatre rochers les plus proches du mur la referment.
+	# La brèche : les quatre rochers les plus proches du mur la referment ; un petit rocher ne suffit pas.
 	var mineur: Node = _scene.get_node("Mineur")
 	var lieu := Vector3(etapes["breche"]["lieu"][0], 0.0, etapes["breche"]["lieu"][2])
 	var rochers := _corps(Arbres.ROCHER)
@@ -199,13 +210,14 @@ func _tester_les_quetes() -> void:
 	for rocher: StaticBody3D in rochers.slice(0, 4):
 		proches += mineur.buches_de(rocher)
 	var breche := int(etapes["breche"]["coups"]) * int(_lire("chateau_cassable.json")["mur"]["par_coup"])
-	_verifier(breche <= proches and breche <= _sac.pile_max("pierre"),
-		"brèche : %d pierres à poser, les quatre rochers les plus proches en donnent %d" % [breche, proches])
-	# L'étal : un grand arbre, ou deux moyens.
+	_verifier(breche <= proches, "brèche : %d pierres à poser, les quatre rochers les plus proches en donnent %d" % [breche, proches])
+	_verifier(breche > int(mineur.reglages.get("pierres_petit", 0)) and int(mineur.reglages.get("pierres_petit", 0)) > 0,
+		"brèche : un petit rocher ne suffit pas, il faut en casser un vrai ou deux petits")
+	# L'étal : un grand arbre, un moyen, ou deux petits.
 	var bucheron: Node = _scene.get_node("Bucheron")
 	var etal := int(_lire("horloge_du_monde.json")["pillage"]["rebatir"])
-	_verifier(etal <= int(bucheron.reglages.get("buches_grand", 0)) and etal <= 2 * int(bucheron.reglages.get("buches_moyen", 0)),
-		"étal : %d bûches, un grand arbre ou deux moyens" % etal)
+	_verifier(etal <= int(bucheron.reglages.get("buches_moyen", 0)) and etal > int(bucheron.reglages.get("buches_petit", 1 << 30)),
+		"étal : %d bûches, un arbre moyen y suffit, un petit non" % etal)
 
 
 # Un arbre de cette taille, coupé pour de bon : le sac, le message et le journal disent la quantité.

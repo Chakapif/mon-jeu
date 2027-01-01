@@ -1468,7 +1468,7 @@ nombre de coups, bûches selon la taille (petit, moyen, grand), chute, fumée et
 dans `data/bois.json`, comme le geste : `delai_impact`, `distance_au_tronc` et
 `profil_degres` vont avec son `animation`, à revoir ensemble
 (`test_armes_en_main.gd` vérifie que la lame entre dans le tronc). Le prix de la
-bûche (en cuivre) est sa `valeur` dans `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
+bûche (en cuivre) est sa `valeur` dans `objets.json` ; sur la carte d'essai, elle et sa pile (`pile_max`) sont dans `essai/objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
 
