@@ -7,5 +7,7 @@
 	"pose": "Les lieux se mettent en place : encore %d",
 	"regard": "Préparation de l'image : regard %d sur %d\nElle peut s'arrêter un instant, c'est normal.",
 	"effets": "Préparation des effets",
+	"matieres": "Préparation de l'image\n%d sur %d",
+	"matieres_premiere_fois": "Premier lancement : préparation de l'image, une seule fois\n%d sur %d",
 	"voyage": "En route vers %s"
 }
