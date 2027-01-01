@@ -252,8 +252,15 @@ func _tester_carte_heritiere() -> void:
 	var joueur := Joueur.new()
 	_rendre(joueur, 10)
 	var pieces := _pieces(_visiter(joueur))
-	_verifier(pieces.size() == _equipements().size() and _tries(_ids(pieces)) == _tries(_equipements()),
-		"une seule qualité par pièce, comme avant : %d pièces" % pieces.size())
+	var ids_vus := {}
+	var couleurs_vues := {}
+	for cle: String in pieces:
+		var objet := Butin.objet_possede(cle)
+		ids_vus[objet["id"]] = true
+		couleurs_vues["%s %s" % [objet["id"], objet["rarete"]]] = true
+	# Sans hasard, une couleur ouverte reste en vente : plusieurs lignes par pièce, jamais deux de la même couleur.
+	_verifier((pieces.size() == _equipements().size() or GainsFixes.actif()) and _tries(ids_vus.keys()) == _tries(_equipements())
+		and pieces.size() == couleurs_vues.size(), "chaque pièce est en vente, une seule fois par couleur : %d lignes pour %d pièces" % [pieces.size(), ids_vus.size()])
 	joueur.free()
 	CarteHeritiere.ranger()
 

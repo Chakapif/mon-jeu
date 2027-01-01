@@ -195,7 +195,7 @@ func _tester_les_boss() -> void:
 		else:
 			ailleurs[objet["rarete"]] = true
 	_verifier(trop_belles.is_empty(), "réputation 10 : rien de violet là où un boss ou une quête en donne %s" % [trop_belles])
-	_verifier(ailleurs.keys() == ["epique"], "partout ailleurs, le marchand vend du violet %s" % [ailleurs.keys()])
+	_verifier(ailleurs.has("epique") and not ailleurs.has(Butin.LEGENDAIRE), "partout ailleurs, le marchand vend jusqu'au violet %s" % [ailleurs.keys()])
 	# La pièce écrite d'un boss, au même niveau que celles de l'étal : plus forte que tout ce qui s'y vend au même emplacement.
 	var sources: Dictionary = GainsFixes.reglages()["sources"]
 	var comparees := 0
