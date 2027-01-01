@@ -7,6 +7,7 @@ DEBUG_EX=2 : l'exemplaire 2 joue avec --debug, tout le journal du jeu allumé, c
 CURIEUX=1 : avant chaque quête, le héros visite (pilote_curieux.gd) ; un relais qui rouvre le jeu refait
 d'abord les visites d'avant. Un seul exemplaire : le jeu ne se ferme jamais ; mort, il se relève et continue ;
 bloqué, c'est rouge et fini. MOURIR=<étapes> : là, il se laisse tuer une fois, pour de vrai.
+PLUS="sans_talent=parade echange=soif_de_sang:parade" : des mots de plus pour le pilote (les talents).
 VITE=1 : godot reçoit --fixed-fps 60, même pas de temps sans attendre l'horloge ; pour chercher les pannes,
 la preuve se joue à vitesse normale. Chaque départ l'écrit.
 
@@ -20,7 +21,7 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], sys.argv[2], int(sys.argv[3])  # la dernière : un nombre, ou « 10b »
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU|^CURIEUX|^FOUILLE|^ATTENTE VUE|^ÉTAPE VUE|^BUTE|^PAS DE CÔTÉ|^ERROR: (?!.*(leaked at exit|still in use at exit|ObjectDB))|^RELEVÉ|^PORTE PRISE|^MONTÉ PAR|relevé sur|mort : retour au château")
+VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU|^CURIEUX|^FOUILLE|^ATTENTE VUE|^ÉTAPE VUE|^BUTE|^PAS DE CÔTÉ|^ERROR: (?!.*(leaked at exit|still in use at exit|ObjectDB))|^RELEVÉ|^PORTE PRISE|^MONTÉ PAR|relevé sur|mort : retour au château|^POINT \||^ÉCHANGE|trop haut")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
 MUET_S = float(os.environ.get("MUET_S", 330))
 NOM = os.environ.get("NOM", "")  # plusieurs relais dans le même essai (meute.py) : chacun ses dossiers
@@ -77,7 +78,7 @@ def lancer(n):
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
     f = open(f"{d}/sortie.txt", "wb")
     p = subprocess.Popen(["godot", *(["--fixed-fps", "60"] if VITE else []), "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
-                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), *(["curieux=1"] if CURIEUX else []), *([f"mourir={MOURIR}"] if MOURIR else []), *(["--debug"] if os.environ.get("DEBUG_EX", "") == str(n) else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
+                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), *(["curieux=1"] if CURIEUX else []), *([f"mourir={MOURIR}"] if MOURIR else []), *(["--debug"] if os.environ.get("DEBUG_EX", "") == str(n) else []), *os.environ.get("PLUS", "").split(), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
                           f"table=res://{d}/table.md"], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
     en_cours[n] = {"p": p, "d": d, "t": time.time(), "lu": 0, "rang": tete["rang"], "fin": 0}
     dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])}){' | --debug, tout le journal du jeu' if os.environ.get("DEBUG_EX", "") == str(n) else ''}{' | HORLOGE RAPIDE (--fixed-fps 60) : pour chercher, pas une preuve' if VITE else ''}")

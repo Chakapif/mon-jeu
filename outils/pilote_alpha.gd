@@ -405,6 +405,10 @@ func _lancer() -> void:
 			_facon_nom = mot.substr(6)
 		elif mot == "sauter":
 			_sauter_calees = true  # une quête calée : la partie gardée, /histoire N+1, et la suite
+		elif mot.begins_with("sans_talent="):
+			_sans_talents = mot.substr(12).split(",", false)
+		elif mot.begins_with("echange="):
+			_echange = mot.substr(8).split(":", false)
 		elif mot.begins_with("commit="):
 			_commit = mot.substr(7)
 		elif mot.begins_with("passer="):
@@ -5032,13 +5036,25 @@ var _cases_absentes := {}  # les talents dont la case n'est pas à l'écran : il
 ## (Soin, puis Grand soin ; Soif de sang rend de la vie à chaque mort), de quoi tenir l'ennemi loin
 ## (Roulade, Clouante), puis des règles qui servent tout le temps. Ensuite, ce qui reste de l'arc.
 ## Avant, seul l'onglet déjà ouvert était lu : 9 points sur 16 dormaient au niveau 49 (044795).
-const TALENTS_D_ABORD := {"arbalete": ["soin", "grand_soin", "roulade", "soif_de_sang", "tir_puissant", "clouante", "duel",
-	"carquois_vivant", "souplesse", "econome", "elan", "fleche_explosive", "souffle_explosif"]}
+## Depuis l'arbre à douze points (un tous les 5 niveaux, aucun sort au niveau 1) : le premier coup de son
+## arme, ses deux défenses, son soin, puis ce qui fait le plus mal ; trois points à l'arc ouvrent la pluie.
+const TALENTS_D_ABORD := {"arbalete": ["tir_puissant", "esquive", "parade", "soin", "fleche_explosive", "grand_soin", "roulade",
+	"tir_en_eventail", "carquois_vivant", "souffle_explosif", "pluie_fleches", "soif_de_sang", "clouante", "duel", "souplesse", "econome", "elan"]}
+## sans_talent=parade : il ne le prend pas. echange=soif_de_sang:parade : après sa première mort, au calme, il rend l'un
+## d'un clic, et prend l'autre, qui n'est plus refusé.
+var _sans_talents: PackedStringArray = []
+var _echange: PackedStringArray = []
+
+
+func _a_echanger(talents) -> bool:
+	return _echange.size() == 2 and _morts_traversee > 0 and talents.rang(_echange[1]) == 0
 
 
 func _talent_a_prendre(talents) -> String:
+	if _a_echanger(talents):
+		return _echange[1]
 	for id: String in TALENTS_D_ABORD.get(_facon_nom, []):
-		if _cases_absentes.has(id) or talents.rang(id) > 0 or talents.talent(id).is_empty() or talents.refus(id) != "" \
+		if id in _sans_talents or _cases_absentes.has(id) or talents.rang(id) > 0 or talents.talent(id).is_empty() or talents.refus(id) != "" \
 				or talents.has_method("pris_a_la_place") and str(talents.pris_a_la_place(id)) != "" \
 				or talents.has_method("est_pret") and not talents.est_pret(talents.talent(id)):
 			continue
@@ -5046,7 +5062,7 @@ func _talent_a_prendre(talents) -> String:
 	var choix := ""
 	for t in talents.talents():
 		var id := str(t.get("id", ""))
-		if not str(t.get("branche", "")) in _branches_voulues() or talents.refus(id) != "" or _cases_absentes.has(id):
+		if id in _sans_talents or not str(t.get("branche", "")) in _branches_voulues() or talents.refus(id) != "" or _cases_absentes.has(id):
 			continue
 		# panneau_talents.gd, _mettre : un talent déjà pris, cliqué, est REPRIS (le point rendu) ;
 		# un choix qui en remplace un autre ne coûte rien et défait le premier. Ni l'un ni l'autre.
@@ -5086,7 +5102,7 @@ func _placer_les_points(au_depart := false) -> void:
 	var eventail: bool = _traversee != "" and _cle_en_cours.get_slice("_", 0) in ["15", "16"] and talents.rang("tir_en_eventail") > 0 \
 			and not "tir_en_eventail" in _personnage().sorts.obtenir_barre()
 	sans_case = sans_case or eventail
-	if not sans_case and (talents.points_restants() <= 0 or _talent_a_prendre(talents) == ""):
+	if not sans_case and not _a_echanger(talents) and (talents.points_restants() <= 0 or _talent_a_prendre(talents) == ""):
 		return
 	if _temps - _coup_recu_a < 6.0 or _ennemi_a_ses_trousses(30.0) != null or _pres_d_un_lieu_engage():
 		return  # jamais la fenêtre des talents tant qu'on le touche ou qu'on le poursuit
@@ -5096,19 +5112,13 @@ func _placer_les_points(au_depart := false) -> void:
 		return
 	await _appuyer(KEY_N)
 	await _attendre(0.3)
+	if _a_echanger(talents) and talents.rang(_echange[0]) > 0 and talents.points_restants() <= 0:
+		await _rendre_un_point(panneau, talents, _echange[0])
 	for garde in 16:
 		var choix := _talent_a_prendre(talents)
 		if choix == "" or talents.points_restants() <= 0:
 			break
-		await _ouvrir_l_onglet(panneau, str(talents.talent(choix).get("branche", "")))
-		var case_: Control = null
-		for n: Node in panneau.find_children("*", "Control", true, false):
-			var d = n.get("_donnees")
-			if d is Dictionary and str(d.get("id", "")) == choix and (n as Control).is_visible_in_tree():
-				case_ = n as Control
-				break
-		if case_ != null:
-			await _defiler_jusqu_a(case_)
+		var case_: Control = await _case_du_talent(panneau, talents, choix)
 		if case_ == null:
 			_noter("points : la case de « %s » n'est pas à l'écran : un autre" % choix)
 			_cases_absentes[choix] = true
@@ -5127,12 +5137,37 @@ func _placer_les_points(au_depart := false) -> void:
 			await _attendre(0.4)
 			continue
 		_noter("point placé : %s (%d restants)" % [choix, talents.points_restants()])
+		print("POINT | niveau %d, quête %s : %s, %d restent ; barre : %s" % [_personnage().obtenir_niveau(), _cle_en_cours, choix, talents.points_restants(),
+			", ".join(PackedStringArray(_personnage().sorts.obtenir_barre()))])
 	await _mettre_dans_la_barre(panneau, "soin", ["boule_de_feu", "tir_en_eventail", "fleche_explosive"])
 	await _mettre_dans_la_barre(panneau, "fleche_explosive", ["boule_de_feu", "tir_en_eventail"])
 	if eventail:
 		await _mettre_dans_la_barre(panneau, "tir_en_eventail", ["roulade", "boule_de_feu"])
 	if panneau.visible:
 		await _appuyer(KEY_N)
+
+
+## L'onglet du talent ouvert, sa case entière à l'écran ; null si elle n'y est pas.
+func _case_du_talent(panneau: Control, talents, id: String) -> Control:
+	await _ouvrir_l_onglet(panneau, str(talents.talent(id).get("branche", "")))
+	for n: Node in panneau.find_children("*", "Control", true, false):
+		var d = n.get("_donnees")
+		if d is Dictionary and str(d.get("id", "")) == id and (n as Control).is_visible_in_tree():
+			await _defiler_jusqu_a(n as Control)
+			return n as Control
+	return null
+
+
+## Un talent déjà pris, cliqué, rend son point (hors combat).
+func _rendre_un_point(panneau: Control, talents, id: String) -> void:
+	var case_ := await _case_du_talent(panneau, talents, id)
+	if case_ == null:
+		_noter("échange : la case de « %s » n'est pas à l'écran" % id)
+		return
+	await _attendre(0.7)  # pas un double clic
+	await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	await _attendre(0.7)
+	print("ÉCHANGE | %s rendu : %s (%d à placer) %s" % [id, "oui" if talents.rang(id) == 0 else "NON", talents.points_restants(), talents.refus_de_reprise(id) if talents.rang(id) > 0 else ""])
 
 
 ## Une case plus bas dans une page qui défile : la molette, jusqu'à ce qu'elle soit entière à l'écran.
