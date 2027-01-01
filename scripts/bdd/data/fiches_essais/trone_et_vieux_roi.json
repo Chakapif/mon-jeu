@@ -1,14 +1,14 @@
 {
 	"id": "trone_et_vieux_roi",
 	"nom": "Le trône et le vieux roi",
-	"description": "Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. Il ne dit rien pour l'instant. Le coffre personnel est passé dans le coin, à gauche du trône.",
+	"description": "Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son estrade, deux braseros, deux tentures, et le vieux roi assis dessus. On peut lui parler ; il ne répond pas. Le coffre personnel est passé dans le coin, à gauche du trône.",
 	"ou": "Dans la grande tour du château, au fond de la salle.",
 	"lieu": [
 		93,
 		0.5,
 		0
 	],
-	"comment": "Entrer dans la grande tour et marcher tout droit jusqu'au trône.",
+	"comment": "Entrer dans la grande tour et marcher tout droit jusqu'au trône. Clic droit sur le vieux roi, de près.",
 	"trace": "\\[osric\\] posé",
 	"reglages": [
 		{
