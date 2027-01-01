@@ -54,9 +54,10 @@ func _lancer() -> void:
 	await _cliquer_jusqu_a_effet(bouton)
 	await _pret()
 	_noter(_f.est_ouverte() and get_tree().paused, "la fenêtre s'ouvre, le jeu attend : %s ; paquet « %s »" % [_f._compte.text, _f.liste.paquet.get_file()])
-	var mana = get_node("/root/Joueur").personnage.mana
+	_noter(_f.liste.caches > 0 and not _f.liste.modeles.any(func(m: Dictionary) -> bool: return m.has("quete")), "%d boss pas encore rencontrés sont cachés, et elle le dit : %s" % [_f.liste.caches, _f._pied.text.get_slice("\n", 0)])
+	var mana: int = get_node("/root/Joueur").personnage.obtenir_mana()
 	await call("_" + _tour)
-	_noter(get_node("/root/Joueur").personnage.mana == mana, "la mana n'a pas bougé (%s)" % mana)
+	_noter(get_node("/root/Joueur").personnage.obtenir_mana() == mana, "la mana n'a pas bougé (%d)" % mana)
 	await _taper(KEY_ESCAPE)
 	await _images(5)
 	_noter(not _f.est_ouverte() and not get_tree().paused, "Échap ferme la fenêtre, le jeu reprend")
@@ -79,6 +80,10 @@ func _id() -> String:
 
 func _un() -> void:
 	_noter(_f.liste.paquet != "" and _f.courants[0]["tour"] == 1, "avec le paquet, on commence par la réserve : %s" % _id())
+	_noter(_f._aide.visible, "la première fois, elle explique")
+	await _photo("noter-aide")
+	await _cliquer_le_bouton(_bouton("J'ai compris"))
+	await _secondes(1.5)
 	await _photo("noter-1")
 	var vus := []
 	var debut := _lignes.size()
@@ -117,12 +122,30 @@ func _un() -> void:
 func _deux() -> void:
 	var avant: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://repere_noter.json"))
 	_noter(_id() == avant["id"] and Notes.new().notes.size() == int(avant["notes"]), "on reprend au même modèle, %d notes : %s" % [Notes.new().notes.size(), _id()])
-	_f._choix.select(1)
-	_f.choisir_la_categorie(1)
+	var voulue: String = _f.liste.familles[0]
+	await _cliquer_le_bouton(_f._familles.get_child(1))
 	await _pret()
-	var voulue: String = _f._choix.get_item_text(1)
-	_noter(_f.courants.all(func(m: Dictionary) -> bool: return m["categorie"] == voulue), "une catégorie seule : %s, %s" % [voulue, _f._compte.text])
-	await _photo("noter-categorie")
+	_noter(_f.famille == voulue and _f.courants.all(func(m: Dictionary) -> bool: return m["categorie"] == voulue), "une famille seule : %s, %d modèles" % [voulue, _f.courants.size()])
+	await _secondes(1.0)
+	await _photo("noter-famille")
+	await _cliquer_le_bouton(_f._filtres[2])
+	await _pret()
+	_noter(_f.courants.all(func(m: Dictionary) -> bool: return Notes.new().note(m["id"]) >= 8), "« Mes préférés » : %d" % _f.courants.size())
+	await _cliquer_le_bouton(_f._filtres[0])
+	await _cliquer_le_bouton(_f._familles.get_child(0))
+	await _cliquer(_vers_la_fenetre(_f.recherche.get_global_rect().get_center()))
+	var avant_mot := Notes.new().notes.size()
+	for lettre: Key in [KEY_O, KEY_R, KEY_C, KEY_7]:
+		await _taper(lettre)
+	_noter(Notes.new().notes.size() == avant_mot, "un chiffre tapé dans la recherche ne note rien : « %s »" % _f.recherche.text)
+	await _taper(KEY_BACKSPACE)
+	await _secondes(1.0)
+	_noter(_f.recherche.text == "orc" and not _f.courants.is_empty(), "chercher « %s » : %d modèles" % [_f.recherche.text, _f.courants.size()])
+	await _photo("noter-recherche")
+	await _taper(KEY_ENTER)
+	_f.recherche.text = ""
+	_f.choisir_la_famille("")
+	await _pret()
 
 
 func _trois() -> void:
@@ -139,7 +162,7 @@ func _trois() -> void:
 
 func _quatre() -> void:
 	var avant := Notes.new().notes.size()
-	_noter(_f.liste.paquet == "" and _f._paquet.text != "", "sans le paquet, la fenêtre le dit : %s" % _f._paquet.text)
+	_noter(_f.liste.paquet == "" and _f.liste.nom_du_paquet in _f._pied.text, "sans le paquet, la fenêtre le dit : %s" % _f._pied.text)
 	await _photo("noter-sans-paquet")
 	var id := _id()
 	await _taper(KEY_8)

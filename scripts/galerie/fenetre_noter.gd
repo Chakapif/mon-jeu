@@ -3,11 +3,15 @@ extends CanvasLayer
 ## fenetre_noter.gd — Noter les modèles, de 0 à 9 : une note, et le suivant arrive
 ## =============================================================================
 ## S'ouvre par le bouton du montreur (fenetre_montreur.gd). Tout l'écran : le jeu est en pause derrière et ne
-## se dessine plus, aucune touche ne lui parvient. Une touche de 0 à 9 (rangée du haut ou pavé, par sa place
-## sur le clavier) ou un clic donne la note ; flèches : revenir, passer ; Échap ferme.
-## On reprend toujours au premier modèle sans note. Ceux qu'on passe reviennent à la fin.
-## Un seul modèle est montré ; le suivant se prépare dans un fil à part (exposition.gd), celui d'avant est
-## libéré. Un modèle absent ou abîmé est noté au journal et sauté.
+## se dessine plus, aucune touche ne lui parvient. Trois colonnes, pour ne pas s'y perdre : les familles et leur
+## nombre ; la liste de celle qu'on regarde, avec recherche, filtre et petites images ; un seul modèle en grand.
+## Une touche de 0 à 9 (rangée du haut ou pavé, par sa place sur le clavier) ou un clic donne la note ;
+## flèches : revenir, passer ; Échap ferme. Pendant qu'on cherche un nom, les chiffres s'écrivent.
+## On reprend dans la même famille, au premier modèle sans note. Ceux qu'on passe reviennent à la fin.
+## Le modèle suivant se prépare dans un fil à part (exposition.gd), celui d'avant est libéré. Un modèle absent
+## ou abîmé est noté au journal et sauté.
+## Chez les joueurs, un boss reste caché tant que sa quête n'a jamais été finie ; la fenêtre dit combien.
+## Chaque question qu'on peut se poser ici a sa réponse ici : « aide » des réglages.
 ## La liste : modeles_a_noter.gd. Les notes : notes_des_modeles.gd, à part de toute partie.
 ## Réglages : « noter » de data/galerie.json. Journal : [notes], une ligne par note.
 
@@ -17,14 +21,21 @@ const Liste := preload("res://scripts/galerie/modeles_a_noter.gd")
 const Notes := preload("res://scripts/galerie/notes_des_modeles.gd")
 const Plateau := preload("res://scripts/galerie/plateau.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
+const Mots := preload("res://scripts/mots_proches.gd")
+const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
+const Dossier := preload("res://scripts/dossier_de_test.gd")
 const GROUPE := &"fenetres_ouvertes"   # Échap n'ouvre pas le menu (menu_pause.gd)
-const TOUT := "Toutes les catégories"
+const TOUT := "Tout"
+enum Filtre { TOUS, A_NOTER, PREFERES }
 
 var liste: Liste
 var notes: Notes
 var plateau: Plateau
-var courants: Array[Dictionary] = []   # ceux de la catégorie choisie, dans l'ordre du joueur
+var courants: Array[Dictionary] = []   # ceux de la liste à l'écran, dans l'ordre du joueur
 var rang := -1
+var famille := ""                      # "" : toutes
+var filtre := Filtre.TOUS
+var recherche: LineEdit
 
 var _exposition: Node3D
 var _reglages: Dictionary
@@ -33,8 +44,13 @@ var _compte: Label
 var _nom: Label
 var _credit: Label
 var _message: Label
-var _paquet: Label
-var _choix: OptionButton
+var _pied: Label
+var _familles: VBoxContainer
+var _filtres: Array[Button] = []
+var _liste_vue: ItemList
+var _vide: Label
+var _aide: PanelContainer
+var _images_a_poser := true
 var _chiffres: Array[Button] = []
 var _avant: Button
 var _apres: Button
@@ -44,6 +60,7 @@ var _pret := {}             # celui qui se prépare : {id, modele, fini, jete}
 var _en_route := false      # un chargement à la fois
 var _casses := {}
 var _pause_posee := false
+var _image_vide: Texture2D
 
 
 func _init(exposition: Node3D, reglages: Dictionary) -> void:
@@ -70,24 +87,54 @@ func est_ouverte() -> bool:
 func ouvrir() -> void:
 	if est_ouverte():
 		return
-	if notes == null:
-		notes = Notes.new()
-		liste = Liste.new(notes.graine)
-		_choix.clear()
-		for categorie: String in [TOUT] + liste.categories:
-			_choix.add_item(categorie)
+	_lire_la_liste()
 	add_to_group(GROUPE)
 	_fond.visible = true
 	if not get_tree().paused:
 		_pause_posee = true
 		get_tree().paused = true
 	get_tree().root.disable_3d = true
-	_journal("ouverte : %d modèles, %d notés, %d notes gardées en tout ; paquet %s" % [liste.modeles.size(), _notes_ici(liste.modeles),
-		notes.notes.size(), liste.paquet.get_file() if liste.paquet != "" else "absent"])
-	_paquet.text = "" if liste.paquet != "" or liste.dans_le_paquet == 0 else \
-		"%d autres modèles sont dans « %s », un fichier facultatif à poser à côté du jeu. Tes notes sur eux restent gardées." % [
-		liste.dans_le_paquet, liste.nom_du_paquet]
-	choisir_la_categorie(_choix.selected)
+	_journal("ouverte : %d modèles, %d notés, %d notes gardées en tout ; %d boss pas encore rencontrés, cachés ; paquet %s" % [
+		liste.modeles.size(), _notes_ici(liste.modeles), notes.notes.size(), liste.caches, liste.paquet.get_file() if liste.paquet != "" else "absent"])
+	_ecrire_le_pied()
+	famille = notes.ou.get("famille", "") if notes.ou.get("famille", "") in liste.familles else ""
+	filtre = clampi(notes.ou.get("filtre", Filtre.TOUS), 0, Filtre.size() - 1) as Filtre
+	recherche.text = ""
+	_aide.visible = notes.notes.is_empty()
+	_refaire_la_liste()
+
+
+# La liste se relit quand une quête vient de se finir : un boss de plus peut se montrer.
+func _lire_la_liste() -> void:
+	if notes == null:
+		notes = Notes.new()
+	var avant := notes.vues.size()
+	notes.voir(_quetes_finies())
+	if liste == null or notes.vues.size() != avant:
+		liste = Liste.new(notes.graine, notes.vues if VersionJoueurs.actif() else null)
+
+
+func _quetes_finies() -> Array:
+	var quetes: GestionnaireQuetes = get_node("/root/Joueur").quetes
+	var finies := []
+	for modele: Dictionary in Liste._lire(Liste.LISTE).get("modeles", []):
+		var nom: String = modele.get("quete", "")
+		if nom != "" and not nom in finies:
+			var quete := quetes.obtenir_quete("histoire_" + nom)
+			if quete != null and quete.statut == EtatQuete.Statut.TERMINEE:
+				finies.append(nom)
+	return finies
+
+
+func _ecrire_le_pied() -> void:
+	var mots := PackedStringArray()
+	if liste.caches > 0:
+		mots.append("Encore caché, pour ne rien te gâcher : %d, de ceux que tu n'as pas encore rencontrés dans l'histoire. Ils viendront ici après." % liste.caches)
+	if liste.paquet == "" and liste.dans_le_paquet > 0:
+		mots.append("%d autres modèles sont dans « %s », un fichier facultatif à poser à côté du jeu. Tes notes sur eux restent gardées." % [
+			liste.dans_le_paquet, liste.nom_du_paquet])
+	_pied.text = "\n".join(mots)
+	_pied.visible = not mots.is_empty()
 
 
 func fermer() -> void:
@@ -95,6 +142,8 @@ func fermer() -> void:
 		return
 	_tour += 1
 	_montre_a = 0
+	if recherche.is_inside_tree():
+		recherche.release_focus()
 	_jeter_le_pret()
 	plateau.vider()
 	_fond.visible = false
@@ -106,13 +155,97 @@ func fermer() -> void:
 	_journal("fermée : %d notés sur %d" % [_notes_ici(liste.modeles), liste.modeles.size()])
 
 
-## 0 : toutes.
-func choisir_la_categorie(lequel: int) -> void:
-	var voulue := _choix.get_item_text(maxi(lequel, 0))
-	courants.assign(liste.modeles.filter(func(m: Dictionary) -> bool: return lequel <= 0 or m["categorie"] == voulue))
-	if lequel > 0:
-		_journal("catégorie « %s » : %d modèles" % [voulue, courants.size()])
-	montrer(a_noter())
+# --- La liste -----------------------------------------------------------------------------------------
+
+## "" : toutes les familles.
+func choisir_la_famille(voulue: String) -> void:
+	famille = voulue
+	notes.retenir_ou(famille, filtre)
+	_refaire_la_liste()
+	_journal("famille « %s » : %d modèles" % [voulue if voulue != "" else TOUT, courants.size()])
+
+
+func filtrer(voulu: Filtre) -> void:
+	filtre = voulu
+	notes.retenir_ou(famille, filtre)
+	_refaire_la_liste()
+	_journal("filtre « %s » : %d modèles" % [_filtres[filtre].text, courants.size()])
+
+
+func _garde(modele: Dictionary, cherche: String) -> bool:
+	var note := notes.note(modele["id"])
+	return not _casses.has(modele["id"]) and (famille == "" or modele["categorie"] == famille) and (filtre != Filtre.A_NOTER or note < 0) \
+		and (filtre != Filtre.PREFERES or note >= _prefere()) and (cherche == "" or cherche in Mots.simple(modele["nom"]))
+
+
+func _prefere() -> int:
+	return int(_reglages.get("prefere_des", 8))
+
+
+func _refaire_la_liste() -> void:
+	var cherche := Mots.simple(recherche.text.strip_edges())
+	courants.assign(liste.modeles.filter(_garde.bind(cherche)))
+	_liste_vue.clear()
+	for modele in courants:
+		_liste_vue.add_item(_ligne(modele), _image_vide)
+	_vide.visible = courants.is_empty()
+	_vide.text = "Aucun modèle de ce nom ici." if cherche != "" else "Tu as tout noté ici." if filtre == Filtre.A_NOTER \
+		else "Rien encore : ce sont ceux que tu notes %d ou 9." % _prefere() if filtre == Filtre.PREFERES else ""
+	_images_a_poser = true
+	_ecrire_les_familles()
+	for i in _filtres.size():
+		_filtres[i].set_pressed_no_signal(i == filtre)
+	# Tout est déjà noté (les préférés, une famille finie) : on revoit le premier.
+	var premier := a_noter()
+	montrer(premier if premier >= 0 or courants.is_empty() else 0)
+
+
+func _ligne(modele: Dictionary) -> String:
+	var note := notes.note(modele["id"])
+	return "%s\n%s" % [modele["nom"], "ta note : %d" % note if note >= 0 else "passé, reviendra à la fin" if notes.passes.has(modele["id"]) else ""]
+
+
+# Chaque famille, et ce qu'on y a déjà noté.
+func _ecrire_les_familles() -> void:
+	var comptes := {}   # famille -> [notés, tous]
+	for modele in liste.modeles:
+		var fait := int(notes.note(modele["id"]) >= 0)
+		for ou: String in ["", modele["categorie"]]:
+			var compte: Array = comptes.get_or_add(ou, [0, 0])
+			compte[0] += fait
+			compte[1] += 1
+	var noms: Array = [""] + liste.familles
+	if _familles.get_child_count() != noms.size():
+		for ancien in _familles.get_children():
+			ancien.free()
+		for nom: String in noms:
+			var bouton := _bouton(_familles, "", choisir_la_famille.bind(nom))
+			bouton.toggle_mode = true
+			bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for i in noms.size():
+		var compte: Array = comptes.get(noms[i], [0, 0])
+		var bouton := _familles.get_child(i) as Button
+		bouton.text = "%s\n%d notés sur %d" % [noms[i] if noms[i] != "" else TOUT, compte[0], compte[1]]
+		bouton.set_pressed_no_signal(noms[i] == famille)
+
+
+# Les petites images, seulement celles qu'on voit : ouvrir la fenêtre n'en lit aucune d'avance.
+func _process(_delta: float) -> void:
+	if not est_ouverte() or courants.is_empty() or not _images_a_poser:
+		return
+	_images_a_poser = false
+	var premier := maxi(_liste_vue.get_item_at_position(Vector2(4.0, 4.0)), 0)
+	var bas := _liste_vue.get_item_at_position(Vector2(4.0, _liste_vue.size.y - 4.0))
+	for i in range(premier, mini(maxi(bas, premier + 12) + 2, courants.size())):
+		if _liste_vue.get_item_icon(i) == _image_vide:
+			var image := liste.vignette(courants[i])
+			if image != null:
+				_liste_vue.set_item_icon(i, image)
+
+
+func _choisi_dans_la_liste(lequel: int) -> void:
+	_aide.visible = false
+	montrer(lequel)
 
 
 # --- Où l'on en est -------------------------------------------------------------------------------
@@ -148,7 +281,13 @@ func noter(valeur: int) -> void:
 		", avant %d" % avant if avant >= 0 else "", (Time.get_ticks_msec() - _montre_a) / 1000.0, _notes_ici(liste.modeles), liste.modeles.size(),
 		"" if ecrite else " ; ERREUR, pas encore écrite : " + notes.erreur])
 	_message.text = "" if ecrite else "Ta note n'a pas pu être écrite sur le disque : %s. Je réessaierai à la prochaine." % notes.erreur
-	montrer(a_noter())
+	_aide.visible = false
+	_liste_vue.set_item_text(rang, _ligne(modele))
+	_ecrire_les_familles()
+	var apres := a_noter()
+	if apres < 0 and avant >= 0:  # il revoit ce qu'il a déjà noté : le suivant de la liste
+		apres = _voisin(1)
+	montrer(apres)
 
 
 ## Le suivant : sans note, il est passé et reviendra à la fin ; déjà noté, on avance d'un.
@@ -162,6 +301,7 @@ func suivant() -> void:
 	if not _casses.has(id):
 		notes.passer(id)
 		_journal("passé : %s" % id)
+		_liste_vue.set_item_text(rang, _ligne(courants[rang]))
 	var autre := a_noter(rang)
 	if autre >= 0:
 		montrer(autre)
@@ -255,16 +395,21 @@ func _jeter_le_pret() -> void:
 
 
 func _ecrire_les_textes() -> void:
-	_compte.text = "%d notés sur %d" % [_notes_ici(courants), courants.size()]
+	_compte.text = "%d notés sur %d" % [_notes_ici(liste.modeles), liste.modeles.size()]
 	var note := -1
 	if rang < 0:
-		_nom.text = "Tu as tout noté ici. Merci !"
-		_credit.text = ""
+		_nom.text = "" if courants.is_empty() else "Tu as tout noté ici. Merci !"
+		_credit.text = "" if courants.is_empty() else "Choisis une autre famille, ou clique un modèle pour changer sa note."
+		_liste_vue.deselect_all()
 	else:
 		var fiche := courants[rang]
 		note = notes.note(fiche["id"])
-		_nom.text = fiche["nom"]
-		_credit.text = "%s, %s" % [fiche["auteur"], fiche["licence"]]
+		_nom.text = fiche["nom"] + ("" if note < 0 else "   (ta note : %d)" % note)
+		_credit.text = "%s · %s · par %s, %s" % [fiche["categorie"],
+			"déjà dans le jeu" if str(fiche["chemin"]).begins_with("res://assets/") else "en réserve, pas encore dans le jeu", fiche["auteur"], fiche["licence"]]
+		_liste_vue.select(rang)
+		_liste_vue.ensure_current_is_visible()
+		_images_a_poser = true
 	for i in _chiffres.size():
 		_chiffres[i].disabled = rang < 0
 		_chiffres[i].set_pressed_no_signal(i == note)
@@ -278,7 +423,17 @@ func _ecrire_les_textes() -> void:
 # Avant tout le reste du jeu : rien de ce qu'on tape ici ne va plus loin.
 func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
-	if not est_ouverte() or touche == null or _choix.get_popup().visible:
+	if not est_ouverte():
+		return
+	if recherche.has_focus():
+		var clic := evenement as InputEventMouseButton
+		if clic != null and clic.pressed and not recherche.get_global_rect().has_point(clic.position):
+			recherche.release_focus()
+		elif touche != null and touche.pressed and touche.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+			recherche.release_focus()
+			get_viewport().set_input_as_handled()
+		return  # il écrit un nom : les chiffres aussi sont des lettres
+	if touche == null:
 		return
 	get_viewport().set_input_as_handled()
 	if not touche.pressed or touche.echo or touche.ctrl_pressed or touche.alt_pressed or touche.meta_pressed:
@@ -328,43 +483,122 @@ func _construire(tour_s: float) -> void:
 	_compte = _texte(haut, 18)
 	_compte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_compte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_choix = OptionButton.new()
-	_choix.focus_mode = Control.FOCUS_NONE
-	_choix.item_selected.connect(choisir_la_categorie)
-	haut.add_child(_choix)
+	_bouton(haut, "Comment ça marche ?", func() -> void: _aide.visible = not _aide.visible)
 	_bouton(haut, "Fermer", fermer)
 
+	var trois := HBoxContainer.new()
+	trois.add_theme_constant_override("separation", 12)
+	trois.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	colonne.add_child(trois)
+	_construire_les_familles(trois)
+	_construire_la_liste(trois)
+	_construire_le_modele(trois, tour_s)
+
+	_pied = _texte(colonne, 12)
+	_pied.modulate.a = 0.7
+	_pied.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _construire_les_familles(dans: Control) -> void:
+	var defile := ScrollContainer.new()
+	defile.custom_minimum_size.x = 190.0
+	defile.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dans.add_child(defile)
+	_familles = VBoxContainer.new()
+	_familles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defile.add_child(_familles)
+
+
+func _construire_la_liste(dans: Control) -> void:
+	var gris := Image.create(Liste.VIGNETTE.x, Liste.VIGNETTE.y, false, Image.FORMAT_RGB8)
+	gris.fill(Color("#2b2723"))
+	_image_vide = ImageTexture.create_from_image(gris)
+	var colonne := VBoxContainer.new()
+	colonne.custom_minimum_size.x = 290.0
+	dans.add_child(colonne)
+	recherche = LineEdit.new()
+	recherche.placeholder_text = "Chercher un nom"
+	recherche.clear_button_enabled = true
+	recherche.focus_mode = Control.FOCUS_CLICK
+	recherche.text_changed.connect(_refaire_la_liste.unbind(1))
+	colonne.add_child(recherche)
+	var filtres := HBoxContainer.new()
+	colonne.add_child(filtres)
+	for i in Filtre.size():
+		var bouton := _bouton(filtres, ["Tous", "Pas notés", "Mes préférés"][i], filtrer.bind(i))
+		bouton.toggle_mode = true
+		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_filtres.append(bouton)
+	_filtres[Filtre.PREFERES].tooltip_text = "Ceux que tu as notés %d ou 9." % _prefere()
+	_vide = _texte(colonne, 14)
+	_vide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_liste_vue = ItemList.new()
+	_liste_vue.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_liste_vue.focus_mode = Control.FOCUS_NONE
+	_liste_vue.fixed_icon_size = Liste.VIGNETTE
+	_liste_vue.max_text_lines = 2
+	_liste_vue.item_selected.connect(_choisi_dans_la_liste)
+	_liste_vue.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _images_a_poser = true)
+	_liste_vue.resized.connect(func() -> void: _images_a_poser = true)
+	colonne.add_child(_liste_vue)
+
+
+func _construire_le_modele(dans: Control, tour_s: float) -> void:
+	var colonne := VBoxContainer.new()
+	colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dans.add_child(colonne)
 	plateau = Plateau.new()
 	plateau.tour_s = tour_s
 	plateau.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	colonne.add_child(plateau)
+	_construire_l_aide()
 
 	_nom = _texte(colonne, 20)
-	_nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_credit = _texte(colonne, 12)
-	_credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_credit.modulate.a = 0.7
-
 	var bas := HBoxContainer.new()
 	bas.alignment = BoxContainer.ALIGNMENT_CENTER
-	bas.add_theme_constant_override("separation", 6)
+	bas.add_theme_constant_override("separation", 4)
 	colonne.add_child(bas)
 	_avant = _bouton(bas, "←  Précédent", precedent)
-	_texte(bas, 14).text = "   " + str(_reglages.get("mot_0", ""))
 	for i in 10:
 		var chiffre := _bouton(bas, str(i), noter.bind(i))
 		chiffre.toggle_mode = true
-		chiffre.custom_minimum_size = Vector2(46.0, 46.0)
+		chiffre.custom_minimum_size = Vector2(42.0, 42.0)
 		chiffre.add_theme_font_size_override("font_size", 20)
 		_chiffres.append(chiffre)
-	_texte(bas, 14).text = str(_reglages.get("mot_9", "")) + "   "
 	_apres = _bouton(bas, "Passer  →", suivant)
-
+	var echelle := _texte(colonne, 13)
+	echelle.text = str(_reglages.get("echelle", ""))
 	_message = _texte(colonne, 14)
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_paquet = _texte(colonne, 12)
-	_paquet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_paquet.modulate.a = 0.7
+	for mot: Label in [_nom, _credit, echelle, _message]:
+		mot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+# Par-dessus le modèle, la première fois, puis à la demande. Une note la referme.
+func _construire_l_aide() -> void:
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fond.add_child(centre)
+	_aide = PanelContainer.new()
+	_aide.theme_type_variation = &"FenetrePleine"
+	_aide.visible = false
+	centre.add_child(_aide)
+	var colonne := VBoxContainer.new()
+	colonne.custom_minimum_size.x = 560.0
+	_aide.add_child(colonne)
+	for paire: Array in _reglages.get("aide", []):
+		if paire.size() > 2 and not Dossier.version_des_testeurs():
+			continue  # une réponse qui ne vaut que pour les testeurs
+		var question := _texte(colonne, 15)
+		question.theme_type_variation = &"Rubrique"
+		question.text = paire[0]
+		var reponse := _texte(colonne, 14)
+		reponse.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		reponse.text = paire[1]
+	_bouton(colonne, "J'ai compris", func() -> void: _aide.visible = false)
 
 
 func _texte(dans: Control, taille: int) -> Label:
