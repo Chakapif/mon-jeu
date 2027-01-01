@@ -41,7 +41,6 @@ const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd"
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
 const PROTECTION_MAX_S := 60.0
-const RETENUE_MAX_S := 5.0  # retenu pour la scène (_retenir_pour_la_scene), il n'attend pas plus si elle ne part pas
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
 const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
@@ -438,7 +437,7 @@ func _process(delta: float) -> void:
 		_retenu_s += delta
 		if not _heros_au_lac():
 			_faire_entrer_le_retenu("le héros s'éloigne")
-		elif _retenu_s > RETENUE_MAX_S * allure:
+		elif _retenu_s > float(_arrivee_a_deux().get("attend_au_plus_s", 5.0)) * allure:
 			_faire_entrer_le_retenu("la scène tarde")
 	_avancer_le_cycle()
 	var etapes: Array = _fiche.get("etapes", [])
@@ -1151,9 +1150,12 @@ func scene_a_passer() -> String:
 	return _scene_jouee if _en_cours else ""
 
 
-## Il la passe : le sorcier se tait.
+## Il la passe : le sorcier se tait. Le dragon volant qui attendait son repère entre tout de suite,
+## avant que le passage ne retienne l'état de chacun (a_figer) : retenu caché et arrêté, il le
+## resterait après, en plein combat.
 func scene_passee() -> void:
 	_taire_la_voix()
+	_faire_entrer_le_retenu("la scène est passée")
 
 
 ## Le dragon volant tourne au loin : il attend la fin.
