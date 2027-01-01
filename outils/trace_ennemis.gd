@@ -152,6 +152,7 @@ func _carte(nom: String) -> void:
 	for i in 120:
 		await physics_frame
 	_semer()
+	_effacer_le_hasard_du_chargement()
 	var heros: CharacterBody3D = current_scene.get_node("Player")
 	var vus := {}
 	for essai in 8:
@@ -167,6 +168,24 @@ func _carte(nom: String) -> void:
 		heros.velocity = Vector3.ZERO
 		await _relever("%s, près de %s" % [nom, choisi.id_pnj], [choisi], 600)
 	print("TRACE %s : %d ennemis, %d genres" % [nom, get_nodes_in_group("ennemis").size(), vus.size()])
+
+
+# Chaque ennemi a tiré au hasard, en naissant avec la carte, son geste de repos et ses attentes :
+# avant que le hasard soit fixé. On donne les mêmes à tous, dans les deux versions.
+func _effacer_le_hasard_du_chargement() -> void:
+	for e: Node in get_nodes_in_group("ennemis"):
+		if not "gestes" in e or not "anim_repos" in e:
+			continue
+		if e.donnees.get("famille", "") == "squelette":
+			e.anim_repos = "Idle"
+			if e.etat == e.Etat.REPOS:
+				e._jouer("Idle")
+		for geste: Node in e.gestes:
+			for attente: String in ["_attente_bond", "_attente_esquive", "_attente_pas"]:
+				if attente in geste:
+					geste.set(attente, 1.0)
+			if "_hasard" in geste and geste._hasard is RandomNumberGenerator:
+				geste._hasard.seed = 11
 
 
 func _relever(quoi: String, eux: Array, pas: int) -> void:
