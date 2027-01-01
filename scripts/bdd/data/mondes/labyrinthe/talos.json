@@ -11,7 +11,9 @@
 		"_phases": "Part de sa vie où commence la ronde en courant, puis la jambe vide (à genoux, les mains).",
 		"phases": [0.6667, 0.3333],
 		"rayon_m": 1.0,
-		"contact_m": 2.4
+		"contact_m": 2.4,
+		"_prepare_d_avance": "Dessine une fois, dès l'arrivée, les matières du combat (talos.gd, _preparer_les_matieres). Éteint : gain pas prouvé, à mesurer sur une vraie carte (outils/mondes/mesure_combat_talos.gd, « dessin … prepare »).",
+		"prepare_d_avance": false
 	},
 	"_corps": "La forme provisoire : des pièces du labyrinthe, en bronze. « taille_m » : du sol au sommet de la tête. « ecart_m » : entre les deux pieds. « pas_m », « pas_s » : la marche, dont les pieds se posent vraiment.",
 	"corps": {
