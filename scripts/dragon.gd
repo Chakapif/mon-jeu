@@ -22,8 +22,19 @@ const MODELES := {
 		"scene": "res://assets/dragons/na3ee1/dragon.glb",
 		"battement": "vol",
 		"plane": "plane",       ## ailes tendues ; pas en vol normal
+		"pose": "pose",         ## campé au sol, ailes repliées
+		"pietine": "pietine",   ## campé, il lève ses appuis tour à tour, pour pivoter
+		"mord": "mord",         ## campé, il jette sa tête au sol à la dernière image
+		"essouffle": "essouffle", ## puis il l'y laisse, et halète
+		"inspire": "inspire",   ## campé, il recule la tête, puis la jette en avant, gueule ouverte
+		"brule": "brule",       ## puis il souffle
+		"crache": "crache",     ## campé, la gueule vers le ciel, un à-coup par boule de feu
+		"crachats": [0.24, 0.36, 0.48, 0.6, 0.72],  ## la part de ce geste où part chacune
+		"meurt": "meurt",       ## campé, il s'effondre
 		"envergure": 14.6,      ## à l'échelle 1
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
+		"museau": ["Head.005", 0.0159],   ## l'os, et où est sa pointe au bout de lui
+		"menton": ["Jaw.002", 0.0151],
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
 	},
 	## Le corps réaliste de Vorndrak (système « corps_vorndrak »). Fait par
@@ -167,8 +178,8 @@ func _construire_dragon() -> void:
 	dragon.rotation.y = deg_to_rad(_fiche["orientation_deg"])
 	_penche.add_child(dragon)
 	_animation = dragon.find_children("*", "AnimationPlayer", true, false)[0]
-	for geste: String in ["battement", "plane", "sol", "souffle"]:
-		if _fiche.has(geste):
+	for geste: String in ["battement", "plane", "sol", "souffle", "pose", "pietine", "essouffle", "brule"]:
+		if _sait(geste):
 			_animation.get_animation(_fiche[geste]).loop_mode = Animation.LOOP_LINEAR
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
 	if Catalogue.systeme_actif("vol_naturel"):
@@ -183,6 +194,29 @@ func _rendre_naturel(dragon: Node3D) -> void:
 	_naturel.animation = _animation
 	_naturel.battements = [_fiche["battement"], _fiche.get("souffle", "")]
 	_naturel.preparer(dragon.find_children("*", "Skeleton3D", true, false)[0])
+
+
+## Repeint ce dragon seul : {matière du modèle : couleur}. [param lueur] : part de sa
+## couleur qu'il garde même à l'ombre. Le métal d'origine, lui, renvoie celle du ciel.
+func teindre(couleurs: Dictionary, lueur: float) -> void:
+	var matieres := []
+	for forme: MeshInstance3D in _penche.find_children("*", "MeshInstance3D", true, false):
+		for i in forme.mesh.get_surface_count():
+			var origine: BaseMaterial3D = forme.mesh.surface_get_material(i)
+			if not couleurs.has(origine.resource_name):
+				continue
+			var matiere: BaseMaterial3D = origine.duplicate()
+			matiere.albedo_color = Color(str(couleurs[origine.resource_name]))
+			matiere.metallic = 0.0
+			matiere.roughness = 0.7
+			matiere.emission_enabled = true
+			matiere.emission = matiere.albedo_color
+			matiere.emission_energy_multiplier = lueur
+			forme.set_surface_override_material(i, matiere)
+			matieres.append(matiere)
+	# Gardées par son corps, mort compris : parties avant ses formes, le moteur les cherche
+	# encore (« material is null »).
+	_penche.set_meta(&"matieres", matieres)
 
 
 func _process(delta: float) -> void:
@@ -242,9 +276,68 @@ func corps() -> Node3D:
 	return _penche
 
 
+## Où est le bout de son « museau » ou de son « menton », dans le monde.
+func pointe(nom: String) -> Vector3:
+	var squelette: Skeleton3D = _penche.find_children("*", "Skeleton3D", true, false)[0]
+	var os: Transform3D = squelette.get_bone_global_pose(squelette.find_bone(_fiche[nom][0]))
+	return squelette.global_transform * os * Vector3(0.0, _fiche[nom][1], 0.0)
+
+
 ## Ailes tendues, pour le piqué.
 func planer() -> void:
 	_animation.play(_fiche["plane"], 0.4)
+
+
+## Au sol, sur ses pattes et ses poignets, ailes repliées. Un autre corps : debout, s'il sait.
+func se_camper() -> void:
+	for geste: String in ["pose", "sol"]:
+		if _sait(geste):
+			_animation.play(_fiche[geste], 0.6)
+			return
+
+
+## Campé, il pivote sur place, jusqu'au prochain se_camper().
+func pietiner() -> void:
+	if _sait("pietine"):
+		_animation.play(_fiche["pietine"], 0.2)
+
+
+## Campé, un geste qui annonce un coup (« mord », « inspire » ou « crache ») et finit dans
+## [param en_s] secondes.
+func menacer(geste: String, en_s: float) -> void:
+	if _sait(geste):
+		_animation.play(_fiche[geste], 0.15, _animation.get_animation(_fiche[geste]).length / en_s)
+
+
+## La part de « crache » où part la boule de rang [param i].
+func quand_crache(i: int) -> float:
+	var parts: Array = _fiche.get("crachats", [0.5])
+	return parts[mini(i, parts.size() - 1)]
+
+
+## Après « inspire », il souffle son feu, jusqu'au prochain geste.
+func bruler() -> void:
+	if _sait("brule"):
+		_animation.play(_fiche["brule"], 0.05)
+
+
+## La tête au sol, il reprend son souffle, jusqu'au prochain se_camper(). Après une
+## morsure, elle y est déjà ; sinon, elle y descend.
+func s_essouffler() -> void:
+	if _sait("essouffle"):
+		_animation.play(_fiche["essouffle"], 0.1 if _animation.assigned_animation == _fiche.get("mord", "") else 0.5)
+
+
+## Campé, il s'effondre et reste couché. Durée du geste, en secondes ; 0 s'il ne l'a pas,
+## et gesir() le couche alors.
+func s_effondrer() -> float:
+	if not _sait("meurt"):
+		return 0.0
+	var duree := _animation.get_animation(_fiche["meurt"]).length
+	# Ce geste part de la tête haute : déjà en bas, elle y retourne sans se dresser.
+	var en_bas: bool = _animation.current_animation in [_fiche.get("essouffle", ""), _fiche.get("brule", "")]
+	_animation.play(_fiche["meurt"], duree if en_bas else 0.1)
+	return duree
 
 
 ## Retour au battement, l'allure de tout le reste.
@@ -256,6 +349,11 @@ func battre() -> void:
 
 
 # --- Les gestes que tous les corps n'ont pas : sans eux, rien ne change ---------------------
+
+# Vrai si ce corps a ce geste, dans sa fiche et dans son modèle.
+func _sait(geste: String) -> bool:
+	return _fiche.has(geste) and _animation.has_animation(_fiche[geste])
+
 
 ## Gueule ouverte, jusqu'au prochain battre().
 func souffler() -> void:

@@ -23,7 +23,7 @@
 | `dragons/oeufs` — œuf fabriqué par nous, pierre de Poly Haven | nous | CC0 | aucune |
 | `dragons/cethiel` | Drummyfish, d'après Cethiel | CC0 | aucune |
 | `dragons/cethiel/boss_resculpte.glb` et ses images — nouvelle peau faite pour le jeu par `outils/dragons/sculpture/`, posée sur le squelette et les gestes du modèle ci-dessus (`outils/dragons/resculpter.py`) | sculpture maison, d'après Drummyfish et Cethiel | CC0 | aucune |
-| `dragons/na3ee1` — « Dragon Rigged » (https://poly.pizza/m/WIOTISRjeX), animations de vol ajoutées, ailes symétrisées, double face | na3ee1 | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `dragons/na3ee1` — « Dragon Rigged » (https://poly.pizza/m/WIOTISRjeX), animations de vol, pose au sol, pas sur place, morsure et chute ajoutées, ailes symétrisées, double face | na3ee1 | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `creatures/gobelin_voleur` — « Goblin » (https://sketchfab.com/3d-models/goblin-be36443ae66e487aaca4f84c014bff5a), épaulettes retirées, mis à l'échelle, repeint, gestes renommés | C. Anastasiadis (bagatir) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `dragons/vorndrak` — « Charcoal Black Dark Dragon » (https://sketchfab.com/3d-models/charcoal-black-dark-dragon-25c51b198dd54e538f62569d52f61d8e), allégé, tourné, squelette et animations ajoutés | Pigcraft | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `quaternius/rodeur` — tenue de « Modular Character Outfits - Fantasy » et tête de « Universal Base Characters », réunies | Quaternius | CC0 | aucune |

@@ -117,6 +117,7 @@
 				"vitesse_relevee": 1.15,
 				"redescente_m_s": 8.0,
 				"tremplin_eteint": "Il s'allumera quand Cethiel sera vaincu",
+				"tremplin_eteint_au_sol": "Il s'allumera quand le dragon vert sera mort",
 				"tremplin_eteint_s": 4.0
 			},
 			"voix": {

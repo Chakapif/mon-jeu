@@ -3,8 +3,8 @@ extends SceneTree
 ## test_combat_du_lac.gd — La vague 10 de Luthien : Cethiel et le dragon vert
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_combat_du_lac.gd
-## Les vrais acteurs, dans Jeanzantest. Les vols sont comptés sans voler, comme dans
-## test_evenement_manche.gd. Les attaques elles-mêmes sont testées ailleurs.
+## Les vrais acteurs, dans Jeanzantest : Cethiel une fois, puis le dragon vert posé au
+## sommet. Le détail de ce second combat : test_dragon_ile.gd.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
@@ -78,8 +78,8 @@ func _lancer() -> void:
 
 func _la_vie_ne_depend_que_du_niveau() -> void:
 	print("\n-- La vie du final --")
-	_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 170200 and VieSelonNiveau.vie_du_final(_corps, "dragon") == 16330,
-		"niveau 14 : Cethiel 170 200, dragon vert 16 330")
+	_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 170200 and VieSelonNiveau.vie_du_final(_corps, "dragon_ile") == 138000,
+		"niveau 14 : Cethiel 170 200, dragon vert 138 000")
 	for style in ["guerrier legendaire", "elfe epique", "mage commun"]:
 		current_scene.get_node("CommandesStyles").style(PackedStringArray(style.split(" ")))
 		_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 170200, "la même en %s" % style)
@@ -122,28 +122,29 @@ func _le_combat(fois: int, numero := 10) -> void:
 	var attendue := roundi(_joueur.personnage.degats_au_niveau(74000) * (3.5 if numero == 30 else 1.0))
 	_verifier(absi(pleine - attendue) <= 3 and is_equal_approx(_ev._corps_du_boss().force, 1.3 if numero == 30 else 1.0),
 		"Cethiel : %d points de vie, frappe %.1f fois" % [pleine, _ev._corps_du_boss().force])
-	_verifier(combat.cible.personnage.obtenir_pv_max() == VieSelonNiveau.vie_du_final(_corps, "dragon"), "dragon vert : %d points de vie" % combat.cible.personnage.obtenir_pv_max())
-	for tour in 3:
-		var boss: Node3D = _ev._corps_du_boss()
-		await _attendre(func() -> bool: return boss.est_vivant() and boss.phase != boss.Phase.RELEVE, 600)
-		var part: float = [1.0, 0.6, 0.4][tour]
-		_verifier(boss.pv_max == pleine and absi(boss.personnage.obtenir_pv() - roundi(pleine * part)) <= 2,
-			"Cethiel, combat %d : %d sur %d" % [tour + 1, boss.personnage.obtenir_pv(), boss.pv_max])
-		_verifier(_suite() == "Bats Cethiel (%d sur 3)" % (tour + 1), _suite())
-		for i in 40:
-			boss.subir_degats(pleine)
-			await _images(6)
-			if not boss.est_vivant():
-				break
-		_verifier(await _attendre(func() -> bool: return _ev.memoire.etat.get("phase") == "montee"), "il tombe")
-		_verifier(_suite() == "Monte aux îles. Tremplin du sommet : vol %d sur 3" % (tour + 1), _suite())
-		combat._vols = tour + 1
-		if tour == 2:
-			_ev._acteur("dragon_volant").get_node("Attaques").dragon_mort.emit()
-			_ev._sur_atterrissage()
+	_verifier(combat.cible.personnage.obtenir_pv_max() == VieSelonNiveau.vie_du_final(_corps, "dragon_ile"), "dragon vert : %d points de vie" % combat.cible.personnage.obtenir_pv_max())
+	var boss: Node3D = _ev._corps_du_boss()
+	await _attendre(func() -> bool: return boss.est_vivant() and boss.phase != boss.Phase.RELEVE, 600)
+	_verifier(boss.pv_max == pleine and boss.personnage.obtenir_pv() == pleine, "Cethiel : %d points de vie" % boss.pv_max)
+	_verifier(_suite() == "Bats Cethiel", _suite())
+	for i in 40:
+		boss.subir_degats(pleine)
+		await _images(6)
+		if not boss.est_vivant():
 			break
-		_ev._sur_atterrissage()
-		await _attendre(func() -> bool: return _ev.memoire.etat.get("phase") == "combat" and not _ev._en_cours)
+	_verifier(await _attendre(func() -> bool: return _ev.memoire.etat.get("phase") == "montee"), "il tombe")
+	_verifier(_suite() == "Monte au sommet des îles : le dragon vert s'y posera", _suite())
+	_verifier(not boss.butin.is_empty() and boss.is_visible_in_tree(), "son butin se prend tout de suite %s" % boss.butin)
+	var iles: Node3D = _ev._acteur("iles")
+	await _attendre(func() -> bool: return iles.presentes)
+	var sommet: Vector3 = iles.to_global(iles.centre(iles.positions.size() - 1))
+	_corps.global_position = sommet + Vector3(12.0, 0.2, 0.0)
+	_verifier(await _attendre(func() -> bool: return combat.cible.touchable, 400), "le dragon vert se pose au sommet")
+	_verifier(_suite() == "Frappe le dragon vert, au sommet des îles", _suite())
+	await _images(300)
+	_verifier(not boss.est_vivant() and int(_ev.memoire.etat.get("releves", 0)) == 0, "Cethiel ne se relève pas")
+	var dragon: Node3D = combat.cible
+	dragon.subir_degats(dragon.personnage.obtenir_pv_max())
 	_verifier(await _attendre(func() -> bool: return not _vagues.en_cours()), "le dragon vert mort, la vague %d est repoussée" % numero)
 	_verifier(_joueur.assaut.cethiel_battu == fois and int(root.get_node("Sauvegarde").compte["cethiel_battu"]["total"]) == fois
 		and int(root.get_node("Sauvegarde").compte["cethiel_battu"]["premiere"]["niveau"]) >= 14, "la victoire laisse sa trace (%d)" % fois)
@@ -154,6 +155,8 @@ func _le_combat(fois: int, numero := 10) -> void:
 		"la partie continue : vague %d, niveau %d" % [_joueur.assaut.prochaine, _joueur.personnage.obtenir_niveau()])
 	_verifier(not _ev._acteur("boss").visible and get_nodes_in_group("ennemis").any(func(e: Node) -> bool: return e.get_parent().name.begins_with("CorpsBoss")),
 		"le lac est calme, le corps de Cethiel attend d'être fouillé")
+	_verifier(is_instance_valid(dragon) and not dragon.butin.is_empty() and dragon.global_position.distance_to(sommet) < 3.0 and iles.is_visible_in_tree(),
+		"le corps du dragon vert aussi, resté sur son île avec sa récompense (%s)" % (dragon.global_position - sommet))
 	_verifier(_joueur.quetes.situation("quete_vagues") == "a_rendre", "Luthien attend : « %s »" % _vagues.phrase_pour("a_rendre"))
 
 
@@ -179,5 +182,5 @@ func _la_suite() -> void:
 func _les_autres_cartes() -> void:
 	print("\n-- Les autres cartes --")
 	Catalogue.forcer_systeme("assauts", false)
-	_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 0 and VieSelonNiveau.vie_du_final(_corps, "dragon") == 0, "système éteint : le calcul d'avant")
+	_verifier(VieSelonNiveau.vie_du_final(_corps, "cethiel") == 0 and VieSelonNiveau.vie_du_final(_corps, "dragon_ile") == 0, "système éteint : le calcul d'avant")
 	Catalogue.forcer_systeme("assauts", true)

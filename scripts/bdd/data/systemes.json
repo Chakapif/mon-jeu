@@ -232,5 +232,6 @@
 	"sacs_a_vendre": false,
 	"flammes_legeres": false,
 	"coffre_onglets": false,
-	"remplacements": false
+	"remplacements": false,
+	"dragon_sur_l_ile": false
 }

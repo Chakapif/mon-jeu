@@ -9,6 +9,7 @@
 	"bouton_du_moment": 0.0,
 	"iles_fermees_tuent": 0.0,
 	"mur_de_feu_hauteur_m": 2.0,
+	"ile_du_sommet_rayon_m": 22.0,
 	"messages_butin_taille": 16,
 	"messages_butin_lignes": 3,
 	"auto_attaque_intervalle_distance_s": 1.0,

@@ -5,6 +5,6 @@ https://creativecommons.org/licenses/by/3.0/
 
 Credit obligatoire.
 
-Modifications : ajout des animations « vol » et « plane », pose des ailes rendue
-symetrique, materiaux passes en double face
+Modifications : ajout des animations « vol », « plane », « pose », « pietine », « mord »,
+« essouffle » et « meurt », pose des ailes rendue symetrique, materiaux passes en double face
 (outils/dragons/animer_volant.py).

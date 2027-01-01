@@ -74,6 +74,8 @@
 	"refus_taille": 30,
 	"_mur_de_feu": "Hauteur (m) jusqu'où le mur de feu du dragon vert brûle, monte et bloque. 0 : le grand mur, hauteur_feu_m de dragon_attaques.json.",
 	"mur_de_feu_hauteur_m": 0.0,
+	"_ile_du_sommet": "Rayon (m) de la dernière île volante, sans arbre ni rocher : la place de s'y battre. 0 : celui de la scène.",
+	"ile_du_sommet_rayon_m": 0.0,
 	"sons_par_image": 0,
 	"mana_par_seconde_en_combat": 0.0,
 	"mana_barre_pleine_s": 0.0,
