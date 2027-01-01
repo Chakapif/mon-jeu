@@ -149,10 +149,10 @@ func _pose() -> void:
 	var gelees: Dictionary = _lieu._cases_du_fil()
 	_verifier(pieges.all(func(p: Piege) -> bool: return gelees.has(p.place[0]) and gelees.has(p.place[1])),
 		"leurs %d cases sont gelées : les murs les lisent, avec la route de Talos (%d en tout)" % [pieges.size() * 2, gelees.size()])
-	var avant := _murs.passages.map(func(p: RefCounted) -> bool: return p.ouvert)
+	var avant: Array = _murs.passages.map(func(p: RefCounted) -> bool: return p.ouvert)
 	for k in 4:
 		await _mugir()
-	var apres := _murs.passages.map(func(p: RefCounted) -> bool: return p.ouvert)
+	var apres: Array = _murs.passages.map(func(p: RefCounted) -> bool: return p.ouvert)
 	var changes := 0
 	for i in avant.size():
 		changes += 1 if avant[i] != apres[i] else 0
@@ -288,7 +288,10 @@ func _neufs() -> void:
 	await _recommencer()
 	var tous: Array = _talos.pieges.pieges.duplicate()
 	for piege: Piege in tous.slice(0, tous.size() - 1):
-		piege._eclater() if piege.has_method("_eclater") else piege.finir()
+		if piege.has_method("_eclater"):
+			piege.call("_eclater")
+		else:
+			piege.finir()
 		piege.use_depuis = 999.0
 	_verifier(_talos.pieges.neufs().size() == 1, "quatre pièges usés : il en reste un neuf")
 	_lignes.clear()
