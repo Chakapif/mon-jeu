@@ -594,6 +594,14 @@ inconnu, JSON corrompu...), qui doivent être refusés proprement — pas des
 Ce fichier reste dans le dépôt : c'est le seul moyen de vérifier ce socle
 sans interface graphique.
 
+### Une valeur de la carte d'essai change aussi Jeanzantest
+
+Jeanzantest lit `data/`, puis `data/essai/`, puis `data/jeanzantest/`. Toute valeur changée dans
+`data/essai/` et absente de son dossier devient donc la sienne. `test_jeanzantest_herite.gd` compare ce
+qu'elle reprend à `bdd/jeanzantest_herite.json` et rougit au moindre écart. Ce n'est pas voulu pour elle :
+écrire sa valeur d'avant dans `data/jeanzantest/`. C'est voulu : mettre dans la liste les lignes qu'il affiche.
+Il ne regarde pas les valeurs communes (`data/`), ni les places d'ennemis.
+
 ## Squelettes variés et bulle (`ennemi.gd`, `bulle_ennemis.gd`)
 
 Dans `pnjs.json`, un ennemi peut porter des objets (`equipement`) et tirer
