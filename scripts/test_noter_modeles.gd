@@ -12,7 +12,7 @@ const Fenetre := preload("res://scripts/galerie/fenetre_noter.gd")
 const Exposition := preload("res://scripts/galerie/exposition.gd")
 const Contenu := preload("res://scripts/dossier_de_test_contenu.gd")
 const ICI := "user://essai_notes"
-const BONS := ["armes_heros/epee", "armes_heros/hache", "creatures/loup_gris/loup_gris", "objets/coffre_chene"]
+const BONS := ["armes_heros/epee", "armes_heros/hache", "creatures/garlon/garlon_monte", "objets/coffre_chene"]
 
 
 ## Le jeu derrière : ce qui lui parvient malgré la fenêtre.
@@ -163,6 +163,9 @@ func _la_fenetre() -> void:
 	_verifier(_mailles() == 1, "un seul modèle sur le plateau")
 	await _taper(KEY_KP_0, true)
 	_verifier(Notes.new().note("m3") == 0 and _nom() == "m4", "le 0 du pavé numérique note aussi")
+	# Un cavalier : sa maille au repos n'a pas la taille de sa pose. Il tient sur le socle une fois en selle.
+	var haut := Fenetre.Plateau.mesurer(_fenetre.plateau.modele).size.y
+	_verifier(haut > 1.5 and haut < 2.06 and _fenetre.plateau._pivot.visible, "un corps est cadré dans sa pose : %.2f m sur 2" % haut)
 	# Clavier suisse : la touche est à sa place, le caractère peut changer (Maj donne « + »).
 	await _taper(KEY_LEFT)
 	_verifier(_nom() == "m3" and "Suivant" in _fenetre._apres.text and _fenetre._chiffres[0].button_pressed, "retour en arrière : la note donnée est montrée")
