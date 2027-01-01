@@ -116,8 +116,6 @@ var traque := false
 ## Le combat à deux avec le dragon volant (duel_dragons.gd), ou null : il décide alors
 ## quand attaquer, où viser et qui est touché.
 var duel: Node
-## Sa mort ne donne rien : un essai l'a retirée du chemin (/dragons vol, /dragons montee).
-var sans_recompense := false
 
 
 func _ready() -> void:
