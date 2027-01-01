@@ -406,6 +406,7 @@ func _renverser() -> void:
 	if cheval.en_selle and cheval.vitesse > 4.0 and lui.global_position.y < 2.0:
 		nuit.armee.bousculer(lui.global_position, float(reglages["bouscule_m"]))
 	var portee := float(reglages["renverse_m"])
+	var des_cavaliers := float(reglages["cavaliers_renversent_m"])
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
 		if ennemi == nuit.suite.seigneur:
 			continue
@@ -413,7 +414,7 @@ func _renverser() -> void:
 		if cheval.en_selle and cheval.vitesse > 6.0 and lui.global_position.distance_to(ennemi.global_position) < portee:
 			par = "le cheval du héros"
 		elif _vitesse > 4.0 and (_roi.global_position.distance_to(ennemi.global_position) < portee
-				or debout.any(func(i: int) -> bool: return _places[i].distance_to(ennemi.global_position) < portee)):
+				or debout.any(func(i: int) -> bool: return _places[i].distance_to(ennemi.global_position) < des_cavaliers)):
 			par = "la dernière charge"
 		if par != "":
 			_renverses += 1

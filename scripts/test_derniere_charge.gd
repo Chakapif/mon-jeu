@@ -167,7 +167,9 @@ func _d_un_bout_a_l_autre() -> void:
 func _frapper_en_selle() -> void:
 	print("-- Frapper en selle, avec chaque arme --")
 	var renverse: float = _d.reglages["renverse_m"]
-	_d.reglages["renverse_m"] = 0.0  # sinon un cheval abat la cible avant lui
+	var des_cavaliers: float = _d.reglages["cavaliers_renversent_m"]
+	_d.reglages["renverse_m"] = 0.0
+	_d.reglages["cavaliers_renversent_m"] = 0.0  # sinon un cheval abat la cible avant lui
 	for id: String in ARMES:
 		await _en_selle()
 		var cle: String = Butin.creer_objet(_joueur, id, "peu_commun")
@@ -200,6 +202,7 @@ func _frapper_en_selle() -> void:
 		combat.coup_porte.disconnect(toucher)
 		_verifier(_ligne("frappe de son cheval") >= 0, "   au journal")
 	_d.reglages["renverse_m"] = renverse
+	_d.reglages["cavaliers_renversent_m"] = des_cavaliers
 
 
 # --- Tomber, remonter ---------------------------------------------------------------------------------
