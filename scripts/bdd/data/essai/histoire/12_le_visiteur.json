@@ -151,7 +151,7 @@
 				0,
 				-8
 			],
-			"ou": "dans la cour vide, parmi les portes",
+			"ou": "dans la cour de la forteresse",
 			"monde": "pont_des_sabres",
 			"vaincu": "^\\[benkei\\] vaincu",
 			"combat": "le moine du pont vaincu, puis le retour",
@@ -223,7 +223,7 @@
 				0,
 				-8
 			],
-			"ou": "dans la cour vide, parmi les portes",
+			"ou": "dans la cour de la forteresse",
 			"monde": "labyrinthe",
 			"vaincu": "^\\[talos\\] vaincu",
 			"combat": "le gardien de bronze vaincu, puis le retour",
@@ -276,7 +276,7 @@
 				0,
 				-8
 			],
-			"ou": "dans la cour vide, parmi les portes",
+			"ou": "dans la cour de la forteresse",
 			"monde": "clairiere",
 			"vaincu": "^\\[garlon\\] vaincu",
 			"combat": "le cavalier de la clairière vaincu, puis le retour"
@@ -380,7 +380,7 @@
 	"phrases_fin": [
 		{
 			"qui": "",
-			"texte": "Il n'y a plus personne. Les portes restent.",
+			"texte": "Il n'y a plus personne. Les portes se sont éteintes.",
 			"voix": "",
 			"si": {
 				"non:choix:visiteur": true
@@ -395,7 +395,7 @@
 		"emplacement": "arme",
 		"rarete": "epique"
 	},
-	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Il a laissé ses portes ouvertes.",
+	"passe": "Le Sorcier est venu. Un vieil homme. Il a demandé une seule chose, et on ne la lui a pas donnée. Ses trois portes se sont éteintes après lui.",
 	"a_tester": {
 		"commande": "/lieu chateau"
 	},
