@@ -8,6 +8,8 @@ extends SceneTree
 ## carte d'essai, sur trois fonds unis (ciel clair, neige, forêt sombre). L'écran entier en
 ## petit, puis le haut de l'écran en vraie grandeur : un boss et deux effets sur chaque fond,
 ## trois boss côte à côte, et le même haut d'écran en 1920x1080. N'écrit que l'image demandée.
+## Un second nom d'image : le coin des barres de vie du héros (le vrai hud.tscn, seul), avec
+## deux effets sous ses barres, sur les trois fonds, en 1280x720 puis en 1920x1080.
 ## Hors liste (TOUS_LES_OUTILS.md) tant que le chantier des effets visibles n'est pas fini.
 
 const TAILLE := Vector2i(1280, 720)
@@ -89,7 +91,54 @@ func _lancer() -> void:
 		y += bande.get_height() + 4
 	planche.save_jpg(sortie, 0.92)
 	print("planche : ", sortie)
+	if OS.get_cmdline_user_args().size() > 1:
+		garm.free()
+		ciblage._cadre.cacher()
+		await _le_heros(OS.get_cmdline_user_args()[1])
 	quit()
+
+
+# Le coin du héros : le vrai HUD, un faux héros à côté de lui (effets_portes.gd cherche « ../Hud »).
+func _le_heros(sortie: String) -> void:
+	root.size = TAILLE
+	var hud: Node = load("res://scenes/hud.tscn").instantiate()
+	hud.name = "Hud"
+	_scene.add_child(hud)
+	var heros := Node3D.new()
+	heros.name = "Player"
+	heros.add_to_group("joueur")
+	_scene.add_child(heros)
+	await _attendre(0.5)
+	var effets := [[heros, "Étourdi", "etourdi", 2.0], [heros, "Maudit", "maudit", 9.0]]
+	var coins: Array[Image] = []
+	for nom: String in FONDS:
+		_fond.color = FONDS[nom]
+		_montrer(effets)
+		coins.append(_coin(await _photo("1280x720, le héros, " + nom)))
+	root.size = GRANDE
+	await _attendre(0.5)
+	_fond.color = FONDS["ciel clair"]
+	_montrer(effets)
+	coins.append(_coin(await _photo("1920x1080, le héros")))
+	var hauteur := 0
+	var largeur := 0
+	for coin: Image in coins:
+		hauteur += coin.get_height() + 4
+		largeur = maxi(largeur, coin.get_width())
+	var planche := Image.create(largeur, hauteur, false, Image.FORMAT_RGB8)
+	planche.fill(Color(0.3, 0.3, 0.3))
+	var y := 0
+	for coin: Image in coins:
+		planche.blit_rect(coin, Rect2i(Vector2i.ZERO, coin.get_size()), Vector2i(0, y))
+		y += coin.get_height() + 4
+	planche.save_jpg(sortie, 0.92)
+	print("planche : ", sortie)
+
+
+# Le coin en haut à gauche, en vraie grandeur : les barres de vie du héros et ce qui est dessous.
+func _coin(image: Image) -> Image:
+	var echelle := float(image.get_width()) / TAILLE.x
+	return image.get_region(Rect2i(0, 0, roundi(420.0 * echelle), roundi(120.0 * echelle)))
 
 
 func _barre(nom: String, pv: int, pv_max: int) -> CanvasLayer:
