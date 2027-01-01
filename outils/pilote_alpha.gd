@@ -2282,7 +2282,7 @@ func _sur_une_autre_carte() -> bool:
 ## Les étapes en chemin faites pour de vrai (outils/pilote_choses.gd).
 ## Ces deux boss ne se combattent qu'une fois, et portent leur butin (butin.json, « sans_hasard »).
 const BOSS_A_FOUILLER := {"07_le_cercle_des_orages/gardien": "gardien_orages", "08_le_chien_de_la_porte/garm": "garm",
-	"13_la_dame_du_lac/cethiel": "dragon", "14_vorndrak/vorndrak": "dragon"}
+	"13_la_dame_du_lac/cethiel": "dragon_boss", "14_vorndrak/vorndrak": "vorndrak"}
 var _butin_dit: PackedStringArray = []  # ce que le jeu a écrit : « laisse, sans hasard », « tout est pris »
 
 
