@@ -25,15 +25,16 @@ var _heros: Control  # la LigneEffets du héros, créée à son premier effet
 var _icones := {}
 
 
-## Le nœud de la carte où vit [param qui], créé au besoin ; null là où rien ne se montre.
-static func pour(qui: Object) -> Node:
+## Le nœud de la carte où vit [param qui], créé au besoin si [param creer] ; null là où rien
+## ne se montre.
+static func pour(qui: Object, creer := true) -> Node:
 	if not is_instance_valid(qui) or not (qui is Node) or not (qui as Node).is_inside_tree():
 		return null
 	if not LigneEffets.actif():
 		return null
 	var arbre := (qui as Node).get_tree()
 	var noeud := arbre.get_first_node_in_group(GROUPE)
-	if noeud == null:
+	if noeud == null and creer:
 		noeud = (load("res://scripts/effets_portes.gd") as GDScript).new()
 		(arbre.current_scene if arbre.current_scene != null else arbre.root).add_child(noeud)
 	return noeud

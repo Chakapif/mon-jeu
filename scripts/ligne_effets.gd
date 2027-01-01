@@ -53,7 +53,7 @@ static func retirer(qui: Object, nom: String) -> void:
 	if ligne != null:
 		ligne.oter(nom, "retiré")
 		return
-	var portes := _portes(qui)
+	var portes := _portes(qui, false)
 	if portes != null:
 		portes.oter(qui, nom, "retiré")
 
@@ -77,10 +77,11 @@ static func _ligne_de(qui: Object) -> Node:
 
 
 # Un ennemi ordinaire ou le héros : le nœud de sa carte (effets_portes.gd), ou null.
-static func _portes(qui: Object) -> Node:
+# [param creer] : faux pour retirer, rien n'est créé pour un effet qui n'a jamais été montré.
+static func _portes(qui: Object, creer := true) -> Node:
 	if not is_instance_valid(qui) or not (qui is Node3D) or qui.has_method("ligne_effets"):
 		return null
-	return load(EFFETS_PORTES).pour(qui)
+	return load(EFFETS_PORTES).pour(qui, creer)
 
 
 ## [param genre] : le bloc d'effets_visibles.json qui donne les tailles (« boss », « heros »).
