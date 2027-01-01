@@ -2,7 +2,7 @@ extends CanvasLayer
 ## =============================================================================
 ## fleches_des_derniers.gd — Où sont les derniers squelettes de la vague
 ## =============================================================================
-## Posé par vagues_chateau.gd. Quand il en reste peu : une flèche rouge au bord de
+## Posé par vagues_chateau.gd, et par vagues.gd là où l'histoire se joue. Quand il en reste peu : une flèche rouge au bord de
 ## l'écran pour chacun, ou un petit triangle au-dessus de lui s'il est visible.
 ## Réglages : assauts.json, plaisirs, « trois_derniers ».
 
