@@ -200,9 +200,14 @@ func _refaire_la_liste() -> void:
 	montrer(premier if premier >= 0 or courants.is_empty() else 0)
 
 
+# La note d'abord : un nom trop long se coupe à la fin.
 func _ligne(modele: Dictionary) -> String:
 	var note := notes.note(modele["id"])
-	return "%s\n%s" % [modele["nom"], "ta note : %d" % note if note >= 0 else "passé, reviendra à la fin" if notes.passes.has(modele["id"]) else ""]
+	return ("%d  ·  " % note if note >= 0 else "passé  ·  " if notes.passes.has(modele["id"]) else "") + modele["nom"]
+
+
+static func _compter(faits: int, tous: int) -> String:
+	return "%d noté%s sur %d" % [faits, "s" if faits > 1 else "", tous]
 
 
 # Chaque famille, et ce qu'on y a déjà noté.
@@ -225,7 +230,7 @@ func _ecrire_les_familles() -> void:
 	for i in noms.size():
 		var compte: Array = comptes.get(noms[i], [0, 0])
 		var bouton := _familles.get_child(i) as Button
-		bouton.text = "%s\n%d notés sur %d" % [noms[i] if noms[i] != "" else TOUT, compte[0], compte[1]]
+		bouton.text = "%s\n%s" % [noms[i] if noms[i] != "" else TOUT, _compter(compte[0], compte[1])]
 		bouton.set_pressed_no_signal(noms[i] == famille)
 
 
@@ -395,7 +400,7 @@ func _jeter_le_pret() -> void:
 
 
 func _ecrire_les_textes() -> void:
-	_compte.text = "%d notés sur %d" % [_notes_ici(liste.modeles), liste.modeles.size()]
+	_compte.text = _compter(_notes_ici(liste.modeles), liste.modeles.size())
 	var note := -1
 	if rang < 0:
 		_nom.text = "" if courants.is_empty() else "Tu as tout noté ici. Merci !"
@@ -536,7 +541,6 @@ func _construire_la_liste(dans: Control) -> void:
 	_liste_vue.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_liste_vue.focus_mode = Control.FOCUS_NONE
 	_liste_vue.fixed_icon_size = Liste.VIGNETTE
-	_liste_vue.max_text_lines = 2
 	_liste_vue.item_selected.connect(_choisi_dans_la_liste)
 	_liste_vue.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _images_a_poser = true)
 	_liste_vue.resized.connect(func() -> void: _images_a_poser = true)

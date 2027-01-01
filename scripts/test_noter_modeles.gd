@@ -162,7 +162,7 @@ func _la_fenetre() -> void:
 	_verifier(_nom() == "m3", "le suivant arrive seul ; l'absent (m1) et l'abîmé (m2) sont sautés : %s" % _nom())
 	_verifier(_dit("sauté : m1") and _dit("sauté : m2"), "les deux sautés sont au journal")
 	_verifier(_dit("note 7/9 : m0"), "la note est au journal")
-	_verifier(not _fenetre._aide.visible and "ta note : 7" in _fenetre._liste_vue.get_item_text(0), "l'aide se referme, et la liste montre la note")
+	_verifier(not _fenetre._aide.visible and _fenetre._liste_vue.get_item_text(0).begins_with("7  ·  "), "l'aide se referme, et la liste montre la note")
 	_verifier(_mailles() == 1, "un seul modèle sur le plateau")
 	await _taper(KEY_KP_0, true)
 	_verifier(Notes.new().note("m3") == 0 and _nom() == "m4", "le 0 du pavé numérique note aussi")

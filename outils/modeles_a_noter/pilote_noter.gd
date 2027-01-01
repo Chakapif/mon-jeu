@@ -64,6 +64,18 @@ func _lancer() -> void:
 	await _fermer_le_jeu()
 
 
+# Une touche avec son caractère, comme en envoie un vrai clavier : un champ de texte n'écrit que lui.
+func _ecrire_une_lettre(lettre: String) -> void:
+	for appuyee in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = OS.find_keycode_from_string(lettre)
+		e.physical_keycode = e.keycode
+		e.unicode = lettre.unicode_at(0) if appuyee else 0
+		e.pressed = appuyee
+		Input.parse_input_event(e)
+		await _images(2)
+
+
 # Un modèle à l'écran, qui accepte une note.
 func _pret() -> void:
 	var fin := Time.get_ticks_msec() + 60000
@@ -135,9 +147,9 @@ func _deux() -> void:
 	await _cliquer_le_bouton(_f._familles.get_child(0))
 	await _cliquer(_vers_la_fenetre(_f.recherche.get_global_rect().get_center()))
 	var avant_mot := Notes.new().notes.size()
-	for lettre: Key in [KEY_O, KEY_R, KEY_C, KEY_7]:
-		await _taper(lettre)
-	_noter(Notes.new().notes.size() == avant_mot, "un chiffre tapé dans la recherche ne note rien : « %s »" % _f.recherche.text)
+	for lettre in "orc7":
+		await _ecrire_une_lettre(lettre)
+	_noter(_f.recherche.text == "orc7" and Notes.new().notes.size() == avant_mot, "un chiffre tapé dans la recherche ne note rien : « %s »" % _f.recherche.text)
 	await _taper(KEY_BACKSPACE)
 	await _secondes(1.0)
 	_noter(_f.recherche.text == "orc" and not _f.courants.is_empty(), "chercher « %s » : %d modèles" % [_f.recherche.text, _f.courants.size()])

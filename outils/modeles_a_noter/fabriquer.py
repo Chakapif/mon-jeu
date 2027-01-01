@@ -249,6 +249,7 @@ def main():
             sans = re.sub(r'\.gltf$', '', sans); nom = sans.rsplit('/', 1)[1]
             if techniques.search(nom): ecarter(r, 'version technique'); continue
             if doubles.search(r): ecarter(r, 'même modèle, autre couleur'); continue
+            if sans in S['exclus']: ecarter(r, 'habillé par le jeu : seul, il n\'a pas ses vraies couleurs'); continue
             h = hashlib.sha256(p.read_bytes()).hexdigest()
             if h in vus or sans in ids: ecarter(r, 'copie exacte d\'un autre'); continue
             try: j, _ = ouvrir(p, projet)
