@@ -5581,6 +5581,17 @@ var _module_joue := ""   # l'étape que le module joue en ce moment ("" : c'est 
 ## Quête 12 : jusque devant la bonne porte de Morvan, entre les autres (la grille de la cour). Le module y
 ## allait depuis la forge et se prenait dans celle de Garlon, à 4 m du chemin (048224, 048909). Partie
 ## rouverte : le jeu ne repose ses portes qu'une fois le héros à moins de 30 m de la cour ; il y va d'abord.
+func _rien_entre(de: Vector3, a: Vector3) -> bool:
+	var espace := _joueur.get_world_3d().direct_space_state
+	for cote: float in [-0.5, 0.0, 0.5]:
+		var travers := (a - de).cross(Vector3.UP).normalized() * cote
+		var requete := PhysicsRayQueryParameters3D.create(Vector3(de.x, 0.6, de.z) + travers, Vector3(a.x, 0.6, a.z) + travers)
+		requete.exclude = [_joueur.get_rid()]
+		if not espace.intersect_ray(requete).is_empty():
+			return false
+	return true
+
+
 func _devant_la_porte_de(monde: String, cour: Vector3) -> void:
 	var balise := Node3D.new()
 	_scene.add_child(balise)
@@ -5594,6 +5605,13 @@ func _devant_la_porte_de(monde: String, cour: Vector3) -> void:
 					devant = porte["noeud"].to_global(Vector3(0.0, 0.0, 4.6))
 					if _pas_entre_les_portails(devant) == Vector3.INF and _pas_entre_les_portails(porte["noeud"].to_global(Vector3(0.0, 0.0, -4.6))) != Vector3.INF:
 						devant = porte["noeud"].to_global(Vector3(0.0, 0.0, -4.6))
+					# Une porte peut s'ouvrir contre un étal (054017 : cinq minutes à pousser l'étal des potions) :
+					# il se met du côté d'où rien ne la bouche.
+					var autre: Vector3 = porte["noeud"].global_position * 2.0 - devant
+					autre.y = devant.y
+					if not _rien_entre(devant, porte["noeud"].global_position) and _rien_entre(autre, porte["noeud"].global_position):
+						_noter("la porte de « %s » est bouchée de ce côté : il fait le tour, %s" % [monde, _arrondi(autre)])
+						devant = autre
 		if devant != Vector3.INF or cour == Vector3.INF:
 			break
 		if _joueur.global_position.distance_to(cour) > 12.0:

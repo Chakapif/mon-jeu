@@ -491,6 +491,10 @@ func maison_d_une_case(chantier: Node3D) -> bool:
 	var sol: Variant = await c._poser(chantier, KEY_1, "sol", Vector3.INF)
 	if sol == null:
 		return false
+	# Sur une pente, le dessus du plancher est bien plus haut que la terre : il vise le plancher (054017 : pas de porte).
+	for ou: Vector3i in chantier.maison.plan.pieces:
+		if chantier.maison.plan.pieces[ou]["piece"] == "sol" and Vector2(chantier.Plan.centre(ou).x - sol.x, chantier.Plan.centre(ou).z - sol.z).length() < 0.5:
+			sol = Vector3(sol.x, float(chantier.maison.plan.pieces[ou]["y"]) + 0.05, sol.z)
 	var demi: float = chantier.Plan.CASE / 2.0 - 0.3
 	var bords := [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]
 	var vers: Vector3 = p._joueur.global_position - sol
@@ -499,6 +503,10 @@ func maison_d_une_case(chantier: Node3D) -> bool:
 	for i in 4:
 		if await c._poser(chantier, KEY_2 if i < 3 else KEY_3, "mur" if i < 3 else "porte", sol + bords[i] * demi) == null:
 			manque.append("mur %d" % (i + 1) if i < 3 else "porte")
+	for bord: Vector3 in bords if "porte" in manque else []:  # la porte n'a pas trouvé sa place : n'importe quel bord libre
+		if await c._poser(chantier, KEY_3, "porte", sol + bord * demi) != null:
+			manque.remove_at(manque.find("porte"))
+			break
 	if await c._poser(chantier, KEY_4, "toit", sol) == null:
 		manque.append("toit")
 	if await c._poser(chantier, KEY_5, "lit", sol) == null:
