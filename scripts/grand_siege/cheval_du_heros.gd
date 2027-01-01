@@ -57,15 +57,11 @@ func _couleur(nom: String) -> Color:
 	return Color(c[0], c[1], c[2])
 
 
-## Il attend là, tourné vers [param cap] (radians).
-func attendre(ou: Vector3, cap: float) -> void:
+## Il attend là, tourné vers [param vers] (radians).
+func attendre(ou: Vector3, vers: float) -> void:
 	global_position = ou
-	_cap = cap
+	_cap = vers
 	libre = true
-
-
-func cap() -> float:
-	return _cap
 
 
 func laisse_frapper() -> bool:

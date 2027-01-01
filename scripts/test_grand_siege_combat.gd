@@ -11,15 +11,20 @@ extends SceneTree
 ## « -- graine=20 » : d'autres tirages. « -- jusqua=200 » : on arrête à cette
 ## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- coup=0.2 vie=1.5
 ## tours=0.8 entrent=5 grimpe=5 potions=8 » : pour doser, sans toucher aux données (voir _doser).
+## « -- arme=arc » : il tire, au lieu de l'épée. « -- niveau=40 » : un autre niveau. « -- depuis=porte » : la
+## nuit part de ce moment. La nuit finit par la dernière charge, à cheval derrière le roi.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Tenue := preload("res://scripts/grand_siege/tenue.gd")
+const DerniereCharge := preload("res://scripts/grand_siege/derniere_charge.gd")
+const Butin := preload("res://scripts/butin.gd")
 const NUITS := 5
 ## Ce qui fait basculer une nuit : imprimé après chacune, pour qu'une défaite ait une cause.
-const TOURNANTS := ["est pris", "est repris", "la grande porte tombe", "le bélier est brisé", "le mur tombe", "la herse", "le héros meurt", "rejoint la grande salle", "le seigneur des morts", "est perdue", "est tenue"]
+const TOURNANTS := ["est pris", "est repris", "la grande porte tombe", "le bélier est brisé", "le mur tombe", "la herse", "le héros meurt", "rejoint la grande salle", "le seigneur des morts", "est perdue", "est tenue",
+	"la dernière charge", "monte à cheval", "descend de cheval", "frappe de son cheval", "un cavalier tombe", "le cor sonne", "un cor, loin", "cavalier seul", "toute la ligne", "brise l'armée"]
 const JOUEURS := {
 	"habile": {"reaction_s": 0.22, "esquive": 0.93, "pause_s": 0.1, "hesite_s": 0.25, "prudence": 0.35, "prepare": 3, "tire": true},
 	"moyen": {"reaction_s": 0.35, "esquive": 0.6, "pause_s": 0.45, "hesite_s": 1.4, "prudence": 0.25, "prepare": 2, "tire": true},
@@ -30,6 +35,9 @@ var _echecs := 0
 var _fin := []
 var _jusqua := INF
 var _dose := {}
+var _arme := ""        # « arme=arc » : au lieu de l'épée
+var _depuis := ""      # « depuis=porte » : la nuit part de ce moment (nuit.json), sans juger
+var _niveau := 0       # « niveau=40 » : au lieu de celui de nuit.json
 
 
 func _initialize() -> void:
@@ -48,6 +56,12 @@ func _tout() -> void:
 			nuits = d.trim_prefix("nuits=").to_int()
 		if d.begins_with("graine="):
 			premiere = d.trim_prefix("graine=").to_int()
+		if d.begins_with("arme="):
+			_arme = d.trim_prefix("arme=")
+		if d.begins_with("depuis="):
+			_depuis = d.trim_prefix("depuis=")
+		if d.begins_with("niveau="):
+			_niveau = d.trim_prefix("niveau=").to_int()
 		if d.begins_with("jusqua="):
 			_jusqua = d.trim_prefix("jusqua=").to_float()
 		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "potions"]:
@@ -60,7 +74,7 @@ func _tout() -> void:
 		bilans[nom] = []
 		for k in nuits:
 			bilans[nom].append(await _une_nuit(nom, premiere + k))
-	if _jusqua == INF:
+	if _jusqua == INF and _depuis == "":
 		_juger(bilans, nuits)
 	else:
 		for nom: String in bilans:
@@ -84,24 +98,36 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 	banc.avec_image = false
 	banc.nuit_prete.connect(func(n: Node3D) -> void:
 		n.reglages["graine"] = graine
+		if _niveau > 0:
+			n.reglages["heros"]["niveau"] = _niveau
 		_doser(n.reglages))
 	root.add_child(banc)
 	var nuit: Node3D = banc.nuit
 	var heros: CharacterBody3D = banc.heros
-	root.get_node("Joueur").reinitialiser()
-	Tenue.donner(root.get_node("Joueur"), nuit.reglages["heros"])
+	nuit.add_child(DerniereCharge.new())  # la vraie carte la pose (carte.gd) ; le banc, non
+	var joueur := root.get_node("Joueur")
+	joueur.reinitialiser()
+	Tenue.donner(joueur, nuit.reglages["heros"])
+	if _arme != "":
+		var cle: String = Butin.creer_objet(joueur, _arme, nuit.reglages["heros"]["rarete"])
+		joueur.inventaire.ajouter(cle, 1)
+		print("   arme : %s%s" % [_arme, "" if joueur.equiper("arme", cle) else ", REFUSÉE"])
 	heros.set_physics_process(false)  # le pilote le déplace lui-même
 	for i in 60 * 120:
 		await physics_frame
 		if Navigation.pour(nuit).est_prete():
 			break
 	nuit.recommencer()
+	if _depuis != "":
+		print("   ", nuit.aller_au_moment(PackedStringArray([_depuis])))
 	_fin.clear()
 	nuit.finie.connect(func(tenu: bool) -> void: _fin.append(tenu))
 	var pilote := Pilote.new(nuit, heros, graine)
 	for reglage: String in JOUEURS[nom]:
 		pilote.set(reglage, JOUEURS[nom][reglage])
-	pilote.poser(Vector3(0, 0.05, 24))
+	pilote.de_loin = _arme in ["arc", "arbalete", "baton"]
+	if _depuis == "":
+		pilote.poser(Vector3(0, 0.05, 24))
 	var perdus := 0       # combien d'images à moins de la moitié de sa vie
 	var images := 0
 	while _fin.is_empty() and images < 60 * 60 * 14 and nuit.heure < _jusqua:
@@ -117,6 +143,7 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 		nom, graine, "tenue" if bilan["tenu"] else ("arrêtée" if _fin.is_empty() else "perdue"), _heure(bilan["heure"]), bilan["morts"], bilan["coups"], roundi(bilan["presse"]), nuit.plus_grand_nombre,
 		100 * perdus / maxi(images, 1), bilan["postes"], ", porte enfoncée" if bilan["porte"] else "", roundi(100 * bilan["salle"])])
 	print("        sorts partis : %s, %d potion(s), %d coups reçus de %.1f %% de sa vie, niveau %d, vie %d" % [pilote.partis, pilote.potions_bues, pilote.blessures, 100.0 * pilote.part_perdue / maxi(pilote.blessures, 1), root.get_node("Joueur").personnage.obtenir_niveau(), root.get_node("Joueur").personnage.obtenir_pv_max()])
+	print("        à cheval %.0f s, %d coups partis de la selle" % [pilote.en_selle_s, pilote.coups_en_selle])
 	for ligne: String in nuit.histoire:
 		if TOURNANTS.any(func(mot: String) -> bool: return mot in ligne):
 			print("        " + ligne)

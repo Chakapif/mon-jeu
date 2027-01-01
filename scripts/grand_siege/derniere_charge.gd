@@ -164,7 +164,10 @@ func _physics_process(delta: float) -> void:
 			_traverser(delta)
 		Phase.ENCERCLES, Phase.COR:
 			_tenir(delta)
-	if phase in [Phase.ATTEND, Phase.FINIE]:
+	if phase == Phase.ATTEND:
+		return
+	if phase == Phase.FINIE:
+		_placer(delta)  # le roi et les siens restent là, dans le jour
 		return
 	nuit.horloge.visible = false  # aucun compte ; nuit.gd la remontre à chaque acte
 	_ouvrir_la_foule()

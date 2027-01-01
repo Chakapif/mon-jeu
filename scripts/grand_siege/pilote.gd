@@ -9,6 +9,8 @@ extends RefCounted
 ##   tient = 0 : il se bat pour de vrai, avec les sorts de sa barre, encaisse et peut mourir.
 ##               Ce qui sépare un habile d'un maladroit : reaction_s, esquive, pause_s, hesite_s,
 ##               prudence, tire.
+## Quand le roi appelle son cheval, il va à celui qui l'attend, dirige vers les morts qui passent à
+## portée et frappe de la selle ; encerclé ou à pied, il se bat autour du roi (derniere_charge.gd).
 
 const Mission := preload("res://scripts/mission.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -40,6 +42,11 @@ var hesite_s := 0.3
 var prudence := 0.35
 ## Il prépare un sort sur ceux qui arrivent.
 var tire := true
+## Il porte une arme à distance : il tire d'où il est, sans aller au contact.
+var de_loin := false
+## À la dernière charge : secondes en selle, et coups partis de la selle.
+var en_selle_s := 0.0
+var coups_en_selle := 0
 
 var morts := 0
 var coups_leves := 0
@@ -88,6 +95,9 @@ func jouer(delta: float) -> void:
 	if tient > 0.0:
 		_personnage().restaurer_tout()
 	elif _a_terre():
+		_descendu()
+		return
+	if _avec_le_roi(delta):
 		return
 	var travaille: bool = _nuit.effort.occupe()
 	if tient > 0.0 and travaille:
@@ -121,6 +131,61 @@ func _a_terre() -> bool:
 	return _mort
 
 
+# --- La dernière charge -----------------------------------------------------------------------
+
+func _charge_du_roi() -> Node:
+	return _nuit.get_node_or_null("DerniereCharge")
+
+
+# Vrai s'il est en selle, ou en chemin vers son cheval ou vers le roi.
+func _avec_le_roi(delta: float) -> bool:
+	var d := _charge_du_roi()
+	if d == null or d.cheval == null or d.phase >= d.Phase.ENCERCLES:
+		_descendu()
+		return false
+	if d.cheval.en_selle:
+		_heros.set_physics_process(true)  # c'est le cheval qui le porte
+		en_selle_s += delta
+		_attend = maxf(_attend - delta, 0.0)
+		var proches := _menaces(16.0).filter(func(e: Node3D) -> bool: return e.global_position.y < 3.0)
+		proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
+		if d.phase != d.Phase.TRAVERSE or proches.is_empty() or _distance(d._roi) > 18.0:
+			Input.action_release("avancer")
+			return true
+		var vers := (proches[0].global_position - _heros.global_position) * Vector3(1, 0, 1)
+		# Il passe à côté, à longueur de bras ; à l'arc, il reste derrière le roi et tire.
+		if de_loin:
+			Input.action_release("avancer")
+		else:
+			_heros.cap = atan2(vers.x, vers.z) + 0.25
+			Input.action_press("avancer")
+		_heros.get_node("Ciblage").choisir(proches[0])
+		if _attend <= 0.0 and (de_loin or vers.length() < 4.0) and not _combat.en_action() and _lancer(DE_PRES):
+			coups_en_selle += 1
+		return true
+	_descendu()
+	if not _menaces(DANGER).is_empty():
+		return false
+	if d.cheval.libre:
+		aller(d.cheval.global_position, delta, 1.0)
+		return true
+	return false
+
+
+func _descendu() -> void:
+	if Input.is_action_pressed("avancer"):
+		Input.action_release("avancer")
+	if _heros.is_physics_processing():
+		_heros.set_physics_process(false)
+		_oublier_le_chemin()
+
+
+# Encerclé, il n'y a plus de cour haute où reculer : il reste près du roi.
+func _autour_du_roi() -> Vector3:
+	var d := _charge_du_roi()
+	return d.centre() if d != null and d.phase in [d.Phase.ENCERCLES, d.Phase.COR] else Vector3.INF
+
+
 # --- Où aller --------------------------------------------------------------------------
 
 # Ce qui presse le plus : [son nom, ce qu'il faut faire].
@@ -134,6 +199,8 @@ func _choisir() -> Array:
 	var but := _le_plus_pres()
 	if but != null:
 		return ["au contact", _y_aller.bind(but.global_position, 2.0)]
+	if _autour_du_roi() != Vector3.INF:
+		return ["près du roi", _y_aller.bind(_autour_du_roi(), 4.0)]
 	if _nuit.acte >= _nuit.Acte.MINE:
 		return ["cour haute", _y_aller.bind(Vector3(-6.0, 7.05, 60.0), 0.7)]
 	var a_terre := _homme_a_relever()
@@ -163,7 +230,7 @@ func _le_plus_pres() -> Node3D:
 	for ennemi: Node3D in _nuit.vivants():
 		if not ennemi.is_physics_processing() or ennemi == _nuit.belier.brute and _nuit.acte < _nuit.Acte.MINE:
 			continue
-		if _nuit.acte >= _nuit.Acte.MINE and ennemi.global_position.z < 47.0:
+		if _nuit.acte >= _nuit.Acte.MINE and ennemi.global_position.z < 47.0 and _autour_du_roi() == Vector3.INF:
 			continue
 		if seulement >= 0 and _nuit.acte < _nuit.Acte.MINE and ennemi.global_position.distance_to(_nuit.postes[seulement].global_position) > 8.0:
 			continue
@@ -277,6 +344,8 @@ func _se_battre(delta: float) -> bool:
 	for ennemi: Node3D in leves:
 		if not ennemi in proches and _distance(ennemi) < _portee_du_coup(ennemi):
 			proches.append(ennemi)
+	if de_loin and proches.is_empty() and _tirer_d_ici():
+		return true
 	if proches.is_empty():
 		# Sorti du cercle, il attend que le coup tombe au lieu d'y retourner.
 		return _viser_de_loin() or leves.any(func(e: Node3D) -> bool: return _distance(e) < _portee_du_coup(e) + 1.5)
@@ -299,6 +368,18 @@ func _portee_du_coup(ennemi: Node3D) -> float:
 	if geste == null or geste.annonce <= 0.0:
 		return 0.0
 	return float(geste.fiche["devant_m"]) + float(geste.fiche["rayon_m"]) + 0.4
+
+
+# Une arme à distance : il tire sur le plus proche, sans bouger.
+func _tirer_d_ici() -> bool:
+	if _attend > 0.0 or _combat.en_action():
+		return false
+	var vus := _menaces(DE_LOIN.y)
+	if vus.is_empty():
+		return false
+	vus.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
+	_regarder(vus[0])
+	return _lancer(DE_PRES)
 
 
 # Personne au contact : il prépare un sort sur le premier qui arrive, sans bouger.
@@ -384,6 +465,8 @@ func _parer(proches: Array, delta: float) -> bool:
 
 # Là où personne n'est, et pas trop loin.
 func _refuge() -> Vector3:
+	if _autour_du_roi() != Vector3.INF:
+		return _autour_du_roi() + Vector3(1.5, 0.0, 1.5)
 	var meilleur: Vector3 = REFUGES[1]
 	var note := -INF
 	for ou: Vector3 in REFUGES:
