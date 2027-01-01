@@ -354,7 +354,7 @@ func se_laisser_tuer(cle: String) -> void:
 	_a_mourir.remove_at(_a_mourir.find(cle))
 	p._lacher_tout()
 	var depuis: float = p._temps
-	_dire("MORT VOULUE | %s | il ne fait plus rien, vie %d" % [cle, p._personnage().obtenir_pv()])
+	_dire("MORT VOULUE | %s | il ne fait plus rien, vie %d, bourse %d" % [cle, p._personnage().obtenir_pv(), p._joueur_commun.inventaire.pieces])
 	while not p._a_terre and not p._fini and p._temps - depuis < 300.0:
 		await p.physics_frame
 		if Engine.get_physics_frames() % 15 == 0:
@@ -380,7 +380,7 @@ func au_reveil() -> void:
 	for e: Node in p.get_nodes_in_group("ennemis"):
 		if e is Node3D and e.is_inside_tree() and e.has_method("est_vivant") and e.est_vivant() and not p._mannequin(e) and p._distance(e) < 45.0:
 			autour += 1
-	_dire("AU RÉVEIL | héros en %s, vie %d | vague en cours : %s | ennemis vivants à 45 m : %d%s" % [p._arrondi(p._joueur.global_position), p._personnage().obtenir_pv(),
+	_dire("AU RÉVEIL | héros en %s, vie %d, bourse %d | vague en cours : %s | ennemis vivants à 45 m : %d%s" % [p._arrondi(p._joueur.global_position), p._personnage().obtenir_pv(), p._joueur_commun.inventaire.pieces,
 		"OUI" if en_cours else "non", autour, " | FAUTE : une vague l'attendait" if en_cours else ""])
 
 
