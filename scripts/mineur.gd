@@ -141,6 +141,16 @@ func _abattre(vers: Vector3) -> void:
 	super(vers)
 
 
+# Chaque moitié rapetisse vers le pied de la face que frappe le héros : la pioche touche encore
+# la pierre, la fente garde sa largeur et les moitiés leur place.
+func _montrer(part: float, pivot: Node3D) -> void:
+	_montre = part
+	for moitie: Node3D in pivot.get_children():
+		var dessin := moitie.get_child(0) as Node3D
+		var pied: Vector3 = dessin.get_meta("pied")
+		dessin.transform = Transform3D(Basis.from_scale(Vector3.ONE * part), pied - pied * part) * dessin.get_meta("entier")
+
+
 ## Un choc le brise (Cethiel, duel_dragons.gd), sans pioche et sans donner de pierre.
 func renverser(rocher: StaticBody3D, vers: Vector3, repousse := true, chemin := true) -> bool:
 	var largeur := _largeur
@@ -192,6 +202,10 @@ func _fendre(vers: Vector3) -> void:
 			_pivot.remove_child(entier)
 		moitie.add_child(dessin)
 		dessin.global_transform = place
+		# Pour le rapetisser plus tard (_montrer) : sa place entière, et le pied de la face frappée,
+		# vus de la moitié.
+		dessin.set_meta("entier", dessin.transform)
+		dessin.set_meta("pied", moitie.to_local(Vector3(_face.x, _arbre.global_position.y, _face.z)))
 		var matiere := _matiere_fendue(peinture)
 		matiere.set_shader_parameter("travers", (place.basis.inverse() * travers).normalized())
 		matiere.set_shader_parameter("cote", _cote(i))

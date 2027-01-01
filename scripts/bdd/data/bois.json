@@ -18,6 +18,9 @@
 	"duree_chute": 1.5,
 	"duree_au_sol": 2.5,
 	"duree_fumee": 1.6,
+	"_diminue": "PROVISOIRE : l'arbre rapetisse à chaque coup qui n'est pas le dernier. reste_avant_chute : la part de sa taille qu'il garde juste avant le dernier coup (1 : il ne diminue pas). duree_retrecit : le temps de chaque rétrécissement, en secondes.",
+	"reste_avant_chute": 0.6,
+	"duree_retrecit": 0.25,
 	"repousse": 180.0,
 	"rayon_souche_par_echelle": 0.22,
 	"hauteur_souche": 0.6

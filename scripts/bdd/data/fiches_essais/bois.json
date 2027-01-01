@@ -24,6 +24,8 @@
 		{"nom": "Bûches d'un grand arbre", "fichier": "bois.json", "cle": "buches_grand"},
 		{"nom": "Valeur d'une bûche (cuivre ; le marchand en donne 40 %)", "fichier": "objets.json", "cle": "buche.valeur"},
 		{"nom": "Bûches par case du sac", "fichier": "objets.json", "cle": "buche.pile_max"},
+		{"nom": "Ce qu'il reste de l'arbre avant le dernier coup (part de sa taille)", "fichier": "bois.json", "cle": "reste_avant_chute"},
+		{"nom": "Durée d'un rétrécissement (s)", "fichier": "bois.json", "cle": "duree_retrecit"},
 		{"nom": "Repousse d'un arbre (s)", "fichier": "bois.json", "cle": "repousse"}
 	],
 	"etat": "jouable",

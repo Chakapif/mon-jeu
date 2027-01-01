@@ -97,7 +97,7 @@ func _tester(metier: Node, corps: Array, quoi: String) -> void:
 		var attente := 0
 		while metier.coupe_en_cours() and tailles.size() < prevus - 1:
 			await physics_frame
-			var taille: float = metier._pivot.scale.x if metier._pivot != null else 1.0
+			var taille: float = metier._montre
 			pire = maxf(pire, absf(taille - avant))
 			avant = taille
 			if metier._coups > coups:  # un coup vient de tomber : la taille d'après se lit un peu plus tard
