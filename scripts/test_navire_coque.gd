@@ -65,8 +65,10 @@ func _autour() -> Array:
 	return vu
 
 
+# Dans la coque : entre ses deux flancs, le navire au-dessus. Debout contre le flanc, sous la
+# rampe qui passe, il a aussi du navire des trois côtés : ce n'est pas la coque, il en sort à pied.
 func _enferme() -> bool:
-	return _autour() == [true, true, true]
+	return absf(_ici().x) <= float(_navire.reglages["navire"]["pont"]["demi_x"]) and _autour() == [true, true, true]
 
 
 func _lancer() -> void:
