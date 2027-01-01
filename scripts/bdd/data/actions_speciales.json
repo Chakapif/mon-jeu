@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Le bouton de l'action du moment (scripts/bouton_special.gd), rond, au-dessus de la barre d'objets. Une action par ligne de « actions », par son id (celui que donne le lieu ou porteur.gd) : « texte » sous le bouton, « icone » dedans, « priorite » (la plus haute gagne, puis la plus proche), et au besoin sa propre « portee_m » et son « angle_deg ». Une action absente d'ici ne se montre pas ; « dernier_geste » attend que l'acte 4 (le_nord_s_endort.gd) la propose. « zone » : l'action d'une zone à cliquer (zone_a_cliquer.gd) dont le texte du moment commence ainsi ; son clic droit se fait, et un « texte » vide reprend le sien. « commun » : jusqu'où et à peu près en face (degrés de part et d'autre du regard ; sous « colle_m », tout sens), la marge qui garde allumée l'action déjà montrée, la place à l'écran (px au-dessus du bas, sous la barre d'incantation) et la lueur. Choix provisoires : le game designer tranche.",
+	"_lisez_moi": "Le bouton de l'action du moment (scripts/bouton_special.gd), rond, au-dessus de la barre d'objets. Une action par ligne de « actions », par son id (celui que donne le lieu ou porteur.gd) : « texte » sous le bouton, « icone » dedans, « priorite » (la plus haute gagne, puis la plus proche), et au besoin sa propre « portee_m » et son « angle_deg ». Une action absente d'ici ne se montre pas, sauf celle qu'un combat offre par BoutonSpecial.offrir (nom et icône donnés par lui ; « priorite_offerte » de « commun » la fait passer devant) ; « dernier_geste » attend que l'acte 4 (le_nord_s_endort.gd) la propose. « zone » : l'action d'une zone à cliquer (zone_a_cliquer.gd) dont le texte du moment commence ainsi ; son clic droit se fait, et un « texte » vide reprend le sien. « commun » : jusqu'où et à peu près en face (degrés de part et d'autre du regard ; sous « colle_m », tout sens), la marge qui garde allumée l'action déjà montrée, la place à l'écran (px au-dessus du bas, sous la barre d'incantation) et la lueur. Choix provisoires : le game designer tranche.",
 	"commun": {
 		"portee_m": 3.0,
 		"angle_deg": 65.0,
@@ -10,6 +10,7 @@
 		"au_dessus_px": 180.0,
 		"battement_s": 1.6,
 		"refus_s": 1.6,
+		"priorite_offerte": 50,
 		"lueur": [0.95, 0.8, 0.5],
 		"fond": [0.05, 0.06, 0.08, 0.9]
 	},

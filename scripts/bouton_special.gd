@@ -21,18 +21,32 @@ extends CanvasLayer
 ## Celles qui ont leur propre touche F (geste_tenu.gd, porte_battante.gd : « f_a_lui ») la
 ## gardent : le bouton ne fait alors que montrer, et son clic fait le leur.
 ##
+## Un combat qui donne une action spéciale l'offre par une seule fonction (système
+## « effets_visibles », issue 1958), sans rien écrire dans les données :
+##   const BoutonSpecial := preload("res://scripts/bouton_special.gd")
+##   BoutonSpecial.offrir(heros, "jeter_pierre", "Jeter la pierre", "res://assets/icones/objets/pierre.svg", _jeter)
+##   BoutonSpecial.offrir(heros, "jeter_pierre", "Jeter la pierre", "…", _jeter, "Trop loin de lui")  # montré, éteint, et pourquoi
+##   BoutonSpecial.retirer(heros, "jeter_pierre")   # le combat fini, ou l'action perdue
+##   _jeter : Callable() -> String, "" si c'est fait, sinon la raison du refus. Redire offrir() met à jour.
+## Offerte et possible, le bouton bat et brille ; pas possible, il reste montré, terne, la
+## raison écrite dessous, et le presser la redit. Une action offerte passe devant les autres
+## (« priorite_offerte »).
+##
 ## Tant qu'il est allumé, F est à lui : porteur.gd et les autres demandent prend_f().
-## Au journal (« bouton ») : montré, utilisé, ignoré (éteint sans servir), refusé et pourquoi.
+## Au journal (« bouton ») : montré, utilisé, ignoré (éteint sans servir), refusé et pourquoi ;
+## offert, possible ou non et pourquoi, retiré.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Refus := preload("res://scripts/refus.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
+const LigneEffets := preload("res://scripts/ligne_effets.gd")
 const CHEMIN := "res://scripts/bdd/data/actions_speciales.json"
 const FOURNISSEURS := &"actions_speciales"
 const NOM := "BoutonSpecial"
 const HAUT_DU_TEXTE := 22.0
 const PARLER := "parler_quete"
+const SYSTEME_OFFRIR := "effets_visibles"
 
 static var _donnees := {}
 
@@ -53,6 +67,8 @@ var _bouton := Button.new()
 var _icone := TextureRect.new()
 var _touche := Label.new()
 var _verbe := Label.new()
+## Les actions offertes par offrir() : id -> {id, texte, icone, faire, pourquoi, offerte}.
+var _offertes := {}
 
 
 ## Celui de [param heros], créé s'il n'en a pas.
@@ -63,6 +79,25 @@ static func de(heros: Node3D) -> Node:
 		bouton.name = NOM
 		heros.add_child(bouton)
 	return bouton
+
+
+## Un combat offre une action : [param nom] sous le bouton, [param icone] dedans (un chemin
+## res://, ou un nom d'effets_visibles.json), [param action] : Callable() -> String ("" : fait,
+## sinon le refus). [param pourquoi_pas] vide : possible, il brille ; sinon montré terne avec
+## cette raison. Redire met à jour. Faux là où le système est éteint : rien ne se montre.
+static func offrir(heros: Node3D, id: String, nom: String, icone: String, action: Callable, pourquoi_pas := "") -> bool:
+	if not is_instance_valid(heros) or not (Catalogue.a_un_systeme(SYSTEME_OFFRIR) and Catalogue.systeme_actif(SYSTEME_OFFRIR)):
+		return false
+	de(heros)._offrir(id, nom, icone, action, pourquoi_pas)
+	return true
+
+
+## L'action offerte n'est plus proposée. Sans effet si elle ne l'était pas.
+static func retirer(heros: Node3D, id: String) -> void:
+	var bouton := heros.get_node_or_null(NOM) if is_instance_valid(heros) else null
+	if bouton != null and bouton._offertes.has(id):
+		bouton._noter("retiré", bouton._offertes[id])
+		bouton._offertes.erase(id)
 
 
 ## Vrai si F lui revient en ce moment : les autres usages de F attendent.
@@ -88,6 +123,23 @@ func action() -> String:
 
 func texte() -> String:
 	return _verbe.text if allume() else ""
+
+
+## Vrai si l'action montrée peut se faire maintenant (une action offerte peut être montrée sans l'être).
+func possible() -> bool:
+	return allume() and String(_actuelle.get("pourquoi", "")) == ""
+
+
+func _offrir(id: String, nom: String, icone: String, action: Callable, pourquoi_pas: String) -> void:
+	var avant: Dictionary = _offertes.get(id, {})
+	var chemin := str(LigneEffets.reglages().get("icones", {}).get(icone, {}).get("image", icone))
+	var offerte := {"id": id, "texte": nom, "icone": chemin, "pourquoi": pourquoi_pas, "offerte": true,
+		"faire": func() -> String: return pourquoi_pas if pourquoi_pas != "" else String(action.call())}
+	_offertes[id] = offerte
+	if avant.is_empty():
+		_noter("offert, %s" % ("possible" if pourquoi_pas == "" else "pas possible — " + pourquoi_pas), offerte)
+	elif String(avant["pourquoi"]) != pourquoi_pas:
+		_noter("possible" if pourquoi_pas == "" else "plus possible — " + pourquoi_pas, offerte)
 
 
 func _ready() -> void:
@@ -225,6 +277,14 @@ func _choisir() -> Dictionary:
 		if meilleure.is_empty() or candidat["priorite"] > meilleure["priorite"] \
 				or (candidat["priorite"] == meilleure["priorite"] and loin < meilleure["loin"]):
 			meilleure = candidat
+	# Ce qu'un combat offre (offrir) : sans fiche dans les données, devant le reste ; la possible d'abord.
+	var devant := float(_commun().get("priorite_offerte", 50.0))
+	for id: String in _offertes:
+		var offerte: Dictionary = _offertes[id]
+		offerte["loin"] = 0.0
+		offerte["priorite"] = devant + (1.0 if String(offerte["pourquoi"]) == "" else 0.0)
+		if meilleure.is_empty() or offerte["priorite"] > meilleure["priorite"]:
+			meilleure = offerte
 	return meilleure
 
 
@@ -347,7 +407,7 @@ func _changer(choisie: Dictionary) -> void:
 		return
 	_montree_ms = Time.get_ticks_msec()
 	var fiche := _fiche()
-	var icone: String = fiche.get("icone", "")
+	var icone: String = fiche.get("icone", _actuelle.get("icone", ""))
 	_icone.texture = load(icone) if icone != "" and ResourceLoader.exists(icone) else null
 	_touche.text = NomsDeTouches.des_actions(["fouiller"])
 	_ecrire_le_verbe()
@@ -372,7 +432,12 @@ func _ecrire_le_verbe() -> void:
 	if dit == "":
 		dit = String(_actuelle.get("texte", _actuelle["id"]))
 	_verbe.text = dit[0].to_upper() + dit.substr(1) if dit != "" else ""
-	_verbe.add_theme_color_override("font_color", Color(0.94, 0.91, 0.84))
+	# Offerte mais pas possible maintenant : terne, et la raison à côté du nom.
+	var pourquoi := String(_actuelle.get("pourquoi", ""))
+	if pourquoi != "":
+		_verbe.text = "%s — %s" % [_verbe.text, pourquoi]
+	_verbe.add_theme_color_override("font_color", Color(0.72, 0.7, 0.66) if pourquoi != "" else Color(0.94, 0.91, 0.84))
+	_icone.modulate = Color(0.5, 0.5, 0.5) if pourquoi != "" else Color(0.93, 0.9, 0.82)
 
 
 func _fiche() -> Dictionary:
@@ -409,6 +474,8 @@ func _dessiner() -> void:
 	var rayon := _bouton.size.x / 2.0
 	var bat := 0.5 + 0.5 * sin(_temps * TAU / float(_commun()["battement_s"]))
 	var force := clampf(0.35 + 0.45 * bat + 0.6 * _eclat + (0.2 if _bouton.is_hovered() else 0.0), 0.0, 1.0)
+	if allume() and not possible():
+		force = 0.0  # pas possible maintenant : ni battement ni lueur
 	for i in 5:
 		_bouton.draw_circle(centre, rayon + 2.0 + i * 3.0, _lueur(force * (0.16 - i * 0.03)))
 	var fond: Array = _commun()["fond"]
