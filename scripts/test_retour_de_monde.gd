@@ -94,8 +94,9 @@ func _ouvrir() -> void:
 	await _images(30)
 	_squelette = load("res://scenes/ennemi.tscn").instantiate()
 	_squelette.id_pnj = "squelette_guerrier"
+	# Posé avant d'entrer en scène : c'est son poste, il y revient quand le héros est protégé.
+	_squelette.position = _scene.get_node("Ennemis").to_local(_heros.global_position + _heros.devant() * 2.0)
 	_scene.get_node("Ennemis").add_child(_squelette)
-	_squelette.global_position = _heros.global_position + _heros.devant() * 2.0
 	await _images(5)
 
 
