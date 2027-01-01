@@ -294,7 +294,7 @@ func coup_en_cours() -> bool:
 
 
 func tient_sa_cible() -> bool:
-	return etat != Etat.MORT and sur_l_ile(_joueur.global_position)
+	return etat != Etat.MORT and is_instance_valid(_joueur) and sur_l_ile(_joueur.global_position)
 
 
 # Il n'a ni repos ni retour : il suit sa cible dès qu'elle est sur son île.

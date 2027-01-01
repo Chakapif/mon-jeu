@@ -56,7 +56,7 @@ func degage() -> bool:
 	var touche := _premier_obstacle(_oeil(), Cibles.point_vise(_tireur._joueur),
 		Calques.OBSTACLES | Calques.PERSONNAGES)
 	return touche.is_empty() or touche["collider"] == _tireur._joueur \
-		or _tireur.attire_par != null and (touche["collider"] as Node).is_in_group("joueur")
+		or is_instance_valid(_tireur.attire_par) and touche["collider"] is Node and touche["collider"].is_in_group("joueur")
 
 
 func lever(_vers_joueur: Vector3) -> void:

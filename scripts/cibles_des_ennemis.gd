@@ -28,6 +28,8 @@ static func reglages() -> Dictionary:
 
 ## Le héros le plus proche de [param ennemi], un vivant de préférence ; null s'il n'y en a pas.
 static func le_heros(ennemi: Node3D) -> Node3D:
+	if not ennemi.is_inside_tree():
+		return null
 	var tous := ennemi.get_tree().get_nodes_in_group("joueur")
 	if tous.size() < 2:
 		return tous[0] as Node3D if not tous.is_empty() else null
@@ -45,29 +47,39 @@ static func le_heros(ennemi: Node3D) -> Node3D:
 
 ## Tous ceux qu'un coup de [param ennemi] peut blesser : les héros, et l'allié qui l'attire.
 static func touchables(ennemi: Node) -> Array[Node]:
+	if not ennemi.is_inside_tree():
+		return []
 	var tous := ennemi.get_tree().get_nodes_in_group("joueur")
-	if ennemi.attire_par != null:
+	if attire(ennemi):
 		tous.append(ennemi.attire_par.corps)
 	return tous
 
 
+## Vrai si un allié attire [param ennemi] et qu'il est toujours là. Un allié libéré avec sa carte ne
+## doit jamais être lu : dans le jeu livré, cela peut le fermer net.
+static func attire(ennemi: Node) -> bool:
+	return is_instance_valid(ennemi.attire_par) and is_instance_valid(ennemi.attire_par.corps) \
+		and ennemi.attire_par.is_inside_tree()
+
+
 static func est_un_allie(corps: Variant) -> bool:
-	return corps is Node and (corps as Node).is_in_group(GROUPE)
+	return is_instance_valid(corps) and corps is Node and (corps as Node).is_in_group(GROUPE)
 
 
 ## Le point que vise un tireur : le buste du héros, le milieu d'un allié plus petit.
 static func point_vise(cible: Node3D) -> Vector3:
 	if not est_un_allie(cible):
 		return cible.global_position + Vector3.UP * BUSTE
-	return cible.global_position + Vector3.UP * minf(BUSTE, cible.get_node("CombatJoueur").hauteur / 2.0)
+	var allie := cible.get_node_or_null("CombatJoueur")
+	return cible.global_position + Vector3.UP * (minf(BUSTE, allie.hauteur / 2.0) if allie != null else BUSTE)
 
 
 ## Les corps qu'un regard ou un pas de [param ennemi] vers sa cible ne doit pas prendre pour un mur.
 ## Le héros est sur le calque du décor ; un allié n'a pas toujours de corps.
 static func corps_a_ignorer(ennemi: Node3D) -> Array[RID]:
 	var exclus: Array[RID] = []
-	for corps: Node in [ennemi._joueur] if ennemi.attire_par == null else touchables(ennemi):
-		if corps is CollisionObject3D:
+	for corps: Variant in touchables(ennemi) if attire(ennemi) else [ennemi._joueur]:
+		if is_instance_valid(corps) and corps is CollisionObject3D:
 			exclus.append((corps as CollisionObject3D).get_rid())
 	return exclus
 

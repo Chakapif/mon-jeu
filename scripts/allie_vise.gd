@@ -18,6 +18,8 @@ extends Node
 ##
 ## Un ennemi ne change pas de cible au milieu d'un coup : il le finit. Si l'allié tombe ou
 ## disparaît, le coup est annulé et l'ennemi revient aussitôt au héros. Le héros mort : tous le lâchent.
+## Il se retire par queue_free(), jamais par free() dans un de ses signaux : un ennemi est en train
+## de le frapper.
 ## Aucune recherche par image : la scène n'est parcourue qu'à l'appel d'attirer() ; ensuite, seuls
 ## ceux qu'il tient sont regardés, tous les dixièmes de seconde.
 
@@ -150,8 +152,8 @@ func _suivre(numero: int, ecoule: float) -> void:
 		_tenus.erase(numero)
 		return
 	var ennemi: Node3D = fiche["ennemi"]
-	if not ennemi.est_vivant():
-		_lacher(ennemi, "il est mort", false)
+	if not ennemi.est_vivant() or not ennemi.is_inside_tree():
+		_lacher(ennemi, "il est mort" if not ennemi.est_vivant() else "il a quitté la carte", false)
 		return
 	fiche["reste"] -= ecoule
 	if fiche["tient"] and ennemi.attire_par != self:
@@ -203,7 +205,7 @@ func _sur_pv_du_heros(pv: int, _maximum: int) -> void:
 # --- Ce qu'un ennemi demande au combat de sa cible ------------------------------------------
 
 func est_vivant() -> bool:
-	return is_inside_tree() and is_instance_valid(vie) and vie.est_debout()
+	return is_inside_tree() and is_instance_valid(corps) and is_instance_valid(vie) and vie.est_debout()
 
 
 ## Les ennemis comptent leurs coups en part de la vie du héros, avant son armure : il perd la
@@ -268,4 +270,5 @@ func _debug() -> Node:
 
 
 func _noter(quoi: String) -> void:
-	_debug().noter("cible", quoi)
+	if is_inside_tree():
+		_debug().noter("cible", quoi)

@@ -236,7 +236,7 @@ func _un_genre(id: String, preparer := Callable()) -> void:
 	await _remettre(e)
 	var autre := _allie(Vector3(-7.0, 0.0, 8.0))
 	autre.moi.attirer("essai", LONGTEMPS)
-	await _attendre(func() -> bool: return e.attire_par != null, 8.0)
+	await _attendre(func() -> bool: return e.attire_par != null and e.coup_en_cours(), 15.0)
 	_banc.ennemis.erase(autre)
 	autre.free()
 	_verifier(e.attire_par == null and e._joueur == _banc.joueur, "%s : l'allié effacé, il revient aussitôt" % id)
@@ -387,13 +387,22 @@ func _fins() -> void:
 	second.free()
 	_banc.ennemis.erase(second)
 	_verifier(allie.moi.attirer("trop court", {"rayon_m": 0.5}) == 0 and e.attire_par == null, "hors du rayon, il reste au héros")
+	# Un ennemi retiré de la carte puis remis, pendant qu'il est attiré.
+	allie.moi.attirer("essai", LONGTEMPS)
+	await _attendre(func() -> bool: return e.attire_par != null, 8.0)
+	_banc.scene.remove_child(e)
+	await _banc.secondes(0.5)
+	_verifier(e.attire_par == null and allie.moi.combien_le_visent() == 0, "retiré de la carte, il est lâché")
+	_banc.scene.add_child(e)
+	e._navigation = _tout_droit
+	await _reprend_le_heros(e, "remis, il s'en prend au héros")
 	# Un ennemi tué pendant qu'il est attiré.
 	allie.moi.attirer("essai", LONGTEMPS)
 	await _attendre(func() -> bool: return e.attire_par != null, 8.0)
 	e.personnage.definir_pv(1)
 	e.subir_degats(10)
 	await _banc.secondes(0.5)
-	_verifier(signes[0] == 3 and signes[1] == 3, "chaque ennemi annoncé pris est annoncé lâché, quelle que soit la fin : %s" % [signes])
+	_verifier(signes[0] == 4 and signes[1] == 4, "chaque ennemi annoncé pris est annoncé lâché, quelle que soit la fin : %s" % [signes])
 	_verifier(not e.est_vivant() and allie.moi.combien_le_visent() == 0 and not allie.moi.is_physics_processing(), "tué, il ne compte plus, et l'allié ne surveille plus rien")
 
 
