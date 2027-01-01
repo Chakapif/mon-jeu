@@ -631,7 +631,7 @@
 				{
 					"id": "tisseombre",
 					"fiche": "tisseombre",
-					"texte": "Le Tisseombre : la touche {sort_4} ouvre la forme du Vide",
+					"texte": "Le Tisseombre : apprends la forme du Vide ({talents}), puis ouvre-la",
 					"trace": "\\[tisseombre\\] forme du Vide : entrée",
 					"retour": "/facon normal"
 				},
@@ -645,12 +645,12 @@
 				{
 					"id": "esquive",
 					"fiche": "esquive_parfaite",
-					"texte": "L'esquive parfaite, face à une hache"
+					"texte": "Apprends l'esquive, puis réussis-la face à une hache"
 				},
 				{
 					"id": "bouclier",
 					"fiche": "bouclier",
-					"texte": "Pare avec le bouclier : touche {sort_2}"
+					"texte": "Apprends la parade ({talents}), puis pare"
 				},
 				{
 					"id": "lancer",

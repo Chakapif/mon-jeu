@@ -1,11 +1,12 @@
 {
 	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. Chaque point change la façon de jouer : un sort, une transformation d'un sort, ou une règle. version : l'arbre a changé ; une partie d'une autre version voit tous ses points rendus. niveaux_par_point : un point tous les tant de niveaux. au_plus_par_branche : le reste va ailleurs. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée ; une branche peut avoir les siens. depart : les sorts connus sans point. arbres_enregistres : combien d'arbres le joueur garde (système maitre_d_armes). choix : des talents de même « choix » s'excluent. demande : le talent à avoir d'abord. debloque : une capacité de capacites.json. permet : une nouvelle façon de se servir d'un sort (sorts_talents.gd, talents_arc.gd, talents_epee.gd, talents_magie.gd, sicaire.gd, talents_communs.gd), avec ses « reglages ». effets : agit_sur « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, tir_auto.degats, tir_auto.portee, tir_auto.intervalle ; multiplie, puis ajoute. remplace : « capacité.champ » et sa nouvelle valeur. pret faux : montré « Bientôt », ne prend pas de point.",
-	"version": 2,
-	"niveaux_par_point": 3,
+	"version": 3,
+	"niveaux_par_point": 5,
 	"au_plus_par_branche": 10,
 	"arbres_enregistres": 3,
-	"depart": ["coup_puissant", "blocage", "dash", "boule_de_feu"],
-	"paliers": [0, 5],
+	"depart": [],
+	"_douze_points": "Choix provisoire (01/01/2027). Au niveau 1, l'attaque automatique seulement ; un point tous les 5 niveaux, douze au niveau 60. Trois points ouvrent un coup ultime (cinq quand il y en avait vingt : la même part). Il coûte donc quatre points, cinq avec sa transformation ; avec la parade et l'esquive, il en reste cinq. Dix au plus par branche : tout dans une branche, et il reste juste la parade et l'esquive ; les dix choix du Tisseombre tiennent.",
+	"paliers": [0, 3],
 	"_acquis": "Les anciens bonus chiffrés : tout héros les gagne avec ses niveaux, en entier au « acquis_au_niveau », ou au leur (« au_niveau »). arme : seulement avec cette arme en main, comme les colonnes de force_des_sorts.json. Les sorts gardent ainsi leur force.",
 	"acquis_au_niveau": 40,
 	"acquis": [
