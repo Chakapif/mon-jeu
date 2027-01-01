@@ -25,6 +25,7 @@ const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const Passage := preload("res://scripts/passage_de_carte.gd")
+const MesureFluidite := preload("res://scripts/mesure/mesure_fluidite.gd")
 ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
 const FORCER_D_AVANCE := "--ouverture-d-avance"
 ## Un test sans fenêtre l'allume aussi.
@@ -82,7 +83,9 @@ func _ready() -> void:
 		set_process(false)
 	if not _saut_fait:
 		RelanceRendu.noter_le_depart(get_node("/root/Debug"))
-	if OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
+	if MesureFluidite.au_lancement(self):
+		_saut_fait = true  # la mesure ouvre la carte elle-même
+	elif OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
 		_saut_fait = true  # relancé pour la découverte guidée : on la rouvre
 		ouvrir_la_decouverte.call_deferred()
 	elif PartieDecouverte.demandee() and not _saut_fait:

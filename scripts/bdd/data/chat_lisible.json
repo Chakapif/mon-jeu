@@ -113,6 +113,7 @@
 		"print": {"famille": "reglages", "exemple": "/print l'arbre vole"},
 		"p": {"famille": "reglages", "exemple": "/p l'arbre vole"},
 		"montrer": {"famille": "reglages", "exemple": "/montrer cethiel vorndrak", "systeme": "actions_essai"},
+		"mesure": {"famille": "reglages", "groupe": "technique", "exemple": "/mesure", "systeme": "actions_essai", "phrase": "mesure les arrêts d'image sur ce PC : le jeu se rouvre deux fois, ta partie n'y sert pas"},
 		"fenetre": {"famille": "reglages", "groupe": "technique", "exemple": "/fenetre ajouter degats sous la minimap", "systeme": "petites_fenetres"},
 		"essais_lire": {"famille": "reglages", "exemple": "/essais_lire", "systeme": "actions_essai"},
 		"essai_ajouter": {"famille": "reglages", "exemple": "/essai_ajouter fiche=longue_vue", "systeme": "actions_essai"},
@@ -171,7 +172,7 @@
 		{"id": "photo", "nom": "prendre une photo ; un texte après la commente", "seul": "/print", "libre": "/print {suite}", "anciens": ["p"]}
 	],
 	"_techniques": "Les outils : /aide technique.",
-	"techniques": ["etat", "systeme", "reglage", "reglages", "essais_lire", "essai_ajouter", "essai_cocher", "essai_retirer", "talents_lire", "geste", "fin", "chateau"],
+	"techniques": ["etat", "mesure", "systeme", "reglage", "reglages", "essais_lire", "essai_ajouter", "essai_cocher", "essai_retirer", "talents_lire", "geste", "fin", "chateau"],
 
 	"_phrases_des_boutons": "Dans F1 > Lancer, à la place de la phrase du chat quand elle parle de ce qu'on tape.",
 	"phrases_des_boutons": {

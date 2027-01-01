@@ -677,6 +677,12 @@
 					"trace": "\\[longue_vue\\] envol en"
 				},
 				{
+					"id": "mesure_fluidite",
+					"texte": "Mesure la fluidité sur ton PC, avant et après",
+					"trace": "\\[mesure\\] lancée par le joueur",
+					"commande": "/mesure"
+				},
+				{
 					"id": "image",
 					"fiche": "reglages_image",
 					"texte": "En forêt, Échap, Options : change la qualité de l'image",

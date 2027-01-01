@@ -16,6 +16,7 @@ const Preparation := preload("res://scripts/matieres/preparation.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Lenteur := preload("res://scripts/lenteur.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
+const Passage := preload("res://scripts/passage_de_carte.gd")
 const NOM := "MesureFluidite"
 const CARTE := "essai"
 const ARRET_MS := 250.0
@@ -185,6 +186,7 @@ func _noter(texte: String) -> void:
 func _jouer(accueil: Node) -> void:
 	Preparation.eteinte = _passage == "sans"
 	LongueVue.brume_eteinte = _passage == "sans"
+	Passage.joueur_la = func(_fenetre: Window) -> bool: return true  # rouverte par nous, la fenêtre n'a pas toujours la main
 	_noter("commence, %s, %s" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size()])
 	var clic := Time.get_ticks_msec()
 	accueil.choisir(CARTE)

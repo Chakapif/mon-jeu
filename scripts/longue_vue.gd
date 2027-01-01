@@ -103,6 +103,8 @@ var _avant := {}            # ce que la visée change, à remettre
 var _texte: Label
 
 static var _modeles := {}
+## La mesure de l'avant et de l'après (mesure_fluidite.gd) : la brume éteinte, comme autrefois.
+static var brume_eteinte := false
 
 
 ## Ce que permet la longue-vue [param id] (« modeles », longue_vue.json) : {"vol": bool}, et
@@ -452,6 +454,9 @@ func _tout_montrer(carte: Node) -> void:
 # voit : Godot en garde une version avec, une sans. De 1,5 à 2,9 s d'arrêt sur un vrai PC, à chaque endroit neuf.
 # La brume « de distance » s'éloigne au lieu de s'éclaircir : sa force, elle, ferait recalculer les reflets du ciel.
 static func vider_la_brume(air: Environment) -> void:
+	if brume_eteinte:
+		air.fog_enabled = false
+		return
 	if air.fog_mode == Environment.FOG_MODE_DEPTH:
 		air.fog_depth_end = BRUME_PARTIE * 2.0
 		air.fog_depth_begin = BRUME_PARTIE
