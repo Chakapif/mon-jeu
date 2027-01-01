@@ -32,7 +32,7 @@ func _sur_chute(joueur: Node3D) -> void:
 - **Étourdi** : dès qu'un nœud `Punitions` existe, « Étourdi : 5.0 s » ne s'écrit plus. De grandes étoiles tournent autour de la tête. Rien à faire dans les modules.
 - **Le ciel d'une plateforme** : `ciel_de_plateforme.gd`. `poser(joueurs, environnement, soleil, vue_m)` au départ, `rendre()` à la fin : le ciel et le soleil de la carte reviennent, même si la plateforme disparaît.
 - **Changer de monde** : `Rafale.poser(joueur, teinte, vient_s, tient_s, part_s)` (`rafale.gd`) couvre la vue de sable ou de brume, puis se déchire. Rien sur l'écran : une bulle autour du héros.
-- **Quitter le jeu** : la marque « quitter, c'est mourir » est tenue par l'ossature. Ne pas y toucher.
+- **Quitter le jeu** : la marque `quitter_tue` est tenue par l'ossature : on revient avant le combat. Ne pas y toucher.
 
 ## Les voix : un emplacement vide, des noms fixes
 L'utilisateur fournira les sons. Jusque-là, silence : chaque phrase laisse seulement son nom au journal de partie, `[boss final] voix prévue : air/chute_1`. Ni texte à l'écran à la place, ni réglage pour en afficher. Depuis le 30/12, une voix de synthèse peut servir en provisoire (Supertonic 3 ou Pocket TTS, dite comme telle dans les crédits), en attendant les vraies.
