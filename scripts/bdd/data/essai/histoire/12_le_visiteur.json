@@ -343,7 +343,7 @@
 				"squelette_bretteur",
 				"squelette_arbaletrier"
 			],
-			"viennent_dans_s": 20,
+			"viennent_dans_s": 15,
 			"rayon_m": 22,
 			"maison_m": 60,
 			"trop_loin_m": 90,
