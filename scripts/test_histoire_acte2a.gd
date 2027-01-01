@@ -235,7 +235,7 @@ func _quete_8() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("la porte des ruines s'entrouvre"), 15.0), "la porte s'entrouvre")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("ombres vont passer"), 5.0), "les ombres vont passer")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("l'ombre s'arrête devant le héros"), 90.0), "une seule s'arrête et montre la main gauche")
-	_verifier(_a_vu("dit :  : Elle lève la main") or await _jusqu_a(func() -> bool: return _a_vu("dit :  : Elle lève la main"), 8.0), "au journal : « Elle lève la main, et montre ta main gauche. »")
+	_verifier(_a_vu("dit :  : Une seule s'arrête") or await _jusqu_a(func() -> bool: return _a_vu("dit :  : Une seule s'arrête"), 8.0), "au journal : « Une seule s'arrête, et montre ta main gauche. »")
 	_verifier(await _jusqu_a(func() -> bool: return _a_vu("passage : ombres"), 80.0), "la porte se referme, le jour revient (passage : ombres)")
 	_verifier(_a_vu("la porte des ruines se referme") and _a_vu("le jour revient"), "au journal : la porte refermée, le jour")
 	dit = _parler("pnj_marchande_armes")

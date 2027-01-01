@@ -263,6 +263,8 @@ func _tester_interieurs(chateau: Node3D) -> void:
 			if piece.owner == ouvert and piece.scene_file_path.begins_with("res://assets/kaykit/") and (piece as Node3D).visible:
 				restes.append(String(piece.name))
 		_verifier(restes.is_empty() and ouvert.has_node("Salle/Habillage"), "%s : tout l'intérieur est refait %s" % [chemin, restes])
+	var fond: MeshInstance3D = chateau.get_node("Tour_Guet/TourOuverte/Salle/Sol/Fond")
+	_verifier(fond.material_override is BaseMaterial3D and (fond.material_override as BaseMaterial3D).albedo_texture != null, "tour de guet : le sol est en pierre, pas d'un gris uni")
 	var torches := current_scene.find_children("*", "Node3D", true, false).filter(
 		func(n: Node) -> bool: return n.scene_file_path == "res://scenes/chateau_nord/torche.tscn")
 	var en_l_air: Array[String] = []
