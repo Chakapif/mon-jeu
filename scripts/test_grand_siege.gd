@@ -475,8 +475,8 @@ func _tester_le_pilote() -> void:
 # La règle (defenseur.gd, voir_l_aube) : à l'aube, tous ceux qui ne sont pas à terre reviennent au bord du
 # second mur. Rend combien ils sont.
 func _ceux_qui_tiennent_voient_l_aube(graine: int) -> int:
-	var tiennent := _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat != h.Etat.A_TERRE)
-	var au_bord := tiennent.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0)
+	var tiennent: Array = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat != h.Etat.A_TERRE)
+	var au_bord: Array = tiennent.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0)
 	_verifier(au_bord.size() == tiennent.size(), "nuit %d, à l'aube : %d des nôtres à terre, et les %d autres sont tous au bord du second mur (%d)" % [
 		graine, _nuit.defenseurs.size() - tiennent.size(), tiennent.size(), au_bord.size()])
 	return au_bord.size()
