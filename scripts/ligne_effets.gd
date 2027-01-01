@@ -14,7 +14,7 @@ extends Control
 ## cachée, ses effets s'effacent. Un ennemi ordinaire ou le héros : effets_portes.gd, une case
 ## au-dessus de la barre plate de l'ennemi (« barres_plates »), une petite ligne sous les barres
 ## du héros. Le système éteint (carte de jeu, Jeanzantest) : rien ne se montre, rien ne
-## s'écrit. Tailles, couleurs et icônes :
+## s'écrit ; éteint en route (F1), ce qui était montré s'efface aussitôt. Tailles, couleurs et icônes :
 ## effets_visibles.json. Au journal : chaque effet montré, relancé, fini. Aucun calcul tant
 ## qu'aucun effet n'est là ; jamais la souris.
 
@@ -23,6 +23,7 @@ const REGLAGES := "res://scripts/bdd/data/effets_visibles.json"
 const EFFETS_PORTES := "res://scripts/effets_portes.gd"  # lu au premier besoin : il connaît ce script
 ## Redit avec moins que cela de plus qu'il ne restait : le même effet, sans ligne au journal.
 const MEME_DUREE_S := 0.25
+const ETEINT := "le système s'éteint"
 
 static var _reglages := {}
 
@@ -165,6 +166,9 @@ func en_cours() -> Array:
 
 # Ne tourne que tant qu'un effet est montré.
 func _process(delta: float) -> void:
+	if not actif():
+		vider(ETEINT)
+		return
 	for nom: String in _cases.keys():
 		var case: Dictionary = _cases[nom]
 		case["reste"] = float(case["reste"]) - delta
