@@ -10,8 +10,8 @@
 	"_roi": "Son nom : personnages.json, clé « cle » ; « sinon » s'il n'y est pas. Corps : celui du trône. « robe », « housse » : le seul cheval clair. « bras » : os -> [degrés autour de x, de z], l'épée levée. « frappe_s » : en cercle, il abat celui qui arrive contre lui, à « frappe_m » au plus.",
 	"roi": {
 		"fichier": "res://scripts/bdd/data/essai/histoire/personnages.json", "cle": "osric", "sinon": "le roi",
-		"modele": "res://assets/osric/osric.glb", "taille": 1.15, "cheval_taille": 1.38, "selle_m": [0.0, 1.05, 0.05],
-		"robe": [0.62, 0.60, 0.57], "housse": [0.42, 0.38, 0.30],
+		"modele": "res://assets/osric/osric.glb", "taille": 1.35, "cheval_taille": 1.32, "selle_m": [0.0, 0.86, 0.02],
+		"robe": [0.40, 0.39, 0.38], "housse": [0.20, 0.17, 0.12],
 		"bras": {"upperarm.r": [-95, -20], "lowerarm.r": [-95, 0], "hand.r": [-95, 0], "epee": [-165, 0]},
 		"debout": [0.0, 7.05, 76.0], "frappe_s": 6.0, "frappe_m": 3.5
 	},

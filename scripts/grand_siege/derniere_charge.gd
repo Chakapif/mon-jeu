@@ -419,6 +419,9 @@ func _sur_un_coup(capacite: Dictionary) -> void:
 
 
 func _sur_monte() -> void:
+	if phase == Phase.RASSEMBLEMENT:  # il y est : plus rien à lui dire avant le départ
+		_objectif = ""
+		nuit.etat_porte.dire("")
 	if phase == Phase.TRAVERSE:
 		_viser("charger")
 
@@ -613,6 +616,8 @@ func _tourner_la_vue(delta: float) -> void:
 
 func _viser(cle: String) -> void:
 	_objectif = str(reglages["objectifs"][cle]).replace("{roi}", roi)
+	if roi.left(1).to_lower() in "aeiouyhéè":
+		_objectif = _objectif.replace(" de " + roi, " d'" + roi)
 	_redire = REDIRE_S
 	nuit.etat_porte.dire(_objectif)
 	nuit.noter("à l'écran : « %s »" % _objectif)
