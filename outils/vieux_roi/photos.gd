@@ -58,7 +58,7 @@ func _lancer() -> void:
 	for variante: Array in [["aujourd_hui", 1.0, Vector3.ONE], ["roi_plus_grand", 1.2, Vector3.ONE], ["roi_et_trone", 1.2, Vector3(0.78, 1.0, 1.0)]]:
 		roi.scale = Vector3.ONE * float(variante[1])
 		trone.scale = variante[2]
-		for sens: Array in [["face", 0.0], ["trois_quarts", -0.8], ["cote", 1.9]]:
+		for sens: Array in [["face", 0.0], ["trois_quarts", -0.8], ["cote", -2.6]]:
 			var d: Vector3 = (vers + cote * float(sens[1])).normalized() * 5.2
 			await _photo(cam, "%s/%s_%s.jpg" % [dossier, variante[0], sens[0]], Vector3(but.x + d.x, oeil, but.z + d.z), but)
 	quit(0)
@@ -80,6 +80,8 @@ func _images(n: int) -> void:
 
 
 func _photo(cam: Camera3D, chemin: String, oeil: Vector3, but: Vector3) -> void:
+	for quoi: Node in root.find_children("*", "CanvasLayer", true, false) + current_scene.find_children("*", "Label3D", true, false):
+		quoi.set("visible", false)  # ni textes ni signes : on regarde le roi
 	cam.make_current()
 	cam.look_at_from_position(oeil, but)
 	root.disable_3d = false
