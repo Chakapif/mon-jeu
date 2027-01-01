@@ -518,10 +518,12 @@ func _tester_le_visiteur(comment: String) -> void:
 	await process_frame
 	_verifier(not is_instance_valid(scene), "la scène finie s'en va : un autre héros pourra la rejouer")
 	var portes: Node = root.get_node_or_null("PortailsDeMorvan")
-	_verifier(portes != null and await _attendre(portes, func() -> bool: return portes.portails.size() == 3) and portes.portails.all(func(p: Dictionary) -> bool: return p["noeud"].is_inside_tree()),
-		"ses trois portails dans la cour ; ils restent")
+	var allumees := func() -> Array: return portes.portails.map(func(p: Dictionary) -> String: return p["fiche"]["id"])
+	var sa_porte := {"forge": ["benkei"], "sabres": ["benkei"], "labyrinthe": ["talos"], "clairiere": ["garlon"]}
+	_verifier(portes != null, "ses portails restent dans la cour")
 	for etape: String in ["forge", "sabres", "breche", "labyrinthe", "clairiere", "maison", "nuit"]:
 		_verifier(str(d.etape_en_cours().get("id", "")) == etape, "puis « %s »" % etape)
+		_verifier(await _attendre(portes, func() -> bool: return allumees.call() == sa_porte.get(etape, [])), "allumées : %s (%s)" % [sa_porte.get(etape, []), allumees.call()])
 		d.finir_etape(etape)
 	_verifier(joueur.histoire.sait("fait:portails_morvan") and joueur.histoire.sait("choix:refus_morvan"), "la mémoire du monde le sait")
 	_verifier(d.quete_en_cours().get("numero", 0) == 13, "la 13 suit")
