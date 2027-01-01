@@ -1259,7 +1259,8 @@ lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_li
 - `prix_par_niveau` : ce que chaque niveau de l'objet ajoute au prix d'achat. Le prix de
   revente ne suit pas le niveau.
 - Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
-- Le stock change à chaque quête rendue. Augmenter `edition` le refait aussi dans les
+- Le stock change à chaque quête rendue, à chaque quête de l'histoire finie et entre deux des
+  dix vagues. Augmenter `edition` le refait aussi dans les
   parties déjà commencées.
 - `rayons` (système `trois_marchands`, carte d'essai) : qui vend quoi. Le stock reste un
   seul, tiré d'un coup ; `marchand.articles_de(id_pnj)` en donne la part d'un personnage.

@@ -201,6 +201,7 @@ func _tenir(comment: String) -> void:
 		return
 	_tenues += 1
 	memoire().noter(TENUES, _tenues)
+	get_node("/root/Joueur").marchand.regarnir()  # entre deux vagues, les étals se remplissent
 	passage("vague %d sur %d tenue (%s)" % [_tenues, _total(), comment])
 	if _tenues >= _total():
 		noter("les dix vagues sont tenues")

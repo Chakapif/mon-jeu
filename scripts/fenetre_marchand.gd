@@ -62,13 +62,23 @@ func ouvrir(pnj: Node3D) -> void:
 	_joueur().marchand.proposer_une_tenue(_joueur(), _rng)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
-	message.text = "Son étal a brûlé : il vend ce qu'il a sauvé." if pnj.id_pnj in _joueur().marchand.pilles else ""
+	message.text = _pourquoi_il_en_manque()
 	_ordre_sac.clear()
 	_cases.clear()
 	_mettre_en_page()
 	panneau.visible = true
 	get_node("/root/Debug").noter("fenetre", "ouverte : marchand, %s" % titre.text)
 	_rafraichir()
+
+
+# Dit à l'ouverture, quand il manque quelque chose : pourquoi, et quand cela revient. Textes provisoires.
+func _pourquoi_il_en_manque() -> String:
+	var marchand: Marchand = _joueur().marchand
+	if _pnj.id_pnj in marchand.pilles:
+		return "Son étal a brûlé : il vend ce qu'il a sauvé."
+	if Catalogue.systeme_actif("histoire") and 0 in marchand.articles_de(_pnj.id_pnj).values().map(func(n: Variant) -> int: return int(n)):
+		return "Ce qui est épuisé revient quand ta quête est finie."
+	return ""
 
 
 func _mettre_en_page() -> void:

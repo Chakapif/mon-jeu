@@ -136,6 +136,12 @@ func rebatir(id_pnj: String) -> void:
 	pilles.erase(id_pnj)
 
 
+## Le stock sera refait à la prochaine visite : une quête de l'histoire vient de finir (histoire.gd), une
+## des dix vagues est tenue (dix_vagues.gd). Les quêtes de l'histoire ne comptent pas dans total_rendues().
+func regarnir() -> void:
+	cycle = -1
+
+
 func _sans_les_pilles() -> void:
 	if Catalogue.systeme_actif("etals_pilles"):
 		for id_pnj: String in pilles:

@@ -105,6 +105,7 @@ func _ready() -> void:
 	deroulement.script_demande.connect(_lancer_script)
 	deroulement.change.connect(_rafraichir)
 	deroulement.quete_finie.connect(_dire_la_reputation)
+	deroulement.quete_finie.connect(func(_fiche: Dictionary) -> void: joueur.marchand.regarnir())
 	get_node("/root/Debug").ligne_notee.connect(deroulement.sur_trace)
 	joueur.quetes.quete_rendue.connect(func(id: String, _n: int) -> void: deroulement.sur_quete_rendue(id))
 	joueur.histoire.change.connect(func(_cle: String, _v: Variant) -> void: _cacher_les_morts())
