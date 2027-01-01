@@ -10,6 +10,8 @@ extends SceneTree
 ## trois boss côte à côte, et le même haut d'écran en 1920x1080. N'écrit que l'image demandée.
 ## Un second nom d'image : le coin des barres de vie du héros (le vrai hud.tscn, seul), avec
 ## deux effets sous ses barres, sur les trois fonds, en 1280x720 puis en 1920x1080.
+## Un troisième : le bouton spécial offert par un combat (BoutonSpecial.offrir), le bas de
+## l'écran en vraie grandeur : possible sur les trois fonds, pas possible avec sa raison, 1920x1080.
 ## Hors liste (TOUS_LES_OUTILS.md) tant que le chantier des effets visibles n'est pas fini.
 
 const TAILLE := Vector2i(1280, 720)
@@ -19,6 +21,7 @@ const HAUT_PX := 100.0     # la bande du haut de l'écran gardée, en pixels de 
 const FONDS := {"ciel clair": Color(0.70, 0.81, 0.93), "neige": Color(0.93, 0.95, 0.97), "forêt sombre": Color(0.11, 0.15, 0.11)}
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const LigneEffets := preload("res://scripts/ligne_effets.gd")
+const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 
 var _scene: Node
 var _fond: ColorRect
@@ -95,7 +98,55 @@ func _lancer() -> void:
 		garm.free()
 		ciblage._cadre.cacher()
 		await _le_heros(OS.get_cmdline_user_args()[1])
+	if OS.get_cmdline_user_args().size() > 2:
+		await _le_bouton(OS.get_cmdline_user_args()[2])
 	quit()
+
+
+# Le bouton spécial qu'un combat offre : possible (il bat), puis pas possible (terne, la raison).
+func _le_bouton(sortie: String) -> void:
+	root.size = TAILLE
+	var heros := get_first_node_in_group("joueur") as Node3D
+	var fait := func() -> String: return ""
+	var nom := "Jeter la pierre"
+	var icone := "res://assets/icones/objets/pierre.svg"
+	var bas: Array[Image] = []
+	for fond: String in FONDS:
+		_fond.color = FONDS[fond]
+		BoutonSpecial.offrir(heros, "planche", nom, icone, fait)
+		await _attendre(0.6)
+		bas.append(_bas(await _photo("1280x720, le bouton possible, " + fond)))
+	BoutonSpecial.offrir(heros, "planche", nom, icone, fait, "Trop loin de lui")
+	await _attendre(0.4)
+	bas.append(_bas(await _photo("1280x720, pas possible, forêt sombre")))
+	_fond.color = FONDS["ciel clair"]
+	await _attendre(0.2)
+	bas.append(_bas(await _photo("1280x720, pas possible, ciel clair")))
+	root.size = GRANDE
+	BoutonSpecial.offrir(heros, "planche", nom, icone, fait)
+	await _attendre(0.6)
+	bas.append(_bas(await _photo("1920x1080, le bouton possible")))
+	var hauteur := 0
+	var largeur := 0
+	for vue: Image in bas:
+		hauteur += vue.get_height() + 4
+		largeur = maxi(largeur, vue.get_width())
+	var planche := Image.create(largeur, hauteur, false, Image.FORMAT_RGB8)
+	planche.fill(Color(0.3, 0.3, 0.3))
+	var y := 0
+	for vue: Image in bas:
+		planche.blit_rect(vue, Rect2i(Vector2i.ZERO, vue.get_size()), Vector2i(0, y))
+		y += vue.get_height() + 4
+	planche.save_jpg(sortie, 0.92)
+	print("planche : ", sortie)
+
+
+# Le bas de l'écran, au centre, en vraie grandeur : là où est le bouton, au-dessus de la barre d'objets.
+func _bas(image: Image) -> Image:
+	var echelle := float(image.get_width()) / TAILLE.x
+	var largeur := roundi(420.0 * echelle)
+	var hauteur := roundi(300.0 * echelle)
+	return image.get_region(Rect2i((image.get_width() - largeur) / 2, image.get_height() - hauteur, largeur, hauteur))
 
 
 # Le coin du héros : le vrai HUD, un faux héros à côté de lui (effets_portes.gd cherche « ../Hud »).
