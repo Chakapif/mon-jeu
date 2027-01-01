@@ -136,8 +136,14 @@ func _tester_les_couleurs() -> void:
 	_verifier(force == violet, "un palier légendaire écrit dans les données : rien de légendaire en vente %s" % force)
 	_journal.clear()
 	_etal(5, 3)
-	_verifier(_journal.size() == 1 and _journal[0].contains("réputation 5") and _journal[0].contains("équipement rare"),
-		"le journal dit la réputation et la couleur : %s" % (_journal[0].left(120) if not _journal.is_empty() else "rien"))
+	var refaits := Array(_journal).filter(func(ligne: String) -> bool: return ligne.contains("marchand : stock refait"))
+	_verifier(refaits.size() == 1 and refaits[0].contains("réputation 5, équipement rare,"),
+		"le journal dit la réputation et la couleur : %s" % (refaits[0].left(120) if not refaits.is_empty() else "rien"))
+	_journal.clear()
+	_etal(9, 3)
+	refaits = Array(_journal).filter(func(ligne: String) -> bool: return ligne.contains("marchand : stock refait"))
+	_verifier(refaits.size() == 1 and refaits[0].contains("réputation 9, équipement epique (ce qui se gagne reste en dessous : ") and refaits[0].contains("torse rare"),
+		"à 9, il dit aussi ce qui reste en dessous : %s" % (refaits[0].left(200) if not refaits.is_empty() else "rien"))
 
 
 # Les emplacements qu'une source fixe (boss, coffre, quête de l'histoire) donne en violet ou mieux.
@@ -210,9 +216,17 @@ func _tester_ce_qui_s_ouvrira() -> void:
 		and not armures.any(func(a: Dictionary) -> bool: return Butin.objet_possede(a["cle"])["id"] in ["cuirasse", "cape", "casque"]),
 		"des bottes violettes, mais ni cuirasse, ni cape, ni casque : ceux-là se gagnent")
 	_verifier(Marchand.a_venir(THIBAULT, 9).is_empty() and Marchand.a_venir(THIBAULT, 10).is_empty(), "Thibault, réputation 9 : tout est ouvert")
+	var tout: Array = Marchand.a_venir(THIBAULT, 0)
+	var a_cinq := tout.filter(func(a: Dictionary) -> bool: return a["reputation"] == 5)
+	var a_neuf_ := tout.filter(func(a: Dictionary) -> bool: return a["reputation"] == 9)
+	_verifier(a_cinq.size() > a_neuf_.size() and a_cinq.size() + a_neuf_.size() == tout.size() and a_neuf_.size() == armures.size()
+		and tout.find(a_neuf_[0]) > tout.find(a_cinq[-1]),
+		"Thibault, réputation 0 : tout en bleu à 5 (%d), puis le violet à 9 (%d), dans cet ordre" % [a_cinq.size(), a_neuf_.size()])
 	var outils: Array = Marchand.a_venir(GASPARD, 0)
-	_verifier(outils.size() == 2 and outils.all(func(a: Dictionary) -> bool: return a["reputation"] == 2 and str(a["cle"]).ends_with(":cuivre")),
-		"Gaspard, réputation 0 : la pioche et la hache de cuivre, à 2 %s" % [outils])
+	_verifier(outils.map(func(a: Dictionary) -> String: return "%s à %d" % [a["cle"], a["reputation"]]) == [
+		"hache_bucheron:cuivre à 2", "pioche:cuivre à 2", "hache_bucheron:fer à 5", "pioche:fer à 5",
+		"hache_bucheron:or à 7", "pioche:or à 7", "hache_bucheron:cristal à 10", "pioche:cristal à 10"],
+		"Gaspard, réputation 0 : ses outils, du cuivre à 2 au cristal à 10 %s" % [outils])
 	# Ce qui est annoncé est bien ce qui se vend, le moment venu.
 	var promis := {}
 	for id_pnj: String in [ISAURE, THIBAULT, GASPARD]:

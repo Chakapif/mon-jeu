@@ -172,17 +172,17 @@ func _tester_reputation() -> void:
 	print("-- Réputation et niveau --")
 	var debut := _joueur_neuf()
 	var heros := _joueur_neuf(15, 60)
-	# Sans hasard (test_marchand_sans_hasard.gd) : jamais mieux que vert.
+	# Sans hasard (test_marchand_sans_hasard.gd) : violet à la fin, bleu là où cela se gagne, jamais de légendaire.
 	var sans_hasard := GainsFixes.actif()
-	var fin := ":peu_commun:60:" if sans_hasard else ":legendaire:60:"
+	var fin := ":epique:60:" if sans_hasard else ":legendaire:60:"
 	for id: String in [ARMES, ARMURES]:
 		var avant := debut.marchand.articles_de(id)
 		var apres := heros.marchand.articles_de(id)
 		_verifier(avant.keys().all(func(cle: String) -> bool: return Butin.objet_possede(cle)["rarete"] in ["commun", "peu_commun"])
 			and apres.size() == avant.size()
 			and apres.keys().all(func(cle: String) -> bool:
-				return cle.contains(fin) or (not sans_hasard and id == ARMES and cle.contains(":epique:60:")) or Sacs.est_un_sac(cle)),
-			"%s : commun au début, %s à 10 / 10" % [id, fin])
+				return cle.contains(fin) or (sans_hasard and cle.contains(":rare:60:")) or (not sans_hasard and id == ARMES and cle.contains(":epique:60:")) or Sacs.est_un_sac(cle)),
+			"%s : commun ou peu commun au début, %s au plus à 10 / 10" % [id, fin])
 	# Une quête rendue renouvelle les trois, quel que soit celui qu'on visite.
 	debut.marchand.stock[debut.marchand.articles_de(ARMES).keys()[0]] = 0
 	debut.quetes.enregistrer_quete(QUETE, 10).fois_rendue = 1

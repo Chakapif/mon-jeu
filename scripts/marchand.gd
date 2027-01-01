@@ -142,29 +142,30 @@ func _a_la_couleur_de(reputation: int) -> bool:
 
 
 ## Ce que [param id_pnj] vendra de mieux quand la réputation aura monté, sur une carte sans
-## hasard : [{"cle": "epee:rare", "reputation": 5}], la prochaine couleur de chaque pièce et la
-## prochaine qualité de chaque outil. Rien : tout ce qu'il peut vendre est ouvert.
+## hasard : [{"cle": "epee:rare", "reputation": 5}], chaque couleur à venir de chaque pièce et
+## chaque qualité à venir de chaque outil, de la plus proche à la plus lointaine. Rien : tout ce
+## qu'il peut vendre est ouvert.
 static func a_venir(id_pnj: String, reputation: int) -> Array:
 	var suite: Array = []
 	if not GainsFixes.actif():
 		return suite
 	var tous: bool = not Catalogue.systeme_actif(SYSTEME_TROIS) or not Catalogue.reglages_marchand().get("rayons", {}).has(id_pnj)
-	var couleurs := GainsFixes.couleurs_du_marchand(reputation)
+	var couleurs := GainsFixes.couleurs_du_marchand(reputation)  # id -> la dernière couleur dite
 	var outils := GainsFixes.outils_du_marchand(reputation)
-	var annonces := {}  # ce dont la suite est déjà dite
 	for plus_tard in range(reputation + 1, Catalogue.paliers_reputation().size()):
 		var neuves: Array = []
 		var futures := GainsFixes.couleurs_du_marchand(plus_tard)
 		for id: String in futures:
 			if futures[id] != couleurs.get(id, ""):
-				neuves.append([id, Butin.cle(id, futures[id])])
+				couleurs[id] = futures[id]
+				neuves.append(Butin.cle(id, futures[id]))
 		for cle: String in GainsFixes.outils_du_marchand(plus_tard):
 			if not outils.has(cle):
-				neuves.append([cle.get_slice(Butin.SEPARATEUR, 0), cle])
-		for neuve: Array in neuves:
-			if not annonces.has(neuve[0]) and (tous or vendeur_de(neuve[1]) == id_pnj):
-				annonces[neuve[0]] = true
-				suite.append({"cle": neuve[1], "reputation": plus_tard})
+				outils[cle] = 1
+				neuves.append(cle)
+		for cle: String in neuves:
+			if tous or vendeur_de(cle) == id_pnj:
+				suite.append({"cle": cle, "reputation": plus_tard})
 	return suite
 
 

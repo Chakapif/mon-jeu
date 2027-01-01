@@ -4,7 +4,8 @@ extends "res://scripts/liste_par_emplacement.gd"
 ## =============================================================================
 ## L'onglet « Acheter » de boutique_onglets.gd. Prix en rouge : la bourse ne suffit
 ## pas. Bord vert : l'objet vaut mieux que celui qui est porté. Ligne grise « à la
-## réputation 5 » : pas encore en vente, elle s'ouvrira à cette réputation.
+## réputation 5 » : pas encore en vente, elle s'ouvrira à cette réputation (l'onglet
+## « À venir » n'a que celles-là).
 
 ## Clic sur un article.
 signal demande(cle: String)

@@ -4,9 +4,10 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_marchands_reputation.gd
 ## Carte d'essai, en 1280 x 720, à la souris. Chez Isaure, Thibault et Gaspard, à la réputation
-## 0, 5 puis 9 : ce qui se vend a la couleur de la réputation ; ce qui s'ouvrira est une ligne
-## grise qui dit à quelle réputation, et qui ne s'achète pas ; une phrase dit la réputation,
-## comment elle monte et ce qui ne se vend pas ; aucun légendaire ; la ligne au journal.
+## 0, 5 puis 9 : ce qui se vend a la couleur de la réputation ; l'onglet « À venir » montre en
+## gris ce qui s'ouvrira, chaque ligne avec sa réputation, et rien ne s'y achète ; une phrase dit
+## la réputation et comment elle monte, une autre ce qui ne se vendra jamais ; l'onglet
+## « Acheter » n'a pas changé ; aucun légendaire ; la ligne au journal.
 ## Après « -- --images=DOSSIER », avec un vrai rendu : une image par marchand.
 ## Code 1 si échec.
 
@@ -59,7 +60,8 @@ func _lancer() -> void:
 	_joueur.personnage.definir_niveau(NIVEAU)
 	_joueur.inventaire.gagner_pieces(1000000)
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _journal.append(ligne))
-	_verifier(_boutique.has_method("_annoncer_la_suite"), "la boutique à onglets est celle de la carte d'essai")
+	_verifier(_boutique.has_method("_annoncer_la_suite") and _boutique.onglets.get_tab_count() == 3 and _boutique.onglets.get_tab_title(0) == "Acheter"
+		and _boutique.onglets.get_tab_title(1) == "Vendre", "la boutique de la carte d'essai : Acheter, Vendre, et un troisième onglet")
 	await _au_depart()
 	await _a_cinq()
 	await _a_neuf()
@@ -84,9 +86,14 @@ func _ouvrir(id_pnj: String) -> void:
 	await _images(6)
 
 
-# Les lignes de l'onglet « Acheter » : celles en vente (false) ou celles à venir (true).
+# Les lignes de l'onglet « À venir » (true) ou de l'onglet « Acheter » (false).
 func _lignes(a_venir: bool) -> Array:
-	return _boutique.rayon.boutons.filter(func(b: Button) -> bool: return b.has_meta("a_venir") == a_venir)
+	return Array(_boutique.a_venir.boutons if a_venir else _boutique.rayon.boutons)
+
+
+func _onglet(rang: int) -> void:
+	_boutique.onglets.current_tab = rang
+	await _images(4)
 
 
 # {"rare": 9} : les couleurs de l'équipement de ces lignes.
@@ -108,7 +115,7 @@ func _ligne_de(lignes: Array, id: String) -> Button:
 
 
 func _cliquer(bouton: Button) -> void:
-	_boutique.rayon.ensure_control_visible(bouton)
+	(_boutique.a_venir if _boutique.a_venir.is_ancestor_of(bouton) else _boutique.rayon).ensure_control_visible(bouton)
 	await process_frame
 	for enfonce in [true, false]:
 		var clic := InputEventMouseButton.new()
@@ -130,14 +137,15 @@ func _photo(nom: String) -> void:
 	root.get_texture().get_image().save_png("%s/%s.png" % [_images_dans, nom])
 
 
-# La phrase et la légende tiennent dans la fenêtre, qui n'a pas grandi.
+# Les deux phrases de l'onglet « À venir » tiennent dans la fenêtre, qui n'a pas grandi.
 func _tient_dans_la_fenetre(qui: String) -> void:
 	var cadre: Rect2 = _boutique.panneau.get_global_rect()
-	var phrase: Rect2 = _boutique.suite.get_global_rect()
-	var police: Font = _boutique.suite.get_theme_font("font")
-	var largeur := police.get_string_size(_boutique.suite.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _boutique.suite.get_theme_font_size("font_size")).x
-	_verifier(is_equal_approx(cadre.size.y, _boutique.TAILLE.y) and cadre.encloses(phrase) and largeur <= phrase.size.x,
-		"%s : la phrase tient sur sa ligne (%d sur %d px), la fenêtre n'a pas grandi (%d px)" % [qui, largeur, phrase.size.x, cadre.size.y])
+	var tiennent := true
+	for phrase: Label in [_boutique.suite, _boutique.jamais]:
+		var largeur := phrase.get_theme_font("font").get_string_size(phrase.text, HORIZONTAL_ALIGNMENT_LEFT, -1, phrase.get_theme_font_size("font_size")).x
+		tiennent = tiennent and cadre.encloses(phrase.get_global_rect()) and largeur <= cadre.size.x - 32.0
+	_verifier(is_equal_approx(cadre.size.y, _boutique.TAILLE.y) and is_equal_approx(cadre.size.x, _boutique.TAILLE.x) and tiennent,
+		"%s : les deux phrases tiennent, la fenêtre n'a pas grandi (%d x %d)" % [qui, cadre.size.x, cadre.size.y])
 
 
 # --- Les essais ---------------------------------------------------------------
@@ -147,20 +155,24 @@ func _au_depart() -> void:
 	_reputation(0)
 	await _ouvrir(ISAURE)
 	var vendues := _lignes(false)
+	_verifier(_boutique.onglets.current_tab == 0 and _couleurs(vendues).keys() == ["peu_commun"] and vendues.all(func(b: Button) -> bool: return b.has_node("Prix")),
+		"Isaure s'ouvre sur « Acheter » et vend du vert, chaque ligne avec son prix %s" % _couleurs(vendues))
+	var barre: VScrollBar = _boutique.rayon.get_v_scroll_bar()
+	_verifier(barre.max_value <= barre.page, "« Acheter » se voit toujours sans défiler")
+	_verifier(_boutique.onglets.get_tab_title(2) == "À venir : réputation 5" and not _boutique.onglets.is_tab_hidden(2),
+		"le troisième onglet dit la prochaine ouverture : « %s »" % _boutique.onglets.get_tab_title(2))
+	await _onglet(2)
 	var grises := _lignes(true)
-	_verifier(_couleurs(vendues).keys() == ["peu_commun"], "Isaure vend du vert %s" % _couleurs(vendues))
 	_verifier(grises.size() == vendues.size() and _couleurs(grises).keys() == ["rare"]
-		and grises.all(func(b: Button) -> bool: return b.disabled and b.get_meta("a_venir") == 5 and b.get_node("AVenir").text == "à la réputation 5"),
-		"et montre en gris la même chose en bleu, « à la réputation 5 » (%d lignes pour %d en vente)" % [grises.size(), vendues.size()])
-	var epee := _ligne_de(vendues, "epee")
+		and grises.all(func(b: Button) -> bool: return b.disabled and b.get_meta("a_venir") == 5 and b.get_node("AVenir").text == "à la réputation 5" and not b.has_node("Prix")),
+		"il montre en gris la même chose en bleu, « à la réputation 5 », sans prix (%d lignes pour %d en vente)" % [grises.size(), vendues.size()])
 	var epee_bleue := _ligne_de(grises, "epee")
-	_verifier(epee != null and epee_bleue != null and epee_bleue.get_parent() == epee.get_parent() and epee_bleue.get_index() > epee.get_index(),
-		"l'épée bleue est rangée avec l'épée verte, après elle")
 	_verifier(epee_bleue != null and "Pas encore en vente : à la réputation 5 (Habitant)." in epee_bleue.tooltip_text and "Dégâts" in epee_bleue.tooltip_text,
-		"sa bulle dit ce qu'elle vaut et pourquoi elle ne s'achète pas : « %s »" % (epee_bleue.tooltip_text.replace("\n", " / ") if epee_bleue != null else ""))
-	var phrase: String = _boutique.suite.text
-	_verifier(_boutique.suite.visible and phrase.begins_with("Ta réputation : Étranger (0 / 10). Elle monte en finissant des quêtes.")
-		and "Lignes grises : en vente à la réputation 5 (Habitant)." in phrase, "la phrase : « %s »" % phrase)
+		"la bulle de l'épée bleue dit ce qu'elle vaut et pourquoi elle ne s'achète pas : « %s »" % (epee_bleue.tooltip_text.replace("\n", " / ") if epee_bleue != null else ""))
+	_verifier(_boutique.suite.text == "Ta réputation : Étranger (0 / 10). Elle monte en finissant des quêtes. Ces articles ne s'achètent pas encore : chaque ligne dit la réputation qui l'ouvrira.",
+		"la phrase du haut : « %s »" % _boutique.suite.text)
+	_verifier(_boutique.jamais.text.begins_with("Le légendaire ne se vend pas : il se gagne.") and "Arme" in _boutique.jamais.text
+		and _boutique.jamais.text.ends_with("l'épique non plus, il se gagne sur les boss et dans les quêtes."), "la phrase du bas : « %s »" % _boutique.jamais.text)
 	_tient_dans_la_fenetre("Isaure, 0")
 	var notees := Array(_journal).filter(func(l: String) -> bool: return l.contains("[marchand] chez %s, réputation 0, à venir : " % ISAURE))
 	_verifier(notees.size() == 1 and notees[0].contains("epee:rare:%d:force à 5" % NIVEAU), "une ligne au journal : %s" % (notees[0].left(140) if not notees.is_empty() else "rien"))
@@ -168,37 +180,50 @@ func _au_depart() -> void:
 	var sac: Dictionary = _joueur.inventaire.vers_dictionnaire().duplicate()
 	if epee_bleue != null:
 		await _cliquer(epee_bleue)
-	_verifier(_joueur.inventaire.pieces == bourse and _joueur.inventaire.vers_dictionnaire() == sac, "un clic sur la ligne grise n'achète rien")
+	_verifier(_joueur.inventaire.pieces == bourse and _joueur.inventaire.vers_dictionnaire() == sac, "un clic sur une ligne grise n'achète rien")
+	await _photo("isaure_a_venir_reputation_0")
+	await _onglet(0)
+	var epee := _ligne_de(_lignes(false), "epee")
+	var verte: String = epee.get_meta("cle") if epee != null else ""
 	if epee != null:
 		await _cliquer(epee)
-	_verifier(_joueur.inventaire.pieces < bourse and _joueur.inventaire.possede(epee.get_meta("cle")) and _lignes(true).size() == grises.size(),
-		"un clic sur l'épée verte l'achète, les lignes grises restent")
-	await _photo("isaure_reputation_0")
+	_verifier(verte != "" and _joueur.inventaire.pieces < bourse and _joueur.inventaire.possede(verte), "un clic sur l'épée verte l'achète (%s)" % verte)
+	await _photo("isaure_acheter_reputation_0")
 	await _ouvrir(GASPARD)
+	_verifier(_boutique.onglets.current_tab == 0 and _boutique.onglets.get_tab_title(2) == "À venir : réputation 2", "Gaspard : « %s »" % _boutique.onglets.get_tab_title(2))
+	await _onglet(2)
 	var outils := _lignes(true)
-	_verifier(outils.size() == 2 and outils.all(func(b: Button) -> bool: return str(b.get_meta("cle")).ends_with(":cuivre") and b.get_meta("a_venir") == 2),
-		"Gaspard montre en gris la pioche et la hache de cuivre, à la réputation 2 (%d lignes)" % outils.size())
-	_verifier("réputation 2 (Passant)" in _boutique.suite.text and not "légendaire" in _boutique.suite.text, "sa phrase : « %s »" % _boutique.suite.text)
+	_verifier(outils.size() == 8 and outils.all(func(b: Button) -> bool: return b.disabled)
+		and outils.filter(func(b: Button) -> bool: return str(b.get_meta("cle")).ends_with(":cuivre") and b.get_meta("a_venir") == 2).size() == 2
+		and outils.filter(func(b: Button) -> bool: return str(b.get_meta("cle")).ends_with(":cristal") and b.get_meta("a_venir") == 10).size() == 2,
+		"il montre en gris ses outils, du cuivre à 2 au cristal à 10 (%d lignes)" % outils.size())
+	_verifier(_boutique.jamais.text == "", "rien à dire du légendaire chez qui ne vend pas d'équipement : « %s »" % _boutique.jamais.text)
 	_tient_dans_la_fenetre("Gaspard, 0")
-	await _photo("gaspard_reputation_0")
+	await _photo("gaspard_a_venir_reputation_0")
 
 
 func _a_cinq() -> void:
 	print("\n-- Réputation 5 --")
 	_reputation(5)
 	await _ouvrir(ISAURE)
-	_verifier(_couleurs(_lignes(false)).keys() == ["rare"] and _lignes(true).is_empty(), "Isaure vend du bleu, plus rien de gris %s" % _couleurs(_lignes(false)))
-	_verifier("Le légendaire ne se vend pas : il se gagne." in _boutique.suite.text and not "Lignes grises" in _boutique.suite.text,
-		"sa phrase : « %s »" % _boutique.suite.text)
+	_verifier(_couleurs(_lignes(false)).keys() == ["rare"] and _lignes(true).is_empty() and _boutique.onglets.get_tab_title(2) == "À venir",
+		"Isaure vend du bleu, plus rien à venir %s" % _couleurs(_lignes(false)))
+	await _onglet(2)
+	_verifier(_boutique.suite.text.begins_with("Ta réputation : Habitant (5 / 10).") and _boutique.suite.text.ends_with("Rien de plus à venir ici : tout ce que vend %s est en vente." % _boutique.titre.text)
+		and "l'épique non plus" in _boutique.jamais.text, "l'onglet dit pourquoi il est vide : « %s » / « %s »" % [_boutique.suite.text, _boutique.jamais.text])
+	_tient_dans_la_fenetre("Isaure, 5")
 	await _ouvrir(THIBAULT)
+	var barre: VScrollBar = _boutique.rayon.get_v_scroll_bar()
+	_verifier(_couleurs(_lignes(false)).keys() == ["rare"] and barre.max_value <= barre.page, "Thibault vend du bleu, et tout se voit sans défiler")
+	await _onglet(2)
 	var grises := _lignes(true)
-	_verifier(_couleurs(_lignes(false)).keys() == ["rare"] and _couleurs(grises).keys() == ["epique"]
-		and grises.all(func(b: Button) -> bool: return b.get_meta("a_venir") == 9), "Thibault vend du bleu et montre du violet, à la réputation 9 (%d lignes)" % grises.size())
+	_verifier(_couleurs(grises).keys() == ["epique"] and grises.all(func(b: Button) -> bool: return b.get_meta("a_venir") == 9)
+		and _boutique.onglets.get_tab_title(2) == "À venir : réputation 9", "il montre du violet, à la réputation 9 (%d lignes)" % grises.size())
 	_verifier(_ligne_de(grises, "bottes") != null and _ligne_de(grises, "cuirasse") == null and _ligne_de(grises, "cape") == null,
 		"des bottes violettes à venir, mais ni cuirasse ni cape : celles-là se gagnent")
-	_verifier("réputation 9 (Champion)" in _boutique.suite.text, "sa phrase : « %s »" % _boutique.suite.text)
+	_verifier("Torse" in _boutique.jamais.text and "Cape" in _boutique.jamais.text and not "Pieds" in _boutique.jamais.text, "et la phrase du bas le dit : « %s »" % _boutique.jamais.text)
 	_tient_dans_la_fenetre("Thibault, 5")
-	await _photo("thibault_reputation_5")
+	await _photo("thibault_a_venir_reputation_5")
 
 
 func _a_neuf() -> void:
@@ -208,25 +233,26 @@ func _a_neuf() -> void:
 	var vendues := _lignes(false)
 	var couleurs := _couleurs(vendues)
 	_verifier(couleurs.has("epique") and couleurs.has("rare") and couleurs.size() == 2 and _lignes(true).is_empty(),
-		"Thibault vend du violet, du bleu là où cela se gagne, et plus rien de gris %s" % couleurs)
+		"Thibault vend du violet, du bleu là où cela se gagne, et plus rien n'est à venir %s" % couleurs)
+	var barre: VScrollBar = _boutique.rayon.get_v_scroll_bar()
+	_verifier(barre.max_value <= barre.page, "tout se voit sans défiler")
 	var bottes := _ligne_de(vendues, "bottes")
 	var cuirasse := _ligne_de(vendues, "cuirasse")
 	_verifier(bottes != null and cuirasse != null and Butin.objet_possede(bottes.get_meta("cle"))["rarete"] == "epique"
 		and Butin.objet_possede(cuirasse.get_meta("cle"))["rarete"] == "rare", "bottes violettes, cuirasse bleue")
-	var phrase: String = _boutique.suite.text
-	_verifier("Le légendaire ne se vend pas : il se gagne." in phrase and "Torse" in phrase and "épique se gagne aussi, sur les boss et dans les quêtes." in phrase,
-		"sa phrase dit ce qui ne se vend pas : « %s »" % phrase)
-	_tient_dans_la_fenetre("Thibault, 9")
+	var violettes: String = bottes.get_meta("cle") if bottes != null else ""
 	if bottes != null:
 		await _cliquer(bottes)
-		_verifier(_joueur.inventaire.possede(bottes.get_meta("cle")), "les bottes violettes s'achètent")
-	await _photo("thibault_reputation_9")
+	_verifier(violettes != "" and _joueur.inventaire.possede(violettes), "les bottes violettes s'achètent (%s)" % violettes)
+	await _photo("thibault_acheter_reputation_9")
 	var legendaires := 0
+	var lignes := 0
 	for voulue in 11:
 		_joueur.quetes.enregistrer_quete(QUETE, 10).fois_rendue = voulue
 		for id_pnj: String in [ISAURE, THIBAULT, GASPARD]:
 			await _ouvrir(id_pnj)
-			legendaires += _boutique.rayon.boutons.filter(func(b: Button) -> bool:
-				return Catalogue.obtenir_objet(b.get_meta("cle")).get("rarete", "") == Butin.LEGENDAIRE).size()
-	_verifier(legendaires == 0, "de 0 à 10, chez les trois : aucune ligne légendaire, ni en vente ni à venir")
+			for ligne: Button in _lignes(false) + _lignes(true):
+				lignes += 1
+				legendaires += int(Catalogue.obtenir_objet(ligne.get_meta("cle")).get("rarete", "") == Butin.LEGENDAIRE)
+	_verifier(legendaires == 0 and lignes > 300, "de 0 à 10, chez les trois : aucune ligne légendaire, ni en vente ni à venir (%d lignes lues)" % lignes)
 	_boutique.fermer()
