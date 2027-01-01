@@ -189,6 +189,11 @@ func _empeche() -> bool:
 		or _combat._vol_interdit(Catalogue.obtenir_capacite(PORTEE_DE))
 
 
+func _en_selle() -> bool:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	return vol != null and vol.has_method("frappe_en_selle") and vol.frappe_en_selle()
+
+
 func _atteint(cible: Node3D) -> bool:
 	if cible == null or not cible.est_vivant():
 		return false
@@ -196,8 +201,8 @@ func _atteint(cible: Node3D) -> bool:
 	var capacite := _coup()
 	var vers := cible.global_position - _joueur.global_position
 	vers.y = 0.0
-	# Sous les pieds ou sur la tête (vol), il n'y a pas de dos.
-	if vers.length() > 0.5 and vers.normalized().dot(_joueur.devant()) < cos(deg_to_rad(DEMI_ANGLE)):
+	# Sous les pieds ou sur la tête (vol), il n'y a pas de dos ; à cheval non plus : on frappe des deux côtés.
+	if vers.length() > 0.5 and not _en_selle() and vers.normalized().dot(_joueur.devant()) < cos(deg_to_rad(DEMI_ANGLE)):
 		return false
 	if not tir.is_empty():
 		return _combat._refus_de_visee(cible, tir) == ""

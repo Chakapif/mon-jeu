@@ -188,9 +188,10 @@ func _frapper_en_selle() -> void:
 				break
 			cible.global_position = _heros().global_position + Vector3(1.9, 0.0, 0.6)
 			if i % 20 == 0:
-				combat.lancer_case(0)
+				combat.lancer_case(0)  # ce que fait la touche, sort appris ou non : jamais d'erreur
+				combat.lancer("coup_puissant")
 			await physics_frame
-		_verifier(coups[0] > 0 and coups[1] > 0, "%s : %d coups partis, %d portés, en selle" % [id, coups[0], coups[1]])
+		_verifier(coups[0] > 0 and coups[1] > 0, "%s : %d sorts partis, %d coups portés, en selle (barre : %s)" % [id, coups[0], coups[1], combat._barre()])
 		_verifier(_d.cheval.en_selle or _d.phase > Phase.TRAVERSE, "   frapper ne fait pas descendre")
 		combat.capacite_appliquee.disconnect(compter)
 		combat.coup_porte.disconnect(toucher)
