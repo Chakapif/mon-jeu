@@ -139,7 +139,13 @@ func a_un_nid() -> bool:
 
 # Ni œuf ni dragon : l'œuf est dans son nid. Un œuf déjà posé ailleurs (une partie d'avant) y reste.
 func _tenir_le_nid() -> void:
-	if not a_un_nid() or not _etat().is_empty():
+	if not a_un_nid():
+		return
+	if not _etat().is_empty():
+		if _au_nid and is_instance_valid(oeuf):  # pris ou donné autrement : il n'est plus au nid
+			oeuf.queue_free()
+			oeuf = null
+		_au_nid = false
 		return
 	var ouvert := _le_nid_est_ouvert()
 	if is_instance_valid(oeuf) and (not _au_nid or ouvert == _nid_ouvert):
