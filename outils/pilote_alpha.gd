@@ -5634,6 +5634,15 @@ func _jouer_le_module(der, etape: Dictionary, cle: String) -> String:
 			t0 = _temps
 			if not bool(await module.debut(self, etape)):
 				break
+		if cle.begins_with("18_") and _dans_un_monde():
+			# En allant au mur des noms, une porte de Morvan de la cour l'a pris (052718) : il rentre, et reprend.
+			await module.fin(self, etape)
+			print("PORTE PRISE PAR ERREUR | %s | il rentre" % cle)
+			await _attendre(1.0)
+			await _rentrer_du_monde()
+			if _fini_sur_mort or not bool(await module.debut(self, etape)):
+				break
+			t0 = _temps
 		if _curieux != null and _curieux.veut_mourir(cle):
 			await module.fin(self, etape)
 			await _curieux.se_laisser_tuer(cle)

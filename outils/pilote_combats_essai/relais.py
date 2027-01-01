@@ -20,11 +20,13 @@ import glob, hashlib, os, re, shutil, signal, subprocess, sys, time
 
 partie, derniere, ensemble = sys.argv[1], sys.argv[2], int(sys.argv[3])  # la dernière : un nombre, ou « 10b »
 ESSAIS, DUREE_S = int(os.environ.get("ESSAIS", 40)), float(os.environ.get("DUREE_S", 7200))
-VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU|^CURIEUX|^FOUILLE|^ATTENTE VUE|^ÉTAPE VUE|^BUTE|^PAS DE CÔTÉ|^ERROR: (?!.*(leaked at exit|still in use at exit|ObjectDB))|^RELEVÉ|relevé sur|mort : retour au château")
+VUS = re.compile(r"pilote : (étape |VERSION \||les dragons|autre carte|abri :|soin|MORT|module .* étape|TRAVERS|ERREUR|aucun chemin|partie gardée|acculé|traversée relue|ÉTAPES PAS FAITES)|^TRAVERSEE|^MORT|SCRIPT ERROR|TOURNE EN ROND|ATTENTE DU JEU|ERREUR DU JEU|^CURIEUX|^FOUILLE|^ATTENTE VUE|^ÉTAPE VUE|^BUTE|^PAS DE CÔTÉ|^ERROR: (?!.*(leaked at exit|still in use at exit|ObjectDB))|^RELEVÉ|^PORTE PRISE|relevé sur|mort : retour au château")
 BLOC = os.environ.get("BLOC", "") == "1"  # tout d'un trait : chacun joue jusqu'au bout, un mort repart du même départ
 MUET_S = float(os.environ.get("MUET_S", 330))
-os.makedirs("essais", exist_ok=True)
-os.makedirs("relais", exist_ok=True)
+NOM = os.environ.get("NOM", "")  # plusieurs relais dans le même essai (meute.py) : chacun ses dossiers
+ESS, REL = f"essais{NOM}", f"relais{NOM}"
+os.makedirs(ESS, exist_ok=True)
+os.makedirs(REL, exist_ok=True)
 debut_de_tout = time.time()
 
 
@@ -52,7 +54,7 @@ VITE = os.environ.get("VITE", "") == "1"
 JOUEURS = os.environ.get("JOUEURS", "") == "1"
 CURIEUX = os.environ.get("CURIEUX", "") == "1"
 MOURIR = os.environ.get("MOURIR", "")  # « 06_l_eglise_noire/messe,09_… » : là, il se laisse tuer une fois
-tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_"))), "f": "relais/depart.json", "debut": "relais/depart.json"}
+tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_"))), "f": f"{REL}/depart.json", "debut": f"{REL}/depart.json"}
 if NEUVE:
     tete["f"] = tete["debut"] = "neuve"
 else:
@@ -66,12 +68,12 @@ en_cours = {}
 def lancer(n):
     global departs
     departs += 1
-    d = f"essais/{n}/{departs:03d}"
+    d = f"{ESS}/{n}/{departs:03d}"
     os.makedirs(d, exist_ok=True)
     neuve = tete["f"] == "neuve"
     if not neuve:
         shutil.copy(tete["f"], f"{d}/depart.json")
-    env = dict(os.environ, XDG_DATA_HOME=f"/tmp/relais-{departs}")
+    env = dict(os.environ, XDG_DATA_HOME=f"/tmp/{REL}-{departs}")
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
     f = open(f"{d}/sortie.txt", "wb")
     p = subprocess.Popen(["godot", *(["--fixed-fps", "60"] if VITE else []), "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
@@ -88,11 +90,11 @@ def fermer(n):
     except ProcessLookupError:
         pass
     c["p"].wait()
-    shutil.rmtree(f"/tmp/relais-{c['d'][-3:].lstrip('0')}", ignore_errors=True)
+    shutil.rmtree(f"/tmp/{REL}-{c['d'][-3:].lstrip('0')}", ignore_errors=True)
 
 
 def garder():
-    subprocess.run(["tar", "cf", "essai.tar", "essais", "relais"], stderr=subprocess.DEVNULL)
+    subprocess.run(["tar", "cf", f"essai{NOM}.tar", ESS, REL], stderr=subprocess.DEVNULL)
 
 
 # Ce que cette preuve a joué : le jeu, l'outil et les modules, écrits par le dépôt, et l'empreinte des scripts eux-mêmes.
@@ -128,13 +130,13 @@ while not fini:
             if r > c["rang"]:
                 c["rang"] = r
                 if BLOC:
-                    garde = f"relais/{n}-{c['d'][-3:]}-{os.path.basename(f)}"
+                    garde = f"{REL}/{n}-{c['d'][-3:]}-{os.path.basename(f)}"
                     shutil.copy(f, garde)
                     dire(f"QUÊTE PASSÉE | {os.path.basename(f)[6:-5]} | exemplaire {n}, {c['d']}, {time.time() - c['t']:.0f} s après son départ | gardée : {garde} (empreinte {empreinte(garde)})")
                     garder()
             if r > tete["rang"] and not BLOC:
                 time.sleep(1)
-                garde = "relais/" + os.path.basename(f)
+                garde = REL + "/" + os.path.basename(f)
                 shutil.copy(f, garde)
                 tete.update(rang=r, f=garde, debut=garde, calme=RIEN, ratees=0)
                 rates, arrets = 0, []
@@ -149,7 +151,7 @@ while not fini:
             # quête 11, prise pour la suite de la 11).
             if not BLOC and c["rang"] == tete["rang"] and rang(quete) > tete["rang"] and (rang(quete), rang_c) > tete.get("calme", RIEN):
                 time.sleep(1)
-                garde = f"relais/calme_{quete}_{rang_c:02d}.json"
+                garde = f"{REL}/calme_{quete}_{rang_c:02d}.json"
                 shutil.copy(calme, garde)
                 tete.update(f=garde, calme=(rang(quete), rang_c), ratees=0)
                 dire(f"PARTIE AU CALME | {n} | {c['d']} | étape n° {rang_c} | les reprises partent de {garde} (empreinte {empreinte(garde)})")
@@ -169,7 +171,7 @@ while not fini:
             pas_faites.update(dict(c["pas"]))
             manque = " ; ".join(pas_faites.values())
             erreurs = {}
-            for f in glob.glob("essais/*/*/sortie.txt"):
+            for f in glob.glob(f"{ESS}/*/*/sortie.txt"):
                 for l in re.findall(r"(?:SCRIPT ERROR: .*|ERREUR DU JEU : .*|^ERROR: (?!.*(?:leaked at exit|still in use at exit|ObjectDB)).*)", open(f, errors="replace").read(), re.M):
                     erreurs[l[:200]] = erreurs.get(l[:200], 0) + 1
             for l, k in erreurs.items():
@@ -230,4 +232,4 @@ for n in list(en_cours):
     fermer(n)
 garder()
 dire(fini)
-dire("PARTIES | " + " ; ".join(f"{os.path.basename(f)} {empreinte(f)}" for f in sorted(glob.glob("relais/*.json"), key=os.path.getmtime)))
+dire("PARTIES | " + " ; ".join(f"{os.path.basename(f)} {empreinte(f)}" for f in sorted(glob.glob(f"{REL}/*.json"), key=os.path.getmtime)))
