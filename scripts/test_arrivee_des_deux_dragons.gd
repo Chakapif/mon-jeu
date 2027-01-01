@@ -13,7 +13,7 @@ extends "res://scripts/test_dragons_a_leur_quete.gd"
 ## Mêmes outils que test_dragons_a_leur_quete.gd. Code 1 si échec.
 
 const ECART_MAX_S := 15.0
-const VERIFIEES := 24  # moins : le test s'est arrêté en route
+const VERIFIEES := 31  # moins : le test s'est arrêté en route
 const DUEL := "res://scripts/bdd/data/duel_dragons.json"
 const EVENEMENTS := "res://scripts/bdd/data/evenements_manche.json"
 ## La voix enregistrée : où commence chaque phrase dans la scène, et dans le son (test_voix_coupee.gd).
@@ -30,6 +30,7 @@ func _lancer() -> void:
 	await _a_deux_comme_avant()
 	await _a_deux_au_lac()
 	_le_poids_des_images()
+	await _la_scene_passee()
 	await _le_heros_loin()
 	await _le_heros_s_eloigne()
 	await _sans_le_combat_a_deux()
@@ -189,6 +190,49 @@ func _a_deux_au_lac() -> void:
 	var attaques := get_first_node_in_group("dragon_attaques")
 	_verifier(attaques != null and not attaques.suspendu, "la scène finie, ses attaques reprennent")
 	_verifier(_evenement()._cycle_ouvert(), "le combat est ouvert")
+
+
+# Le joueur passe la scène (Espace tenue une seconde) pendant que Vorndrak attend encore son repère :
+# il doit être là ensuite, en vol, et se battre. Retenu caché et arrêté, il ne doit pas le rester.
+func _la_scene_passee() -> void:
+	print("\n-- La scène passée pendant que Vorndrak attend --")
+	await _appeles(LAC)
+	var ev := _evenement()
+	var passeur := root.get_node_or_null("PasserLaScene")
+	_verifier(passeur != null, "la carte d'essai laisse passer les scènes")
+	if passeur == null:
+		return
+	Input.action_release("sauter")
+	var commencee := false
+	for i in 600:
+		commencee = ev.scene_a_passer() != ""
+		if commencee:
+			break
+		await physics_frame
+	for i in 120:  # deux secondes de scène : il attend encore, loin de son repère
+		await physics_frame
+	_verifier(commencee and _dit("attend la scène") and not _la(ev._acteur("dragon_volant")), "la scène est commencée, Vorndrak attend encore")
+	Input.action_press("sauter")
+	for i in 600:
+		if passeur.passe:
+			break
+		await process_frame
+	_verifier(passeur.passe, "Espace tenue : la scène passe")
+	for i in 1200:
+		if not passeur.passe and ev.scene_a_passer() == "":
+			break
+		await process_frame
+	Input.action_release("sauter")
+	_verifier(not passeur.passe and ev.scene_a_passer() == "" and Engine.time_scale == 1.0, "elle est finie, le jeu a son allure")
+	var dragon: Node3D = ev._acteur("dragon_volant")
+	var avant: Vector3 = dragon.corps().global_position
+	await _secondes(3.0)
+	_verifier(_la(dragon) and dragon.can_process(), "Vorndrak est là et vivant : visible, pas arrêté")
+	_verifier(dragon.corps().global_position.distance_to(avant) > 1.0, "il vole : %.1f m en trois secondes" % dragon.corps().global_position.distance_to(avant))
+	var attaques := get_first_node_in_group("dragon_attaques")
+	_verifier(attaques != null and attaques.can_process() and not attaques.suspendu, "ses attaques reprennent")
+	_verifier(_la(ev._acteur("boss")) and ev._cycle_ouvert(), "Cethiel est en place, le combat est ouvert")
+	_verifier(_dit("entre, la scène est passée"), "journal : il entre parce que la scène est passée")
 
 
 func _le_heros_loin() -> void:
