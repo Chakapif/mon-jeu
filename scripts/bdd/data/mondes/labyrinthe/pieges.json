@@ -4,7 +4,7 @@
 	"nombre": 5, "neufs_au_moins": 2, "un_de_plus_tous_les": 2, "loin_du_heros_m": 14.0, "use_s": 20.0,
 	"geste_s": 2.0, "portee_m": 3.2,
 	"_signe": "Ce qui se lit de loin, par-dessus les murs : un mât de bronze de « haut_m », un disque de « disque_m » à son sommet. À armer : le disque est de bronze nu. Armé : il luit, turquoise (« arme », lumière de « lampe_m » de portée). Usé : le mât est brisé à « brise_m », sans disque. La braise, le doré, le blanc et le violet ont déjà un sens : aucun n'est pris.",
-	"signe": { "haut_m": 13.5, "disque_m": 2.6, "brise_m": 6.0, "lampe_m": 14.0, "bronze": [0.42, 0.30, 0.16], "arme": [0.10, 0.85, 0.78], "eclat": 1.3, "use": [0.10, 0.09, 0.08] },
+	"signe": { "haut_m": 13.5, "disque_m": 2.6, "brise_m": 6.0, "lampe_m": 14.0, "bronze": [0.42, 0.30, 0.16], "arme": [0.0, 0.80, 0.68], "eclat": 1.2, "use": [0.10, 0.09, 0.08] },
 	"_dalle": "La dalle qui déclenche, visible au sol : « taille » en travers puis le long du couloir, « haut_m » au-dessus du sol. Armée, son cadre luit de la couleur du signe. Elle part sous Talos comme sous le héros.",
 	"dalle": { "taille": [4.0, 4.0], "haut_m": 0.1, "cadre_m": 0.28, "pierre": [0.74, 0.68, 0.58] },
 	"_sortes": "« prete » : false, la sorte n'est pas encore écrite, elle n'est jamais posée. « nom » : au journal et à l'écran. « action » : ce que dit l'invite du geste. « cul_de_sac » : le mécanisme se pose au fond d'une impasse, la dalle dans la case d'après.",
