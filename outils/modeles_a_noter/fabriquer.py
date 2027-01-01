@@ -207,10 +207,26 @@ def court(texte, n):
     return texte if len(texte) <= n else texte[:n].rsplit(' ', 1)[0].rstrip(' ,;') + '…'
 
 
-def beau(nom):
-    nom = re.sub(r'\.gltf$', '', nom); nom = re.sub(r'_[A-Za-z0-9]{10,11}$|_[0-9a-f]{8}([0-9a-f]{24})?$', '', nom)
-    nom = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', nom); nom = re.sub(r'[-_]+', ' ', nom).strip()
+def beau(nom, mots={}):
+    nom = re.sub(r'\.gltf$', '', nom)
+    if not mots: nom = re.sub(r'_(?=[^_]*\d)[A-Za-z0-9]{10,11}$|_[0-9a-f]{8}([0-9a-f]{24})?$', '', nom)   # le numéro du site
+    nom = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', nom); nom = ' '.join(mots.get(m, m) for m in re.sub(r'[-_]+', ' ', nom).split())
     return nom[:1].upper() + nom[1:]
+
+
+def rencontres(boss, lignes):
+    """{identifiant Sketchfab: quête} : les modèles d'origine des boss, d'après les pages de nos crédits."""
+    faits = {}
+    for d, quete in boss.items():
+        for motif, f in lignes:
+            i = re.search(r'[0-9a-f]{32}', f['page'] or '')   # la première page de la ligne : son corps, pas ses accessoires
+            if i and (motif == d or motif.startswith(d + '/')): faits.setdefault(i[0], quete)
+    return faits
+
+
+def quete_de(m, boss, origines):
+    d = [b for b in boss if m['id'] == b or m['id'].startswith(b + '/')]
+    return boss[max(d, key=len)] if d else next((q for i, q in origines.items() if i in m['id'] or i in m['page']), None)
 
 
 # --- Tout réunir --------------------------------------------------------------------------------------
@@ -246,7 +262,7 @@ def main():
             q = {**{k: D[k] for k in ('auteur', 'licence', 'page') if k in D}, **q}
             if not q.get('auteur') or not LICENCES.match(q.get('licence', '')) or re.search(r'\bND\b', q['licence']): ecarter(r, 'auteur ou licence pas trouvés'); continue
             vus[h] = r; ids.add(sans)
-            m = {'id': sans, 'nom': q.get('nom') or beau(nom), 'auteur': court(q['auteur'], 90), 'licence': court(re.sub(r' ?\([^)]*\)?|\*', '', q['licence']), 40), 'page': q.get('page') or '',
+            m = {'id': sans, 'nom': S['noms'].get(sans) or q.get('nom') or beau(nom, S['mots'] if racine == 'assets' else {}), 'auteur': court(q['auteur'], 90), 'licence': court(re.sub(r' ?\([^)]*\)?|\*', '', q['licence']), 40), 'page': q.get('page') or '',
                 'categorie': D['categorie'], 'tour': D.get('tour', 2)}
             if racine == 'assets' and r not in reserve: jeu.append({**m, 'chemin': 'res://' + r})
             else: travail.append((m, p))
@@ -264,6 +280,11 @@ def main():
         for m, raison in e.map(un, travail):
             if raison: ecarter(m['id'], raison)
             else: dehors.append(m)
+    origines = rencontres(S['boss'], C)
+    for m in jeu + dehors:
+        quete = quete_de(m, S['boss'], origines)
+        if quete: m['quete'] = quete
+    print('cachés avant leur quête :', ' ; '.join(sorted(f"{m['nom']} ({m['quete'][:2]})" for m in jeu + dehors if 'quete' in m)))
     forme = lambda l: '[\n' + ',\n'.join('\t\t' + json.dumps(m, ensure_ascii=False) for m in sorted(l, key=lambda m: m['id'])) + '\n\t]'
     (paquet / 'liste.json').write_text('{"modeles": ' + forme(dehors) + '}\n', encoding='utf-8')
     dit = 'Fait par outils/modeles_a_noter/fabriquer.py, ne pas changer à la main. Les modèles du jeu qu\'on note chez le montreur (scripts/galerie/modeles_a_noter.gd). « id » : le nom stable, il ne change jamais. « tour » : 1 passe avant 2. « paquet » : le fichier facultatif qui apporte les autres.'

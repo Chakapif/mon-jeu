@@ -8,8 +8,10 @@ func _initialize() -> void:
 	var paquet := PCKPacker.new()
 	var nombre := 0
 	var erreur := paquet.pck_start(options[1])
-	for sous in ["", "m", "images"]:
+	for sous in ["", "m", "images", "v"]:
 		var dossier: String = options[0].path_join(sous)
+		if not DirAccess.dir_exists_absolute(dossier):
+			continue  # les petites images viennent après
 		for nom in DirAccess.get_files_at(dossier):
 			if erreur == OK:
 				erreur = paquet.add_file("res://modeles_a_noter/".path_join(sous).path_join(nom), dossier.path_join(nom))

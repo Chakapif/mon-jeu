@@ -52,6 +52,7 @@ func _lancer() -> void:
 	_le_fichier()
 	_l_ordre()
 	_la_vraie_liste()
+	_les_boss()
 	_nettoyer_les_notes()
 	await _la_fenetre()
 	_l_archive()
@@ -139,7 +140,7 @@ func _la_vraie_liste() -> void:
 		vus[m["id"]] = true
 	_verifier(vus.size() > 100 and mauvais.is_empty(), "la liste du jeu : %d modèles, chacun un nom unique, un auteur, une licence, un fichier (%s)" % [vus.size(), mauvais.slice(0, 5)])
 	var liste := Liste.new(3)
-	_verifier(liste.modeles.size() == vus.size() and liste.categories.size() > 3 and liste.dans_le_paquet > 0,
+	_verifier(liste.modeles.size() == vus.size() and liste.familles.size() > 3 and liste.dans_le_paquet > 0,
 		"sans le paquet : ceux du jeu seulement, et le nombre des autres (%d)" % liste.dans_le_paquet)
 
 
@@ -155,11 +156,13 @@ func _la_fenetre() -> void:
 	_verifier(paused and root.disable_3d and _fenetre.is_in_group("fenetres_ouvertes"), "ouverte : le jeu attend et ne se dessine plus")
 	var premier := _nom()
 	_verifier(premier == "m0" and _fenetre.plateau.modele != null, "le premier modèle est là")
+	_verifier(_fenetre._aide.visible and _fenetre._aide.find_children("*", "Label", true, false).size() >= 14, "la première fois, elle explique")
 	await _taper(KEY_7, true)
 	_verifier(Notes.new().note("m0") == 7, "la touche 7 note, et c'est écrit tout de suite")
 	_verifier(_nom() == "m3", "le suivant arrive seul ; l'absent (m1) et l'abîmé (m2) sont sautés : %s" % _nom())
 	_verifier(_dit("sauté : m1") and _dit("sauté : m2"), "les deux sautés sont au journal")
 	_verifier(_dit("note 7/9 : m0"), "la note est au journal")
+	_verifier(not _fenetre._aide.visible and "ta note : 7" in _fenetre._liste_vue.get_item_text(0), "l'aide se referme, et la liste montre la note")
 	_verifier(_mailles() == 1, "un seul modèle sur le plateau")
 	await _taper(KEY_KP_0, true)
 	_verifier(Notes.new().note("m3") == 0 and _nom() == "m4", "le 0 du pavé numérique note aussi")
@@ -192,12 +195,51 @@ func _la_fenetre() -> void:
 	_verifier(_nom() == "m4" and _fenetre._compte.text == "3 notés sur 6", "rouverte : on reprend au premier sans note, %s" % _fenetre._compte.text)
 	await _taper(KEY_9, true)
 	_verifier(_fenetre.rang == -1 and "Merci" in _fenetre._nom.text, "tout est noté : elle le dit")
+	await _trier()
+	_fenetre.filtrer(Fenetre.Filtre.A_NOTER)
 	await _taper(KEY_1)
-	_verifier(Notes.new().notes.size() == 4, "et une touche de plus ne note rien")
+	_verifier(Notes.new().notes.size() == 4 and _fenetre._vide.visible, "plus rien à noter : une touche de plus ne note rien, et elle le dit")
 	_fenetre.free()
 	_verifier(not paused and not root.disable_3d, "retirée ouverte, elle rend le jeu")
 	exposition.free()
 	derriere.free()
+
+
+# m0 : 2, m3 : 0, m5 : 5 et m4 : 9 sont notés ; m1 et m2 sont sautés.
+func _trier() -> void:
+	_fenetre.filtrer(Fenetre.Filtre.PREFERES)
+	await _calme()
+	_verifier(_fenetre.courants.size() == 1 and _nom() == "m4", "mes préférés : ceux notés 8 ou 9")
+	_fenetre.filtrer(Fenetre.Filtre.TOUS)
+	_fenetre.choisir_la_famille("Bêtes")
+	await _calme()
+	_verifier(_fenetre.courants.size() == 2 and "2 notés sur 2" in (_fenetre._familles.get_child(1) as Button).text, "une famille, et son compte")
+	_verifier(Notes.new().ou == {"famille": "Bêtes", "filtre": 0}, "la famille regardée est retenue pour la prochaine fois")
+	_fenetre.choisir_la_famille("")
+	_fenetre.recherche.grab_focus()
+	_fenetre.recherche.text = "modele 3"
+	_fenetre._refaire_la_liste()
+	await _calme()
+	_verifier(_fenetre.courants.size() == 1 and _nom() == "m3", "la recherche ignore les accents")
+	_envoyer(KEY_8)
+	await process_frame
+	_verifier(Notes.new().note("m3") == 0, "pendant qu'on cherche, un chiffre ne note pas")
+	_fenetre.recherche.text = ""
+	_fenetre.recherche.release_focus()
+	_fenetre._refaire_la_liste()
+
+
+# Chez les joueurs, un boss attend sa quête ; fini une fois, il reste, même la partie effacée.
+func _les_boss() -> void:
+	var boss := Liste.new(1).modeles.filter(func(m: Dictionary) -> bool: return m.get("quete", "") == "13_la_dame_du_lac")
+	var liste := Liste.new(1, {})
+	_verifier(not boss.is_empty() and liste.caches >= boss.size() and not liste.modeles.any(func(m: Dictionary) -> bool: return m.has("quete")),
+		"%d boss pas encore rencontrés sont cachés" % liste.caches)
+	var notes := Notes.new()
+	notes.voir(["13_la_dame_du_lac"])
+	liste = Liste.new(1, Notes.new().vues)
+	_verifier(boss.all(func(b: Dictionary) -> bool: return liste.modeles.any(func(m: Dictionary) -> bool: return m["id"] == b["id"])),
+		"sa quête finie une fois, Cethiel se montre, et c'est gardé avec les notes")
 
 
 func _ouvrir(exposition: Node3D) -> void:
@@ -209,9 +251,9 @@ func _ouvrir(exposition: Node3D) -> void:
 	var chemins := ["res://assets/%s.glb" % BONS[0], "res://assets/absent.glb", ICI + "/abime.glb", "res://assets/%s.glb" % BONS[1],
 		"res://assets/%s.glb" % BONS[2], "res://assets/%s.glb" % BONS[3]]
 	for i in chemins.size():
-		modeles.append({"id": "m%d" % i, "nom": "Modèle %d" % i, "auteur": "Quelqu'un", "licence": "CC0", "categorie": "Objets", "tour": 1, "chemin": chemins[i]})
+		modeles.append({"id": "m%d" % i, "nom": "Modèle %d" % i, "auteur": "Quelqu'un", "licence": "CC0", "categorie": "Objets" if i < 4 else "Bêtes", "tour": 1, "chemin": chemins[i]})
 	_fenetre.liste.modeles = modeles
-	_fenetre._choix.add_item(Fenetre.TOUT)
+	_fenetre.liste.familles.assign(["Bêtes", "Objets"])
 	_fenetre.ouvrir()
 	await _calme()
 

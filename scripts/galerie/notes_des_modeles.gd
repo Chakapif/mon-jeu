@@ -4,7 +4,10 @@ extends RefCounted
 ## =============================================================================
 ## Un seul fichier, user://notes_des_modeles.json. Aucune sauvegarde ne le connaît : recommencer,
 ## mourir, effacer ses parties ou changer de version n'y touche pas.
-##   {"version": 1, "graine": 123, "notes": {nom: {"note": 7, "quand": 1798…}}, "passes": {nom: 1798…}}
+##   {"version": 1, "graine": 123, "notes": {nom: {"note": 7, "quand": 1798…}}, "passes": {nom: 1798…},
+##    "vues": {quête de l'histoire: 1798…}, "ou": {"famille": "Bêtes", "filtre": 1}}
+## « vues » : les quêtes finies au moins une fois ; un boss rencontré le reste, même la partie effacée.
+## « ou » : ce qu'il regardait, pour rouvrir au même endroit.
 ## « nom » est le nom stable du modèle (modeles_a_noter.gd), jamais sa place dans la liste. Un nom
 ## que la liste ne connaît pas (paquet absent, modèle retiré) garde sa note.
 ## « graine » est tirée une fois : elle donne à chaque joueur son propre ordre.
@@ -22,6 +25,8 @@ static var chemin := "user://notes_des_modeles.json"
 var graine := 0
 var notes := {}
 var passes := {}
+var vues := {}
+var ou := {}
 var erreur := ""      # pourquoi la dernière écriture a raté
 
 
@@ -30,6 +35,8 @@ func _init() -> void:
 	graine = int(lu.get("graine", 0))
 	notes = lu.get("notes", {})
 	passes = lu.get("passes", {})
+	vues = lu.get("vues", {})
+	ou = lu.get("ou", {})
 	if graine == 0:
 		graine = randi_range(1, 0x7fffffff)
 
@@ -51,6 +58,21 @@ func passer(nom: String) -> bool:
 		return true
 	passes[nom] = _maintenant()
 	return _ecrire()
+
+
+## Retient les quêtes finies. N'écrit que s'il y en a une neuve.
+func voir(quetes: Array) -> void:
+	var neuves := quetes.filter(func(q: String) -> bool: return not vues.has(q))
+	for quete: String in neuves:
+		vues[quete] = _maintenant()
+	if not neuves.is_empty():
+		_ecrire()
+
+
+func retenir_ou(famille: String, filtre: int) -> void:
+	if ou.get("famille") != famille or int(ou.get("filtre", -1)) != filtre:
+		ou = {"famille": famille, "filtre": filtre}
+		_ecrire()
 
 
 static func _maintenant() -> float:
@@ -81,12 +103,19 @@ static func _comprendre(texte: String) -> Dictionary:
 		var fiche = json.data["notes"][nom]
 		if fiche is Dictionary and _nombre(fiche.get("note")) and fiche["note"] >= 0 and fiche["note"] <= NOTE_MAX:
 			bonnes[nom] = {"note": int(fiche["note"]), "quand": float(fiche["quand"]) if _nombre(fiche.get("quand")) else 0.0}
-	var sautes := {}
-	if json.data.get("passes") is Dictionary:
-		for nom: String in json.data["passes"]:
-			if _nombre(json.data["passes"][nom]):
-				sautes[nom] = float(json.data["passes"][nom])
-	return {"graine": int(json.data["graine"]) if _nombre(json.data.get("graine")) else 0, "notes": bonnes, "passes": sautes}
+	var place = json.data.get("ou")
+	return {"graine": int(json.data["graine"]) if _nombre(json.data.get("graine")) else 0, "notes": bonnes,
+		"passes": _dates(json.data.get("passes")), "vues": _dates(json.data.get("vues")),
+		"ou": {"famille": str(place.get("famille", "")), "filtre": int(place["filtre"])} if place is Dictionary and _nombre(place.get("filtre")) else {}}
+
+
+static func _dates(lues: Variant) -> Dictionary:
+	var bonnes := {}
+	if lues is Dictionary:
+		for nom: String in lues:
+			if _nombre(lues[nom]):
+				bonnes[nom] = float(lues[nom])
+	return bonnes
 
 
 static func _nombre(valeur: Variant) -> bool:
@@ -95,7 +124,7 @@ static func _nombre(valeur: Variant) -> bool:
 
 func _ecrire() -> bool:
 	_reunir(_lire())
-	var texte := JSON.stringify({"version": VERSION, "graine": graine, "notes": notes, "passes": passes}, "\t")
+	var texte := JSON.stringify({"version": VERSION, "graine": graine, "notes": notes, "passes": passes, "vues": vues, "ou": ou}, "\t")
 	erreur = _poser(texte)
 	return erreur == ""
 
@@ -111,6 +140,7 @@ func _reunir(autre: Dictionary) -> void:
 	for nom: String in autre["passes"]:
 		if not notes.has(nom):
 			passes[nom] = autre["passes"][nom]
+	vues.merge(autre["vues"])
 
 
 static func _poser(texte: String) -> String:

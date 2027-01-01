@@ -27,8 +27,17 @@
 		"torche": {"nom": "Torches", "soleil": "#9db4e0", "force": 0.06, "hauteur_deg": 50.0, "cote_deg": -40.0, "haut": "#04060c", "horizon": "#0c0f17", "ambiante": "#3a3f52", "ambiante_force": 0.25, "feux": 5.0}
 	},
 	"_lumieres": "« force » : le soleil ou la lune ; « feux » : deux feux de chaque côté du rang, 0 pour les éteindre. « jeu » : la lumière de la carte, telle quelle.",
-	"noter": {"avant_de_noter_s": 0.3, "mot_0": "à jeter", "mot_9": "superbe"},
-	"_noter": "La fenêtre où l'on note les modèles de 0 à 9 (fenetre_noter.gd). « avant_de_noter_s » : une touche ne compte qu'après ce temps devant le modèle. « mot_0 », « mot_9 » : ce que veulent dire les deux bouts de l'échelle. Choix provisoires.",
+	"noter": {"avant_de_noter_s": 0.3, "prefere_des": 8, "echelle": "0 : à jeter          5 : moyen          9 : superbe", "aide": [
+		["À quoi ça sert ?", "Tes notes nous disent quels modèles garder dans le jeu, et lesquels remplacer."],
+		["Comment noter ?", "Une touche de 0 à 9, ou un clic sur un chiffre. Le modèle suivant arrive tout seul."],
+		["Je me suis trompé ?", "Flèche gauche, ou un clic dans la liste : tu revois le modèle et tu changes ta note."],
+		["Je ne sais pas ?", "« Passer », ou flèche droite : pas de note, il reviendra à la fin."],
+		["Comment mieux le voir ?", "Glisse la souris pour le tourner, la molette pour approcher."],
+		["Faut-il tout noter ?", "Non. Arrête quand tu veux : tu reprendras ici, même après avoir fermé le jeu."],
+		["Mes notes peuvent-elles se perdre ?", "Non : elles sont à part de tes parties. Recommencer ou effacer une partie n'y touche pas."],
+		["Qui les voit ?", "Personne tant que tu ne nous envoies pas ton dossier de test : elles sont dedans.", "testeurs"]
+	]},
+	"_noter": "La fenêtre où l'on note les modèles de 0 à 9 (fenetre_noter.gd). « avant_de_noter_s » : une touche ne compte qu'après ce temps devant le modèle. « prefere_des » : à partir de quelle note un modèle est un préféré. « echelle » : ce que veulent dire les chiffres. « aide » : les questions d'un joueur et leurs réponses, montrées la première fois ; « testeurs » : seulement dans leur version. Choix provisoires.",
 	"mouvements": {"duree_s": 5.0, "morceaux": {
 		"barre": {"de": 0.0, "a": 0.08, "disparait": true},
 		"herse": {"de": 0.08, "a": 0.45, "monte_m": 1.2},
