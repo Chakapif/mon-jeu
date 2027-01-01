@@ -233,6 +233,7 @@ func _la_scene_passee() -> void:
 	_verifier(attaques != null and attaques.can_process() and not attaques.suspendu, "ses attaques reprennent")
 	_verifier(_la(ev._acteur("boss")) and ev._cycle_ouvert(), "Cethiel est en place, le combat est ouvert")
 	_verifier(_dit("entre, la scène est passée"), "journal : il entre parce que la scène est passée")
+	_verifier(not _dit("arrivée à deux"), "journal : pas d'écart annoncé pour une scène passée")
 
 
 func _le_heros_loin() -> void:

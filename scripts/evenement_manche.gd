@@ -1156,6 +1156,7 @@ func scene_a_passer() -> String:
 func scene_passee() -> void:
 	_taire_la_voix()
 	_faire_entrer_le_retenu("la scène est passée")
+	_entre_a = -1.0  # l'écart entre les deux arrivées ne se dit pas : la fin de la scène ne dure plus rien
 
 
 ## Le dragon volant tourne au loin : il attend la fin.
