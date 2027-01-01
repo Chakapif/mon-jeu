@@ -11,16 +11,21 @@ extends "res://scripts/test_mort_au_chateau.gd"
 ## Code 1 si échec.
 
 const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
-## Quête -> l'étape où l'on meurt, et ce qui s'y passe avant (le nom d'une fonction d'ici).
+## « quête/étape » où l'on meurt -> ce qui s'y passe avant (le nom d'une fonction d'ici, "" : rien).
 const MORTS := {
-	"1": ["os", ""], "2": ["vague", "_la_vague"], "3": ["plancher", ""], "4": ["allumer", ""], "5": ["soeur", ""], "6": ["messe", "_sur_place"],
-	"7": ["gardien", "_gardien"], "8": ["garm", "_chez_garm"], "9": ["roi", "_roi"], "10": ["premieres", "_la_vague"], "10b": ["carrefour", "_les_feux"],
-	"12": ["nuit", "_sur_place"], "13": ["cethiel", "_les_dragons"], "14": ["livre", "_au_livre"], "15": ["tour", ""],
-	"16": ["nuit_eau", "_combat_final"], "17": ["devant", ""], "18": ["geste", ""],
+	"1/os": "", "2/vague": "_la_vague", "2/mur": "_attendre", "3/plancher": "", "3/retour": "_sur_place", "4/allumer": "", "4/gardien": "_sur_place",
+	"5/soeur": "", "5/retour": "_attendre", "6/messe": "_sur_place", "7/elephant": "_sur_place", "7/gardien": "_gardien", "7/voix": "_sur_place",
+	"8/garm": "_chez_garm", "8/ombres": "_sur_place", "9/rocher": "_le_rocher", "9/roi": "_roi", "9/armee": "_sur_place",
+	"10/premieres": "_la_vague", "10/etal": "_attendre", "10b/carrefour": "_les_feux", "12/visiteur": "_sur_place", "12/sabres": "_au_pont",
+	"12/breche": "_attendre", "12/nuit": "_sur_place", "13/cethiel": "_les_dragons", "14/vorndrak": "_les_dragons", "14/livre": "_au_livre",
+	"14/ciel": "_sur_place", "15/oeuf": "_l_oeuf_couve", "15/sorcier": "_sur_place", "15/tour": "", "16/nuit_eau": "_combat_final",
+	"17/devant": "", "18/aube": "_sur_place", "18/geste": "_sur_place",
 }
 ## Ce qui peut différer, et pourquoi.
 const PERMIS := {
 	"PassageMonde": "créé au premier voyage, il reste et ne fait rien",
+	"PremiersPasPanneau": "décidé à l'ouverture, selon le niveau : cet essai commence au niveau 1, la partie rouverte non",
+	"Nord0": "le pays derrière la porte de guerre, posé quand on s'en approche ; ses postes sont tous debout",
 }
 
 
@@ -30,9 +35,10 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--quetes="):
 			voulues = argument.trim_prefix("--quetes=").split(",", false)
-	for numero: String in voulues:
-		if MORTS.has(numero):
-			await _comparer_la_carte(numero)
+	for voulue: String in voulues:
+		for mort: String in MORTS:
+			if mort == voulue or mort.get_slice("/", 0) == voulue:
+				await _comparer_la_carte(mort.get_slice("/", 0), mort.get_slice("/", 1), MORTS[mort])
 	if voulues.size() == MORTS.size() or "dix" in voulues:
 		await _dix_morts()
 	if voulues.size() == MORTS.size() or "gestes" in voulues:
@@ -40,14 +46,13 @@ func _lancer() -> void:
 	_finir()
 
 
-func _comparer_la_carte(numero: String) -> void:
-	var etape: String = MORTS[numero][0]
+func _comparer_la_carte(numero: String, etape: String, avant_de_mourir: String) -> void:
 	print("\n-- Quête %s, mort à « %s », sans recharger --" % [numero, etape])
 	await _amener(numero, etape)
 	var carte := current_scene
 	_verifier(await _jusqu_a(func() -> bool: return carte.has_meta(SurPlace.D_ORIGINE), 60.0), "la carte est posée")
-	if MORTS[numero][1] != "":
-		await call(MORTS[numero][1])
+	if avant_de_mourir != "":
+		await call(avant_de_mourir)
 	var id := _quete()
 	var avant := _photo()
 	_lignes.clear()
@@ -72,7 +77,7 @@ func _comparer_la_carte(numero: String) -> void:
 	for quoi: String in neuve:
 		var en_plus := _sans_permis(_moins(sur_place[quoi], neuve[quoi]))
 		var en_moins := _sans_permis(_moins(neuve[quoi], sur_place[quoi]))
-		_verifier(en_plus.is_empty() and en_moins.is_empty(), "%s, %s : pareil qu'une carte neuve (%d)%s%s" % [numero, quoi, neuve[quoi].size(),
+		_verifier(en_plus.is_empty() and en_moins.is_empty(), "%s/%s, %s : pareil qu'une carte neuve (%d)%s%s" % [numero, etape, quoi, neuve[quoi].size(),
 			"" if en_plus.is_empty() else ", EN PLUS : %s" % [en_plus.slice(0, 14)], "" if en_moins.is_empty() else ", EN MOINS : %s" % [en_moins.slice(0, 14)]])
 	await _finir_la_quete(id)
 
@@ -96,7 +101,7 @@ func _moins(a: Array, b: Array) -> Array:
 
 
 func _sans_permis(liste: Array) -> Array:
-	return liste.filter(func(un: Variant) -> bool: return not PERMIS.keys().any(func(p: String) -> bool: return p in str(un)))
+	return liste.filter(func(un: Variant) -> bool: return not PERMIS.keys().any(func(p: String) -> bool: return p in str(un) and not "tombé" in str(un)))
 
 
 # --- La photo de la carte ---------------------------------------------------------------
@@ -124,6 +129,9 @@ func _carte() -> Dictionary:
 	var chateau := get_first_node_in_group("chateau_cassable")
 	for nom: String in chateau.murs:
 		p["château"].append("%s %s" % [nom, chateau.murs[nom].etat()])
+	for rocher: Node in get_first_node_in_group("systeme_rochers_roulants").get_children():
+		if rocher is Node3D:
+			p["château"].append("rocher %s" % rocher.global_position.snappedf(1.0))
 	for nom: String in chateau.portes:
 		p["château"].append("%s %s" % [nom, chateau.portes[nom].etat()])
 	for groupe: String in ["projectiles_ennemis", "projectiles_joueur", "essai_en_cours", "mort_gratuite", "dragon_allie", "feux", "boss",
@@ -138,7 +146,7 @@ func _carte() -> Dictionary:
 	p["lieux"].append("îles %s, portail noir %s" % [iles.presentes if iles != null else "aucune", get_first_node_in_group("boss_final").portail != null])
 	p["héros"] = ["vague %d" % _joueur.vague, "dragon %s" % _joueur.dragon.get("etape", "aucun"), "loup %s" % not _joueur.compagnon.is_empty(),
 		"vitesse %.1f" % _heros().vitesse, "collision %d" % _heros().collision_mask, "vol %s" % _heros().get_node("VolPlane").actif(),
-		"visible %s" % _heros().visible, "effets %s" % [_heros().get_children().map(_nom)], "interface %s" % carte.get_node("Hud").visible]
+		"visible %s" % _heros().visible, "interface %s" % carte.get_node("Hud").visible] + _heros().get_children().map(_nom)
 	p["sons"] = root.get_node("Sons").revenants().map(func(r: Array) -> String: return str(r[0]))
 	return p
 
@@ -157,6 +165,26 @@ func _sur_place() -> void:
 	if lieu is Array:
 		_poser(Vector3(lieu[0], float(lieu[1]) + 1.0, lieu[2]))
 	await _secondes(8.0)
+
+
+func _attendre() -> void:
+	await _secondes(10.0)
+
+
+func _le_rocher() -> void:
+	var systeme := get_first_node_in_group("systeme_rochers_roulants")
+	for rocher: Node3D in systeme.get_children().filter(func(n: Node) -> bool: return n is Node3D):
+		rocher.global_position += Vector3(6.0, 2.0, 6.0)
+	await _secondes(2.0)
+
+
+func _au_pont() -> void:
+	await _partir_pour("pont_des_sabres")
+
+
+func _l_oeuf_couve() -> void:
+	await _oeuf()
+	await _oeuf()
 
 
 func _la_vague() -> void:

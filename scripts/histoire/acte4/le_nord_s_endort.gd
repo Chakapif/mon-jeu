@@ -132,6 +132,8 @@ func _aider() -> void:
 
 func _exit_tree() -> void:
 	_rendre_l_objectif()
+	if is_instance_valid(_cible):  # posée sur elle, qui reste quand la carte reste (relever_sur_place.gd)
+		_cible.queue_free()
 
 
 # Vrai s'il y avait une aide à retirer.
