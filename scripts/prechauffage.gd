@@ -105,6 +105,7 @@ func _prechauffer() -> void:
 		_dire(Mots.dire("effets"), 0.9)
 		await Effets.preparer(pivot)
 		MatieresEnJeu.poser(get_tree())
+		load("res://scripts/matieres/reserve_allegee.gd").tout_va_bien(get_node("/root/Debug"))
 	queue_free()
 
 

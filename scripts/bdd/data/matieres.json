@@ -1,0 +1,4 @@
+{
+	"_lisez_moi": "Les matières préparées d'avance (scripts/matieres/). fiches_vides : pose d'avance, dans la réserve de Godot, une fiche vide par matière du jeu, pour qu'il ne fabrique pas quatre versions inutiles (reserve_allegee.gd). false : Godot fait comme d'habitude, rien n'est retiré.",
+	"fiches_vides": true
+}

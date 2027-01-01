@@ -27,6 +27,7 @@ const Mots := preload("res://scripts/mots_du_chargement.gd")
 const Passage := preload("res://scripts/passage_de_carte.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
 const Matieres := preload("res://scripts/matieres/preparation.gd")
+const ReserveAllegee := preload("res://scripts/matieres/reserve_allegee.gd")
 ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
 const FORCER_D_AVANCE := "--ouverture-d-avance"
 ## Un test sans fenêtre l'allume aussi.
@@ -83,6 +84,7 @@ func _ready() -> void:
 	else:
 		set_process(false)
 	if DisplayServer.get_name() != "headless":
+		ReserveAllegee.alleger()
 		add_to_group(Matieres.CALME)  # le joueur lit l'accueil : les matières avancent (est_calme)
 		Matieres.atelier.call_deferred(get_tree())
 	if not _saut_fait:
@@ -261,6 +263,7 @@ func _ouvrir(carte: String) -> void:
 		get_tree().change_scene_to_file(chemin)
 		return
 	await _attendre_la_lecture(carte)
+	ReserveAllegee.attendre(get_node("/root/Debug"))  # avant la première matière de la carte
 	# La carte s'installe d'un coup : l'image va s'arrêter, l'écran le dit avant.
 	chargement.text = Mots.dire("installation")
 	Mots.noter(get_node("/root/Debug"), "accueil, %s" % carte, chargement.text)

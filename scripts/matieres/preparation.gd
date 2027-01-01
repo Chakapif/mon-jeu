@@ -19,6 +19,7 @@ extends Node
 const Fiche := preload("res://scripts/matieres/fiche_matiere.gd")
 const Ambiance := preload("res://scripts/matieres/ambiance_matiere.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
+const ReserveAllegee := preload("res://scripts/matieres/reserve_allegee.gd")
 const LISTE := "res://scripts/bdd/data/matieres_a_preparer.json"
 const NOM := "PreparationDesMatieres"
 ## Ses membres disent si c'est le moment : est_calme() -> bool.
@@ -139,7 +140,7 @@ func _input(_evenement: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if occupe or _neufs.is_empty() and _vue == null:
 		return
-	if not _neufs.is_empty() and c_est_calme():
+	if not _neufs.is_empty() and c_est_calme() and ReserveAllegee.prete():
 		_au_calme += 1
 		occupe = true
 		await _dessiner(_neufs, 1)
