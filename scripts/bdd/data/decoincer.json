@@ -1,5 +1,5 @@
 {
-	"_": "Système « decoincer » (decoincer.gd), carte d'essai : le héros qui demande à bouger, au sol, et reste à moins de « bouge_m » du même endroit pendant « coince_s » (le temps où il demande s'ajoute, touche relâchée ou non) est remis à la dernière place libre de son chemin, à moins de « rayon_m ». pas_s : une place retenue tous les tant ; ecart_m : au moins tant entre deux ; places : combien on en garde. Rien si le héros peut encore aller dans un des huit sens (adossé à un mur, le poussant exprès), ni en combat : coup donné ou reçu il y a peu, ou un ennemi à moins de « ennemi_m ». Jamais une place cachée par le décor (une porte refermée). boule_m : sans chemin gardé (partie rouverte déjà coincé), la place libre la plus proche où une boule de ce rayon va tout droit ; plus large que l'écart de deux barreaux. PROVISOIRE.",
+	"_": "Système « decoincer » (decoincer.gd), carte d'essai : le héros qui demande à bouger, au sol, et reste à moins de « bouge_m » du même endroit pendant « coince_s » (le temps où il demande s'ajoute, touche relâchée ou non) est remis à la dernière place libre de son chemin, à moins de « rayon_m ». pas_s : une place retenue tous les tant ; ecart_m : au moins tant entre deux ; places : combien on en garde. Rien si le héros peut encore aller dans un des huit sens (adossé à un mur, le poussant exprès), ni en combat : coup donné ou reçu il y a peu, ou un ennemi vivant à moins de « ennemi_m ». Sauf s'il pousse depuis « malgre_ennemi_s » sans avoir quitté la place (« malgre_ennemi_m ») et que le décor seul, aucun corps d'ennemi ou de personnage, le tient des huit côtés : il ne pourrait ni fuir ni se battre. Jamais une place cachée par le décor (une porte refermée). boule_m : sans chemin gardé (partie rouverte déjà coincé), la place libre la plus proche où une boule de ce rayon va tout droit ; plus large que l'écart de deux barreaux. PROVISOIRE.",
 	"bouge_m": 0.06,
 	"coince_s": 2.0,
 	"rayon_m": 2.0,
@@ -7,5 +7,7 @@
 	"ecart_m": 0.25,
 	"places": 80,
 	"ennemi_m": 6.0,
+	"malgre_ennemi_s": 4.0,
+	"malgre_ennemi_m": 0.2,
 	"boule_m": 0.15
 }
