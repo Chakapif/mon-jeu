@@ -131,7 +131,7 @@ func consigne(temps: String) -> void:
 	_garder_la_fiche()
 	var dite: Dictionary = _regle.get("consignes", {}).get(temps, _fiche_d_avant)
 	for champ: String in ["journal", "ou"]:
-		etape[champ] = str(dite.get(champ, _fiche_d_avant[champ])).replace("{premier_point}", str(Catalogue.arbre_talents().get("niveaux_par_point", 1)))
+		etape[champ] = str(dite.get(champ, _fiche_d_avant[champ])).replace("{premier_point}", str(int(Catalogue.arbre_talents().get("niveaux_par_point", 1))))
 	if dite.has("repere"):
 		montrer(vecteur(dite["repere"]))
 	noter("étape %s : l'objectif dit « %s »" % [id_etape, etape["journal"]])

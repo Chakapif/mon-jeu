@@ -160,7 +160,7 @@ func _avant_la_nuit() -> void:
 	joueur.personnage.definir_niveau(4)
 	await _secondes(2.0)
 	var dit: String = _histoire.deroulement.etape_en_cours()["journal"]
-	_verifier(_etape() == "02_la_porte/point" and "niveau 5" in dit and _ecran.ou_aller().distance_to(Vector3(-35.0, 0.4, -28.0)) < 5.0,
+	_verifier(_etape() == "02_la_porte/point" and "niveau 5." in dit and not "5.0" in dit and _ecran.ou_aller().distance_to(Vector3(-35.0, 0.4, -28.0)) < 5.0,
 		"au niveau 4, aucun point : « %s », le repère au champ de bataille %s" % [dit, _ecran.ou_aller()])
 	joueur.personnage.definir_niveau(maxi(niveau, 5))
 	await _secondes(2.0)
