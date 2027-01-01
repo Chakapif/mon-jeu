@@ -477,6 +477,7 @@ var _etape_a := 0.0
 var _etape_ou := Vector3.INF
 var _etape_dit := ""
 var _etape_agit := -1.0
+var _etape_appuis := 0
 var _bute_ou := Vector3.INF
 var _bute_a := 0.0
 
@@ -515,12 +516,13 @@ func _suivre_l_etape(ici: Vector3) -> void:
 		_etape_ou = ici
 		_etape_dit = ""
 		_etape_agit = -1.0
+		_etape_appuis = p._appuis
 	if cle == "":
 		return
 	# « Tu reviens de loin. Tout est à refaire. » : quatre secondes après une mort, ce n'est pas encore l'objectif.
 	if _etape_dit == "" and p._temps - _etape_a >= 1.5 and not _objectif().contains("Tu reviens de loin"):
 		_etape_dit = _juger(p._histoire.deroulement.etape_en_cours())
-	if _etape_agit < 0.0 and (ici.distance_to(_etape_ou) > 3.0 or p._dialogue.est_ouvert() or p._ennemi_eveille(20.0) != null):
+	if _etape_agit < 0.0 and (ici.distance_to(_etape_ou) > 3.0 or p._appuis != _etape_appuis or p._dialogue.est_ouvert() or p._ennemi_eveille(20.0) != null):
 		_etape_agit = p._temps - _etape_a
 
 
@@ -552,7 +554,7 @@ func _voir_s_il_bute(ici: Vector3) -> void:
 	if _bute_ou == Vector3.INF or ici.distance_to(_bute_ou) > 0.5 or not ["avancer", "pas_gauche", "pas_droite"].any(func(a: String) -> bool: return Input.is_action_pressed(a)):
 		if _bute_ou != Vector3.INF and p._temps - _bute_a > BUTE_S:
 			var dit := "BUTE | %s | en %s | %d s%s | devant : %s" % [_etape, str(_bute_ou.snappedf(0.01)), roundi(p._temps - _bute_a),
-				" | dans un autre monde" if p._dans_un_monde() else "", p._obstacle_vers(ici - p._joueur.global_basis.z * 2.0)]
+				" | dans un autre monde" if p._dans_un_monde() else "", p._obstacle_vers(ici + p._joueur.devant() * 2.0)]
 			print(dit)
 			p._noter(dit)
 		_bute_ou = ici

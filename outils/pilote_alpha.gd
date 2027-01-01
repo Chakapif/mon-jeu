@@ -3385,7 +3385,12 @@ func _touche(code: Key, enfoncee: bool) -> void:
 	_envoyer_la_touche(code, enfoncee)
 
 
+var _appuis := 0   # touches d'action pressées (pas la marche, pas la vue)
+
+
 func _envoyer_la_touche(code: Key, enfoncee: bool) -> void:
+	if enfoncee and not code in DEPLACEMENTS + [KEY_A, KEY_D, KEY_SHIFT]:
+		_appuis += 1
 	var evenement := InputEventKey.new()
 	evenement.physical_keycode = code
 	evenement.keycode = code

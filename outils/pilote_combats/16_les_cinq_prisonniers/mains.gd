@@ -121,6 +121,8 @@ func tenue(action: String) -> bool:
 
 ## Un appui bref ; faux si la touche est encore tenue d'un appui d'avant.
 func appuyer(action: String) -> bool:
+	if "_appuis" in pilote:
+		pilote._appuis += 1
 	if tenue(action):
 		return false
 	tenir(action, true)
