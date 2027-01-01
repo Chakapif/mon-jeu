@@ -63,5 +63,15 @@
 		"rend_les_sorts": true,
 		"attente_s": 20,
 		"description": "Fait revenir tous tes sorts d'un coup, sauf la touche 5 et le coup ultime. Rend aussi 600 points de mana."
+	},
+	{
+		"id": "buche",
+		"valeur": 40,
+		"pile_max": 20
+	},
+	{
+		"id": "pierre",
+		"valeur": 40,
+		"pile_max": 20
 	}
 ]

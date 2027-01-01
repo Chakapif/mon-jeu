@@ -7,6 +7,7 @@ extends SceneTree
 ## « RECENSEMENT » et « CALCUL » donnent les chiffres de la carte.
 
 const Arbres := preload("res://scripts/arbres.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 const Marchand := preload("res://scripts/marchand.gd")
 const Metiers := preload("res://scripts/metiers.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -67,6 +68,7 @@ func _lancer() -> void:
 	await _tester_la_coupe("moyen")
 	await _tester_la_coupe("grand")
 	auto.actif = false
+	_tester_jeanzantest()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
@@ -257,3 +259,25 @@ func _tester_la_coupe(taille: String) -> void:
 			"l'écran dit d'où vient la quantité : %s" % [a_l_ecran])
 		return
 	_verifier(false, "aucun %s arbre ne s'est laissé couper" % taille)
+
+
+# Jeanzantest reprend les réglages de la carte d'essai : elle ne doit rien voir de tout cela. En
+# dernier : ses réglages remplacent ceux de l'essai.
+func _tester_jeanzantest() -> void:
+	print("\n-- Jeanzantest ne change pas --")
+	var communs := {}
+	for objet: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(DONNEES + "objets.json")):
+		communs[objet["id"]] = objet
+	var essai := {}
+	for id: String in ["buche", "pierre"]:
+		essai[id] = Catalogue.obtenir_objet(id)
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
+	_verifier("essai" in str(Cartes.CARTES["jeanzantest"]["reglages"]), "elle hérite bien de l'essai (« %s »)" % Cartes.CARTES["jeanzantest"]["reglages"])
+	for id: String in ["buche", "pierre"]:
+		var lu := Catalogue.obtenir_objet(id)
+		_verifier(int(lu["valeur"]) == int(communs[id]["valeur"]) and int(lu["pile_max"]) == int(communs[id]["pile_max"]),
+			"%s : valeur %d et pile de %d, comme les données communes (sur l'essai : %d et %d)" % [
+				id, lu["valeur"], lu["pile_max"], essai[id]["valeur"], essai[id]["pile_max"]])
+	_verifier(not Catalogue.systeme_actif("bois") and not Catalogue.systeme_actif("pierre"),
+		"« bois » et « pierre » y sont éteints : ni bûcheron ni mineur, bois.json et pierre.json n'y sont pas lus")
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
