@@ -242,6 +242,7 @@ func _lancer(cle: String, chemin: PackedVector3Array) -> void:
 	vol.arrive.connect(_sur_arrivee.bind(cle, EffetObjet.degats(_donnees.personnage, lancer), chemin[0]))
 	_lanceur.get_parent().add_child(vol)
 	lance.emit(cle)
+	get_tree().call_group(&"retour_sur", &"sur_une_attaque", "objet lancé : %s" % cle)  # sa protection de retour tombe
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 

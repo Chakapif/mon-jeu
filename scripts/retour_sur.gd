@@ -148,8 +148,15 @@ func _annoncer() -> void:
 
 # Se protéger, esquiver ou se soigner n'est pas attaquer (« sans_attaque », retour_sur.json).
 func _sur_un_geste(capacite: Dictionary) -> void:
-	if _annoncee and _repit > 0.0 and not str(capacite.get("effet", "")) in _reglages["sans_attaque"]:
-		_finir_le_repit("protection levée : il attaque (%s)" % capacite.get("id", "?"))
+	if not str(capacite.get("effet", "")) in _reglages["sans_attaque"]:
+		sur_une_attaque(str(capacite.get("id", "?")))
+
+
+## Le héros attaque autrement que par un sort : un objet lancé (lancer_objets.gd), le souffle de sa
+## monture (dragon_allie.gd). Une protection annoncée tombe ; les autres ne changent pas.
+func sur_une_attaque(quoi: String) -> void:
+	if _annoncee and _repit > 0.0:
+		_finir_le_repit("protection levée : il attaque (%s)" % quoi)
 
 
 ## Un duel ou un lieu où l'on meurt sans rien perdre met un nœud dans le groupe

@@ -239,6 +239,8 @@ func _relancer_la_carte() -> void:
 # Le sol de la carte arrêtée ne porte rien : le héros ne bouge pas non plus. Son corps reste
 # dans le monde, comme dans passer_la_scene.gd : il ne « sort » de nulle part.
 func _arreter_le_heros() -> void:
+	if _heros.process_mode == Node.PROCESS_MODE_DISABLED:
+		return  # une scène qu'on passe le tient déjà (passer_la_scene.gd) : c'est elle qui le rendra
 	_heros_arrete = [_heros.process_mode, _heros.disable_mode]
 	_heros.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	_heros.process_mode = Node.PROCESS_MODE_DISABLED

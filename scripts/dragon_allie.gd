@@ -433,6 +433,7 @@ func attaquer() -> bool:
 		_coups.append(float(regle["annonce_s"]) + float(regle["dure_s"]) * i / float(regle["coups"]))
 	_montrer_le_souffle()
 	_noter("souffle")
+	get_tree().call_group(&"retour_sur", &"sur_une_attaque", "souffle de sa monture")  # sa protection de retour tombe
 	return true
 
 
