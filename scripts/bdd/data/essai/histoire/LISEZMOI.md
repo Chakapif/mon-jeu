@@ -57,6 +57,8 @@ Champs communs : `id`, `type`, `journal` (une phrase courte, 70 signes au plus :
 tant qu'elle dure), `phrases` (dites quand elle commence ; pour `parler`, dites par le personnage
 quand on lui parle), `phrases_fin`, `memoire` (notée quand elle est faite), `revient` (["qui"] : un mort
 qui revient, seulement si l'histoire le dit).
+Dans un autre monde (`mondes.json`), l'objectif change : `journal_la_bas` quand l'étape s'y joue (`monde`) ;
+sinon `journal_ailleurs`, et le repère est sur le portail du retour. Sans lui : « Repasse le portail. », puis `journal`.
 
 | type | ce qui la finit |
 |---|---|

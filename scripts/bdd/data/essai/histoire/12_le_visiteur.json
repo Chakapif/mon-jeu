@@ -144,6 +144,7 @@
 			"trace": "\\[histoire\\] passage : retour de pont_des_sabres",
 			"exemple": "[histoire] passage : retour de pont_des_sabres",
 			"journal": "Passe la porte du pont des mille sabres. Bats celui qui le garde.",
+			"journal_dedans": "Bats celui qui garde le pont.",
 			"journal_gagne": "C'est fini. Reviens dans la cour.",
 			"lieu": [
 				66.5,
@@ -215,6 +216,7 @@
 			"trace": "\\[histoire\\] passage : retour de labyrinthe",
 			"exemple": "[histoire] passage : retour de labyrinthe",
 			"journal": "Passe la porte du labyrinthe. Bats ce qui garde l'autre côté.",
+			"journal_dedans": "Bats ce qui garde l'autre côté.",
 			"journal_gagne": "C'est fini. Reviens dans la cour.",
 			"lieu": [
 				66.5,
@@ -260,6 +262,7 @@
 			"trace": "\\[histoire\\] passage : retour de clairiere",
 			"exemple": "[histoire] passage : retour de clairiere",
 			"journal": "Passe la porte de la clairière. Bats le cavalier qui la garde.",
+			"journal_dedans": "Bats le cavalier qui garde la clairière.",
 			"journal_gagne": "C'est fini. Reviens dans la cour.",
 			"phrases": [
 				{
