@@ -288,10 +288,10 @@ func _demander(quoi: StringName, arguments: Array, sinon: Variant) -> Variant:
 
 ## Lance la capacité rangée dans la case [param index] de la barre.
 func lancer_case(index: int) -> bool:
-	# En selle, c'est la monture qui attaque, quelle que soit la touche.
+	# En selle, c'est la monture qui attaque, quelle que soit la touche ; à cheval, c'est le héros.
 	var vol := _joueur.get_node_or_null("VolPlane")
-	if vol != null and is_instance_valid(vol.monture):
-		return vol.monture.attaquer()
+	if vol != null and is_instance_valid(vol.monture) and not vol.frappe_en_selle():
+		return vol.monture.has_method("attaquer") and vol.monture.attaquer()
 	if _demander(&"toucher", [index], false):
 		return true
 	var barre := _barre()
