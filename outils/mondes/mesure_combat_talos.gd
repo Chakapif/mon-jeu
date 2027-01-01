@@ -3,7 +3,7 @@ extends SceneTree
 ## mesure_combat_talos.gd — Ce que coûte le combat de Talos : calcul, physique, dessin
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://outils/mondes/mesure_combat_talos.gd -- <dossier> combat [secondes : 45]
-##   godot --resolution 960x540 --fixed-fps 20 --path . -s res://outils/mondes/mesure_combat_talos.gd -- <dossier> dessin [secondes : 20] [sans_vues]
+##   godot --resolution 960x540 --fixed-fps 20 --path . -s res://outils/mondes/mesure_combat_talos.gd -- <dossier> dessin [secondes : 20] [sans_vues] [prepare]
 ## « combat », sans rendu : un pilote se bat, les murs mugissent ; la durée de chaque image
 ## (calcul et physique ensemble), les plus longues avec ce que le journal disait, et ce que
 ## coûte à calculer chaque morceau du monde, arrêté à son tour.
@@ -12,7 +12,8 @@ extends SceneTree
 ## caché à son tour ; puis le même combat, dessiné : une image bien plus longue que les autres
 ## est une matière préparée à son premier dessin, et le journal dit laquelle. Peu d'images : un
 ## serveur sans carte graphique dessine au processeur (compter 12 Go de mémoire et une seconde
-## par image sur la carte d'essai).
+## par image sur la carte d'essai). « prepare » : avec les matières du combat dessinées
+## d'avance (talos.gd, éteint dans le jeu), pour comparer avec et sans sur une même machine.
 ##
 ## Les comptes de dessin ne dépendent pas de la carte graphique : ils se comparent d'une
 ## version à l'autre. Les durées sont celles de la machine qui mesure. « scripts_pire_ms » et
@@ -22,6 +23,7 @@ extends SceneTree
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Pilote := preload("res://scripts/mondes/talos/pilote_talos.gd")
+const Talos := preload("res://scripts/mondes/talos/talos.gd")
 const PIRES := 12
 
 var _dossier := ""
@@ -45,6 +47,7 @@ func _lancer() -> void:
 	var mode := mots[1] if mots.size() > 1 else "combat"
 	var secondes := float(mots[2]) if mots.size() > 2 else 45.0
 	DirAccess.make_dir_recursive_absolute(_dossier)
+	Talos.prepare_d_avance = "prepare" in mots
 	_dessine = DisplayServer.get_name() != "headless"
 	if mode == "dessin":
 		_images_par_mesure = 6

@@ -143,13 +143,20 @@ func installer(monde: Node3D, anneau: Node3D = null, place: Node3D = null, _pier
 
 # --- Préparer les matières d'avance ------------------------------------------------------
 
-# Une matière se prépare à son premier dessin, et tout le jeu l'attend (prechauffage.gd) : au
-# premier coup de Talos, l'image durait plus d'une demi-seconde sur une vieille carte. Dès
-# l'arrivée, ce que le combat montrera est donc dessiné une fois, minuscule, devant la
-# caméra : ses zones, de l'annonce au coup, son rocher, son bronze. Sans écran (les tests),
-# il n'y a rien à préparer.
+## Allumé par l'outil de mesure (outils/mondes/mesure_combat_talos.gd, « prepare ») ; dans le
+## jeu, c'est « prepare_d_avance » de talos.json qui décide.
+static var prepare_d_avance := false
+
+# Une matière se prépare à son premier dessin, et tout le jeu l'attend (prechauffage.gd) : une
+# piste pour l'image de plus d'une demi-seconde vue au premier coup sur une vieille carte.
+# Dès l'arrivée, ce que le combat montrera est dessiné une fois, minuscule, devant la caméra :
+# ses zones, de l'annonce au coup, son rocher, son bronze. ÉTEINT : sur le serveur, sans carte
+# graphique, les longues images du premier coup sont restées les mêmes ; à mesurer sur une
+# vraie carte avant d'allumer. Sans écran (les tests), il n'y a rien à préparer.
 func _preparer_les_matieres() -> void:
 	var camera := get_viewport().get_camera_3d()
+	if not (prepare_d_avance or bool(reglages["talos"].get("prepare_d_avance", false))):
+		return
 	if DisplayServer.get_name() == "headless" or camera == null:
 		return
 	var debut := Time.get_ticks_msec()
