@@ -286,11 +286,15 @@ func _de_cote(plat: Vector3) -> Vector3:
 	_pousse_vu = t
 	if t - _pousse_a < COINCE_S or not pilote.has_method("_ennemi_eveille") or pilote._ennemi_eveille(15.0) != null or ici.y > 300.0:
 		return plat
+	var devant_lui: String = pilote._obstacle_vers(ici + plat.normalized() * 2.0)
+	if devant_lui.count("rien à") >= 2:
+		_pousse_a = t  # rien devant : étourdi, emporté, au bord d'une île… ce n'est pas un obstacle
+		return plat
 	_cote = -_cote
 	_cote_a = t
 	_pousse_ou = Vector3.INF
 	var dit := "PAS DE CÔTÉ | %s | en %s | à %s | devant : %s" % [pilote.get("_cle_en_cours"), str(ici.snappedf(0.01)),
-		"gauche" if _cote > 0.0 else "droite", pilote._obstacle_vers(ici + plat.normalized() * 2.0)]
+		"gauche" if _cote > 0.0 else "droite", devant_lui]
 	print(dit)
 	pilote._noter(dit)
 	return plat.rotated(Vector3.UP, _cote)
