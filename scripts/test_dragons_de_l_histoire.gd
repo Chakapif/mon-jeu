@@ -368,9 +368,7 @@ func _partie_vorndrak() -> void:
 	await _le_heros_meurt()
 	await _quete_recommencee(14, "vorndrak", ["mort:vorndrak", "fait:14_vorndrak"], ["mort:cethiel"])
 	_verifier(not _vorndrak_vole(), "il n'est pas là avant qu'on l'appelle")
-	_verifier(await _au_lac(40.0), "au lac, il s'annonce")
-	await _secondes(6.0)
-	_verifier(not _vorndrak_vole() and not _evenement().journal.any(func(l: String) -> bool: return "la quête recommence" in l), "pendant l'annonce il ne paraît pas, et sa venue ne repart pas")
+	await _rien_pendant_l_annonce()
 	await _les_voila(2)
 	_verifier(_vorndrak_vole() and not _cethiel_debout(), "au lac, lui seul revient")
 	await _tuer_vorndrak()
@@ -391,8 +389,16 @@ func _partie_vorndrak() -> void:
 	await _secondes(2.0)
 	_verifier(_joueur.histoire.sait("mort:cethiel") and not _joueur.histoire.sait("mort:vorndrak"), "rouverte à la quête 14 recommencée")
 	_verifier(not _vorndrak_vole() and not _cethiel_debout(), "personne avant l'appel")
+	await _rien_pendant_l_annonce()  # la venue d'avant, gagnée, est encore écrite dans la partie
 	await _les_voila(2)
 	_verifier(_vorndrak_vole() and not _cethiel_debout(), "au lac, lui seul revient, malgré la victoire gardée")
+
+
+func _rien_pendant_l_annonce() -> void:
+	_verifier(await _au_lac(40.0), "au lac, il s'annonce")
+	await _secondes(14.0)
+	_verifier(_horloge.etat("dragons") == Horloge.SIGNES and not _vorndrak_vole()
+		and not _evenement().journal.any(func(l: String) -> bool: return "la quête recommence" in l), "pendant l'annonce il ne paraît pas, et sa venue ne repart pas")
 
 
 func _partie_suite() -> void:
