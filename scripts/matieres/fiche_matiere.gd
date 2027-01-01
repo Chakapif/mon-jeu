@@ -19,6 +19,22 @@ const SANS_EFFET := ["render_priority", "resource_local_to_scene", "heightmap_mi
 const DE_DESSIN := ["shaded", "transparent", "double_sided", "no_depth_test", "billboard", "fixed_size", "alpha_cut",
 	"alpha_antialiasing_mode", "texture_filter"]
 
+static var _neuves := {}  # classe -> ses valeurs de départ
+
+
+# Ce que vaut chaque interrupteur sur une matière (ou un dessin) neuve.
+static func _neuve(classe: String) -> Dictionary:
+	if not _neuves.has(classe):
+		var neuve: Object = ClassDB.instantiate(classe)
+		var valeurs := {}
+		for p: Dictionary in neuve.get_property_list():
+			if p["type"] in [TYPE_BOOL, TYPE_INT] and p["usage"] & PROPERTY_USAGE_STORAGE and not p["name"] in SANS_EFFET:
+				valeurs[String(p["name"])] = int(neuve.get(p["name"]))
+		if neuve is Node:
+			neuve.free()
+		_neuves[classe] = valeurs
+	return _neuves[classe]
+
 
 ## La fiche de [param matiere], ou {} si elle ne se prépare pas (particules, ciel, rien).
 static func de(matiere: Material) -> Dictionary:
@@ -33,11 +49,11 @@ static func de(matiere: Material) -> Dictionary:
 	var fiche := {"m": {}}
 	if matiere is ORMMaterial3D:
 		fiche["orm"] = true
-	for p: Dictionary in matiere.get_property_list():
-		if p["type"] in [TYPE_BOOL, TYPE_INT] and p["usage"] & PROPERTY_USAGE_STORAGE and not p["name"] in SANS_EFFET:
-			var valeur := int(matiere.get(p["name"]))
-			if valeur != int(ClassDB.class_get_property_default_value(matiere.get_class(), p["name"])):
-				fiche["m"][String(p["name"])] = valeur
+	var neuve := _neuve("ORMMaterial3D" if matiere is ORMMaterial3D else "StandardMaterial3D")
+	for nom: String in neuve:
+		var valeur := int(matiere.get(nom))
+		if valeur != neuve[nom]:
+			fiche["m"][nom] = valeur
 	return fiche
 
 
@@ -47,9 +63,10 @@ static func de_dessin(dessin: GeometryInstance3D) -> Dictionary:
 	if sorte == "":
 		return {}
 	var fiche := {"d": sorte, "m": {}}
+	var neuf := _neuve(sorte)
 	for nom: String in DE_DESSIN:
 		var valeur := int(dessin.get(nom))
-		if valeur != int(ClassDB.class_get_property_default_value(sorte, nom)):
+		if neuf.has(nom) and valeur != neuf[nom]:
 			fiche["m"][nom] = valeur
 	return fiche
 
