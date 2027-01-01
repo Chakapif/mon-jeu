@@ -58,6 +58,7 @@ func _lancer() -> void:
 	_tester_les_boss()
 	_tester_ce_qui_s_ouvrira()
 	_tester_le_calcul()
+	_tester_l_etal_rebati()
 	_tester_la_tendance()
 	_tester_la_carte_de_jeu()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -304,6 +305,26 @@ func _tester_le_calcul() -> void:
 			return "%s %s" % [rarete, Butin.texte_monnaie(Marchand.prix_achat(Butin.cle(id, rarete, 10)))]))])
 	_verifier(Marchand.prix_achat("epee:rare:10") == roundi(Butin.prix("epee:rare") * (1.0 + float(Catalogue.reglages_marchand()["prix_par_niveau"]) * 9.0)),
 		"les prix sont ceux d'avant : la valeur de l'objet, sa couleur, et son niveau")
+
+
+# Un étal brûlé garde quelques pièces, au niveau du héros ; rebâti, il est plein comme avant, sans
+# qu'une pièce restée pendant le feu soit là deux fois.
+func _tester_l_etal_rebati() -> void:
+	print("\n-- L'étal brûlé, puis rebâti (héros de niveau 10)")
+	var quetes := QuetesRendues.new()
+	quetes.rendues = 5
+	var etal := _etal(5, 3)
+	var avant: Dictionary = etal.articles_de(THIBAULT).duplicate()
+	var perdus := etal.piller(THIBAULT)
+	var restees := etal.articles_de(THIBAULT).keys().filter(func(cle: String) -> bool: return Butin.a_un_niveau(cle) and int(etal.stock[cle]) > 0)
+	_verifier(perdus > 0 and not restees.is_empty(), "le feu prend %d articles, %d pièces restent : %s" % [perdus, restees.size(), restees])
+	etal.rebatir(THIBAULT, quetes, "epee")
+	etal.renouveler_si_besoin(quetes, RandomNumberGenerator.new(), 10, "epee")
+	var apres: Dictionary = etal.articles_de(THIBAULT)
+	var en_double := apres.keys().filter(func(cle: String) -> bool: return Butin.a_un_niveau(cle) and int(apres[cle]) > int(avant.get(cle, 0)))
+	_verifier(en_double.is_empty(), "rebâti : aucune pièce en plus d'exemplaires qu'avant le feu %s" % [en_double.map(func(cle: String) -> String:
+		return "%s × %d" % [cle, apres[cle]])])
+	_verifier(apres == avant, "rebâti : l'étal d'avant le feu, ni plus ni moins (%d articles pour %d)" % [apres.size(), avant.size()])
 
 
 func _tester_la_tendance() -> void:
