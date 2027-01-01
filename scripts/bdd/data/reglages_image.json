@@ -10,9 +10,9 @@
 	],
 	"_rythmes": "« synchro » : chaque image attend l'écran ; en retard d'un rien, elle attend le tour suivant. Sans elle, l'image sort dès qu'elle est prête, au plus « au_plus » fois par seconde (0 : sans limite) ; elle peut se couper en deux quand on tourne vite.",
 	"rythmes": [
-		{ "id": "ecran", "nom": "Suivre l'écran", "synchro": true, "au_plus": 0 },
-		{ "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60 },
-		{ "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0 }
+		{ "id": "ecran", "nom": "Suivre l'écran", "aide": "jamais coupée en deux", "synchro": true, "au_plus": 0 },
+		{ "id": "libre_60", "nom": "Sans attendre, 60 au plus", "aide": "plus fluide si l'ordinateur peine", "synchro": false, "au_plus": 60 },
+		{ "id": "libre", "nom": "Sans attendre, sans limite", "aide": "le plus d'images possible", "synchro": false, "au_plus": 0 }
 	],
 	"_ombres": "CHOIX PROVISOIRE du 31/12 : « Ombres » dans Échap > Options. « reduites » d'office ; « avant » rend exactement les ombres d'avant (soleil : ambiance.json, « ombres_au_loin », même id ; lampes : lumieres_a_ombre.json, à la carte suivante). Carte d'essai seulement : les autres cartes gardent leurs ombres.",
 	"ombres": [

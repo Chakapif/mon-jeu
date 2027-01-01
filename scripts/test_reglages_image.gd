@@ -122,6 +122,11 @@ func _essayer_le_menu(image: Node) -> void:
 	# Les ombres : un seul réglage, réduites d'office, celles d'avant à un clic.
 	var Ambiance: GDScript = load("res://scripts/ambiance.gd")
 	var Lampes: GDScript = load("res://scripts/lumieres_a_ombre.gd")
+	var libre: Button = menu._options.get_node("Rythme/Rythme_libre_60")
+	libre.pressed.emit()
+	_verifier(image.choisi("rythmes") == "libre_60" and Engine.max_fps == 60, "le rythme se choisit aussi dans Échap > Options")
+	image.choisir("rythmes", "ecran")
+	_verifier((menu._options.get_node("Rythme/Rythme_ecran") as Button).button_pressed, "et le menu montre le rythme en place")
 	var ombres: Array = menu._options.get_node("Ombres").get_children()
 	_verifier(ombres.size() == Reglages.listes["ombres"].size() and image.choisi("ombres") == Reglages.listes["depart"]["ombres"]
 		and Ambiance.ombres_choisies == image.choisi("ombres"), "Ombres : %d choix, « %s » d'office" % [ombres.size(), image.choisi("ombres")])

@@ -2,8 +2,8 @@ extends Node
 ## =============================================================================
 ## reglages_image.gd — Qualité et rythme de l'image, au choix du joueur
 ## =============================================================================
-## Système « reglages_image », créé par main.gd. La qualité se choisit dans Échap > Options
-## (menu_pause.gd) et dans F1, le rythme dans F1 ; les choix proposés sont dans
+## Système « reglages_image », créé par main.gd. La qualité, le rythme et les ombres se choisissent dans
+## Échap > Options (menu_pause.gd) et dans F1 ; les choix proposés sont dans
 ## bdd/data/reglages_image.json. Ils restent dans user://reglages.cfg, à côté des volumes,
 ## d'une partie à l'autre. Qui n'a rien choisi a ceux de « depart ».
 ##

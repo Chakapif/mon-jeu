@@ -3706,7 +3706,7 @@ Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un
 
 Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Trois niveaux : Haute (high), la plus nette ; Moyenne (middle), équilibrée ; Basse (low), la plus fluide. Au départ : Haute. Le choix reste d'une partie à l'autre.
 
-- **Où** : Échap > Options, partout sur la carte d'essai ; F1 aussi, avec le rythme.
+- **Où** : Échap > Options, partout sur la carte d'essai ; F1 aussi.
 - **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, Échap > Options, « Qualité de l'image » : comparer Haute et Basse sur les branches et l'herbe. Dans F1, « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "reglages_image" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
