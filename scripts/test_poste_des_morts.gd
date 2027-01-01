@@ -278,7 +278,7 @@ func _la_nuit_dans_une_petite_maison(taille: Vector2i, sans_mur := false, second
 		_verifier(s >= 0.0, "un mort est entré et le frappe, en %.0f s (%s)" % [s, casse])
 	_poser(maison.x, maison.z + 12.0)
 	_verifier(await _jusqu_a(func() -> bool: return _les("NuitAuToit").size() == 5 and _les("NuitAuToit").all(func(e: Node3D) -> bool:
-		return _plat(e.global_position, _heros.global_position) < 15.0), 40.0), "il sort : ils viennent tous à lui (%s)" % [_les("NuitAuToit").map(func(e: Node) -> String: return "%s à %.1f m%s" % [
+		return _plat(e.global_position, _heros.global_position) < (TIREUR_M if not e.attaque.is_empty() else 15.0)), 40.0), "il sort : ils viennent tous à lui (%s)" % [_les("NuitAuToit").map(func(e: Node) -> String: return "%s à %.1f m%s" % [
 			e.Etat.keys()[e.etat], _plat(e.global_position, _heros.global_position), ", renonce" if e.route != null and e.route.renonce() else ""])])
 	_tuer(_les("NuitAuToit"))
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "nuit", 10.0), "abattus : l'étape finit (%s)" % _etape())
