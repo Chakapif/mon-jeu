@@ -5088,10 +5088,13 @@ var _points_au_depart := false
 
 
 func _placer_les_points(au_depart := false) -> void:
-	if _joueur_commun == null or _voir_si_mort() or _traversee != "" and _sans_pause() and not au_depart:
+	if _joueur_commun == null or _voir_si_mort():
 		return
 	var talents = _joueur_commun.get("talents")
 	if talents == null:
+		return
+	# Après une mort à la 16, relevé au château : l'échange se fait là, avant de repartir.
+	if _traversee != "" and _sans_pause() and not au_depart and not _a_echanger(talents):
 		return
 	# Un sort appris sans case ne sert à rien : contre le Griffon, sans Flèche explosive, le chrono finit
 	# une fois sur deux (047096 perdu, 047133 gagné à dix-neuf secondes près).
@@ -5164,6 +5167,12 @@ func _rendre_un_point(panneau: Control, talents, id: String) -> void:
 	if case_ == null:
 		_noter("échange : la case de « %s » n'est pas à l'écran" % id)
 		return
+	# La carte vient de se rouvrir : le jeu le croit encore au combat un moment.
+	for i in 90:
+		if talents.refus_de_reprise(id) == "":
+			break
+		await _attendre(1.0)
+	print("ÉCHANGE | héros en %s, avant de rendre %s : « %s »" % [_arrondi(_joueur.global_position), id, talents.refus_de_reprise(id)])
 	await _attendre(0.7)  # pas un double clic
 	await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	await _attendre(0.7)
