@@ -65,9 +65,8 @@ static func de_dessin(dessin: GeometryInstance3D) -> Dictionary:
 	var fiche := {"d": sorte, "m": {}}
 	var neuf := _neuve(sorte)
 	for nom: String in DE_DESSIN:
-		var valeur := int(dessin.get(nom))
-		if neuf.has(nom) and valeur != neuf[nom]:
-			fiche["m"][nom] = valeur
+		if neuf.has(nom) and int(dessin.get(nom)) != neuf[nom]:  # un Label3D n'a pas tout d'un Sprite3D
+			fiche["m"][nom] = int(dessin.get(nom))
 	return fiche
 
 
