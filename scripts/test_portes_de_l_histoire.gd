@@ -24,6 +24,8 @@ func _lancer() -> void:
 	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _lignes.append(t))
 	_oublier()
 	await _ouvrir()
+	await _une_par_etape()
+	await _prise_avant_son_etape()
 	await _la_12_puis_la_14()
 	await _deux_places()
 	await _de_loin()
@@ -71,6 +73,39 @@ func _recommencer() -> void:
 
 
 # --- L'essai -----------------------------------------------------------------------
+
+func _une_par_etape() -> void:
+	print("\n-- La 12 : la porte de l'étape, et elle seule --")
+	await _aller("12", "forge")
+	_poser(COUR.x, COUR.y)
+	for cas: Array in [["forge", ["benkei"]], ["sabres", ["benkei"]], ["breche", []], ["labyrinthe", ["talos"]], ["clairiere", ["garlon"]], ["maison", []]]:
+		_verifier(_etape() == cas[0], "étape « %s » (« %s »)" % [cas[0], _etape()])
+		await _il_y_a(cas[1], "à l'étape « %s »" % cas[0])
+		if not cas[1].is_empty() and cas[0] != "forge":
+			await _secondes(0.7)
+			var porte: Node3D = _portes().portails[0]["noeud"]
+			_verifier(_but() is Vector3 and (_but() as Vector3).distance_to(porte.global_position) < 0.5, "et le repère est dessus")
+		_d().finir_etape(cas[0])
+
+
+# Une partie d'avant, quand les trois s'ouvraient ensemble : deux duels gagnés avant leur étape.
+func _prise_avant_son_etape() -> void:
+	print("\n-- Une porte déjà prise avant son étape --")
+	await _aller("12", "sabres")
+	for monde: String in ["labyrinthe", "clairiere"]:
+		root.get_node("Joueur").histoire.noter("fait:vaincu_" + monde)
+	_poser(COUR.x, COUR.y)
+	await _rouvrir()
+	_poser(COUR.x, COUR.y)
+	_verifier(_etape() == "sabres", "elle s'ouvre à son étape (« %s »)" % _etape())
+	await _il_y_a(["benkei"], "partie rouverte")
+	_d().finir_etape("sabres")
+	_d().finir_etape("breche")
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "maison", 10.0), "les deux duels déjà gagnés comptent : l'histoire continue (« %s »)" % _etape())
+	_d().finir_etape("maison")
+	_d().finir_etape("nuit")
+	_verifier(_d().cle_de_l_etape().begins_with("13_"), "et la quête se finit (« %s »)" % _d().cle_de_l_etape())
+
 
 func _la_12_puis_la_14() -> void:
 	print("\n-- La 12, puis la 14 --")
