@@ -245,6 +245,10 @@ func _bruler_un_etal() -> void:
 func _sur_ligne(ligne: String) -> void:
 	if ligne.begins_with("[histoire] choix mercenaires : payes"):
 		_payer()
+	elif ligne.begins_with("[pillage] ") and ligne.ends_with(" rebâti"):
+		# Une mort fait refaire la quête, et l'étal brûle de nouveau : ce bois lui revient alors.
+		var pillage: Dictionary = Catalogue.reglages_horloge()["pillage"]
+		memoire().prendre(str(pillage["objet"]), int(pillage["rebatir"]))
 
 
 func _payer() -> void:

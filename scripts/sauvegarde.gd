@@ -579,6 +579,7 @@ func _noter_au_carnet(section: String, valeur) -> bool:
 ## mémoire, ni ici ni dans le Joueur.
 func fermer_carte() -> void:
 	carte = ""
+	_a_relever = {}  # mort, puis parti au menu : c'est déjà écrit, et ça ne regarde pas la carte suivante
 	FormesGardees.lacher()
 	visite = {}
 	actif = false

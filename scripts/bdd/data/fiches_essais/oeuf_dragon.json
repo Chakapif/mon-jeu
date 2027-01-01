@@ -6,7 +6,7 @@
 	"ou": "L'œuf : là où le dragon volant s'écrase. Les deux feux de camp : près du départ et de l'autre côté de la carte.",
 	"lieu": [-6, 0.5, -9],
 	"commande": "/oeuf",
-	"comment": "Abattre le dragon volant, clic droit sur l'œuf, puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol pour mettre pied à terre. Si tu meurs, il est perdu. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.",
+	"comment": "Abattre le dragon volant, clic droit sur l'œuf, puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol pour mettre pied à terre. Si tu meurs, il reste comme il était au début de la quête en cours : trouvé, éclos ou grandi pendant elle, c'est à refaire. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.",
 	"trace": "\\[dragon allié\\] monté en",
 	"reglages": [
 		{"nom": "temps devant le feu (s)", "fichier": "oeuf_dragon.json", "cle": "oeuf.attente_devant_le_feu_s"},
