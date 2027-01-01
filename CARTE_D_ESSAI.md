@@ -707,7 +707,7 @@ Garm, le gardien des orages, Cethiel et Vorndrak ne se combattent qu'une fois da
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| quels boss, où est leur coffre, et sa phrase | {  } | { "marchand": { "paliers": [{ "quetes": 0.0, "rarete": "commun" }, { "quetes": 2.0, "rarete": "peu_commun" }] }, "ennemi_ordinaire": { "pieces": 25.0, "potion": "potion_vie", "potion_toutes_les": 10.0, "arme_blanche": true }, "sources": { "ennemi:necromancien": { "objets": [{ "objet": "grimoire", "r… (la suite dans le fichier) | `scripts/bdd/data/butin.json` |
+| quels boss, où est leur coffre, et sa phrase | {  } | { "_marchand": "Ce que vendent les marchands, sans hasard (gains_fixes.gd). « paliers » : la couleur de l\'équipement à partir de cette réputation ; le légendaire ne se vend jamais, même écrit ici. « se_gagne » : à un emplacement où un boss, un coffre ou une quête de l\'histoire donne une de ces cou… (la suite dans le fichier) | `scripts/bdd/data/butin.json` |
 
 ## Butin sans hasard : chaque boss, gardien et coffre donne sa pièce, une fois par héros
 
@@ -721,7 +721,7 @@ Plus aucun tirage sur un corps ni dans un coffre. Chaque boss, gardien et coffre
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| ce que donne chaque source | {  } | { "marchand": { "paliers": [{ "quetes": 0.0, "rarete": "commun" }, { "quetes": 2.0, "rarete": "peu_commun" }] }, "ennemi_ordinaire": { "pieces": 25.0, "potion": "potion_vie", "potion_toutes_les": 10.0, "arme_blanche": true }, "sources": { "ennemi:necromancien": { "objets": [{ "objet": "grimoire", "r… (la suite dans le fichier) | `scripts/bdd/data/butin.json` |
+| ce que donne chaque source | {  } | { "_marchand": "Ce que vendent les marchands, sans hasard (gains_fixes.gd). « paliers » : la couleur de l\'équipement à partir de cette réputation ; le légendaire ne se vend jamais, même écrit ici. « se_gagne » : à un emplacement où un boss, un coffre ou une quête de l\'histoire donne une de ces cou… (la suite dans le fichier) | `scripts/bdd/data/butin.json` |
 
 ## Caméra : dos à un mur, elle passe au-dessus
 
@@ -2747,7 +2747,7 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "cape_elfe", "poids": 1.0 }, { "objet": "robe_magicien", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "grande_potion_vie", "toujours": true, "quantite": [2.0, 4.0] }, { "objet": "grande_potion_mana", "toujours": true, "quantite": [2.0, 4.0] }, { "ob… (la suite dans le fichier) | `scripts/bdd/data/marchand.json` |
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
-| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 4 | `scripts/bdd/data/marchand.json` |
+| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 5 | `scripts/bdd/data/marchand.json` |
 
 ## La grande marche : on part de loin
 

@@ -1,5 +1,5 @@
 {
-	"edition": 4,
+	"edition": 5,
 	"rayons": {
 		"pnj_marchande_armes": ["arme", "bouclier"],
 		"pnj_marchand_armures": ["equipement"],

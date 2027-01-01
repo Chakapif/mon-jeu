@@ -5,14 +5,17 @@ extends SceneTree
 ##   godot --headless --path . -s res://scripts/test_reputation_de_l_histoire.gd
 ## Sans scène. L'histoire passée du début à la fin, étape par étape (deroulement.gd, sans jouer) :
 ## après chaque quête, la réputation et ce que Gaspard vend. Le cuivre, le fer, l'or et le cristal
-## s'ouvrent l'un après l'autre ; ni l'équipement ni les potions ne changent, donc aucun combat
-## n'est plus facile. Puis : une partie écrite et relue, une partie d'avant, un étal brûlé, un outil
-## déjà acheté, la carte de jeu. Code 1 si échec.
+## s'ouvrent l'un après l'autre ; l'équipement suit la réputation lui aussi (vert, bleu à 5, violet
+## à 9, jamais de légendaire) ; les potions et la nourriture ne changent pas. Puis : une partie
+## écrite et relue, une partie d'avant, un étal brûlé, un outil déjà acheté, la carte de jeu.
+## Code 1 si échec.
 
 const Joueur := preload("res://scripts/joueur.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Outils := preload("res://scripts/outils.gd")
+const Butin := preload("res://scripts/butin.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const QUALITES := ["cuivre", "fer", "or", "cristal"]
 
 var _nb := 0
@@ -58,13 +61,23 @@ func _outils(etal: Marchand) -> Dictionary:
 	return vus
 
 
-# Tout le reste de l'étal, quantités comprises.
+# Tout le reste de l'étal, quantités comprises, sans l'équipement.
 func _le_reste(etal: Marchand) -> Dictionary:
 	var reste := {}
 	for cle: String in etal.stock:
-		if not (Outils.est_un_outil(cle) and Outils.rang(cle) > 0):
+		if not (Outils.est_un_outil(cle) and Outils.rang(cle) > 0) and not Butin.a_un_niveau(cle):
 			reste[cle] = etal.stock[cle]
 	return reste
+
+
+# Les couleurs de l'équipement en vente : {"rare": 12, "epique": 9}.
+func _couleurs(etal: Marchand) -> Dictionary:
+	var couleurs := {}
+	for cle: String in etal.stock:
+		if Butin.a_un_niveau(cle):
+			var rarete: String = Butin.objet_possede(cle)["rarete"]
+			couleurs[rarete] = int(couleurs.get(rarete, 0)) + 1
+	return couleurs
 
 
 func _finir_la_quete(d: Deroulement) -> String:
@@ -114,7 +127,13 @@ func _du_debut_a_la_fin() -> void:
 			if not ouverts.has(nom):
 				ouverts[nom] = id
 				print("        s'ouvre après %s : %s" % [id, nom])
-		_verifier(_le_reste(etal) == depart, "le reste de l'étal n'a pas bougé : ni équipement, ni potion")
+		_verifier(_le_reste(etal) == depart, "le reste de l'étal n'a pas bougé : ni potion, ni nourriture")
+		var couleurs := _couleurs(etal)
+		var voulue := "peu_commun" if la < 5 else ("rare" if la < 9 else "epique")
+		_verifier(couleurs.has(voulue) and couleurs.keys().all(func(r: String) -> bool:
+			var ouvertes := ["peu_commun", "rare", "epique"]  # ce qui était en vente le reste
+			return r in ouvertes and ouvertes.find(r) <= ouvertes.find(voulue))
+			and voulue == GainsFixes.couleur_du_marchand(la), "réputation %d : l'équipement est %s %s" % [la, voulue, couleurs])
 	_verifier(d.quete_en_cours().is_empty(), "l'histoire est finie")
 	_verifier(joueur.quetes.total_rendues() == 0, "aucune quête du catalogue n'est comptée")
 	var rangs: Array = Recit.quetes().map(func(f: Dictionary) -> String: return str(f["id"]))

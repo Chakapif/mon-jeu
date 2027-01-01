@@ -8,14 +8,18 @@ extends "res://scripts/fenetre_marchand.gd"
 ##   Acheter : rayon_marchand.gd, rangé comme les récompenses de Maëlle ;
 ##   Vendre  : le sac, et à côté ce qu'on peut racheter.
 ## La bourse et le sac se lisent en haut, quel que soit l'onglet.
+## Sur une carte sans hasard, un troisième onglet, « À venir » : en gris, ce que ce marchand
+## vendra quand la réputation aura monté, chaque ligne avec la réputation qui l'ouvrira ; une
+## phrase dit la réputation et comment elle monte, une autre ce qui ne se vendra jamais.
 ## Système "tout_vendre" : le clic droit sur le sac ouvre un menu (vendre, protéger de
 ## la vente) au lieu de vendre, et un bouton vend tout ce qui n'est ni une potion, ni un
 ## outil, ni protégé.
 
 const RayonMarchand := preload("res://scripts/rayon_marchand.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
+const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const SYSTEME_TOUT_VENDRE := "tout_vendre"
-enum {ACHETER, VENDRE}
+enum {ACHETER, VENDRE, A_VENIR}
 enum {MENU_VENDRE, MENU_PROTEGER}  # les lignes du menu, dans l'ordre
 
 ## Le panneau : jusqu'à la barre de sorts, en 1280 x 720.
@@ -41,14 +45,70 @@ var niveau: Label
 var bouton_tout_vendre: Button
 var bouton_plus: Button
 var menu: PopupMenu
+var a_venir: RayonMarchand  # l'onglet « À venir » : les mêmes lignes, grises
+var suite: Label  # la réputation, et comment elle monte
+var jamais: Label  # ce qui ne se vendra à aucune réputation
 
 var _cle_du_menu := ""
+var _a_venir := {}  # clé -> réputation : les lignes grises du rayon
 var _toutes_les_ventes := false
 
 
 func _mettre_en_page() -> void:
 	onglets.current_tab = ACHETER
 	_toutes_les_ventes = false
+	_annoncer_la_suite()
+
+
+# L'onglet « À venir » : ce que ce marchand vendra de mieux plus tard (Marchand.a_venir), au
+# niveau du joueur et avec la tendance qui lui sert, comme ce qui est en vente. Caché sur une
+# carte où le stock est tiré au sort. Textes provisoires.
+func _annoncer_la_suite() -> void:
+	onglets.set_tab_hidden(A_VENIR, not GainsFixes.actif())
+	_a_venir = {}
+	if not GainsFixes.actif():
+		return
+	var joueur := _joueur()
+	var reputation: int = joueur.quetes.reputation()
+	for annonce: Dictionary in Marchand.a_venir(_pnj.id_pnj, reputation):
+		var cle: String = annonce["cle"]
+		if Butin.a_un_niveau(cle):
+			cle = Butin.au_niveau(joueur, Butin.objet_possede(cle)["id"], Butin.objet_possede(cle)["rarete"])
+		_a_venir[cle] = int(annonce["reputation"])
+	var prochaine: int = _a_venir.values().min() if not _a_venir.is_empty() else -1
+	onglets.set_tab_title(A_VENIR, "À venir" if prochaine < 0 else "À venir : réputation %d" % prochaine)
+	suite.text = "Ta réputation : %s. Elle monte en finissant des quêtes. %s" % [joueur.quetes.texte_reputation(),
+		"Rien de plus à venir ici : tout ce que vend %s est en vente." % titre.text if prochaine < 0
+		else "Ces articles ne s'achètent pas encore : chaque ligne dit la réputation qui l'ouvrira."]
+	jamais.text = _ce_qui_ne_se_vend_pas()
+	get_node("/root/Debug").noter("marchand", "chez %s, réputation %d, à venir : %s" % [get_node("/root/Debug").id_de(_pnj), reputation,
+		"rien" if _a_venir.is_empty() else ", ".join(_a_venir.keys().map(func(cle: String) -> String: return "%s à %d" % [cle, _a_venir[cle]]))])
+
+
+# « Le légendaire ne se vend pas… » : pourquoi le rayon ne montera pas plus haut. "" chez qui ne
+# vend pas d'équipement.
+func _ce_qui_ne_se_vend_pas() -> String:
+	var dernier := Catalogue.paliers_reputation().size() - 1
+	var couleurs := GainsFixes.couleurs_du_marchand(dernier)
+	var la_plus_belle := GainsFixes.couleur_du_marchand(dernier)
+	var gagnes: Array = []  # les emplacements de ce marchand où la plus belle couleur ne se vendra pas
+	var vend_de_l_equipement := false
+	for cle: String in _articles():
+		if not Butin.a_un_niveau(cle):
+			continue
+		vend_de_l_equipement = true
+		var objet := Catalogue.obtenir_objet(cle)
+		var places := Catalogue.lister_emplacements().filter(func(e: Dictionary) -> bool: return e["accepte"] == objet["emplacement"])
+		var nom := str(places[0]["nom"]) if not places.is_empty() else str(objet["emplacement"])
+		if couleurs.get(Butin.objet_possede(cle)["id"], la_plus_belle) != la_plus_belle and nom not in gagnes:
+			gagnes.append(nom)
+	if not vend_de_l_equipement:
+		return ""
+	var phrases: Array = ["Le légendaire ne se vend pas : il se gagne."]
+	if not gagnes.is_empty():
+		phrases.append("%s : %s non plus, il se gagne sur les boss et dans les quêtes." % [", ".join(gagnes),
+			"l'" + str(Catalogue.obtenir_rarete(la_plus_belle).get("nom", la_plus_belle)).to_lower()])
+	return " ".join(phrases)
 
 
 func fermer() -> void:
@@ -67,6 +127,7 @@ func _rafraichir() -> void:
 	niveau.text = "équipement de niveau %d" % joueur.personnage.obtenir_niveau() \
 		if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else ""
 	rayon.montrer_stock(_articles(), sac.pieces, joueur.personnage.obtenir_niveau())
+	a_venir.montrer_stock({}, sac.pieces, joueur.personnage.obtenir_niveau(), _a_venir)
 	var rachats: Array = joueur.marchand.rachats
 	var montrees := rachats.size() if _toutes_les_ventes else mini(rachats.size(), LIGNES_RACHAT)
 	_montrer_rachats(rachats.slice(0, montrees), sac.pieces)
@@ -237,8 +298,10 @@ func _construire() -> void:
 	contenu.add_child(onglets)
 	onglets.add_child(_onglet_acheter())
 	onglets.add_child(_onglet_vendre())
+	onglets.add_child(_onglet_a_venir())
 	onglets.set_tab_title(ACHETER, "Acheter")
 	onglets.set_tab_title(VENDRE, "Vendre")
+	onglets.set_tab_title(A_VENIR, "À venir")
 	onglets.tab_changed.connect(_sur_changement_d_onglet)
 
 	message = Label.new()
@@ -296,6 +359,24 @@ func _onglet_acheter() -> Control:
 	legende.text = "Un clic achète. Bord vert : mieux que ce que vous portez. Prix en rouge : trop cher pour l'instant."
 	legende.add_theme_font_size_override("font_size", TAILLE_LEGENDE)
 	page.add_child(legende)
+	return page
+
+
+# Ce qui n'est pas encore en vente : la même liste que « Acheter », entre deux phrases.
+func _onglet_a_venir() -> Control:
+	var page := VBoxContainer.new()
+	suite = Label.new()
+	suite.add_theme_font_size_override("font_size", RayonMarchand.TAILLE_TITRE)
+	page.add_child(suite)
+	a_venir = RayonMarchand.new()
+	a_venir.largeur_colonne = LARGEUR_COLONNE
+	a_venir.hauteur_max = 0.0  # elle prend la place qui reste
+	a_venir.hauteur_colonne = HAUTEUR_COLONNE
+	a_venir.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(a_venir)
+	jamais = Label.new()
+	jamais.add_theme_font_size_override("font_size", TAILLE_LEGENDE)
+	page.add_child(jamais)
 	return page
 
 

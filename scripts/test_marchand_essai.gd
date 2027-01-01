@@ -252,8 +252,15 @@ func _tester_carte_heritiere() -> void:
 	var joueur := Joueur.new()
 	_rendre(joueur, 10)
 	var pieces := _pieces(_visiter(joueur))
-	_verifier(pieces.size() == _equipements().size() and _tries(_ids(pieces)) == _tries(_equipements()),
-		"une seule qualité par pièce, comme avant : %d pièces" % pieces.size())
+	var ids_vus := {}
+	var couleurs_vues := {}
+	for cle: String in pieces:
+		var objet := Butin.objet_possede(cle)
+		ids_vus[objet["id"]] = true
+		couleurs_vues["%s %s" % [objet["id"], objet["rarete"]]] = true
+	# Sans hasard, une couleur ouverte reste en vente : plusieurs lignes par pièce, jamais deux de la même couleur.
+	_verifier((pieces.size() == _equipements().size() or GainsFixes.actif()) and _tries(ids_vus.keys()) == _tries(_equipements())
+		and pieces.size() == couleurs_vues.size(), "chaque pièce est en vente, une seule fois par couleur : %d lignes pour %d pièces" % [pieces.size(), ids_vus.size()])
 	joueur.free()
 	CarteHeritiere.ranger()
 
@@ -368,10 +375,16 @@ func _tester_en_jeu() -> void:
 			"%s : la fenêtre tient dans l'écran" % id_pnj)
 		for ligne: Button in lignes:
 			textes[ligne.get_meta("cle")] = ligne.text
-	# En jeu, la carte d'essai relue : sans hasard, tout en vert au plus (test_marchand_sans_hasard.gd).
-	var couleur := ":peu_commun:60:" if GainsFixes.actif() else ":legendaire:60:"
-	_verifier(textes.keys().filter(func(cle: String) -> bool: return cle.contains(couleur)).size() == _equipements().size()
-		and "potion_vie" in textes, "à eux trois : %d pièces %s, et les potions" % [_equipements().size(), couleur])
+	# En jeu, la carte d'essai relue : sans hasard, à 10 / 10 tout est violet, ou bleu là où cela se gagne, et rien
+	# n'est légendaire (test_marchand_sans_hasard.gd).
+	var couleurs := [":rare:60:", ":epique:60:", ":peu_commun:60:"] if GainsFixes.actif() else [":legendaire:60:"]
+	var par_couleur := couleurs.map(func(couleur: String) -> int:
+		return textes.keys().filter(func(cle: String) -> bool: return cle.contains(couleur)).size())
+	var total: int = par_couleur.reduce(func(somme: int, n: int) -> int: return somme + n, 0)
+	# Sans hasard, chaque pièce est en vente en bleu, avec le vert d'avant, et le violet là où il ne se gagne pas.
+	_verifier((par_couleur[0] if GainsFixes.actif() else total) == _equipements().size() and not 0 in par_couleur and "potion_vie" in textes
+		and not (GainsFixes.actif() and textes.keys().any(func(cle: String) -> bool: return cle.contains(":legendaire:"))),
+		"à eux trois : %d pièces %s %s, et les potions" % [_equipements().size(), couleurs, par_couleur])
 
 	var fautes := []
 	var mots := {"degats": "Dégâts +%d", "armure": "Armure %d", "pv_max": "PV maximum +%d", "mana_max": "Mana maximum +%d"}

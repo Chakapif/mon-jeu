@@ -3,7 +3,9 @@ extends "res://scripts/liste_par_emplacement.gd"
 ## rayon_marchand.gd — Ce que vend un marchand, par emplacement, avec les prix
 ## =============================================================================
 ## L'onglet « Acheter » de boutique_onglets.gd. Prix en rouge : la bourse ne suffit
-## pas. Bord vert : l'objet vaut mieux que celui qui est porté.
+## pas. Bord vert : l'objet vaut mieux que celui qui est porté. Ligne grise « à la
+## réputation 5 » : pas encore en vente, elle s'ouvrira à cette réputation (l'onglet
+## « À venir » n'a que celles-là).
 
 ## Clic sur un article.
 signal demande(cle: String)
@@ -15,21 +17,26 @@ const MARGE_PRIX := 6.0
 var _stock := {}
 var _bourse := 0
 var _niveau := ""  # ", niveau 60" : celui du joueur, écrit une seule fois par la fenêtre
+var _a_venir := {}  # clé -> la réputation à laquelle elle sera en vente
 
 
 ## [param stock] : clé -> quantité restante. [param bourse] : ce qu'a le joueur.
 ## Le [param niveau] du joueur n'est pas répété à chaque ligne. Après un achat ou une
-## vente, seules les lignes dont la quantité change sont refaites.
-func montrer_stock(stock: Dictionary, bourse: int, niveau: int) -> void:
+## vente, seules les lignes dont la quantité change sont refaites. [param a_venir] : clé ->
+## réputation, ce qui n'est pas encore en vente ; chaque ligne suit celles de son emplacement.
+func montrer_stock(stock: Dictionary, bourse: int, niveau: int, a_venir := {}) -> void:
 	var suffixe := ", niveau %d" % niveau
-	if suffixe != _niveau:
+	if suffixe != _niveau or a_venir != _a_venir:
 		_montres.clear()
 	_stock = stock
 	_bourse = bourse
 	_niveau = suffixe
-	if montrer(stock.keys()):
+	_a_venir = a_venir
+	if montrer(stock.keys() + a_venir.keys().filter(func(cle: String) -> bool: return not stock.has(cle))):
 		return
 	for rang in boutons.size():
+		if not stock.has(boutons[rang].get_meta("cle")):
+			continue  # à venir : rien n'y change
 		if boutons[rang].get_meta("quantite") != int(stock[boutons[rang].get_meta("cle")]):
 			refaire(rang)
 		elif boutons[rang].has_meta("prix"):
@@ -66,7 +73,7 @@ static func selon_la_bourse(bouton: Button, bourse: int) -> void:
 
 func _texte(cle: String) -> String:
 	var nom := Butin.nom(cle).trim_suffix(_niveau)
-	if int(_stock[cle]) > 1:
+	if int(_stock.get(cle, 1)) > 1:
 		nom += " ×%d" % _stock[cle]
 	# La parenthèse des potions (« 30 % du maximum ») et toutes les caractéristiques ne
 	# tiennent pas avec le prix : elles sont dans l'info-bulle.
@@ -75,8 +82,11 @@ func _texte(cle: String) -> String:
 
 
 func _adapter(bouton: Button, cle: String) -> void:
-	bouton.pressed.connect(demande.emit.bind(cle))
 	bouton.tooltip_text = "\n".join([bouton.tooltip_text] + _donnees.effets_de(cle) + [_donnees.comparaison(cle)]).strip_edges()
+	if not _stock.has(cle):
+		_marquer_a_venir(bouton, int(_a_venir[cle]))
+		return
+	bouton.pressed.connect(demande.emit.bind(cle))
 	bouton.set_meta("quantite", int(_stock[cle]))
 	if int(_stock[cle]) <= 0:
 		_marquer_epuise(bouton)
@@ -100,6 +110,22 @@ func _marquer_mieux(bouton: Button) -> void:
 	bouton.set_meta("mieux", true)
 	bouton.tooltip_text += "\nMieux que ce que vous portez."
 	bouton.theme_type_variation = &"LigneMieux"
+
+
+# Pas encore en vente : la ligne se lit, grise, et dit la réputation qui l'ouvrira.
+func _marquer_a_venir(bouton: Button, reputation: int) -> void:
+	bouton.disabled = true
+	bouton.set_meta("a_venir", reputation)
+	bouton.add_theme_color_override("font_disabled_color", bouton.get_theme_color("font_color").darkened(0.45))
+	bouton.tooltip_text += "\nPas encore en vente : à la réputation %d (%s)." % [reputation, Catalogue.paliers_reputation()[reputation]]
+	var mot := Label.new()
+	mot.name = "AVenir"
+	mot.text = "à la réputation %d" % reputation
+	mot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mot.add_theme_font_size_override("font_size", TAILLE_PORTE)
+	_poser_a_droite(bouton, mot)
+	_faire_tenir(bouton, mot.get_combined_minimum_size().x + MARGE_PRIX)
 
 
 # Un article épuisé garde sa place : un double clic ne prend pas le voisin.

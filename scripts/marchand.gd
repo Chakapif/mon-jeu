@@ -6,6 +6,8 @@ extends RefCounted
 ## Le stock appartient à la partie du joueur (joueur.gd le sauvegarde). Il est
 ## retiré au sort quand une quête a été rendue depuis le dernier tirage, ou quand
 ## la liste en vente a changé ("edition"), à l'ouverture de la boutique.
+## Sur une carte sans hasard (gains_fixes.gd), rien n'est tiré : l'équipement a la couleur de
+## la réputation, et a_venir() dit ce qui s'ouvrira ensuite.
 ## Réglages : scripts/bdd/data/marchand.json. Une ligne de "stock" est tirée au
 ## sort selon son "poids", ou, avec "toujours": true, en vente à chaque fois.
 ## "toujours" : {système: [objets]}, là à chaque visite. "sans_fin" : ne s'épuisent pas.
@@ -91,7 +93,7 @@ func _changer_les_outils(reputation: int) -> void:
 func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arme: String) -> void:
 	var reglages := Catalogue.reglages_marchand()
 	var edition_en_vente := int(reglages.get("edition", 0))
-	if quetes.total_rendues() == cycle and edition == edition_en_vente:
+	if quetes.total_rendues() == cycle and edition == edition_en_vente and _a_la_couleur_de(quetes.reputation()):
 		return
 	cycle = quetes.total_rendues()
 	edition = edition_en_vente
@@ -122,6 +124,52 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arm
 	_sans_les_pilles()
 
 
+# Sans hasard, l'équipement suit la réputation : un palier passé sans que l'étal soit refait (une
+# partie relue, une quête finie loin de l'histoire), et il est à refaire.
+func _a_la_couleur_de(reputation: int) -> bool:
+	if not GainsFixes.actif():
+		return true
+	var rangs: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
+	var voulues := GainsFixes.couleurs_du_marchand(reputation)
+	var vendues := {}  # id -> le rang de la plus belle en vente
+	for cle: String in stock:
+		var objet := Butin.objet_possede(cle)
+		if voulues.has(objet["id"]):
+			vendues[objet["id"]] = maxi(int(vendues.get(objet["id"], -1)), rangs.find(objet["rarete"]))
+	for id: String in vendues:
+		if vendues[id] != rangs.find(voulues[id]):
+			return false
+	return true
+
+
+## Ce que [param id_pnj] vendra de mieux quand la réputation aura monté, sur une carte sans
+## hasard : [{"cle": "epee:rare", "reputation": 5}], chaque couleur à venir de chaque pièce et
+## chaque qualité à venir de chaque outil, de la plus proche à la plus lointaine. Rien : tout ce
+## qu'il peut vendre est ouvert.
+static func a_venir(id_pnj: String, reputation: int) -> Array:
+	var suite: Array = []
+	if not GainsFixes.actif():
+		return suite
+	var tous: bool = not Catalogue.systeme_actif(SYSTEME_TROIS) or not Catalogue.reglages_marchand().get("rayons", {}).has(id_pnj)
+	var couleurs := GainsFixes.couleurs_du_marchand(reputation)  # id -> la dernière couleur dite
+	var outils := GainsFixes.outils_du_marchand(reputation)
+	for plus_tard in range(reputation + 1, Catalogue.paliers_reputation().size()):
+		var neuves: Array = []
+		var futures := GainsFixes.couleurs_du_marchand(plus_tard)
+		for id: String in futures:
+			if futures[id] != couleurs.get(id, ""):
+				couleurs[id] = futures[id]
+				neuves.append(Butin.cle(id, futures[id]))
+		for cle: String in GainsFixes.outils_du_marchand(plus_tard):
+			if not outils.has(cle):
+				outils[cle] = 1
+				neuves.append(cle)
+		for cle: String in neuves:
+			if tous or vendeur_de(cle) == id_pnj:
+				suite.append({"cle": cle, "reputation": plus_tard})
+	return suite
+
+
 # --- Un étal pillé (système « etals_pilles ») ---
 
 ## L'étal de [param id_pnj] brûle : il ne garde que ses « reste » articles les moins chers, et un peu
@@ -141,7 +189,23 @@ func rebatir(id_pnj: String, quetes: GestionnaireQuetes = null, arme := "") -> v
 	var plein := GainsFixes.stock_du_marchand(self, quetes, arme)
 	for cle: String in plein:
 		if vendeur_de(cle) == id_pnj:
-			stock[cle] = maxi(int(stock.get(cle, 0)), int(plein[cle]))
+			var la := _deja_en_stock(cle)
+			stock[la] = maxi(int(stock.get(la, 0)), int(plein[cle]))
+
+
+# La clé sous laquelle l'article [param cle] est déjà en stock : la sienne, ou celle du même objet
+# dans la même couleur à un autre niveau (le stock est au niveau du héros depuis sa dernière
+# visite, le stock plein est écrit au niveau 1). Sans cela, la pièce restée pendant le feu
+# serait là deux fois une fois l'étal rebâti.
+func _deja_en_stock(cle: String) -> String:
+	if stock.has(cle) or not Butin.a_un_niveau(cle):
+		return cle
+	var voulu := Butin.objet_possede(cle)
+	for autre: String in stock:
+		var objet := Butin.objet_possede(autre)
+		if objet["id"] == voulu["id"] and objet["rarete"] == voulu["rarete"]:
+			return autre
+	return cle
 
 
 ## Le stock sera refait à la prochaine visite : une quête de l'histoire vient de finir (histoire.gd), une
@@ -283,9 +347,12 @@ static func prix_achat(cle: String) -> int:
 	var choisis: Dictionary = reglages.get("equipements", {})
 	if not choisis.is_empty() and _s_equipe(cle) and Catalogue.obtenir_objet(cle)["rarete"] == choisis["rarete"]:
 		return int(choisis["prix"])
-	var niveau := int(Catalogue.obtenir_objet(cle).get("niveau", 1))
+	var objet := Catalogue.obtenir_objet(cle)
+	var niveau := int(objet.get("niveau", 1))
+	# Le bleu et le violet des marchands sans hasard ont leur prix (GainsFixes.part_du_prix).
+	var part := GainsFixes.part_du_prix(str(objet.get("rarete", ""))) if _s_equipe(cle) else 1.0
 	return maxi(roundi(Butin.prix(cle) * float(reglages.get("multiplicateur_vente", 1.0))
-		* (1.0 + float(reglages.get("prix_par_niveau", 0.0)) * (niveau - 1))), 1)
+		* (1.0 + float(reglages.get("prix_par_niveau", 0.0)) * (niveau - 1)) * part), 1)
 
 
 ## Ce que le marchand lui en donne : toujours moins que le prix d'achat.
