@@ -4,7 +4,7 @@
 	"montee": 14.0,
 	"elan": 0.0,
 	"groupe_des": 6,
-	"fenetres_s": { "tir_multiple": 0.4, "pluie_fleches": 0.7, "pluie_meteores": 0.7 },
+	"fenetres_s": { "pluie_fleches": 0.7, "pluie_meteores": 0.7 },
 	"milliers": " ",
 	"eviter": ["annonce_sol", "lignes_de_tir"],
 	"reserve": 12,

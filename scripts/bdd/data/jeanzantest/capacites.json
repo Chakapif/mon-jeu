@@ -38,9 +38,9 @@
 		"_arbalete": "lente et lourde : autant de dégâts par seconde qu'avec 90 toutes les 1,2 s. Son bruit : sons_des_tirs dans styles.json",
 		"id": "tir_rapide",
 		"nom": "Tir lourd",
-		"explication": "Un carreau énorme qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente au tir multiple.",
+		"explication": "Un carreau énorme qui traverse toute la file. Chaque tir qui touche enlève {rapproche_s} s d'attente à la flèche explosive.",
 		"traverse": 1.2,
-		"rapproche": "tir_multiple",
+		"rapproche": "fleche_explosive",
 		"rapproche_s": 1.0,
 		"degats": 122,
 		"delai_recharge": 2.0,
@@ -49,9 +49,9 @@
 	},
 	{
 		"id": "tir_puissant",
-		"explication": "Une flèche qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente au tir multiple.",
+		"explication": "Une flèche qui traverse toute la file. Chaque tir qui touche enlève {rapproche_s} s d'attente à la flèche explosive.",
 		"traverse": 1.2,
-		"rapproche": "tir_multiple",
+		"rapproche": "fleche_explosive",
 		"rapproche_s": 1.0,
 		"degats": 110,
 		"delai_recharge": 2.5,
@@ -59,5 +59,18 @@
 		"recul": 0.0,
 		"interrompt": false,
 		"icone": "res://assets/icones/capacites/lancer_poignards.svg"
+	},
+	{
+		"_mesure": "60 guerriers serrés, vague 8, niveau 10 : vidés en 210 s à l'arc blanc, 75 s à l'arc orange.",
+		"id": "fleche_explosive",
+		"systeme": "styles",
+		"explication": "Se plante, puis explose après {meche_s} s et touche {touches_max} ennemis au plus à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite.",
+		"degats": 80,
+		"degats_explosion": 80,
+		"touches_max": 20,
+		"delai_recharge": 15.0,
+		"cout_mana": 0,
+		"recul": 0.0,
+		"met_a_terre": false
 	}
 ]

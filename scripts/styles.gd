@@ -116,7 +116,7 @@ static func famille(cle_arme: String) -> String:
 static func famille_de_capacite(capacite: Dictionary) -> String:
 	if capacite.get("type", "") == "magique":
 		return "magie"
-	return "arc" if capacite.get("effet", "") in ["projectile", "tir_multiple", "pluie_fleches"] else "melee"
+	return "arc" if capacite.get("effet", "") in ["projectile", "pluie_fleches"] else "melee"
 
 
 ## Seules les armes de la liste frappent sans appuyer (l'arc). Sans le système,
@@ -133,33 +133,12 @@ static func force(cle_arme: String) -> float:
 	return degats / float(reglages()["force_de_reference"])
 
 
-## L'arme qui porte ce coup : celle qu'il tient, sauf le coup de dague de l'elfe.
-static func arme_du_coup(joueur: Node, capacite: Dictionary) -> String:
-	return meilleure_dague(joueur) if capacite.get("avec_la_dague", false) else joueur.personnage.equipement.obtenir("arme")
-
-
-## Sa meilleure dague, portée ou dans le sac, rareté comprise. Sans aucune, celle du
-## départ : il en a toujours une sur lui.
-static func meilleure_dague(joueur: Node) -> String:
-	var meilleure: String = reglages()["arme_de_depart"]
-	for cle: String in joueur.equipements():
-		if sans_rarete(cle) in reglages()["dagues"] and force(cle) > force(meilleure):
-			meilleure = cle
-	return meilleure
-
-
-## La dague du sac dont il se sert sans la porter : celle du coup de dague de l'elfe.
-## "" s'il n'en a pas besoin, s'il la porte, ou si celle du départ la vaut.
-static func dague_du_sac(joueur: Node) -> String:
-	if not actif():
-		return ""
-	var equipement: Equipement = joueur.personnage.equipement
-	var sorts: Array = reglages()["sorts"]["tenue"].get(style_de(equipement), [])
-	var dague := meilleure_dague(joueur)
-	if dague == reglages()["arme_de_depart"] or dague == equipement.obtenir("arme") \
-			or not sorts.any(func(id: String) -> bool: return Catalogue.obtenir_capacite(id).get("avec_la_dague", false)):
-		return ""
-	return dague
+## Ce que vaut sa seule couleur : 1.0 en blanc, 3.0 en orange, la même pour toutes les armes.
+static func force_de_la_couleur(cle_arme: String) -> float:
+	var arme := Catalogue.obtenir_objet(cle_arme)
+	if arme.is_empty():
+		return float(reglages()["force_a_mains_nues"])
+	return float(Catalogue.obtenir_rarete(arme["rarete"])["multiplicateur"])
 
 
 ## Attente entre deux coups : 0,6 pour la dague, 1,6 pour la hache.
@@ -201,13 +180,15 @@ static func _recharge_du_sort(joueur: Node, capacite: Dictionary) -> float:
 	var duree := float(capacite.get("delai_recharge", 0.0))
 	match capacite.get("effet", ""):
 		"eventail", "hache_lancee":
-			return duree * rythme(arme_du_coup(joueur, capacite)) * valeur(joueur, "recharge_melee", 1.0)
+			return duree * rythme(joueur.personnage.equipement.obtenir("arme")) * valeur(joueur, "recharge_melee", 1.0)
 		"charge":
 			return valeur(joueur, "recharge_charge", duree)
 		"teleportation":
 			return valeur(joueur, "recharge_teleportation", duree)
 		"projectile", "eclair":
-			return valeur(joueur, "cadence_arc", duree) if famille_de_capacite(capacite) == "arc" else duree
+			# Cette carte presse les tirs, pas la flèche explosive.
+			var tir := famille_de_capacite(capacite) == "arc" and not capacite.has("meche_s")
+			return valeur(joueur, "cadence_arc", duree) if tir else duree
 	return duree
 
 
@@ -272,7 +253,7 @@ static func fleche_doree_toutes_les(cle_tenue: String) -> int:
 ## Avec la cape, une flèche ou une boule de feu sur combien est dorée. 0 : jamais.
 static func un_tir_dore_sur(joueur: Node, capacite: Dictionary) -> int:
 	var tenue: String = joueur.personnage.equipement.obtenir("torse")
-	if style_de_la_tenue(tenue) != "elfe":
+	if style_de_la_tenue(tenue) != "elfe" or capacite.has("meche_s"):  # elle blesse par son explosion
 		return 0
 	var fleche := set_complet(joueur) and famille_de_capacite(capacite) == "arc"
 	return fleche_doree_toutes_les(tenue) if fleche or capacite.get("id", "") in reglages()["fleche_doree"]["aussi"] else 0
@@ -355,8 +336,11 @@ static func force_des_ennemis(joueur: Node, famille: String) -> Vector2:
 
 ## Les dégâts d'une capacité : niveau, arme, coiffe et cartes compris.
 static func degats(joueur: Node, base: int, capacite: Dictionary) -> float:
-	var resultat: float = joueur.personnage.degats_au_niveau(base) * force(arme_du_coup(joueur, capacite))
-	resultat = valeur(joueur, "degats_" + famille_de_capacite(capacite), resultat)
+	var arme: String = joueur.personnage.equipement.obtenir("arme")
+	# Le piqué plante l'arme tenue, quelle qu'elle soit : ses bonus à elle, sa couleur seulement.
+	var pique: bool = capacite.get("effet", "") == "pique"
+	var resultat: float = joueur.personnage.degats_au_niveau(base) * (force_de_la_couleur(arme) if pique else force(arme))
+	resultat = valeur(joueur, "degats_" + (famille(arme) if pique else famille_de_capacite(capacite)), resultat)
 	if capacite.get("id", "") == "coup_brutal":
 		resultat = valeur(joueur, "degats_brutal", resultat)
 	return resultat

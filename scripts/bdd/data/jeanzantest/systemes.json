@@ -43,5 +43,6 @@
 	"alerte_de_vie": true,
 	"herse": true,
 	"commande_restart": true,
-	"dragon_sur_l_ile": true
+	"dragon_sur_l_ile": true,
+	"fenetre_equipement": true
 }

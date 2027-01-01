@@ -80,6 +80,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `capacites/boule_de_feu.svg` | [fireball](https://game-icons.net/1x1/lorc/fireball.html) | Lorc |
 | `capacites/foudre.svg` | [lightning-storm](https://game-icons.net/1x1/lorc/lightning-storm.html) | Lorc |
 | `capacites/baiser_dragon.svg` | flamme de PYROLUX, licence MIT (`effets/pyrolux_fx/icons/fire.svg`), redessinée en blanc | gennai |
+| `capacites/pique.svg` | dessinée pour le jeu | |
 | `ameliorations/vie.svg` | [health-normal](https://game-icons.net/1x1/sbed/health-normal.html) | Sbed |
 | `ameliorations/coeur.svg` | [hearts](https://game-icons.net/1x1/skoll/hearts.html) | Skoll |
 | `ameliorations/vitesse.svg` | [run](https://game-icons.net/1x1/lorc/run.html) | Lorc |

@@ -145,8 +145,9 @@ func _physics_process(delta: float) -> void:
 		# est derrière lui.
 		_frapper(touche.collider, touche.position + touche.normal * 0.1)
 		return
-	# Déjà contre la cible : le rayon, parti de son intérieur, ne la verrait pas.
-	if reste <= maxf(pas, 0.4):
+	# Déjà contre la cible : le rayon, parti de son intérieur, ne la verrait pas. Percée avec
+	# la file, à l'instant, elle n'est plus suivie.
+	if reste <= maxf(pas, 0.4) and is_instance_valid(cible):
 		if traverse == 0.0:
 			_frapper(cible, global_position)
 			return

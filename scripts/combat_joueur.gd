@@ -38,6 +38,8 @@ extends Node
 ##   distance, duree (dash)
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
+##   meche_s        (projectile) il se plante et n'explose qu'après (fleche_explosive.gd)
+##   touches_max    (avec meche_s) son explosion ne blesse pas plus d'ennemis
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
@@ -45,8 +47,8 @@ extends Node
 ##   traverse       (projectile) blesse tous ceux à tant de mètres de sa ligne, un
 ##                  mur l'arrête
 ##   rapproche, rapproche_s
-##                  (projectile) chaque ennemi touché enlève ces secondes d'attente
-##                  à ce sort
+##                  (projectile) un tir qui touche enlève ces secondes d'attente à ce
+##                  sort, une seule fois même s'il traverse dix ennemis
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
@@ -119,10 +121,10 @@ const SortsTalents := preload("res://scripts/sorts_talents.gd")
 const ECART_GUIDE := 0.06
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "traversee", "teleportation", "bond", "volte"]
+const DEPLACEMENTS := ["dash", "charge", "traversee", "teleportation", "bond", "volte", "pique"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
-const URGENTS := ["charge", "traversee", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
+const URGENTS := ["charge", "teleportation", "bond", "pique", "esquive", "bulle", "tourbillon", "souffle"]
 ## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
 ## si c'est un sort de survie (« survie » dans capacites.json).
 const CASE_DE_SURVIE := 4
@@ -324,7 +326,8 @@ func lancer(id: String) -> bool:
 			return false
 		_annuler_incantation("dash", true)
 		return true
-	if sorts_talents != null and sorts_talents.frappes.fait_sauter(id):
+	var frappes := _frappes()
+	if frappes != null and frappes.fait_sauter(id):
 		return true
 	if sorts_talents != null and sorts_talents.frappes.tourne():
 		return _refuser(capacite, "tourbillon en cours")
@@ -425,6 +428,13 @@ func lancer(id: String) -> bool:
 # Retire son prix, ou rien et faux s'il manque de la mana.
 func _payer(capacite: Dictionary) -> bool:
 	return ManaDesSorts.assez(capacite, stats.mana_courante) and stats.consommer_mana(capacite["cout_mana"])
+
+
+# Qui suit la flèche à mèche et la fait sauter : l'arbre de talents, ou les styles.
+func _frappes() -> Node:
+	if sorts_talents != null:
+		return sorts_talents.frappes
+	return pouvoirs.frappes if pouvoirs != null else null
 
 
 func _part_meme_etourdi(id: String) -> bool:
@@ -897,14 +907,14 @@ func interrompre() -> void:
 	_appui_garde = ""
 	if pouvoirs != null:
 		pouvoirs.finir_la_charge()
-		pouvoirs.ranger_la_dague()
+		pouvoirs.pique.arreter()
 	if sorts_talents != null:
 		sorts_talents.interrompre()
 
 
-## Vrai pendant le bond de géant : il n'est pas perché, il va retomber.
+## Vrai pendant le bond de géant ou le piqué : il n'est pas perché, il va retomber.
 func en_bond() -> bool:
-	return pouvoirs != null and pouvoirs.en_bond()
+	return pouvoirs != null and (pouvoirs.en_bond() or pouvoirs.pique.en_cours())
 
 
 ## Vrai pendant la mise à mort : ni pas ni saut, seule une esquive en sort (player.gd).
@@ -1200,7 +1210,7 @@ func _tirer(ecart := 0.0) -> void:
 	if _en_cours.get("charge", false):
 		projectile.touche_ennemi.connect(func() -> void: _charges += 1, CONNECT_ONE_SHOT)
 	if _en_cours.has("rapproche"):
-		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]))
+		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]), CONNECT_ONE_SHOT)
 	if pouvoirs != null:
 		projectile.traverse = _en_cours.get("traverse", 0.0)
 		projectile.atteignables = pouvoirs.ennemis_atteignables
@@ -1226,8 +1236,9 @@ func _tirer(ecart := 0.0) -> void:
 		projectile.meche = _en_cours["meche_s"]
 		projectile.recul = _en_cours.get("recul", 0.0)
 		projectile.met_a_terre = _en_cours.get("met_a_terre", false) and Controles.MiseATerre.actif()
-		if sorts_talents != null:
-			sorts_talents.frappes.suivre(projectile)
+		projectile.touches_max = _en_cours.get("touches_max", 0)
+		if _frappes() != null:
+			_frappes().suivre(projectile)
 	if sorts_talents != null:
 		sorts_talents.arc.armer(projectile, _en_cours)
 		sorts_talents.communs.armer(projectile, _en_cours)

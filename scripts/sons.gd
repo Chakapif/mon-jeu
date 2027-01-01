@@ -411,14 +411,40 @@ func _trop_dans_cette_image() -> bool:
 
 ## Fait suivre à [param noeud] un son situé, en boucle, qui disparaît avec lui.
 func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
+	var lecteur := _lecteur_a_part(evenement)
+	if lecteur == null:
+		return null
+	lecteur.stream = _en_boucle(lecteur.stream)
+	lecteur.set_meta("evenement", evenement)
+	lecteur.add_to_group(ATTACHES)
+	noeud.add_child(lecteur)
+	lecteur.play()
+	return lecteur
+
+
+## Donne à [param noeud] une voix à lui, qui attend play() et disparaît avec lui. Les autres
+## sons ne la coupent jamais, et « sons_par_image » ne la compte pas : pour un avertissement.
+func donner_une_voix(evenement: String, noeud: Node) -> AudioStreamPlayer3D:
+	var lecteur := _lecteur_a_part(evenement)
+	if lecteur == null:
+		return null
+	var hauteur := float(evenements[evenement].get("hauteur", 0.0))
+	lecteur.pitch_scale *= 1.0 + randf_range(-hauteur, hauteur)
+	noeud.add_child(lecteur)
+	return lecteur
+
+
+# « max_db » : jamais plus fort, même tout près. Celui de Godot sinon, 3.
+func _lecteur_a_part(evenement: String) -> AudioStreamPlayer3D:
 	var fiche := _fiche(evenement)
 	var flux := _choisir_flux(evenement, fiche)
 	if flux == null:
 		return null
 	var lecteur := AudioStreamPlayer3D.new()
-	lecteur.stream = _en_boucle(flux)
+	lecteur.stream = flux
 	lecteur.bus = fiche.get("bus", "Bruitages")
 	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
+	lecteur.max_db = float(fiche.get("max_db", 3.0))
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0))
 	lecteur.max_distance = float(fiche.get("portee", 30.0))
 	lecteur.unit_size = lecteur.max_distance / 4.0

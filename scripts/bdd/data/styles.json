@@ -39,15 +39,15 @@
 			"niveaux": [1, 2, 10],
 			"cases": [0, 1, 5],
 			"melee": ["coup_simple", "coup_brutal", "geant"],
-			"arc": ["tir_puissant", "tir_multiple", "pluie_fleches"],
-			"arbalete": ["tir_rapide", "tir_multiple", "pluie_fleches"],
+			"arc": ["tir_puissant", "fleche_explosive", "pluie_fleches"],
+			"arbalete": ["tir_rapide", "fleche_explosive", "pluie_fleches"],
 			"magie": ["boule_de_feu", "baiser_dragon", "pluie_meteores"]
 		},
 		"tenue": {
 			"niveaux": [4, 6, 8],
 			"cases": [2, 3, 4],
 			"guerrier": ["charge", "lancer_hache", "blocage"],
-			"elfe": ["bond", "coup_dague", "esquive"],
+			"elfe": ["bond", "pique", "esquive"],
 			"mage": ["teleportation", "tourbillon", "bouclier_magique"]
 		}
 	},
@@ -253,7 +253,7 @@
 		"epique": 7,
 		"legendaire": 6
 	},
-	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Chaque sort a son compte, le tir automatique de l'arc aussi. Le tir multiple et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
+	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Chaque sort a son compte, le tir automatique de l'arc aussi. La flèche explosive et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
 	"fleche_doree": {
 		"toutes_les": {
 			"commun": 5,
@@ -265,7 +265,7 @@
 		"aussi": ["boule_de_feu"],
 		"facteur": 2.0
 	},
-	"_dagues": "Ce qui sert au coup de dague de l'elfe : la meilleure du sac, sinon arme_de_depart.",
+	"_dagues": "Les armes qui sont des dagues, pour lueur_dague.",
 	"dagues": [
 		"dague",
 		"dague_rouillee"

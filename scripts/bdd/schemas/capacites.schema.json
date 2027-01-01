@@ -144,7 +144,14 @@
    "explication": {"type": "string"},
    "hauteur": {"type": "number"},
    "chute_m_s": {"type": "number"},
-   "avec_la_dague": {"type": "boolean"},
+   "elan_m": {"type": "number", "exclusiveMinimum": 0},
+   "elan_s": {"type": "number", "exclusiveMinimum": 0},
+   "hauteur_pleine_m": {"type": "number", "exclusiveMinimum": 0},
+   "pente_degres": {"type": "number", "exclusiveMinimum": 0, "maximum": 90},
+   "vitesse_m_s": {"type": "number", "exclusiveMinimum": 0},
+   "plante_s": {"type": "number", "minimum": 0},
+   "degats_max": {"type": "integer"},
+   "rayon_max": {"type": "number"},
    "acheve": {"type": "boolean"},
    "rythme_fixe": {"type": "boolean"},
    "facteur_vitesse": {"type": "number"},
@@ -183,6 +190,7 @@
     "type": "number",
     "exclusiveMinimum": 0
    },
+   "touches_max": {"type": "integer", "minimum": 1},
    "ecart_degres": {
     "type": "number"
    },

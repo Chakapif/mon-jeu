@@ -127,7 +127,7 @@ func _vendre(cle: String) -> void:
 
 
 func _blancs_du_sac() -> Array:
-	return Marchand.blancs_a_vendre(_joueur().inventaire, [Styles.dague_du_sac(_joueur())])
+	return Marchand.blancs_a_vendre(_joueur().inventaire)
 
 
 func _vendre_les_blancs() -> void:
@@ -360,7 +360,7 @@ func _construire() -> void:
 	# Le fond d'un bouton ordinaire se confond avec celui de la fenêtre.
 	bouton_blancs.theme_type_variation = &"BoutonCadre"
 	bouton_blancs.focus_mode = Control.FOCUS_NONE
-	bouton_blancs.tooltip_text = "Restent dans ton sac : les objets de couleur, les potions, les outils,\net la dague du coup de dague de l'elfe."
+	bouton_blancs.tooltip_text = "Restent dans ton sac : les objets de couleur, les potions et les outils."
 	bouton_blancs.pressed.connect(_vendre_les_blancs)
 	sac.get_parent().get_parent().add_child(bouton_blancs)
 	liste_rachat = _colonne(colonnes, "Rachat")

@@ -208,6 +208,7 @@
 	"alerte_de_vie": false,
 	"herse": false,
 	"commande_restart": false,
+	"fenetre_equipement": false,
 	"planeur": false,
 	"vol_combat_vif": false,
 	"chute_au_sol": false,
