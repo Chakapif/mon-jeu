@@ -56,6 +56,13 @@ func _lancer() -> void:
 	await _systeme_eteint(douze[0])
 	scene.free()
 	await _images(2)
+	# Les autres cartes : Jeanzantest reprend les réglages de la carte d'essai, pas ce système.
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
+	_verifier(not LigneEffets.actif(), "Jeanzantest (%s) : le système reste éteint" % Cartes.CARTES["jeanzantest"]["reglages"])
+	Catalogue.choisir_reglages("")
+	_verifier(not LigneEffets.actif(), "carte de jeu : le système reste éteint")
+	Catalogue.choisir_reglages("essai")
+	_verifier(LigneEffets.actif(), "carte d'essai : allumé")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
