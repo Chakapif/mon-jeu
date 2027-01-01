@@ -379,7 +379,7 @@ var _morts_voulues := 0
 const GESTE := "18_le_nord_s_endort/geste"  # personne ne l'y frappe : le ciel descend, cinq minutes sans rien faire
 const SIEGE := "11_la_nuit_du_grand_siege/nuit"
 const SAUT := "15_celle_qui_attendait/route"  # en haut de la tour du dôme, 33 m : il saute dans le vide
-const SANS_COMBAT := ["03_le_village_vide/plancher", SAUT]  # personne n'y vient à lui : il va chercher sa mort
+const SANS_COMBAT := ["03_le_village_vide/plancher", "04_le_phare/porte", SAUT]  # personne n'y vient à lui : il va chercher sa mort
 
 
 func veut_mourir(cle: String) -> bool:
