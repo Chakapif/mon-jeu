@@ -18,6 +18,7 @@ const DOSSIER := "res://scripts/"
 const REMPLACES := {
 	"arc_de_feu.gd": "effets_dragons",
 	"boss.gd": "effets_dragons",
+	"dragon_allie.gd": "effets_dragons",
 	"dragon_attaques.gd": "effets_dragons",
 	"dragon_combat.gd": "effets_dragons",
 	"salve_meteores.gd": "effets_dragons",
@@ -37,6 +38,10 @@ const REMPLACES := {
 	"boss_final/ossature/sorcier_simple.gd": "",
 	"boss_final/ossature/fantome_simple.gd": "",
 }
+## Un signe voulu, pas un ancien dessin : script -> les seules formes qu'il a le droit de prendre. Le seigneur
+## draugr montre sa charge, à parer, par un fin liseré doré autour de sa course et une lueur presque éteinte.
+## À regarder sur une image : ce dessin au sol n'a pas encore été validé.
+const VOULUS := {"charge_parable.gd": ["couloir", "lisere"]}
 ## Ce qui dessine à l'ancienne : les formes d'effets_danger.gd, les boules de feu unies, et le
 ## ruban rouge d'arc_de_feu.gd.
 const ANCIENS := "(Effets|EffetsDanger)\\.(disque|contour|cone|couloir|lisere|flammes|baiser_de_dragon|_maillage)\\(|_sphere_de_feu\\(|_matiere\\(SOL\\)"
@@ -78,9 +83,14 @@ func _verifier_le_code() -> void:
 		for ligne in FileAccess.get_file_as_string(chemin).split("\n"):
 			if not ligne.strip_edges().begins_with("#") and ancien.search(ligne) != null:
 				trouves[nom] = true
+				if VOULUS.has(nom):
+					for forme in ancien.search_all(ligne):
+						_verifier(forme.get_string(2) in VOULUS[nom], "%s : %s est une de ses formes voulues" % [nom, forme.get_string()])
 	_verifier(trouves.size() > 10, "%d scripts savent encore dessiner à l'ancienne" % trouves.size())
 	for nom: String in trouves:
-		_verifier(REMPLACES.has(nom), "%s : son ancien dessin a un remplaçant connu" % nom)
+		_verifier(REMPLACES.has(nom) or VOULUS.has(nom), "%s : son ancien dessin a un remplaçant connu" % nom)
+	for nom: String in VOULUS:
+		_verifier(trouves.has(nom) and not REMPLACES.has(nom), "%s : toujours là, sinon à retirer de VOULUS" % nom)
 	for nom: String in REMPLACES:
 		_verifier(trouves.has(nom), "%s : toujours là, sinon à retirer de cette liste" % nom)
 		var systeme: String = REMPLACES[nom]

@@ -409,7 +409,7 @@ func _essayer_les_fiches() -> void:
 	await _ouvrir_l_essai()
 	var fichier := FileAccess.get_file_as_string(Liste.FICHIER)
 	var jouables: Array = _panneau.liste._fiches.values().filter(
-		func(f: Dictionary) -> bool: return f["etat"] == "jouable" and not f.get("surprise", false)).map(func(f: Dictionary) -> String: return f["id"])
+		func(f: Dictionary) -> bool: return f["etat"] == "jouable" and not f.get("surprise", false) and (str(f["systeme"]) == "" or Catalogue.systeme_actif(f["systeme"]))).map(func(f: Dictionary) -> String: return f["id"])
 	_verifier(not _panneau.est_ouvert(), "la liste attend F2")
 	await _touche(KEY_F2)
 	_verifier(_panneau.est_ouvert() and _rangees() == jouables and jouables.size() > 20,
@@ -447,7 +447,8 @@ func _essayer_les_systemes_eteints() -> void:
 	var liste: Node = _panneau.liste
 	var avant := _rangees()
 	_verifier(liste._fiches.values().all(func(f: Dictionary) -> bool:
-		return f["etat"] != "jouable" or f.get("surprise", false) or f["id"] in avant), "carte d'essai : aucune fiche jouable ne manque")
+		return f["etat"] != "jouable" or f.get("surprise", false) or f["id"] in avant or f["id"] in ["ton_fantome", "tout_perdu"]), "carte d'essai : aucune autre fiche jouable ne manque")
+	_verifier(not "ton_fantome" in avant and not "tout_perdu" in avant and "quete_refaite" in avant, "les deux fiches de l'ancienne mort n'y sont plus, la nouvelle y est")
 	if not liste.est_cochee("tour_ouverte"):
 		liste.cliquer("tour_ouverte")
 

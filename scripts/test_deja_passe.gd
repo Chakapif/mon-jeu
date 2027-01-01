@@ -136,7 +136,7 @@ func _les_choses_refaites() -> void:
 	await _refaire("8", "geant", _aux_pieds_du_geant)
 	await _refaire("9", "toit", _sur_le_tremplin.bind("Chateau/Donjon/DonjonOuvert/Haut/Tremplin"))
 	await _refaire("9", "rocher", _pousser_le_rocher)
-	await _refaire("14", "longue_vue", _sortir_la_longue_vue)
+	await _une_etape_retiree("14", "longue_vue", "vorndrak")
 	await _refaire("15", "tour", _en_haut_de_la_tour)
 
 
@@ -158,6 +158,19 @@ func _refaire(quete: String, etape: String, faire: Callable) -> void:
 	_journal.clear()
 	await faire.call()
 	_verifier(_journal.any(dite) and _etape() != etape, "refaite, l'étape est finie (%s)" % _etape())
+
+
+# Une étape retirée garde sa place dans la fiche : la quête commence droit à la suivante, même si le héros
+# refait ce qu'elle attendait.
+func _une_etape_retiree(quete: String, etape: String, suivante: String) -> void:
+	print("\n-- %s, %s : étape retirée --" % [quete, etape])
+	var retiree: Array = Recit.trouver(quete)["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == etape)
+	_verifier(retiree.size() == 1 and retiree[0].get("retiree", false), "elle est toujours dans la fiche, marquée retirée")
+	_histoire.deroulement.preparer(quete)
+	await _attendre(1.0)
+	_verifier(_etape() == suivante, "la quête commence à la suivante (%s)" % _etape())
+	await _sortir_la_longue_vue()
+	_verifier(_etape() == suivante, "la longue-vue sortie n'y change rien (%s)" % _etape())
 
 
 # [param lieu] gagné bien avant la quête : y arriver suffit, son combat n'est pas attendu de nouveau.

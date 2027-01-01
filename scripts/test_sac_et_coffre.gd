@@ -15,6 +15,7 @@ const BOIS := "buche"
 ## Une clé que le catalogue ne connaît pas : le code la traite comme un texte.
 const INCONNU := "objet_disparu:rare:25"
 const DE_QUETE := "relique_de_test"
+const CASQUE := "casque:rare:1:force"
 
 var _echecs := 0
 var _auto: Node
@@ -50,7 +51,8 @@ func _lancer() -> void:
 	_tester_quantites_absurdes()
 	_tester_partie_perdue()
 	await _tester_en_jeu()
-	await _tester_mort_en_jeu()
+	await _tester_mort_en_jeu(false)
+	await _tester_mort_en_jeu(true)
 	await _tester_vraie_carte_de_jeu()
 
 	_nettoyer()
@@ -746,9 +748,11 @@ func _tester_place() -> void:
 	_verifier(visible.encloses(_fenetre.grille_coffre.get_child(24).get_global_rect()), "la 25e case de l'onglet se voit sans défiler")
 
 
-# La mort de cette carte efface la partie et recharge tout, sauf le coffre.
-func _tester_mort_en_jeu() -> void:
-	print("\n-- Mourir --")
+# [param garde] : la règle de la carte d'essai, il se relève avec son sac, et ce qu'il a jeté reste au sol.
+# Sinon l'ancienne, allumée exprès : la mort efface la partie, sauf le coffre.
+func _tester_mort_en_jeu(garde: bool) -> void:
+	print("\n-- Mourir, %s --" % ("la quête à refaire" if garde else "tout perdu"))
+	_choisir_la_regle(garde)
 	_auto._automatique = true  # la carte relit et écrit sa partie seule, comme en jeu
 	_auto._autre_chemin = CHEMIN
 	_auto.coffre.vider()
@@ -756,7 +760,7 @@ func _tester_mort_en_jeu() -> void:
 	_auto.coffre.ajouter(POTION, 7)
 	_auto.coffre.deplacer(0, _auto.coffre, 64)
 	var attendu := _voir(_auto.coffre)
-	_joueur.inventaire.ajouter("casque:rare:1:force")
+	_joueur.inventaire.ajouter(CASQUE)
 	await _aller(_coffre.global_transform * Vector3(0, 0.2, 3.0))
 	await _touche(KEY_F)
 	_verifier(_fenetre.est_ouverte(), "le coffre est ouvert")
@@ -765,14 +769,18 @@ func _tester_mort_en_jeu() -> void:
 	await _images()
 	_verifier(not _fenetre.est_ouverte(), "mort : il se ferme")
 	await _revenir_de_la_mort()
-	_verifier(not _joueur.inventaire.possede("casque:rare:1:force") and _voir(_auto.coffre) == attendu,
-		"carte rechargée : le sac est reparti de zéro, le coffre est intact")
-	_verifier(_rien_au_sol(), "l'objet jeté a disparu avec la partie")
+	_choisir_la_regle(garde)
+	_verifier(_joueur.inventaire.compter(CASQUE) == int(garde) and _voir(_auto.coffre) == attendu,
+		"carte rechargée : le sac est %s, le coffre est intact" % ("gardé" if garde else "reparti de zéro"))
+	_verifier(_dagues_au_sol() == int(garde), "l'objet jeté %s" % ("est toujours au sol" if garde else "a disparu avec la partie"))
 
+	var morts := 1
 	for moment in ["la chute", "le noir", "le noir, carte rechargée"]:
-		_joueur.inventaire.ajouter("casque:rare:1:force")
-		await _jeter_une_dague()
-		_verifier(_lire()["partie"]["joueur"]["inventaire"].has("casque:rare:1:force"), "la partie en cours est écrite")
+		morts += 1
+		var gardes := morts if garde else 0
+		_joueur.inventaire.ajouter(CASQUE)
+		await _jeter_une_dague(morts if garde else 1)
+		_verifier(_lire()["partie"]["joueur"]["inventaire"].has(CASQUE), "la partie en cours est écrite")
 		_joueur.personnage.definir_pv(0)
 		await _images()
 		var retour: Node = _scene.get_node("Player/RetourAuSpawn")
@@ -784,8 +792,9 @@ func _tester_mort_en_jeu() -> void:
 			await process_frame
 		_auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		var lu := _lire()
-		_verifier(not lu["partie"]["joueur"]["inventaire"].has("casque:rare:1:force") and lu["compte"]["coffre"].size() == 65
-			and not lu["partie"].has("au_sol"), "jeu fermé pendant %s : le coffre est dans le fichier, pas l'objet jeté" % moment)
+		_verifier(int(lu["partie"]["joueur"]["inventaire"].get(CASQUE, 0)) == gardes and lu["compte"]["coffre"].size() == 65
+			and lu["partie"].get("au_sol", []).size() == gardes and lu["partie"].has("au_sol") == garde,
+			"jeu fermé pendant %s : le coffre est dans le fichier, %s" % [moment, "le sac et les objets jetés aussi" if garde else "pas l'objet jeté"])
 		await _images()
 		change_scene_to_file(Cartes.ACCUEIL)
 		for i in 20:
@@ -793,14 +802,23 @@ func _tester_mort_en_jeu() -> void:
 		_verifier(_auto.coffre.cases().is_empty(), "sur l'accueil, le coffre n'est plus en mémoire")
 		change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 		await _attendre_la_carte(false)
-		_verifier(not _joueur.inventaire.possede("casque:rare:1:force") and _voir(_auto.coffre) == attendu,
-			"rouvert : sac neuf, coffre intact")
-		_verifier(_rien_au_sol(), "rouvert : rien au sol")
+		_choisir_la_regle(garde)
+		_verifier(_joueur.inventaire.compter(CASQUE) == gardes and _voir(_auto.coffre) == attendu,
+			"rouvert : sac %s, coffre intact" % ("gardé, %d casques" % gardes if garde else "neuf"))
+		_verifier(_dagues_au_sol() == gardes, "rouvert : %d au sol" % gardes)
 	_auto._automatique = false
 	_auto._autre_chemin = ""
 
 
-func _jeter_une_dague() -> void:
+# Une carte qui change de réglages oublie ce qui est forcé : à redire à chaque ouverture.
+func _choisir_la_regle(garde: bool) -> void:
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", not garde)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", garde)
+	_verifier(_auto.tout_perdu() != garde and _auto.quete_refaite() == garde, "la règle est la bonne")
+
+
+# [param au_sol] : combien il doit y en avoir après celle-ci.
+func _jeter_une_dague(au_sol := 1) -> void:
 	_joueur.inventaire.ajouter("dague")
 	var sol: Node = _scene.get_node("Essais/ObjetsAuSol")
 	for i in 120:  # il attend un sol sûr sous le héros
@@ -810,11 +828,12 @@ func _jeter_une_dague() -> void:
 			break
 	_auto.demander_sauvegarde()
 	await _images()
-	_verifier(_lire()["partie"].get("au_sol", []).size() == 1 and sol._objets().size() == 1, "une dague jetée, au sol et dans le fichier")
+	_verifier(_lire()["partie"].get("au_sol", []).size() == au_sol and sol._objets().size() == au_sol, "une dague jetée, au sol et dans le fichier (%d)" % au_sol)
 
 
-func _rien_au_sol() -> bool:
-	return _auto.au_sol.is_empty() and current_scene.get_node("Essais/ObjetsAuSol")._objets().is_empty()
+# Celles du fichier, si la carte en montre autant ; -1 sinon.
+func _dagues_au_sol() -> int:
+	return _auto.au_sol.size() if current_scene.get_node("Essais/ObjetsAuSol")._objets().size() == _auto.au_sol.size() else -1
 
 
 func _attendre_le_retour() -> void:

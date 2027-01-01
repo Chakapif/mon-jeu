@@ -184,7 +184,7 @@ func _frapper_en_descente(quoi: String) -> void:
 	var combat: Node = _joueur().get_node("CombatJoueur")
 	_joueur().get_node("Ciblage").choisir(_combat_dragon().cible)
 	var avant := _pv_dragon()
-	for essai in 6:
+	for essai in 8:  # la recharge finit parfois en route, puis il faut le temps de l'incantation
 		combat.lancer(SORT)
 		if await _attendre(func(): return _pv_dragon() < avant, 45):
 			break
