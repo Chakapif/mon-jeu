@@ -184,15 +184,17 @@
 		"reessai_s": 10.0
 	},
 	"melusine": {
-		"_": "Quête 14. Le héros revient près de Mélusine ou de son lutrin (« parle_m », à plat ; « lutrin » [x, z]), et tant qu'il n'y est pas, une ligne au journal toutes les « guet_s » secondes : elle dit ce qu'elle a mal lu, pose son livre, puis marche seule « marche_m » mètres en « marche_s » secondes vers la grande porte (« vers » [x, z]), le chemin du lac et du portail noir, et ne se voit plus. Absente de la carte (rouverte, ou enchantements éteints) : cherchée de nouveau, puis ses phrases sont dites sans elle après « sans_elle_s ».",
+		"_": "Quête 14. Le héros revient près de Mélusine ou de son lutrin (« parle_m », à plat ; « lutrin » [x, z]), et tant qu'il n'y est pas, une ligne au journal toutes les « guet_s » secondes : elle dit ce qu'elle a mal lu, pose son livre, puis marche seule « marche_m » mètres en « marche_s » secondes vers la grande porte (« vers » [x, z]), le chemin du lac et du portail noir, et ne se voit plus. Une porte du château fermée sur son chemin s'ouvre à « ouvre_m » devant elle, et se referme à « referme_m » derrière. Absente de la carte (rouverte, ou enchantements éteints) : cherchée de nouveau, puis ses phrases sont dites sans elle après « sans_elle_s ».",
 		"parle_m": 10.0,
 		"lutrin": [70.0, -14.4],
 		"guet_s": 15.0,
 		"entre_phrases_s": 4.5,
 		"pose_s": 2.5,
 		"marche_m": 28.0,
-		"marche_s": 14.0,
-		"allure_m_s": 2.0,
+		"marche_s": 20.0,
+		"allure_m_s": 1.4,
+		"ouvre_m": 5.0,
+		"referme_m": 3.5,
 		"vers": [
 			48.0,
 			-10.0
