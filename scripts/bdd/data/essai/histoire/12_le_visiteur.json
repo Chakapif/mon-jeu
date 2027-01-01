@@ -104,7 +104,7 @@
 			"script": "res://scripts/histoire/en_chemin.gd",
 			"trace": "\\[metier\\] forgé : ",
 			"exemple": "[metier] forgé : epee_deux_mains devient epee_deux_mains:peu_commun:36",
-			"journal": "Porte l'épée à deux mains, et retrempe-la à l'enclume.",
+			"journal": "Isaure t'a donné une épée à deux mains. Prends-la en main, et retrempe-la à l'enclume.",
 			"lieu": [
 				87.4,
 				0,

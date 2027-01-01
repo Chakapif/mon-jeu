@@ -30,6 +30,7 @@ const ABSENT_S := 30.0   # la carte met du temps à se poser
 const REPERE_M := 2.0    # le repère bouge de moins que ça : il reste
 const CHAMPS := ["journal", "ou", "repere", "ici"]
 const GROUPE_BUT := "but_histoire"  # ecran_histoire.gd
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 
 var _regle: Dictionary = {}
 var _cle := ""  # <quête>/<étape>, pour la mémoire du monde
@@ -237,6 +238,7 @@ func mettre_au_sac(dons: Dictionary, comment: String) -> bool:
 		sac.ramasser(cle, int(dons[cle]))
 		get_node("/root/Debug").noter_objet(comment, cle, int(dons[cle]), "étape %s" % id_etape)
 		noter("%s : %s ×%d (%s)" % [comment, cle, int(dons[cle]), id_etape])
+		PiecesDesQuetes.montrer_un_don(get_node("/root/Joueur"), cle, int(dons[cle]))
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	return true
 
