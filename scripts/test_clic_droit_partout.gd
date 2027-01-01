@@ -33,6 +33,8 @@ const REPONDENT_A_F := {
 	"geste_tenu.gd": "les gestes tenus des quêtes 4 à 6 : essayés dans test_histoire_acte1b.gd",
 	"provisions.gd": "de quoi manger, dans un lieu : essayé dans test_nourriture.gd",
 	"trappe_clouee.gd": "la trappe clouée du navire : essayée dans test_navire_fantome.gd",
+	"mort_assis.gd": "le mort du navire gelé, dans un autre monde : il parle, et garde F pour lui (ToucheFouiller.absorber)",
+	"histoire.gd": "les colonnes de secours d'une étape : y arriver suffit, F de tout près fait pareil",
 	"autel.gd": "autel du boss final : pas essayé ici, son système est éteint",
 }
 ## Les fiches qui ont le droit de parler de F : le Soldat du futur vise du clic droit, et une
