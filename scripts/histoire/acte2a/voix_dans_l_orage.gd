@@ -55,6 +55,7 @@ func _eclairer() -> void:
 	lumiere.omni_range = float(r.get("portee_m", 60.0))
 	lumiere.light_energy = 0.0
 	lumiere.shadow_enabled = false
+	lumiere.add_to_group(&"de_l_histoire")
 	carte.add_child(lumiere)
 	lumiere.global_position = lieu.global_position + Vector3.UP * float(r.get("haut_m", 24.0))
 	var duree := float(r.get("duree_s", 0.5))

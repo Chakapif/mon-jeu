@@ -690,6 +690,7 @@ func _poser_le_but() -> void:
 		_but = Node3D.new()
 		_but.name = "ButHistoire"
 		_but.add_to_group(GROUPE_BUT)
+		_but.add_to_group(&"de_l_histoire")
 		carte.add_child(_but)
 		_but_cle = ""
 	_but.global_position = ou

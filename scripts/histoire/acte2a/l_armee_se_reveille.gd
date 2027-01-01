@@ -118,6 +118,7 @@ func _lever(lieu: Node3D, quoi: Dictionary) -> void:
 	var ici := lieu.to_global(place)
 	var ennemi := Apparition.creer(str(quoi.get("pnj", "garde_du_tumulus")))
 	ennemi.name = "LeveDuTumulus%d" % _leves.size()
+	ennemi.add_to_group(&"de_l_histoire")
 	get_tree().current_scene.add_child(ennemi)
 	ennemi.deplacer_poste(Vector3(ici.x, sol(ici.x, ici.z) + 0.1, ici.z))
 	ennemi.look_at(Vector3(heros().global_position.x, ennemi.global_position.y, heros().global_position.z), Vector3.UP, true)
@@ -163,6 +164,7 @@ func _soulever_la_terre(ou: Vector3) -> void:
 	matiere.roughness = 1.0
 	motte.material = matiere
 	terre.mesh = motte
+	terre.add_to_group(&"de_l_histoire")
 	get_tree().current_scene.add_child(terre)
 	terre.global_position = ou
 	get_tree().create_timer(2.0, false).timeout.connect(terre.queue_free)

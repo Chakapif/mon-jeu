@@ -95,6 +95,7 @@ func _poser(la: Vector3) -> void:
 		var foyer := FeuDeCamp.new()
 		foyer.name = "FeuDuGue"
 		foyer.position = _au_sol(la + Vector3(reglages["feu"][0], 0.0, reglages["feu"][1]))
+		foyer.add_to_group(&"de_l_histoire")
 		get_tree().current_scene.add_child(foyer)
 
 

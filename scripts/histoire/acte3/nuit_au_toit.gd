@@ -62,6 +62,7 @@ func _venir() -> void:
 		var mort := Apparition.creer(str(viennent[i]))
 		mort.name = "NuitAuToit%d" % i
 		mort.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd) : la nuit finie, le toit est tranquille
+		mort.add_to_group(&"de_l_histoire")
 		get_tree().current_scene.add_child(mort)
 		mort.deplacer_poste(Vector3(ou.x, sol(ou.x, ou.z) + 0.1, ou.z))  # son poste est là, pas au centre du monde
 		mort.distance_detection = 10000.0  # il a suivi ses traces : il vient, même si le héros attend dedans

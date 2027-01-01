@@ -146,6 +146,7 @@ func _montrer_aussi() -> void:
 	_aussi = Node3D.new()
 	_aussi.name = "AussiHistoire"
 	_aussi.add_to_group(GROUPE_BUT)
+	_aussi.add_to_group(&"de_l_histoire")
 	get_tree().current_scene.add_child(_aussi)
 	_aussi.global_position = vecteur(ou)
 	noter("repère : un second, en x %.0f z %.0f (%s)" % [ou[0], ou[2], id_etape])
