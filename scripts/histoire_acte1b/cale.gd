@@ -118,9 +118,13 @@ func _appeler() -> void:
 	if horloge == null:
 		_noter("cale : pas d'horloge du monde, le navire ne viendra pas")
 		return
-	if horloge.etat(ID_NAVIRE) != Horloge.ATTENTE:
-		return  # il vient déjà
-	var refus: String = horloge.appeler(ID_NAVIRE)
+	var signes_s := float(reglages["navire"]["signes_s"])
+	if horloge.etat(ID_NAVIRE) != Horloge.ATTENTE:  # il vient déjà : qu'il se hâte
+		if horloge.etat(ID_NAVIRE) == Horloge.SIGNES and horloge.dans(ID_NAVIRE) > signes_s:
+			horloge.hater(ID_NAVIRE, signes_s)
+			navire().brume.monter(signes_s)
+		return
+	var refus: String = horloge.appeler(ID_NAVIRE, signes_s)
 	if refus != "":
 		_appel_dans = float(reglages["navire"]["reessai_s"])
 		_noter("cale : le navire ne vient pas encore (%s), nouvel appel dans %d s" % [refus, roundi(_appel_dans)])
@@ -183,18 +187,14 @@ func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
 	if str(fiche.get("id", "")) != etape:
 		return
 	if not _avant.has(etape):
-		_avant[etape] = {"ou": fiche.get("ou"), "repere": fiche.get("repere")}
+		_avant[etape] = {"fiche": fiche, "ou": fiche.get("ou"), "repere": fiche.get("repere"), "journal": fiche.get("journal")}
 	var regle: Dictionary = reglages["navire"]
 	var pont: Node3D = le_navire.pont
 	if pont == null or not is_instance_valid(le_navire.trappe):
 		# Pas de navire : l'étape reprend son endroit (la grève) ; raté, l'objectif dit qu'il repassera.
 		var ou_sans: Variant = regle["ou_rate"] if _rate else _avant[etape]["ou"]
 		if fiche.get("ou") != ou_sans:
-			for champ: String in ["ou", "repere"]:
-				if _avant[etape][champ] == null:
-					fiche.erase(champ)
-				else:
-					fiche[champ] = _avant[etape][champ]
+			_rendre_la_fiche(etape)
 			if _rate:
 				fiche["ou"] = ou_sans
 			d.change.emit()
@@ -213,6 +213,8 @@ func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
 	var ou: String = regle["ou_mat"]
 	if a_bord:
 		ou = regle["ou_trappe"] if etape == "cale" else str(_avant[etape]["ou"])
+	if etape == "cloche":
+		fiche["journal"] = regle["journal_la"]  # « Attends-le » devient « Monte à bord. »
 	if fiche.get("ou") != ou:
 		fiche["ou"] = ou
 		d.change.emit()  # l'écran relit l'objectif ; le repère, il le relit tout seul
@@ -222,7 +224,22 @@ func _montrer_le_chemin(etape: String, le_navire: Node) -> void:
 		d.dire(str(regle["phrase_mat"]))
 
 
-# Au début des signes (la brume monte, une minute avant), une cloche au large, une fois.
+func _rendre_la_fiche(etape: String) -> void:
+	var fiche: Dictionary = _avant[etape]["fiche"]
+	for champ: String in ["ou", "repere", "journal"]:
+		if _avant[etape][champ] == null:
+			fiche.erase(champ)
+		else:
+			fiche[champ] = _avant[etape][champ]
+
+
+# Les fiches restent en mémoire d'une carte à l'autre : elles sont rendues telles quelles.
+func _exit_tree() -> void:
+	for etape: String in _avant:
+		_rendre_la_fiche(etape)
+
+
+# Au début des signes (la brume monte), une cloche au large, une fois.
 func _sonner_au_large(etape: String, heros: Node3D) -> void:
 	var horloge := Horloge.de(self)
 	var annonce: bool = horloge != null and horloge.etat(ID_NAVIRE) == Horloge.SIGNES and etape in ["cloche", "cale", "soeur"]
