@@ -14,6 +14,7 @@ const SYSTEME := "effets_prepares"
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const Gardien := preload("res://scripts/gardien.gd")
+const ProgrammesGardes := preload("res://scripts/matieres/programmes_gardes.gd")
 const GARDIENS := "res://scripts/bdd/data/gardiens_iles.json"
 const ANNONCE := 12   # images : le sol se découpe dans un fil à part, il faut lui laisser le temps
 const COUP := 8
@@ -63,6 +64,7 @@ static func _zones(arbre: SceneTree, camera: Camera3D) -> void:
 		await arbre.process_frame
 	for effet in effets:
 		if is_instance_valid(effet):
+			ProgrammesGardes.retenir(effet)  # elles s'en vont avant la fin du chargement
 			effet.queue_free()
 
 

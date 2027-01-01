@@ -11,10 +11,14 @@ extends CanvasLayer
 ## Ne couvre que ce qui est visible depuis le point de départ : un effet qui
 ## n'existe pas encore (sort, montée de niveau) se compile à sa première vue.
 ## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie.
+##
+## Une carte déjà préparée depuis le lancement (retour du grand siège, mort) garde ses programmes
+## (matieres/programmes_gardes.gd) : on ne dessine plus que ce que le héros a devant lui.
 
 ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
 const DIRECTIONS := 4
 const Effets := preload("res://scripts/prechauffage_effets.gd")
+const ProgrammesGardes := preload("res://scripts/matieres/programmes_gardes.gd")
 const Etalement := preload("res://scripts/etalement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
@@ -84,14 +88,24 @@ func _prechauffer() -> void:
 			images, "" if Etalement.en_attente() == 0 else ", %d pas encore posés" % Etalement.en_attente()])
 	get_viewport().disable_3d = false
 	var depart := pivot.rotation.y
-	for i in DIRECTIONS:
-		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.5 + 0.5 * float(i) / DIRECTIONS)
+	var carte := get_tree().current_scene
+	var effets: bool = Catalogue.systeme_actif(Effets.SYSTEME)
+	var deja: bool = effets and ProgrammesGardes.prete(carte.scene_file_path)
+	var debut := Time.get_ticks_msec()
+	for i in 1 if deja else DIRECTIONS:
+		_dire(Mots.dire("regard", [i + 1, 1 if deja else DIRECTIONS]), 0.5 + 0.5 * float(i) / DIRECTIONS)
 		pivot.rotation.y = depart + i * TAU / DIRECTIONS
 		# Deux images : la première peut être celle d'avant la rotation.
 		for j in 2:
 			await get_tree().process_frame
 	pivot.rotation.y = depart
-	if Catalogue.systeme_actif(Effets.SYSTEME):
+	if deja:
+		get_node("/root/Debug").noter("matieres", "carte déjà préparée dans ce lancement : un regard au lieu de %d, pas d'effets, %d ms ; %d programmes gardés" % [
+			DIRECTIONS, Time.get_ticks_msec() - debut, ProgrammesGardes.combien()])
+	elif effets:
 		_dire(Mots.dire("effets"), 0.95)
 		await Effets.preparer(pivot)
+		var avant := Time.get_ticks_msec()
+		var gardes: int = ProgrammesGardes.noter_prete(carte)
+		get_node("/root/Debug").noter("matieres", "%d programmes gardés pour la prochaine ouverture de cette carte, en %d ms" % [gardes, Time.get_ticks_msec() - avant])
 	queue_free()
