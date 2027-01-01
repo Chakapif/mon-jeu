@@ -20,10 +20,13 @@ const Mots := preload("res://scripts/mots_du_chargement.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 ## Au plus, en images, l'attente de ce qui se pose une chose par image (etalement.gd).
 const ETALEMENT_MAX := 600
+const SANS_NOUVELLE := 120
 
 var pivot: Node3D
 var _texte: Label  # null derrière l'écran de la mort : rien à dire, il a le sien
 var _barre: BarreDeChargement
+var _effets_prets := false
+var _silence := 0  # images sans nouvelle de la préparation des effets
 
 
 func _ready() -> void:
@@ -72,7 +75,7 @@ func _prechauffer() -> void:
 	var images := 0
 	var a_poser := maxi(Etalement.en_attente(), 1)
 	while Etalement.en_attente() > 0 and images < ETALEMENT_MAX:
-		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.5 * (1.0 - float(Etalement.en_attente()) / a_poser))
+		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.2 * (1.0 - float(Etalement.en_attente()) / a_poser))
 		await get_tree().process_frame
 		images += 1
 	if images > 0:
@@ -81,13 +84,43 @@ func _prechauffer() -> void:
 	get_viewport().disable_3d = false
 	var depart := pivot.rotation.y
 	for i in DIRECTIONS:
-		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.5 + 0.5 * float(i) / DIRECTIONS)
+		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.2 + 0.1 * float(i) / DIRECTIONS)
 		pivot.rotation.y = depart + i * TAU / DIRECTIONS
 		# Deux images : la première peut être celle d'avant la rotation.
 		for j in 2:
 			await get_tree().process_frame
 	pivot.rotation.y = depart
 	if Catalogue.systeme_actif(Effets.SYSTEME):
-		_dire(Mots.dire("effets"), 0.95)
-		await Effets.preparer(pivot, _dire)
+		_dire(Mots.dire("effets"), 0.3)
+		await _preparer_les_effets()
 	queue_free()
+
+
+# Un gain, jamais une condition pour jouer : si la préparation s'arrête sur une erreur, elle ne rend jamais la
+# main. Sans nouvelle d'elle pendant SANS_NOUVELLE images, le jeu s'ouvre quand même, et le journal le dit.
+func _preparer_les_effets() -> void:
+	var camera := get_viewport().get_camera_3d()
+	_effets_prets = false
+	_silence = 0
+	_lancer_les_effets()
+	while not _effets_prets and _silence < SANS_NOUVELLE:
+		_silence += 1
+		await get_tree().process_frame
+	if _effets_prets:
+		return
+	get_node("/root/Debug").noter("carte", "PRÉPARATION ABANDONNÉE : plus de nouvelle depuis %d images, le jeu s'ouvre" % SANS_NOUVELLE)
+	var coin := get_tree().current_scene.get_node_or_null("PrechauffageMatieres")
+	if coin != null:
+		coin.queue_free()
+	if is_instance_valid(camera):
+		camera.make_current()
+
+
+func _lancer_les_effets() -> void:
+	await Effets.preparer(pivot, _avancer_les_effets)
+	_effets_prets = true
+
+
+func _avancer_les_effets(texte: String, part: float) -> void:
+	_silence = 0
+	_dire(texte, 0.3 + 0.7 * part)
