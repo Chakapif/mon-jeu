@@ -42,6 +42,7 @@ var ressource := BUCHE
 var debut_du_nom := Arbres.ARBRE  # ce qu'il sait travailler
 var nom_en_main := "HacheBucheron"
 var recolte := "bûche(s)"
+var chose := "arbre"  # à l'écran : « +20 bûche(s) : grand arbre »
 var verbe := "coupé"  # dans le fichier de partie
 var origine := "arbre coupé"  # au journal des objets
 var bruits := {"coup": "coupe_bois", "fin": "arbre_tombe"}
@@ -382,7 +383,7 @@ func _abattre(vers: Vector3) -> void:
 		_grandeur, buches, recolte])
 	Arbres.activer_collision(arbre, false)
 	_coupes[arbre] = {"reste": float(reglages["repousse"]), "pivot": pivot,
-		"caches": _caches, "souche": _souche(arbre)}
+		"caches": _caches, "souche": _souche(arbre), "grandeur": _grandeur}
 	_finir()
 	_ouvrir_chemin.call_deferred(arbre, rayon)
 	_son(bruits["fin"], arbre.global_position)
@@ -392,7 +393,8 @@ func _abattre(vers: Vector3) -> void:
 func _au_sol(arbre: StaticBody3D, buches: int) -> void:
 	_son(bruits["coup"], arbre.global_position)
 	if buches > 0:
-		_donner(buches)
+		var grandeur := str(_coupes.get(arbre, {}).get("grandeur", ""))
+		_donner(buches, "" if grandeur == "" else "%s %s" % [grandeur, chose])
 
 
 ## Un choc couche cet arbre vers [param vers], sans hache et sans donner de bois ; il
@@ -418,7 +420,8 @@ func renverser(arbre: StaticBody3D, vers: Vector3, repousse := true, chemin := t
 
 
 # Ce qui n'entre pas (sac rempli pendant la coupe) attend qu'une place se libère.
-func _donner(buches: int) -> void:
+# [param d_ou] : « grand arbre », pour que l'écran dise pourquoi il y en a tant.
+func _donner(buches: int, d_ou := "") -> void:
 	var pris := 0
 	while pris < buches and _donnees.inventaire.ramasser(ressource):
 		pris += 1
@@ -428,7 +431,7 @@ func _donner(buches: int) -> void:
 	if pris < buches:
 		_messages.message("Sac plein : %d %s t'attendent" % [_en_attente, recolte], Color(1.0, 0.5, 0.4))
 	else:
-		_messages.message("+%d %s" % [pris, recolte], couleurs["message"])
+		_messages.message("+%d %s%s" % [pris, recolte, "" if d_ou == "" else " : " + d_ou], couleurs["message"])
 	if pris > 0:
 		get_node("/root/Debug").noter_objet(verbe, ressource, pris)
 		get_node("/root/Sauvegarde").demander_sauvegarde()

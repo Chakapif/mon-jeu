@@ -250,5 +250,8 @@ func _tester_la_coupe(taille: String) -> void:
 			"le journal dit la taille et la quantité : %s" % [au_journal])
 		_verifier(_lignes.any(func(ligne: String) -> bool:
 			return ligne.begins_with("[butin] coupé : buche") and ligne.ends_with("×%d" % voulu)), "et le bois reçu")
+		var a_l_ecran: Array = _scene.get_node("ButinJoueur")._messages.get_children().map(func(n: Node) -> String: return n.text)
+		_verifier(a_l_ecran.any(func(texte: String) -> bool: return texte.begins_with("+%d bûche(s) : %s arbre" % [voulu, taille])),
+			"l'écran dit d'où vient la quantité : %s" % [a_l_ecran])
 		return
 	_verifier(false, "aucun %s arbre ne s'est laissé couper" % taille)
