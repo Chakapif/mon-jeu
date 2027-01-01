@@ -57,6 +57,7 @@
 			"exemple": "[ennemi] mort : elephant_guerre#41 en (178.0, 0.0, 40.0), par epee",
 			"combat": "la mort de la bête, rien d'autre",
 			"journal": "Abats la bête d'Aldric, au-delà de l'arène.",
+			"memoire": {"mort:elephant_guerre": true},
 			"lieu": [
 				178,
 				0,

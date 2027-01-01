@@ -10,6 +10,7 @@ extends Node3D
 const Apparition := preload("res://scripts/apparition.gd")
 const Etalement := preload("res://scripts/etalement.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const ID := "elephant_guerre"
 const HAUT := 60.0  # m : plus haut que tout relief, pour chercher le sol
 
@@ -19,7 +20,7 @@ func _ready() -> void:
 	add_to_group("elephants_guerre")
 	# Les collisions du terrain n'existent qu'après une image de physique. Puis son tour (etalement.gd).
 	await Etalement.son_tour(self, "éléphants de guerre")
-	if not is_inside_tree():
+	if not is_inside_tree() or HorlogeDuMonde.ennemi_retenu(self, ID):
 		return
 	for poste: Dictionary in Catalogue.reglages_elephants()["postes"]:
 		poser(Vector3(poste["x"], 0.0, poste["z"]), poste.get("cap_degres", 0.0))
