@@ -138,6 +138,7 @@ distance_fade_length = 10.0
 
 [node name="Devant" type="Area3D" parent="Trone"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.96, -1.9)
+collision_layer = 0
 monitorable = false
 
 [node name="Forme" type="CollisionShape3D" parent="Trone/Devant"]

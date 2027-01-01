@@ -614,6 +614,14 @@
 		"animations": {"repos": "Idle"}
 	},
 	{
+		"id": "pnj_vieux_roi",
+		"nom": "Le vieux roi",
+		"attitude": "amical",
+		"description": "Assis sur son trône, au fond de la grande salle (scenes/osric/osric.tscn). Son corps et son geste : essai/osric.json. Ce qu'il dit : l'histoire.",
+		"modele": "res://assets/osric/osric.glb",
+		"animations": {"repos": "assis"}
+	},
+	{
 		"id": "pnj_chauffeur",
 		"nom": "Barnabé, chauffeur du train",
 		"attitude": "amical",

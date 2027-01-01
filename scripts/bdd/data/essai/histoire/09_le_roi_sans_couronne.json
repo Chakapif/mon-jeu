@@ -32,6 +32,13 @@
 					"voix": ""
 				}
 			],
+			"phrases_fin": [
+				{
+					"qui": "thibault",
+					"texte": "Le vieux roi n'en a jamais porté. Va le voir, au fond de la grande salle.",
+					"voix": ""
+				}
+			],
 			"lieu": [
 				84,
 				0,
@@ -42,45 +49,33 @@
 		},
 		{
 			"id": "trone",
-			"_choix": "Choix provisoires : textes et places.",
-			"type": "script",
-			"script": "res://scripts/histoire/en_chemin.gd",
-			"trace": "^\\[salle\\] devant le trône",
-			"exemple": "[salle] devant le trône de la grande salle",
+			"_choix": "Choix provisoires : textes et places. Il est muet jusqu'à la quête 11 : une description répond pour lui.",
+			"type": "parler",
+			"qui": "osric",
 			"journal": "Va voir le vieux roi, sur son trône, dans la grande salle.",
-			"lieu": [
-				105,
-				0,
-				0
-			],
-			"ou": "au fond de la grande salle du donjon, devant le trône",
-			"en_chemin": {
-				"dit": [
-					{
-						"qui": "thibault",
-						"texte": "Le vieux roi n'en a jamais porté. Va le voir, au fond de la grande salle.",
-						"voix": ""
-					}
-				]
-			},
-			"phrases_fin": [
+			"phrases": [
 				{
 					"qui": "",
 					"texte": "Il ne lève pas les yeux. Ses mains serrent la pierre du trône.",
-					"voix": "",
-					"si": {
-						"non:passe:09_le_roi_sans_couronne/trone": true
-					}
+					"voix": ""
 				},
 				{
 					"qui": "",
-					"texte": "Du toit du donjon, le vent porte loin. Plus loin que tes jambes.",
-					"voix": "",
-					"si": {
-						"non:passe:09_le_roi_sans_couronne/trone": true
-					}
+					"texte": "Tu dis le mot : couronne. Ses doigts blanchissent. Il ne répond pas.",
+					"voix": ""
+				},
+				{
+					"qui": "",
+					"texte": "Là-haut, le vent cogne au toit du donjon. C'est lui qu'il écoute.",
+					"voix": ""
 				}
-			]
+			],
+			"lieu": [
+				107,
+				0,
+				0
+			],
+			"ou": "au fond de la grande salle du donjon, devant le trône"
 		},
 		{
 			"id": "toit",

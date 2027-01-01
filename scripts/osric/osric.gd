@@ -3,8 +3,8 @@ extends Node3D
 ## osric.gd — Osric, le vieux roi, sur son trône au fond de la grande salle
 ## =============================================================================
 ## Posé dans scenes/chateau_nord/grande_salle.tscn (la Forteresse du Nord, carte d'essai).
-## Réglages : data/essai/osric.json (modèle, place, geste). Il ne bouge pas, ne parle pas :
-## ses phrases sont celles de l'histoire (personnages.json, « osric »).
+## Réglages : data/essai/osric.json (modèle, place, geste). Il ne bouge pas ;
+## on lui parle au clic droit (parler_au_roi.gd, son enfant « Parler »).
 ## Journal : « [osric] posé : … » une fois, ou « [osric] modèle absent : … ».
 
 const CHEMIN := "res://scripts/bdd/data/essai/osric.json"
