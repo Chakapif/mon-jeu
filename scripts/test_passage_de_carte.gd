@@ -113,6 +113,14 @@ func _changer_sans_le_joueur() -> void:
 		if paused and ecran != null and ecran._texte.text == ecran.Mots.dire("attend"):
 			dit = ecran._texte.text
 			break
+	var lignes := []
+	var ecouter := func(a: Variant, b: Variant = "", c: Variant = "") -> void: lignes.append("%s %s %s" % [a, b, c])
+	root.get_node("Debug").ligne_notee.connect(ecouter)
+	Cartes.aller(self, Cartes.CARTES["essai"]["scene"])
+	for i in 5:
+		await process_frame
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
+	_verifier(lignes.any(func(l: String) -> bool: return "essai demandée, ignorée" in l), "un deuxième changement demandé pendant l'écran est ignoré, et le journal le dit")
 	_verifier(dit != "", "joueur parti : le jeu attend en pause et le dit (« %s »)" % dit.get_slice("\n", 0))
 	for i in 120:
 		await process_frame
