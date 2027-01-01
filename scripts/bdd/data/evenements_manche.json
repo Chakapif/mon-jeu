@@ -20,6 +20,7 @@
 			"reprise": false,
 			"acteurs": {
 				"dragon_volant": {
+					"fait": "mort:vorndrak",
 					"rendre": false
 				},
 				"iles": {
@@ -30,6 +31,7 @@
 				},
 				"boss": {
 					"par_le_portail": true,
+					"fait": "mort:cethiel",
 					"rendre": false
 				}
 			},

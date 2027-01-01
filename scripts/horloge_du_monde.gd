@@ -152,6 +152,15 @@ func _oublier_pour_la_force(id: String) -> void:
 		fiche["sans_force"] = maxi(int(fiche["rang"]) - (0 if fiche["etat"] == ATTENTE else 1), 0)
 
 
+## Vrai si [param id] (pnjs.json) est d'un événement que l'histoire retient encore (« ennemis ») :
+## mort, il ne revient pas de lui-même. L'histoire le rappelle quand elle a besoin de lui.
+static func ennemi_retenu(noeud: Node, id: String) -> bool:
+	for regle: Dictionary in Catalogue.reglages_horloge().get("evenements", {}).values():
+		if id in regle.get("ennemis", []) and attend_la_fin(noeud, regle):
+			return true
+	return false
+
+
 static func attend_la_fin(noeud: Node, regle: Dictionary) -> bool:
 	if bool(regle.get("pendant_l_histoire", true)) or not Catalogue.systeme_actif("histoire"):
 		return false

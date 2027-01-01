@@ -26,6 +26,7 @@ var deroulement  # deroulement.gd
 var etape := {}
 var reglages := {}
 var _journal := ""        # l'objectif de la fiche, pendant que les dragons s'annoncent
+var _deja_mort := false
 var _a_dire: Array = []   # [{"qui", "texte", "voix", "apres_s"}]
 var _prochaine := 0.0
 var _finie := false
@@ -250,6 +251,7 @@ func garder_les_dragons(delta: float) -> void:
 		if not _dragons_la:
 			noter("lac : les dragons sont déjà en chemin (%s)" % horloge.etat(DRAGONS))
 		_dragons_la = true
+		_rappeler_le_mort()
 		return
 	if _dragons_la:
 		noter("lac : les dragons sont repartis, ils sont rappelés au retour du héros")
@@ -263,6 +265,20 @@ func garder_les_dragons(delta: float) -> void:
 	elif refus != _dragons_refus:
 		noter("lac : dragons pas encore, essai %d : %s" % [_dragons_essais, refus])
 		_dragons_refus = refus
+
+
+# La quête recommencée : celui qu'elle demande (« demande », scenes.json) est encore mort dans la
+# venue d'avant. Deux regards de suite : sa vraie mort, elle, finit l'étape tout de suite.
+func _rappeler_le_mort() -> void:
+	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	if evenement == null or not evenement.has_method("deja_mort") or not evenement.deja_mort(str(reglages.get("demande", ""))):
+		_deja_mort = false
+		return
+	_dragons_reessai = minf(_dragons_reessai, 2.0)
+	if _deja_mort:
+		noter("lac : %s est déjà mort dans cette venue, la quête le redemande" % reglages["demande"])
+		evenement.recommencer()
+	_deja_mort = not _deja_mort
 
 
 # Tant que leurs signes durent, l'objectif dit ce qui se passe (« signes_journal ») ; là, ou
