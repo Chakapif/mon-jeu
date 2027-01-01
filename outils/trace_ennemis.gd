@@ -18,7 +18,9 @@ const GENRES := ["squelette_guerrier", "squelette_hache", "squelette_bretteur", 
 	"squelette_golem", "noye_gabier", "noye_harponneur", "infernal", "squelette_arbaletrier", "squelette_mage_feu",
 	"squelette_mage_foudre", "necromancien", "elephant_guerre", "seigneur_draugr", "garde_du_seigneur", "feux_fonceur",
 	"feux_souffleur", "garde_du_tumulus", "garde_du_tumulus_hache", "gardien_etoile", "gardien_ogre", "gardien_yeti",
-	"gardien_elementaire", "gardien_geant", "gobelin_voleur", "brute", "tireur_de_vague", "groupe"]
+	"gardien_elementaire", "gardien_geant", "gobelin_voleur", "groupe"]
+## Ceux des vagues du château : Jeanzantest seulement, avec ses réglages.
+const GENRES_DU_CHATEAU := ["brute", "tireur_de_vague", "squelette_guerrier", "squelette_mage_feu", "groupe"]
 
 ## Le banc flotte à 300 m, hors de la carte des chemins : ici tout est plat, on va tout droit.
 class ToutDroit extends Node:
@@ -65,11 +67,17 @@ func _semer() -> void:
 
 func _genres(voulus: PackedStringArray) -> void:
 	root.add_child(_banc)
-	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	await _genres_de("essai", GENRES, voulus)
+	await _genres_de("jeanzantest", GENRES_DU_CHATEAU, voulus)
+
+
+func _genres_de(carte: String, genres: Array, voulus: PackedStringArray) -> void:
+	_banc.ennemis.clear()
+	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
-	await _banc.ouvrir("essai")
-	for genre: String in GENRES:
+	await _banc.ouvrir(carte)
+	for genre: String in genres:
 		if not voulus.is_empty() and not genre in voulus:
 			continue
 		await _banc.vider()
@@ -80,7 +88,7 @@ func _genres(voulus: PackedStringArray) -> void:
 				eux.append(await _venir(GENRES[i + 7 if i > 3 else i], Vector3(3.0 * i - 7.0, 0.0, 9.0)))
 		else:
 			eux.append(await _venir(genre, Vector3(0.0, 0.0, 9.0)))
-		await _relever(genre, eux, DUREE)
+		await _relever("%s (%s)" % [genre, carte], eux, DUREE)
 
 
 func _venir(genre: String, ecart: Vector3) -> Node3D:

@@ -63,10 +63,7 @@ func lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _lignes.append(ligne))
 	root.add_child(_banc)
-	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
-	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
-	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
-	await _banc.ouvrir("essai")
+	await _ouvrir("essai")
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["regles", _regles], ["melee", _chacun.bind(MELEE)], ["tireurs", _chacun.bind(TIREURS)],
 			["lourds", _chacun.bind(LOURDS)], ["gardes", _chacun.bind(GARDES)], ["boss", _boss], ["vagues", _vagues],
@@ -280,7 +277,17 @@ func _boss() -> void:
 
 # --- Les vagues ----------------------------------------------------------------------------------
 
+func _ouvrir(carte: String) -> void:
+	_banc.ennemis.clear()
+	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
+	await _banc.ouvrir(carte)
+
+
 func _vagues() -> void:
+	# La Brute et le tireur qui vise n'existent que dans les vagues du château : Jeanzantest.
+	await _ouvrir("jeanzantest")
 	await _un_genre("squelette_hache", func(e: Node3D) -> void:
 		e.coup_leve = (load("res://scripts/coup_de_brute.gd") as GDScript).new(e, Assaut.reglages()["speciaux"]["brute"]["coup"])
 		e.add_child(e.coup_leve)
@@ -290,6 +297,7 @@ func _vagues() -> void:
 		e.approche = float(fiche["approche_m"])
 		e.coup_leve = (load("res://scripts/tir_de_vague.gd") as GDScript).new(e, fiche)
 		e.add_child(e.coup_leve))
+	await _ouvrir("essai")
 	# Sa route attend, puis lui est rendue ; le héros est loin.
 	await _banc.vider()
 	_banc.joueur.global_position = BancCombat.SOL + Vector3(0.0, 0.05, -70.0)
@@ -423,7 +431,7 @@ func _autre_monde() -> void:
 	_verifier(current_scene.scene_file_path == ailleurs and get_nodes_in_group(Cibles.GROUPE).is_empty() \
 		and get_nodes_in_group("ennemis").all(func(n: Node) -> bool: return n.get("attire_par") == null),
 		"l'autre monde s'ouvre : ni l'allié, ni personne qu'il attire")
-	await _banc.ouvrir("essai")
+	await _ouvrir("essai")
 	await _banc.vider()
 	var la := await _venir("squelette_guerrier")
 	await _reprend_le_heros(la, "de retour, un ennemi s'en prend au héros")
