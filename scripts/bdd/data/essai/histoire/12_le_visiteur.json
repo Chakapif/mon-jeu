@@ -216,6 +216,13 @@
 			"exemple": "[histoire] passage : retour de labyrinthe",
 			"journal": "Passe la porte du labyrinthe. Bats ce qui garde l'autre côté.",
 			"journal_gagne": "C'est fini. Reviens dans la cour.",
+			"phrases": [
+				{
+					"qui": "isaure",
+					"texte": "De loin, il t'enterre sous ses pierres. C'est sous lui qu'il est faible : il a un clou au talon.",
+					"voix": ""
+				}
+			],
 			"lieu": [
 				66.5,
 				0,
@@ -265,6 +272,11 @@
 				{
 					"qui": "isaure",
 					"texte": "Reste la dernière porte. Celui qui la garde aussi attend qu'on le libère.",
+					"voix": ""
+				},
+				{
+					"qui": "isaure",
+					"texte": "Celui-là, personne ne l'a jamais vu. La neige, elle, le voit.",
 					"voix": ""
 				}
 			],

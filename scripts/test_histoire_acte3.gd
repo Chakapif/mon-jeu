@@ -252,9 +252,13 @@ func _tester_le_retour(d: Deroulement) -> void:
 	var garde := _en_chemin(d)
 	_veiller(garde)
 	_verifier(d.etape_en_cours().get("id", "") == "oeuf" and _au_journal("dit :  : L'œuf est froid"), "il porte l'œuf : le feu de la forteresse l'attend")
-	d.sur_trace("[œuf de dragon] étape : couve")
+	ici.dragon = {"etape": "couve"}
+	_veiller(garde)
+	_verifier(d.etape_en_cours().get("id", "") == "oeuf" and "éclore" in str(d.etape_en_cours()["journal"]), "posé, il chauffe : on attend qu'il éclose (« %s »)" % d.etape_en_cours()["journal"])
+	ici.dragon = {"etape": "petit"}
+	d.sur_trace("[œuf de dragon] étape : petit")
 	await process_frame
-	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "l'œuf posé devant le feu : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "l'œuf éclos : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
 	ici.dragon = avant
 	gardien.free()
 	var sorcier := _lieu_de_test("sorcier", "bientot")
@@ -340,9 +344,9 @@ func _tester_le_retour_attend() -> void:
 	ici.dragon = {"etape": "porte"}
 	_veiller(garde)
 	_verifier(e["journal"] == fiche["journal"] and absf(float(e["repere"][2]) - 9.0) < 1.0, "pris : au feu (« %s », %s)" % [e["journal"], e.get("repere")])
-	ici.dragon = {"etape": "couve"}
-	d.sur_trace("[œuf de dragon] étape : couve")
-	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "posé : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
+	ici.dragon = {"etape": "petit"}
+	d.sur_trace("[œuf de dragon] étape : petit")
+	_verifier(d.etape_en_cours().get("id", "") == "sorcier", "éclos : l'étape est faite (%s)" % d.etape_en_cours().get("id", ""))
 	_ranger_les_gardes()
 	_verifier(e == fiche, "la fiche est rendue telle quelle")
 	var sorcier := _lieu_de_test("sorcier", "ouvert")

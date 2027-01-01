@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_oeuf_dragon.gd — L'œuf laissé par le dragon, une minute de feu, puis la monture
+## test_oeuf_dragon.gd — L'œuf laissé par le dragon, un peu de feu, puis la monture
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_oeuf_dragon.gd
 ## Les autres cartes, la partie, l'œuf, le feu, la croissance, le vol, le souffle, les
@@ -167,25 +167,25 @@ func _tester_le_feu() -> void:
 	_verifier(not _cliquer(), "loin du feu, on ne le pose pas")
 	await _aller(_carte.feux[0].global_position + Vector3(0, 0, 2.4))
 	_verifier(_cliquer() and _moi.dragon["etape"] == "couve", "clic droit devant le feu : il y est posé")
-	_verifier(float(_moi.dragon["reste_s"]) == 60.0, "une minute")
+	_verifier(float(_moi.dragon["reste_s"]) == 15.0, "quinze secondes")
 	await _pas(5)
 	var ou: Vector3 = _carte.oeuf.global_position
 	var au_feu := ou.distance_to(_carte.feux[0].global_position)
 	_verifier(au_feu > 0.8 and au_feu < 2.5, "à %.1f m des flammes" % au_feu)
-	await _pas(60 * 20)
-	_verifier(absf(float(_moi.dragon["reste_s"]) - 40.0) < 1.0 and _carte.oeuf.chaleur > 0.3, "20 s plus tard : encore %.0f s, il rougeoie" % _moi.dragon["reste_s"])
+	await _pas(60 * 6)
+	_verifier(absf(float(_moi.dragon["reste_s"]) - 9.0) < 1.0 and _carte.oeuf.chaleur > 0.3, "6 s plus tard : encore %.0f s, il rougeoie" % _moi.dragon["reste_s"])
 	_auto.demander_sauvegarde()
 	await _pas(5)
 	change_scene_to_file(Cartes.ACCUEIL)
 	await _pas(20)
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_la_carte()
-	_verifier(_moi.dragon.get("etape") == "couve" and float(_moi.dragon["reste_s"]) < 41.0 and _carte.oeuf.global_position.distance_to(ou) < 0.5,
+	_verifier(_moi.dragon.get("etape") == "couve" and float(_moi.dragon["reste_s"]) < 10.0 and _carte.oeuf.global_position.distance_to(ou) < 0.5,
 		"jeu rouvert : l'œuf est au même feu, encore %.0f s" % float(_moi.dragon.get("reste_s", -1.0)))
 	_moi.personnage.invulnerable = true
 	_moi.dragon["reste_s"] = 1.0
 	await _pas(90)
-	_verifier(_moi.dragon["etape"] == "petit" and is_instance_valid(_carte.dragon), "la minute passée, il éclot")
+	_verifier(_moi.dragon["etape"] == "petit" and is_instance_valid(_carte.dragon), "le temps passé, il éclot")
 
 
 func _tester_la_croissance() -> void:
@@ -200,12 +200,12 @@ func _tester_la_croissance() -> void:
 	await _pas(240)
 	var loin := dragon.global_position.distance_to(_corps.global_position)
 	_verifier(loin < 6.0, "il suit le héros, à %.1f m" % loin)
-	_moi.dragon["reste_s"] = 90.0
+	_moi.dragon["reste_s"] = float(dragon.reglages()["grandit"]["dure_s"]) / 2.0
 	await _pas(5)
 	_verifier(dragon.envergure() > petit + 2.0 and dragon.envergure() < 9.0, "à mi-chemin : %.1f m" % dragon.envergure())
 	_moi.dragon["reste_s"] = 0.05
 	await _pas(10)
-	_verifier(dragon.est_grand() and _moi.dragon == {"etape": "grand"}, "trois minutes plus tard, il est grand : %.0f m" % dragon.envergure())
+	_verifier(dragon.est_grand() and _moi.dragon == {"etape": "grand"}, "le temps passé, il est grand : %.0f m" % dragon.envergure())
 	_verifier(dragon.reglages()["modele"]["scene"] == load("res://scripts/dragon.gd").MODELES["vorndrak"]["scene"],
 		"il a le corps du dragon vaincu")
 	# Un modèle qui sait se tenir au sol : le héros s'arrête, il se pose ; il repart, il décolle.

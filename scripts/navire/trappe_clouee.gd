@@ -167,6 +167,11 @@ func clic_droit() -> bool:
 	return true
 
 
+## Un clic de plus pendant le geste ne l'arrête pas (refus.gd). Choix provisoire : le texte.
+func raison_du_refus() -> String:
+	return "Continue, ne t'éloigne pas." if arrache else ""
+
+
 func _shortcut_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("fouiller"):
 		_f_a_servi = clic_droit()
