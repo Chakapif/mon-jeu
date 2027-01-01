@@ -141,7 +141,7 @@ func _pose() -> void:
 	_verifier(pieges.size() == int(_talos.pieges.reglages["nombre"]) and _talos.pieges.neufs().size() == pieges.size(),
 		"le combat commence avec %d pièges neufs" % pieges.size())
 	_verifier(_journal("[piege] la boule de pierre se dévoile"), "au journal : chaque piège qui se dévoile")
-	_verifier(_journal("Cherche un mât de bronze") or true, "l'écran dit quoi chercher")
+	_verifier(_journal("à l'écran : " + str(_talos.pieges.reglages["textes"]["debut"])), "l'écran dit quoi chercher : « %s »" % _talos.pieges.reglages["textes"]["debut"])
 	var impasses := pieges.all(func(p: Piege) -> bool: return _murs.voisines(p.place[0]) == [p.place[1]] and _murs.salle(p.place[0]) == "" and _murs.salle(p.place[1]) == "")
 	_verifier(impasses, "chacun a son mécanisme au fond d'une impasse de couloir, sa dalle dans la case d'après")
 	var ici := _lieu.to_local(_heros.global_position)
@@ -239,6 +239,9 @@ func _sous_talos() -> void:
 	await _recommencer()
 	var piege: Piege = _talos.pieges.pieges[0]
 	_verifier(await _armer(piege), "le héros retire la cale : le piège est armé")
+	_verifier(_journal("à l'écran : Piège armé") and _journal(str(piege.fiche["conseil"])), "l'écran dit quoi faire ensuite : attirer Talos, et s'écarter de la boule")
+	# Il s'écarte : contre le mur, à côté de la boule, toujours au fond de l'impasse.
+	_placer(piege.to_global(Vector3(-2.7, 0.0, 0.0)))
 	_talos.poser_en(_au_dela(piege), 0.0)
 	var pv: Callable = func() -> int: return _talos.cible.personnage.obtenir_pv()
 	_verifier(await _attendre(func() -> bool: return piege.etat != Piege.Etat.ARME, 30.0) and piege.parti_sous == "Talos",
@@ -255,7 +258,7 @@ func _sous_talos() -> void:
 	_verifier(avant - pv.call() == 500, "à genoux, un coup de 500 en vaut %d : dégâts pleins" % (avant - pv.call()))
 	_verifier(await _attendre(func() -> bool: return _talos.etat == Chasse.Etat.MARCHE, float(_talos.chasse["genoux_s"]) + 1.0) and _talos.releves == 1,
 		"après %.0f s il se relève" % float(_talos.chasse["genoux_s"]))
-	_verifier(_personnage().obtenir_pv() == _personnage().obtenir_pv_max(), "le héros, à côté de la boule, n'a rien reçu")
+	_verifier(_journal("la boule lui fauche les jambes") and _personnage().obtenir_pv() == _personnage().obtenir_pv_max(), "le héros, écarté contre le mur à côté de la boule, n'a rien reçu")
 
 
 # --- Armé : c'est le héros qui marche dessus --------------------------------------------------
@@ -298,7 +301,7 @@ func _neufs() -> void:
 	await _mugir()
 	_verifier(_talos.pieges.neufs().size() >= int(_talos.pieges.reglages["neufs_au_moins"]), "les murs ont bougé : il y en a de nouveau %d neufs" % _talos.pieges.neufs().size())
 	_verifier(_journal("[piege] la boule de pierre se dévoile"), "au journal : un piège neuf se dévoile")
-	_verifier(tous.slice(0, tous.size() - 1).all(func(p: Piege) -> bool: return not is_instance_valid(p) or p.is_queued_for_deletion()), "les pièges usés sont rentrés sous terre")
+	_verifier(tous.slice(0, tous.size() - 1).all(func(p: Variant) -> bool: return not is_instance_valid(p) or p.is_queued_for_deletion()), "les pièges usés sont rentrés sous terre")
 	for k in 4:
 		await _mugir()
 	_verifier(_talos.pieges.neufs().size() <= int(_talos.pieges.reglages["nombre"]) and _talos.pieges.neufs().size() >= 3,

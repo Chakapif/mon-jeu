@@ -159,6 +159,7 @@ func pieds_poses() -> Array[Vector3]:
 ## Une ligne à l'écran, pour le héros.
 func dire_au_heros(texte: String, duree: float) -> void:
 	_dire(texte, duree)
+	_noter("à l'écran : %s" % texte)
 
 
 func sortir(qui: Node3D) -> void:

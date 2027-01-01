@@ -129,7 +129,7 @@ func poser(sorte: String, fond: int, suivante: int) -> Piege:
 	var cases: Array[int] = [fond, suivante]
 	piege.poser(_monde, _combat, sorte, reglages, _au_sol(fond), _au_sol(suivante), cases)
 	pieges.append(piege)
-	piege.arme.connect(func() -> void: _combat.dire_au_heros(str(reglages["textes"]["arme"]), 6.0))
+	piege.arme.connect(func() -> void: _combat.dire_au_heros(("%s %s" % [reglages["textes"]["arme"], piege.fiche.get("conseil", "")]).strip_edges(), 6.0))
 	piege.parti.connect(func(sous: String) -> void:
 		if sous != "Talos":
 			_combat.dire_au_heros(str(reglages["textes"]["sous_le_heros"]), 6.0))
