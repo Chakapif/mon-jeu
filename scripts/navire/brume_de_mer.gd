@@ -82,6 +82,14 @@ func retomber() -> void:
 	nuit(false, _fiche["retombe_s"])
 
 
+## Sans attendre qu'elle retombe : le héros est mort, et l'écran est noir (relever_sur_place.gd).
+func lever() -> void:
+	if _monde == null or _montee == null:  # elle n'est jamais montée
+		return
+	_vers(0.0, 0.0)
+	nuit(false, 0.0)
+
+
 ## Après [param coups] de cloche, on voit moins loin.
 func serrer(coups: int) -> void:
 	if _resserre != null:

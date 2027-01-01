@@ -12,17 +12,21 @@ extends "res://scripts/test_mort_au_chateau.gd"
 
 const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
 ## « quête/étape » où l'on meurt -> ce qui s'y passe avant (le nom d'une fonction d'ici, "" : rien).
+## Un troisième mot : un autre cas de la même étape.
 const MORTS := {
-	"1/os": "", "2/vague": "_la_vague", "2/mur": "_attendre", "3/plancher": "", "3/retour": "_sur_place", "4/allumer": "", "4/gardien": "_sur_place",
+	"1/os": "", "2/vague": "_la_vague", "2/mur": "_attendre", "3/plancher": "", "3/retour": "_sur_place", "3/plancher/enfant": "_l_enfant_suit", "4/allumer": "", "4/gardien": "_sur_place",
 	"5/soeur": "", "5/retour": "_attendre", "6/messe": "_sur_place", "7/elephant": "_sur_place", "7/gardien": "_gardien", "7/voix": "_sur_place",
 	"8/garm": "_chez_garm", "8/ombres": "_sur_place", "9/rocher": "_le_rocher", "9/roi": "_roi", "9/armee": "_sur_place",
 	"10/premieres": "_la_vague", "10/etal": "_attendre", "10b/carrefour": "_les_feux", "12/visiteur": "_sur_place", "12/sabres": "_au_pont",
 	"12/breche": "_attendre", "12/nuit": "_sur_place", "13/cethiel": "_les_dragons", "14/vorndrak": "_les_dragons", "14/livre": "_au_livre",
 	"14/ciel": "_sur_place", "15/oeuf": "_l_oeuf_couve", "15/sorcier": "_sur_place", "15/tour": "", "16/nuit_eau": "_combat_final",
+	"5/cale/navire": "_a_bord", "7/aldric/vague": "_vague_libre", "10/dernieres/etal": "_un_etal_brule", "12/nuit/venue": "_la_nuit_vient", "12/breche/rouverte": "_rouvrir", "14/livre/rouverte": "_rouvrir",
+	"13/cethiel/morte": "_cethiel_morte", "14/vorndrak/corps": "_vorndrak_par_terre",
 	"17/devant": "", "18/aube": "_sur_place", "18/geste": "_sur_place",
 }
 ## Ce qui peut différer, et pourquoi.
 const PERMIS := {
+	"NavigationGros": "la carte des chemins d'un gros ennemi, calculée à sa première venue ; elle reste, et sert aux suivants",
 	"PassageMonde": "créé au premier voyage, il reste et ne fait rien",
 	"Etourdissement": "créé au premier coup qui étourdit, il reste sur le héros et n'agit plus",
 	"SigneEtourdi": "avec lui",
@@ -32,8 +36,12 @@ const PERMIS := {
 }
 
 
+var _objectifs := {}  # quête/étape -> ce que dit sa fiche, avant tout
+
+
 func _lancer() -> void:
 	await _ouvrir_le_jeu()
+	_objectifs = _les_objectifs()
 	var voulues: Array = MORTS.keys()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--quetes="):
@@ -44,6 +52,8 @@ func _lancer() -> void:
 				await _comparer_la_carte(mort.get_slice("/", 0), mort.get_slice("/", 1), MORTS[mort])
 	if voulues.size() == MORTS.size() or "dix" in voulues:
 		await _dix_morts()
+	if voulues.size() == MORTS.size() or "variees" in voulues:
+		await _des_morts_variees()
 	if voulues.size() == MORTS.size() or "poses" in voulues:
 		await _poses_a_l_ouverture()
 	if voulues.size() == MORTS.size() or "gestes" in voulues:
@@ -52,12 +62,12 @@ func _lancer() -> void:
 
 
 func _comparer_la_carte(numero: String, etape: String, avant_de_mourir: String) -> void:
-	print("\n-- Quête %s, mort à « %s », sans recharger --" % [numero, etape])
+	print("\n-- Quête %s, mort à « %s », sans recharger%s --" % [numero, etape, " : " + avant_de_mourir.trim_prefix("_") if avant_de_mourir != "" else ""])
 	await _amener(numero, etape)
-	var carte := current_scene
-	_verifier(await _jusqu_a(func() -> bool: return carte.has_meta(SurPlace.D_ORIGINE), 60.0), "la carte est posée")
+	_verifier(await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0), "la carte est posée")
 	if avant_de_mourir != "":
 		await call(avant_de_mourir)
+	var carte := current_scene
 	var id := _quete()
 	var avant := _photo()
 	_lignes.clear()
@@ -70,6 +80,22 @@ func _comparer_la_carte(numero: String, etape: String, avant_de_mourir: String) 
 	_premiere_etape(id)
 	await _secondes(6.0)
 	var sur_place := _carte()
+	var changes := _les_objectifs()
+	_verifier(changes.keys().all(func(c: String) -> bool: return c == _d().cle_de_l_etape() or changes[c] == _objectifs[c]),
+		"les objectifs des étapes sont ceux des fiches %s" % [changes.keys().filter(func(c: String) -> bool: return changes[c] != _objectifs[c]).map(
+		func(c: String) -> String: return "%s : « %s »" % [c, changes[c]])])
+	await _rouvrir()
+	var neuve := _carte()
+	for quoi: String in neuve:
+		var en_plus := _sans_permis(_moins(sur_place[quoi], neuve[quoi]))
+		var en_moins := _sans_permis(_moins(neuve[quoi], sur_place[quoi]))
+		_verifier(en_plus.is_empty() and en_moins.is_empty(), "%s/%s, %s : pareil qu'une carte neuve (%d)%s%s" % [numero, etape, quoi, neuve[quoi].size(),
+			"" if en_plus.is_empty() else ", EN PLUS : %s" % [en_plus.slice(0, 14)], "" if en_moins.is_empty() else ", EN MOINS : %s" % [en_moins.slice(0, 14)]])
+	await _finir_la_quete(id)
+
+
+# La partie fermée puis rouverte : une carte neuve.
+func _rouvrir() -> void:
 	_auto.ecrire_maintenant()
 	_auto.conclure()
 	change_scene_to_file(Cartes.ACCUEIL)
@@ -78,13 +104,15 @@ func _comparer_la_carte(numero: String, etape: String, avant_de_mourir: String) 
 	await _ouvrir_la_carte()
 	await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0)
 	await _secondes(6.0)
-	var neuve := _carte()
-	for quoi: String in neuve:
-		var en_plus := _sans_permis(_moins(sur_place[quoi], neuve[quoi]))
-		var en_moins := _sans_permis(_moins(neuve[quoi], sur_place[quoi]))
-		_verifier(en_plus.is_empty() and en_moins.is_empty(), "%s/%s, %s : pareil qu'une carte neuve (%d)%s%s" % [numero, etape, quoi, neuve[quoi].size(),
-			"" if en_plus.is_empty() else ", EN PLUS : %s" % [en_plus.slice(0, 14)], "" if en_moins.is_empty() else ", EN MOINS : %s" % [en_moins.slice(0, 14)]])
-	await _finir_la_quete(id)
+
+
+# Les fiches restent en mémoire d'une carte à l'autre : une scène qui change un objectif doit le rendre.
+func _les_objectifs() -> Dictionary:
+	var dits := {}
+	for quete: Dictionary in Recit.quetes():
+		for etape: Dictionary in quete["etapes"]:
+			dits["%s/%s" % [quete["id"], etape.get("id")]] = "%s (%s, %s)" % [etape.get("journal"), etape.get("ou"), etape.get("repere")]
+	return dits
 
 
 func _ligne(quoi: String) -> String:
@@ -114,7 +142,7 @@ func _sans_permis(liste: Array) -> Array:
 func _carte() -> Dictionary:
 	var carte := current_scene
 	var p := {"posé sur la carte": [], "postes": [], "ennemis": [], "habitants": [], "événements": [], "lieux": [], "château": [],
-		"groupes": [], "ciel": [], "histoire": [], "héros": [], "sons": []}
+		"groupes": [], "ciel": [], "histoire": [], "héros": [], "sons": [], "dragons": [], "étals": [], "maison": [], "vagues": []}
 	for enfant: Node in carte.get_children():
 		p["posé sur la carte"].append(_nom(enfant))
 	for bulle: Node in get_nodes_in_group("postes_ennemis"):
@@ -152,6 +180,21 @@ func _carte() -> Dictionary:
 	p["héros"] = ["vague %d" % _joueur.vague, "dragon %s" % _joueur.dragon.get("etape", "aucun"), "loup %s" % not _joueur.compagnon.is_empty(),
 		"vitesse %.1f" % _heros().vitesse, "collision %d" % _heros().collision_mask, "vol %s" % _heros().get_node("VolPlane").actif(),
 		"visible %s" % _heros().visible, "interface %s" % carte.get_node("Hud").visible] + _heros().get_children().map(_nom)
+	var evenement := get_first_node_in_group("evenement_manche")
+	for nom: String in evenement.acteurs:
+		var acteur: Node3D = evenement._acteur(nom)
+		p["dragons"].append("%s %s" % [nom, "parti" if acteur == null else "visible %s, actif %s" % [acteur.is_visible_in_tree(), acteur.can_process()]])
+	p["dragons"].append("victoire %s, morts %s, scène %s" % [evenement.victoire(), evenement.memoire.etat.get("morts", []), evenement._en_cours])
+	for noeud: Node in get_nodes_in_group(&"navire_fantome"):
+		p["événements"].append("navire %s, à bord %s, retenu %s" % [noeud.pont != null, noeud.a_bord, noeud._retenu])
+	for noeud: Node in get_nodes_in_group(&"etals_pilles"):
+		for nom: String in noeud.etals:
+			p["étals"].append("%s pillé %s, en feu %s" % [nom, noeud.etals[nom].est_pille(), noeud.etals[nom]._feu != null])
+	for noeud: Node in get_nodes_in_group(Navigation.OUVERTURES):
+		if "petites_pieces" in noeud:
+			p["maison"].append("petites pièces %s, trous %d, usure %s" % [noeud.petites_pieces, noeud._trous.size(), noeud._usure])
+	for vagues: Node in get_nodes_in_group("vagues"):
+		p["vagues"].append("%s n° %d, %d ennemis, seule %s, derniers %s" % [vagues.name, vagues.numero, vagues.ennemis_vivants().size(), vagues.seule, vagues._derniers().size()])
 	p["sons"] = root.get_node("Sons").revenants().map(func(r: Array) -> String: return str(r[0]))
 	return p
 
@@ -239,6 +282,78 @@ func _les_dragons() -> void:
 	Horloge.imposee = 0
 
 
+# --- Ce que les réparations du gel ont ajouté : rien n'en reste non plus.
+
+func _a_bord() -> void:
+	Horloge.imposee = 1
+	var horloge := get_first_node_in_group("horloge_du_monde")
+	var refus: String = horloge.appeler("navire")
+	_verifier(refus == "" or horloge.etat("navire") != Horloge.ATTENTE, "le navire est appelé %s" % refus)
+	while horloge.etat("navire") == Horloge.SIGNES:
+		horloge.avancer(0.5)
+	var navire := get_first_node_in_group(&"navire_fantome")
+	await _jusqu_a(func() -> bool: return navire.pont != null, 20.0)
+	_poser(navire.pont.global_position + Vector3.UP * 4.0)
+	_verifier(await _jusqu_a(func() -> bool: return navire.a_bord, 20.0), "le héros est à bord")
+	await _secondes(2.0)
+	Horloge.imposee = 0
+
+
+func _vague_libre() -> void:
+	Horloge.imposee = 1
+	var horloge := get_first_node_in_group("horloge_du_monde")
+	_verifier(horloge.appeler("vagues") == "", "une vague libre est appelée")
+	while horloge.etat("vagues") == Horloge.SIGNES:
+		horloge.avancer(0.5)
+	await _la_vague()
+	Horloge.imposee = 0
+
+
+func _l_enfant_suit() -> void:
+	var village := current_scene.find_children("*", "Node3D", true, false).filter(
+		func(n: Node) -> bool: return n.get_script() != null and n.get_script().resource_path.ends_with("/village_vide.gd"))
+	_verifier(not village.is_empty(), "le village vide est là")
+	_poser(village[0].trappe.global_position + Vector3(1.0, 1.0, 0.0))
+	await _secondes(1.0)
+	if village[0].etat == village[0].Etat.CACHE:
+		village[0]._ouvrir()
+	_verifier(await _jusqu_a(func() -> bool: return village[0].etat == village[0].Etat.SUIT, 20.0), "l'enfant suit le héros")
+	await _secondes(2.0)
+
+
+func _un_etal_brule() -> void:
+	var etals := get_first_node_in_group(&"etals_pilles")
+	etals.bruler_le_plus_proche(Vector3(80.0, 0.5, 0.0))
+	_verifier(etals.etals.values().any(func(e: Node3D) -> bool: return e.est_pille() and e._feu != null), "un étal brûle")
+	await _secondes(2.0)
+
+
+func _la_nuit_vient() -> void:
+	_verifier(await _jusqu_a(func() -> bool: return get_nodes_in_group(Navigation.OUVERTURES).any(
+		func(n: Node) -> bool: return "petites_pieces" in n and n.petites_pieces), 60.0), "la nuit est là : même une petite pièce n'abrite plus")
+	await _secondes(4.0)
+
+
+func _cethiel_morte() -> void:
+	await _les_dragons()
+	var evenement := get_first_node_in_group("evenement_manche")
+	_verifier(await _jusqu_a(func() -> bool: return int(evenement.memoire.etat.get("etape", 0)) >= 2 and not evenement._en_cours, 200.0), "le combat est commencé")
+	evenement.tuer_par_commande(evenement._corps_du_boss())
+	await _secondes(6.0)
+	_verifier(_joueur.histoire.sait("mort:cethiel") and _quete() == "14_vorndrak", "Cethiel est morte, la 14 commence (%s)" % _quete())
+
+
+func _vorndrak_par_terre() -> void:
+	await _les_dragons()
+	var evenement := get_first_node_in_group("evenement_manche")
+	_verifier(await _jusqu_a(func() -> bool: return int(evenement.memoire.etat.get("etape", 0)) >= 2 and not evenement._en_cours, 200.0), "le combat est commencé")
+	var combat: Node = evenement._acteur("dragon_volant").get_node("Combat")
+	evenement.tuer_par_commande(combat.cible)
+	_verifier(await _jusqu_a(func() -> bool: return combat.situation == combat.Situation.CADAVRE, 30.0), "Vorndrak est par terre, pas fouillé")
+	await _secondes(2.0)
+	_verifier(_quete() == "14_vorndrak" and _etape() != "vorndrak", "l'étape est faite (%s)" % _etape())
+
+
 func _combat_final() -> void:
 	get_first_node_in_group("boss_final").entrer()
 	await _secondes(6.0)
@@ -300,6 +415,32 @@ func _dix_morts() -> void:
 	_verifier(objets[9] <= objets[1] + 25, "la mémoire non plus : %s Mo" % [objets])
 
 
+# Trois tours des morts qui posent le plus de choses, sur la même carte : le troisième ne laisse rien de
+# plus que le premier, qui a créé ce qui ne se crée qu'une fois.
+func _des_morts_variees() -> void:
+	print("\n-- Dix-huit morts variées, sans jamais recharger --")
+	await _amener("5", "cale")
+	await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0)
+	var carte := current_scene
+	var noeuds: Array[int] = []
+	var memoire: Array[int] = []
+	var orphelins: Array[int] = []
+	for tour in 3:
+		for mort: Array in [["5", "cale", "_a_bord"], ["2", "vague", "_la_vague"], ["10", "dernieres", "_un_etal_brule"],
+				["12", "nuit", "_la_nuit_vient"], ["14", "vorndrak", "_vorndrak_par_terre"], ["14", "livre", "_au_livre"]]:
+			await _amener(mort[0], mort[1])
+			await call(mort[2])
+			await _mourir(false)
+			await _secondes(4.0)
+		noeuds.append(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+		orphelins.append(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)))
+		memoire.append(int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
+	_verifier(carte == current_scene, "la même carte du début à la fin")
+	_verifier(noeuds[2] <= noeuds[0] * 1.01 + 20, "les nœuds ne montent pas : %s" % [noeuds])
+	_verifier(orphelins[2] <= orphelins[0] + 20, "ni ceux qui n'ont plus de place : %s" % [orphelins])
+	_verifier(memoire[2] <= memoire[0] + 25, "la mémoire non plus : %s Mo" % [memoire])
+
+
 func _dans_toutes_les_postures() -> void:
 	for posture: String in ["en planant", "à dos de dragon", "dans l'eau", "dans la maison", "pendant une scène"]:
 		print("\n-- Mort %s --" % posture)
@@ -325,6 +466,8 @@ func _dans_toutes_les_postures() -> void:
 			"pendant une scène":
 				_d().dire("Une phrase qui ne doit pas rester.")
 				_d().dire("Ni celle-ci.")
+				EcranHistoire.ici(current_scene)._annoncer("Titre d'avant la mort", "", 40.0, false)
+				_verifier(await _jusqu_a(func() -> bool: return EcranHistoire.ici(current_scene).annonce_montree() == "Titre d'avant la mort", 30.0), "un titre est au milieu de l'écran")
 		var id := _quete()
 		await _mourir()
 		_au_chateau()
@@ -338,4 +481,5 @@ func _dans_toutes_les_postures() -> void:
 		Input.action_release("avancer")
 		_verifier(h.global_position.distance_to(ici) > 2.0, "il marche")
 		_verifier(_histoire()._file_phrases.all(func(f: Array) -> bool: return not "ne doit pas rester" in f[1]), "rien d'avant ne reste à dire")
+		_verifier(EcranHistoire.ici(current_scene).annonce_montree() != "Titre d'avant la mort", "ni à montrer (« %s »)" % EcranHistoire.ici(current_scene).annonce_montree())
 		await _finir_la_quete(id)

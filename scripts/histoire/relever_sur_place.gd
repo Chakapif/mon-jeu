@@ -19,16 +19,21 @@ const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const Etalement := preload("res://scripts/etalement.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 
 const D_ORIGINE := &"enfants_d_origine"  # sur la carte : ce qu'elle contenait, une fois posée
 const HABITANTS := &"habitants_d_origine"  # sur la carte : où était chacun, et comment
 const POSEE_APRES := 60                  # images de physique après le dernier lieu posé
 const LIEUX_MAX := 600                   # au plus, en images, l'attente des lieux refaits
-## Ajoutés plus tard par le jeu lui-même, pas par une quête : ils restent.
+## Ajoutés plus tard par le jeu lui-même, pas par une quête : ils restent. De même les cartes des chemins,
+## calculées à la première venue d'un gros, et partagées (navigation_ennemis.gd).
 const RESTENT := ["PassageMonde"]
+## Retirés même s'ils étaient là à l'ouverture de la carte : l'histoire les repose quand c'est leur moment.
+const DE_L_HISTOIRE := ["PortailsDeMorvan"]  # portes_qui_restent.gd
 ## Refaits à neuf : ils lisent la partie quand ils s'ouvrent, ou retiennent ce que la quête leur a fait.
-const A_REFAIRE := ["Essais/HistoireActe1a", "LieuxActe1b", "OeufDeLaCarte", "LoupDeLaCarte", "ElephantsGuerre", "Essais/RochersRoulants"]
+const A_REFAIRE := ["Essais/HistoireActe1a", "LieuxActe1b", "OeufDeLaCarte", "LoupDeLaCarte", "ElephantsGuerre", "Essais/RochersRoulants", "Essais/ButinLaisse"]
 
 
 ## À l'ouverture de la carte (retour_au_spawn.gd) : retient ce qu'elle contient, une fois tout posé.
@@ -156,6 +161,8 @@ static func _finir_les_evenements(arbre: SceneTree) -> void:
 		for id: String in horloge.memoire["evenements"]:
 			if horloge.etat(id) != Horloge.ATTENTE:
 				horloge.finir(id)
+	for navire: Node in arbre.get_nodes_in_group(&"navire_fantome"):
+		navire.brume.lever()
 	for groupe: String in ["projectiles_ennemis", "projectiles_joueur"]:
 		for tir: Node in arbre.get_nodes_in_group(groupe):
 			tir.queue_free()
@@ -166,7 +173,8 @@ static func _retirer_les_restes(arbre: SceneTree, carte: Node) -> PackedStringAr
 	var origine: Dictionary = carte.get_meta(D_ORIGINE)
 	var noms: PackedStringArray = []
 	for enfant: Node in carte.get_children():
-		if origine.has(enfant.get_instance_id()) or str(enfant.name) in RESTENT or enfant.is_queued_for_deletion():
+		if origine.has(enfant.get_instance_id()) and not str(enfant.name) in DE_L_HISTOIRE or str(enfant.name) in RESTENT \
+				or enfant is Navigation or enfant.is_queued_for_deletion():
 			continue
 		if enfant.has_method("eclaircir"):  # une nuit en plein jour (ciel_sombre.gd) : le ciel d'abord
 			enfant.eclaircir(0.0)
@@ -237,7 +245,7 @@ static func _a_neuf(ancien: Node) -> void:
 	origine[neuf.get_instance_id()] = true
 
 
-# Un mur ou une porte dont la partie ne dit rien est intact.
+# Un mur ou une porte dont la partie ne dit rien est intact, et la porte ouverte, comme sur une carte neuve.
 static func _remettre_le_chateau(arbre: SceneTree, chateau: Dictionary) -> void:
 	var cassable := arbre.get_first_node_in_group("chateau_cassable")
 	if cassable == null:
@@ -247,7 +255,7 @@ static func _remettre_le_chateau(arbre: SceneTree, chateau: Dictionary) -> void:
 		if cassable.murs[nom].etat() != coups.map(func(n: Variant) -> int: return int(n)):
 			cassable.murs[nom].remettre(coups)
 	for nom: String in cassable.portes:
-		var voulue: Dictionary = chateau.get("portes", {}).get(nom, {"coups": 0, "ouverte": cassable.portes[nom].ouverte})
+		var voulue: Dictionary = chateau.get("portes", {}).get(nom, {"coups": 0, "ouverte": true})
 		if str(cassable.portes[nom].etat()) != str({"coups": int(voulue["coups"]), "ouverte": voulue["ouverte"]}):
 			cassable.portes[nom].remettre(voulue)
 
@@ -258,3 +266,8 @@ static func _remettre_les_dragons(arbre: SceneTree) -> void:
 	for evenement: Node in arbre.get_nodes_in_group("evenement_manche"):
 		if not evenement._reprendre_a_l_horloge():
 			evenement.demarrer(0)
+	# Remis à neuf, un boss pas fouillé laisse son corps dans le monde (corps_boss.gd). Comme sur une carte
+	# neuve, ce qu'il devait au héros l'attend dans un coffre (butin_laisse.gd).
+	for corps: Node in arbre.get_nodes_in_group("ennemis"):
+		if is_instance_valid(corps) and corps.get_parent() is CorpsBoss:
+			corps.get_parent().queue_free()
