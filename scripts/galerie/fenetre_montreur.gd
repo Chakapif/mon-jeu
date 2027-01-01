@@ -13,6 +13,8 @@ extends CanvasLayer
 ## seulement pour les lignes qu'on voit. Sans image, un cadre vide.
 ## Ferment aussi : Échap, l'éloignement, une autre fenêtre.
 
+signal noter_demande   # le bouton « Noter les modèles » (fenetre_noter.gd)
+
 const Mots := preload("res://scripts/mots_proches.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const Liaison := preload("res://scripts/galerie/liaison.gd")
@@ -374,6 +376,15 @@ func _construire() -> void:
 	_nom.add_theme_font_size_override("font_size", 20)
 	_nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	haut.add_child(_nom)
+	var a_noter := Button.new()
+	a_noter.name = "Noter"
+	a_noter.text = "Noter les modèles"
+	a_noter.theme_type_variation = &"BoutonCadre"
+	a_noter.focus_mode = Control.FOCUS_NONE
+	a_noter.pressed.connect(func() -> void:
+		fermer()
+		noter_demande.emit())
+	haut.add_child(a_noter)
 	var fermeture := Button.new()
 	fermeture.text = "Fermer"
 	fermeture.theme_type_variation = &"BoutonCadre"

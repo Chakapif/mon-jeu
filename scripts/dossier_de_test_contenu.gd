@@ -8,6 +8,7 @@ extends RefCounted
 ##   user://messages/capture_*.png     les images que ces messages nomment
 ##   user://logs/                      les journaux de cette partie, et celui du moteur
 ##   la sauvegarde                     le niveau, les quêtes et les faits de l'histoire, rien de plus
+##   user://notes_des_modeles.json     les notes données aux modèles chez le montreur
 ## Jamais user://chat.json (les onglets privés) ni user://mj (les clés). Tout texte est nettoyé
 ## (signaler.gd), les noms de fichiers aussi.
 ## La taille : messages et captures passent toujours, dans une deuxième archive s'il le faut.
@@ -23,7 +24,7 @@ const CAPTURE := "^capture_\\d+_\\d{3}\\.png$"
 const JOURNAL := "^(partie|combat|mobs|deplacements)_(\\d{8}_\\d{6})(?:_(\\d+))?\\.(?:log|jsonl|csv)$"
 
 
-## [param q] : {seance, suites, infos, secrets, d (dossier_de_test.json), journaux, messages, sorties, jeu,
+## [param q] : {seance, suites, infos, secrets, d (dossier_de_test.json), journaux, messages, notes, sorties, jeu,
 ## quand (secondes), coupee, testeur, discord, limite_ms, stop: [bool]}.
 ## Rend {chemins, erreur, octets, ms, captures, messages, journaux_octets, laisses_octets}.
 static func composer(q: Dictionary) -> Dictionary:
@@ -45,6 +46,9 @@ static func composer(q: Dictionary) -> Dictionary:
 		["messages.txt", _en_clair(propres).to_utf8_buffer()],
 		["messages.jsonl", "".join(propres.map(func(l: Dictionary) -> String: return JSON.stringify(l) + "\n")).to_utf8_buffer()],
 	]
+	var notes: String = q.get("notes", "")
+	if notes != "" and FileAccess.file_exists(notes):
+		communs.append([notes.get_file(), Signaler.nettoyer_avec(FileAccess.get_file_as_string(notes), motifs).to_utf8_buffer()])
 	var place := int(float(d.get("max_mo", 9.0)) * 1e6) - MARGE - _serre(JSON.stringify(partie, "\t").to_utf8_buffer())
 	for c: Array in communs:
 		place -= _serre(c[1])

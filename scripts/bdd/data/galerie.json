@@ -27,6 +27,8 @@
 		"torche": {"nom": "Torches", "soleil": "#9db4e0", "force": 0.06, "hauteur_deg": 50.0, "cote_deg": -40.0, "haut": "#04060c", "horizon": "#0c0f17", "ambiante": "#3a3f52", "ambiante_force": 0.25, "feux": 5.0}
 	},
 	"_lumieres": "« force » : le soleil ou la lune ; « feux » : deux feux de chaque côté du rang, 0 pour les éteindre. « jeu » : la lumière de la carte, telle quelle.",
+	"noter": {"avant_de_noter_s": 0.3, "mot_0": "à jeter", "mot_9": "superbe"},
+	"_noter": "La fenêtre où l'on note les modèles de 0 à 9 (fenetre_noter.gd). « avant_de_noter_s » : une touche ne compte qu'après ce temps devant le modèle. « mot_0 », « mot_9 » : ce que veulent dire les deux bouts de l'échelle. Choix provisoires.",
 	"mouvements": {"duree_s": 5.0, "morceaux": {
 		"barre": {"de": 0.0, "a": 0.08, "disparait": true},
 		"herse": {"de": 0.08, "a": 0.45, "monte_m": 1.2},
