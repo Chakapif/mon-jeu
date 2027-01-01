@@ -208,7 +208,7 @@ func _construire() -> void:
 	_pv = personnage.obtenir_pv()
 	personnage.pv_change.connect(_sur_pv)
 	if not _realistes.is_empty():
-		var gestes: AnimationLibrary = load(AnimationsKayKit.GESTES_REALISTES)
+		var gestes: AnimationLibrary = AnimationsKayKit.realistes()
 		_pas_encore_joues = Array(gestes.get_animation_list())
 		get_node("/root/Debug").noter("gestes", "%d gestes réalistes à la place de ceux de KayKit" % _pas_encore_joues.size())
 

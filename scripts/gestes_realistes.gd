@@ -30,7 +30,7 @@ static var _faits := {}  # corps + geste -> Animation : une vague a cinquante fo
 static func pour(nom: String, squelette: Skeleton3D, chemin: String, style := "") -> Animation:
 	if not Catalogue.systeme_actif("gestes_realistes"):
 		return null
-	var gestes: AnimationLibrary = load(AnimationsKayKit.GESTES_REALISTES)
+	var gestes: AnimationLibrary = AnimationsKayKit.realistes()
 	var choisi := style + "_" + nom if style != "" and gestes.has_animation(style + "_" + nom) else nom
 	if not gestes.has_animation(choisi) or OS_VITAUX.any(func(os: String) -> bool: return squelette.find_bone(os) < 0):
 		return null

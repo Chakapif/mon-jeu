@@ -24,6 +24,15 @@ const GestesRealistes := preload("res://scripts/gestes_realistes.gd")
 ## instant du coup). Fabriquée par outils/gestes/fabriquer_gestes.gd.
 const GESTES_REALISTES := "res://assets/gestes/gestes_humains.res"
 
+## Gardés en mémoire : sans cela, chaque ennemi qui paraît relisait tout le fichier, le jeu arrêté.
+static var _realistes: AnimationLibrary
+
+
+static func realistes() -> AnimationLibrary:
+	if _realistes == null:
+		_realistes = load(GESTES_REALISTES)
+	return _realistes
+
 
 ## Ajoute à [param lecteur] une bibliothèque [param nom_bibliotheque] contenant
 ## les animations [param noms], pour le squelette trouvé sous [param modele].
@@ -41,13 +50,13 @@ static func charger(lecteur: AnimationPlayer, modele: Node, nom_bibliotheque: St
 
 	var bibliotheque := AnimationLibrary.new()
 	if Catalogue.systeme_actif("gestes_realistes"):
-		var realistes: AnimationLibrary = load(GESTES_REALISTES)
+		var tous := realistes()
 		for nom in noms:
 			var geste: Animation = null
 			if not pour_le_heros:
 				geste = GestesRealistes.pour(nom, squelettes[0], chemin_squelette)
-			elif realistes.has_animation(nom):
-				geste = realistes.get_animation(nom)
+			elif tous.has_animation(nom):
+				geste = tous.get_animation(nom)
 			if geste != null:
 				_ajouter(bibliotheque, nom, geste, squelettes[0], chemin_squelette, nom in en_boucle)
 	for chemin in fichiers:
