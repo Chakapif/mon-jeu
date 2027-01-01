@@ -442,6 +442,7 @@ func _attendre_chez_lui() -> void:
 		return
 	var plan = chantier.maison.plan
 	var sols: Array = plan.pieces.keys().filter(func(ou: Vector3i) -> bool: return plan.pieces[ou]["piece"] == "sol")
+	p._passif = true  # dès maintenant : il rentre chez lui sans se battre
 	var milieu: Vector3 = chantier.Plan.centre(sols[0])
 	milieu.y = float(plan.pieces[sols[0]]["y"])
 	var balise := Node3D.new()
@@ -466,6 +467,7 @@ func _attendre_chez_lui() -> void:
 			var pres: Node3D = p._ennemi_proche(60.0)
 			_dire("chez lui | %d s | le plus proche : %s | vie %d → %d | l'écran : %s" % [roundi(dit_a),
 				"%s à %.1f m" % [pres.name, p._distance(pres)] if pres != null else "personne à 60 m", vie, p._personnage().obtenir_pv() if p._heros_la() else 0, _objectif()])
+	p._passif = false
 	_dire("chez lui | fini d'attendre, %d s%s" % [roundi(p._temps - depuis), ", mort" if p._a_terre else ""])
 	await _porte_proche(true)
 
