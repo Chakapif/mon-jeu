@@ -35,33 +35,38 @@ func _tout_neuf(niveau := 60) -> RefCounted:
 	return _donnees.talents
 
 
+# Ce qu'un talent demande existe : un talent, ou un groupe d'options.
+func _se_trouve(voulu: String, tous: Array) -> bool:
+	return tous.any(func(o: Dictionary) -> bool: return o["id"] == voulu or o.get("choix", "") == voulu)
+
+
 func _les_donnees() -> void:
 	print("-- Les données --")
 	var talents := _tout_neuf()
 	var tous: Array = talents.talents()
 	for t: Dictionary in tous:
 		_verifier(ResourceLoader.exists(t["icone"]) and (not t.has("debloque") or not Catalogue.obtenir_capacite(t["debloque"]).is_empty())
-			and (not t.has("demande") or not talents.talent(t["demande"]).is_empty())
+			and talents.demandes(t).all(func(v: String) -> bool: return _se_trouve(v, tous))
 			and (t.has("debloque") or t.has("permet") or t.has("effets") or t.has("remplace")) and not "%" in t["effet"], "%s : un sort ou une règle, jamais un pourcentage" % t["id"])
 	var groupes := {}
 	for t: Dictionary in tous.filter(func(t: Dictionary) -> bool: return t["branche"] == "elfe"):
 		groupes[t.get("choix", t["id"])] = 1 if t.has("choix") else 0
 	var sorts := tous.filter(func(t: Dictionary) -> bool: return t["branche"] == "elfe" and t.has("debloque")).size()
-	_verifier(sorts + groupes.values().reduce(func(a: int, b: int) -> int: return a + b, 0) == 10, "l'arc : dix points au plus")
+	_verifier(sorts + groupes.values().reduce(func(a: int, b: int) -> int: return a + b, 0) == 11, "l'arc : onze places pour dix points au plus")
 
 
 func _les_points() -> void:
-	print("-- Vingt points --")
-	for cas: Array in [[1, 0], [2, 0], [3, 1], [59, 19], [60, 20]]:
+	print("-- Douze points --")
+	for cas: Array in [[1, 0], [4, 0], [5, 1], [59, 11], [60, 12]]:
 		var talents := _tout_neuf(cas[0])
 		_verifier(talents.points_gagnes() == cas[1] and talents.points_restants() == cas[1], "niveau %d : %d points" % cas)
 	var talents := _tout_neuf()
-	_verifier("5 points" in talents.refus("pluie_fleches"), "le coup ultime demande cinq points : %s" % talents.refus("pluie_fleches"))
-	for id: String in ["perforante", "roulade", "souplesse", "fleche_explosive", "brasier"]:
+	_verifier("3 points" in talents.refus("pluie_fleches"), "le coup ultime demande trois points : %s" % talents.refus("pluie_fleches"))
+	for id: String in ["tir_puissant", "roulade", "souplesse"]:
 		_verifier(talents.mettre(id), "%s se prend" % id)
-	_verifier(talents.refus("pluie_fleches") == "" and talents.mettre("pluie_fleches"), "cinq points : la pluie s'ouvre")
-	_verifier(talents.refus_de_reprise("souplesse") != "", "elle garde ses cinq points : %s" % talents.refus_de_reprise("souplesse"))
-	_verifier(talents.points_restants() == 14, "il en reste quatorze")
+	_verifier(talents.refus("pluie_fleches") == "" and talents.mettre("pluie_fleches"), "trois points : la pluie s'ouvre")
+	_verifier(talents.refus_de_reprise("souplesse") != "", "elle garde ses trois points : %s" % talents.refus_de_reprise("souplesse"))
+	_verifier(talents.points_restants() == 8, "il en reste huit")
 	_tout_prendre(talents, "sicaire")
 	_verifier(talents.points_mis("sicaire") == 10 and "au plus" in talents.refus("chasse_ouverte"), "dix au plus dans une branche : %d, « %s »" % [
 		talents.points_mis("sicaire"), talents.refus("chasse_ouverte")])
@@ -69,9 +74,9 @@ func _les_points() -> void:
 
 func _les_choix() -> void:
 	print("-- Un choix à la fois --")
-	var talents := _tout_neuf(9)
+	var talents := _tout_neuf(15)
 	_verifier("d'abord" in talents.refus("souplesse"), "sans la roulade : %s" % talents.refus("souplesse"))
-	talents.mettre("perforante")
+	talents.mettre("tir_puissant")
 	talents.mettre("roulade")
 	talents.mettre("souplesse")
 	_verifier(talents.points_restants() == 0 and talents.refus("tir_en_roulant") == "", "plus de point, mais l'autre option se prend à la place")
@@ -80,10 +85,10 @@ func _les_choix() -> void:
 	_verifier("d'abord" in talents.refus_de_reprise("roulade"), "la roulade tient tant que sa façon est prise")
 	_verifier(talents.refus("brasier") != "" and not talents.mettre("fleche_explosive"), "sans point, rien de plus")
 	_combat.get_parent().get_node("Regeneration").signaler_combat()
-	_verifier(talents.refus_de_reprise("perforante") == talents.EN_COMBAT and not talents.mettre("souplesse") and not talents.vider(),
-		"en plein combat : %s" % talents.refus_de_reprise("perforante"))
+	_verifier(talents.refus_de_reprise("tir_puissant") == talents.EN_COMBAT and not talents.mettre("souplesse") and not talents.vider(),
+		"en plein combat : %s" % talents.refus_de_reprise("tir_puissant"))
 	_combat.get_parent().get_node("Regeneration").avancer_temps(30.0)
-	_verifier(talents.reprendre("perforante") and talents.points_restants() == 1, "au calme, un point se reprend partout")
+	_verifier(talents.reprendre("tir_puissant") and talents.points_restants() == 1, "au calme, un point se reprend partout")
 
 
 func _les_cases() -> void:
@@ -92,7 +97,7 @@ func _les_cases() -> void:
 	var sorts: CarnetSorts = _donnees.personnage.sorts
 	for id: String in ["roulade", "fleche_explosive"]:
 		talents.mettre(id)
-	sorts.ranger(["fleche_explosive", "coup_puissant", "roulade", "blocage", "dash", "boule_de_feu"])
+	sorts.ranger(["fleche_explosive", "", "roulade"])
 	var voulue := sorts.obtenir_barre()
 	_verifier(talents.vider() and not sorts.connait("roulade") and sorts.obtenir_barre()[0] == "", "tout rendu : leurs cases sont vides")
 	talents.mettre("tir_en_eventail")
@@ -108,18 +113,18 @@ func _une_partie_d_avant() -> void:
 	var talents := _tout_neuf()
 	var sorts: CarnetSorts = _donnees.personnage.sorts
 	var vieux := ["oeil_d_aigle", "oeil_d_aigle", "roulade", "fleche_explosive", "pluie_fleches"]
-	for id: String in ["roulade", "fleche_explosive", "pluie_fleches_elfe"]:
+	for id: String in ["coup_puissant", "blocage", "dash", "roulade", "fleche_explosive", "pluie_fleches_elfe"]:
 		sorts.apprendre_sort(Sort.depuis_dictionnaire(Catalogue.obtenir_capacite(id)))
 	sorts.ranger(["coup_puissant", "pluie_fleches_elfe", "blocage", "dash", "fleche_explosive", "roulade"])
 	var sus := sorts.obtenir_sorts_connus().map(func(s: Sort) -> String: return s.id)
 	talents.relire_les_arbres({"utilise": 1.0, "arbres": [[], vieux, []]})
 	talents.commencer_le_chargement()
 	talents.charger_dictionnaire({"rangs": {"oeil_d_aigle": 2.0, "roulade": 1.0, "pluie_fleches": 1.0}, "barres": {"elfe": []}}, sus)
-	_verifier(talents.points_mis() == 0 and talents.points_restants() == 20, "ses points sont tous rendus : vingt à placer")
-	_verifier(talents.talents_perdus().size() == 3, "trois sorts à reprendre : %s" % [talents.perdus])
-	_verifier(sorts.obtenir_barre() == ["coup_puissant", "", "blocage", "dash", "", ""], "les autres n'ont pas bougé : %s" % [sorts.obtenir_barre()])
+	_verifier(talents.points_mis() == 0 and talents.points_restants() == 12, "ses points sont tous rendus : douze à placer")
+	_verifier(talents.perdus.size() == 6, "six sorts à reprendre : %s" % [talents.perdus])
+	_verifier(sorts.obtenir_barre() == ["", "", "", "", "", ""], "plus rien n'est su sans l'arbre : %s" % [sorts.obtenir_barre()])
 	var montree := ["coup_puissant", "pluie_fleches_elfe", "blocage", "dash", "fleche_explosive", "roulade"]
-	_verifier(talents.barre_montree() == montree and talents.places_gardees().size() == 3,
+	_verifier(talents.barre_montree() == montree and talents.places_gardees().size() == 6,
 		"les sorts à reprendre gardent leur case, grisés : %s" % [talents.barre_montree()])
 	_verifier(talents.arbres_a_ecrire()["anciens"]["arbres"][1] == vieux, "ses anciens arbres restent écrits dans la partie")
 	# Enregistrée, puis relue, avant d'avoir rien repris.
@@ -132,7 +137,7 @@ func _une_partie_d_avant() -> void:
 	var case: Dictionary = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_donnees).obtenir_sorts()[4]
 	_verifier(case.get("a_reprendre", "") == "fleche_explosive" and "À reprendre : « Flèche explosive »" in case["detail"].call(),
 		"sa case, grisée, dit où le reprendre : %s" % [case.get("detail", Callable()).call() if case.has("detail") else case])
-	for id: String in ["fleche_explosive", "souffle_explosif", "roulade", "souplesse", "perforante", "pluie_fleches"]:
+	for id: String in ["fleche_explosive", "souffle_explosif", "roulade", "souplesse", "tir_puissant", "perforante", "pluie_fleches"]:
 		_verifier(talents.mettre(id), "%s se reprend" % id)
 	var barre := sorts.obtenir_barre()
 	_verifier(barre[1] == "pluie_fleches_elfe" and barre[4] == "fleche_explosive" and barre[5] == "roulade", "chacun revient dans sa case : %s" % [barre])

@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_commandes_sorts.gd
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
@@ -23,6 +24,7 @@ func _verifier(ok: bool, texte: String) -> void:
 
 func _lancer() -> void:
 	var scene := await _ouvrir("essai")
+	BancTalents.savoir(root.get_node("Joueur"))
 	var combat: Node = scene.get_node("Player/CombatJoueur")
 	var hud: Node = scene.get_node("Hud")
 	var ultimes := Catalogue.lister_capacites().filter(func(c: Dictionary) -> bool: return c.get("ultime", false))

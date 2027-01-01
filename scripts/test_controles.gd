@@ -8,6 +8,7 @@ extends SceneTree
 ## projections sur la vraie carte : personne ne finit hors du sol praticable.
 ## Après « -- », le nom d'une ou plusieurs parties : seulement celles-là.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
@@ -83,6 +84,8 @@ func _ouvrir(carte: String) -> void:
 	_joueur = _scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_donnees = root.get_node("Joueur")
+	if carte == "essai":
+		BancTalents.savoir(_donnees)
 	_boite(SOL + Vector3(0.0, -0.5, 0.0), Vector3(200.0, 1.0, 200.0))
 
 

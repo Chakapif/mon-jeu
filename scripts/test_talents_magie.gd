@@ -32,7 +32,7 @@ func _les_trois_boules() -> void:
 	_donnees.personnage.gagner_niveaux(maxi(60 - _donnees.personnage.obtenir_niveau(), 0))
 	var vues := {}
 	for facon: String in ["", "feu_en_marche", "boule_enorme"]:
-		await _prendre([facon] if facon != "" else [])
+		await _prendre(["boule_de_feu", facon] if facon != "" else ["boule_de_feu"])  # la façon demande d'abord le sort
 		var fiche: Dictionary = _donnees.capacite("boule_de_feu")
 		vues[facon] = [fiche["degats"], snappedf(fiche["incantation_s"], 0.01), snappedf(fiche["rayon_explosion"], 0.1), fiche["annulee_en_bougeant"]]
 	_verifier(vues["feu_en_marche"][3] == false and vues["feu_en_marche"][0] < vues[""][0], "en marchant : moins forte %s" % vues)

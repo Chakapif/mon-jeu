@@ -105,7 +105,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `1` touche aussi les ennemis à 5 m de la cible (outil de test) : les essais vont-ils plus vite ? (#213)
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
 - [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
-- [ ] Carte d'essai : arbre de talents (N) à vingt points : chaque choix change-t-il vraiment la façon de jouer ? commencer sans poignards ni foudre, est-ce gênant ? (#239)
+- [ ] Carte d'essai : arbre de talents (N) à douze points, un tous les 5 niveaux, aucun sort au niveau 1 : les cinq premiers niveaux à l'attaque automatique sont-ils intéressants ? douze points suffisent-ils ? (#239)
 - [ ] Carte d'essai : charge, téléportation, bouclier magique, roulade, soin : les distances, les attentes et les effets conviennent-ils ? Pas de côté, Fonceur et Souplesse se comprennent-ils ? (#239)
 - [ ] Carte d'essai : Roland, le maître d'armes : sa place dans la cour, son allure, les trois arbres, l'arbre qui revient après une mort (#239)
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol. Insister pour se poser sur une île ramène au sol après 5 s : bon délai ? (#123)

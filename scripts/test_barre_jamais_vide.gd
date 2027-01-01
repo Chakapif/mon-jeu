@@ -8,6 +8,7 @@ extends SceneTree
 ## refusée pendant un prêt, la mort, une partie déjà abîmée (barre vide, son plus ancien
 ## rangement plein) qui se répare à l'ouverture, une case vidée exprès qui reste vide.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Rangement := preload("res://scripts/rangement_sorts.gd")
 const CHEMIN := "user://test_barre_jamais_vide.json"
@@ -50,6 +51,7 @@ func _lancer() -> void:
 	_sorts = _donnees.personnage.sorts
 	_facons = _carte.get_node_or_null("FaconsDeJouer")
 	_verifier(_facons != null, "la carte d'essai a ses façons de jouer")
+	BancTalents.savoir(_donnees)  # une barre pleine, à garder
 	_donnees.personnage.gagner_niveaux(59)
 	_carte.get_node("Player/Regeneration").avancer_temps(30.0)
 	await _images()

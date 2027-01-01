@@ -11,6 +11,7 @@ extends Node
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const SOL := Vector3(0.0, 300.0, 0.0)
 const INCREVABLE := 1000000
 
@@ -75,6 +76,8 @@ func ouvrir(carte: String) -> void:
 	auto = combat.get_node_or_null("CoupAutomatique")
 	ciblage = joueur.get_node("Ciblage")
 	donnees = get_node("/root/Joueur")
+	if Catalogue.systeme_actif("arbre_talents"):
+		BancTalents.savoir(donnees)  # on mesure ses coups, pas ce qu'il a appris
 	var corps := StaticBody3D.new()
 	var forme := CollisionShape3D.new()
 	var boite := BoxShape3D.new()

@@ -32,14 +32,14 @@ func _lancer() -> void:
 	root.add_child(fenetre)
 	var neuve := Annonce.new(talents, fenetre)
 	root.add_child(neuve)
-	_verifier(not neuve.visible, "partie neuve : rien à l'écran")
+	_verifier(neuve.visible and "12 points de talents" in neuve.texte.text and not "a changé" in neuve.texte.text, "partie neuve, aucun point mis : « %s »" % neuve.texte.text)
 	neuve.free()
 	# Un arbre d'une autre version, comme en gardait une partie d'avant.
 	talents.relire_les_arbres({"version": 1, "utilise": 0, "arbres": [["cadence", "endurci"]]})
-	_verifier(talents.changement_a_dire() and talents.points_restants() == 20, "partie d'avant : %d points à replacer" % talents.points_restants())
+	_verifier(talents.changement_a_dire() and talents.points_restants() == 12, "partie d'avant : %d points à replacer" % talents.points_restants())
 	var annonce := Annonce.new(talents, fenetre)
 	root.add_child(annonce)
-	_verifier(annonce.visible and annonce.texte.text.contains("L'arbre de talents a changé") and annonce.texte.text.contains("20 points"),
+	_verifier(annonce.visible and annonce.texte.text.contains("L'arbre de talents a changé") and annonce.texte.text.contains("12 points"),
 		"à l'écran : « %s »" % annonce.texte.text)
 	fenetre.visible = true
 	_verifier(not annonce.visible and not talents.changement_a_dire(), "l'arbre ouvert : lu")

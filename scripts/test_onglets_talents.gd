@@ -131,13 +131,14 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
 		"un point mis : %s" % [_titres()])
 	_verifier(root.size.x < 1280 or not _panneau._onglets.get_offset_buttons_visible(),
 		"à %s, les sept onglets tiennent sans défiler" % [root.size])
-	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "19 points à placer",
+	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "11 points à placer",
 		"les points restants se lisent : « %s »" % _panneau._points.text)
 	_verifier(journal.lignes.any(func(l: String) -> bool: return l.begins_with("point mis : ")), "au journal, le point mis : %s" % [journal.lignes])
 	_panneau.montrer("tous")
 	await _images()
 	_verifier(_panneau._points.is_visible_in_tree(), "les points restants se lisent aussi dans Pour tous")
 	_panneau.montrer("elfe")
+	_talents.mettre("tir_puissant")  # une façon de tirer demande d'abord le tir puissant
 	await _images()
 	journal.lignes.clear()
 	await _clic(BancTalents.case(_panneau, "perforante").get_global_rect().get_center())
@@ -147,6 +148,7 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
 	await _clic(BancTalents.case(_panneau, "perforante").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	_verifier(_talents.rang("perforante") == 0 and journal.lignes.any(func(l: String) -> bool: return l.begins_with("point repris : ")),
 		"au journal, le point repris : %s" % [journal.lignes])
+	_talents.reprendre("tir_puissant")
 	_hud._fermer_tous_les_panneaux()
 	_panneau.montrer("elfe")
 	await _ouvrir()

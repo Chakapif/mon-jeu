@@ -28,7 +28,7 @@
 			"debut": "/teleporter x=-44 z=102", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
 			"choix": [{"issue": 530, "quoi": "La classe se construit avec les talents, sans tenue"}, {"issue": 283, "quoi": "Des déplacements plus fins"}],
 			"etapes": [
-				{"id": "talents", "texte": "Ouvre tes talents.", "aide": "Plus besoin de tenue : toutes les branches agissent ensemble. Tes points sont déjà mis ; Roland, au château, les reprend.", "fait": {"trace": "\\[fenetre\\] ouverte : talents"},
+				{"id": "talents", "texte": "Ouvre tes talents.", "aide": "Plus besoin de tenue : toutes les branches agissent ensemble, et chaque sort coûte un point. Les tiens sont déjà mis ; Roland, au château, les reprend.", "fait": {"trace": "\\[fenetre\\] ouverte : talents"},
 					"touches": [{"actions": ["talents"], "sert": "les talents"}]},
 				{"id": "tourner", "texte": "Fais un demi-tour au clavier.", "aide": "Ces deux touches tournent toujours le héros, même quand la souris le tourne déjà.", "fait": {"tourne_degres": 180},
 					"touches": [{"actions": ["pivoter_gauche", "pivoter_droite"], "sert": "tourner"}, {"actions": ["pas_gauche", "pas_droite"], "sert": "pas de côté"}]},
@@ -47,7 +47,7 @@
 			"choix": [{"issue": 484, "quoi": "L'esquive parfaite et la mise à mort"}, {"issue": 677, "quoi": "Le chevalier maudit des vagues"}, {"issue": 454, "quoi": "Le nécromancien des vagues"}],
 			"etapes": [
 				{"id": "esquive", "texte": "Réussis une esquive parfaite.", "aide": "Laisse-les frapper. Quand l'un lève sa hache, la terre se fend : dash au tout dernier moment, et ton prochain sort part tout de suite.", "commande": "/ennemis_appeler squelette_hache 3", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] esquive parfaite"}, "arreter": true,
-					"touches": [{"sort": "dash", "sert": "dash au dernier moment"}, {"sort": "boule_de_feu", "sert": "sort immédiat ensuite"}]},
+					"touches": [{"sort": "dash", "sert": "dash au dernier moment"}, {"sort": "coup_puissant", "sert": "prêt tout de suite ensuite"}]},
 				{"id": "mise_a_mort", "texte": "Achève un chevalier mort.", "aide": "Quand il n'a presque plus de vie, colle-toi à lui : la première case se cerne d'acier.", "commande": "/ennemis_appeler squelette_chevalier 2", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] mise à mort :"}, "arreter": true,
 					"touches": [{"nom": "1", "sert": "achever, au contact"}, {"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]},
 				{"id": "vague", "texte": "Repousse la vague 14.", "aide": "Un nécromancien se tient loin derrière et relève ceux qui tombent. Quand la terre bouge sous les morts, un coup puissant coupe son sort.", "commande": "/vague 14", "bouton": "Lancer la vague", "fait": {"trace": "\\[vagues\\] vague 14 finie"}, "arreter": true,

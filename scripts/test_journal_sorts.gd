@@ -6,6 +6,7 @@ extends SceneTree
 ## Voir debug_sorts.gd. Sur la carte d'essai : elle a les incantations et le coup
 ## automatique.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BancCombat := preload("res://scripts/banc_combat.gd")
@@ -66,6 +67,7 @@ func _verifier(condition: bool, intitule: String) -> void:
 
 func _ouvrir() -> void:
 	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
+	BancTalents.savoir(root.get_node("Joueur"))
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 900:
 		await process_frame
