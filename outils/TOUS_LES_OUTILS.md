@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-507 outils, 1 sans en-tête.
+513 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -75,6 +75,11 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `depot/test_verifier_prive.py` | Vérifie verifier_prive.py dans un dépôt jetable : python3 outils/depot/test_verifier_prive.py |
 | `depot/train.py` | réunir les branches prêtes, les essayer une seule fois ensemble, et trouver seul celle qui casse. |
 | `depot/verifier_prive.py` | Cherche ce qui ne doit jamais entrer dans ce dépôt public : clés, adresses, noms de personnes et de machines. |
+| `dossiers_de_test/controler_archive.py` | cherche dans tous les octets des archives d'une partie ce qui ne doit pas y être (essai_reel.sh). |
+| `dossiers_de_test/essai_reel.sh` | essai_reel.sh <dossier du rapport> [cas…] : ferme le vrai jeu, avec une fenêtre (écran virtuel), et ouvre ce qu'il a rangé. |
+| `dossiers_de_test/pilote_fermeture.gd` | ferme le jeu pour de vrai, avec une fenêtre, et regarde ce que voit le testeur. |
+| `dossiers_de_test/ranger.py` | lit les archives que les testeurs nous envoient et les range par testeur et par version. |
+| `dossiers_de_test/test_ranger.py` | ranger.py face à des archives fabriquées, bonnes et piégées. |
 | `dragons/ailes/assembler.py` | Assemble la bête neuve : corps de la base (posé, bouché, ajusté) + tête, crête, défenses et pointes de la Cethiel du jeu. |
 | `dragons/ailes/boucher.py` | Soude les sommets doublés, jette les miettes et bouche, en les bombant, les trous laissés par les ailes. |
 | `dragons/ailes/boucher_npz.py` | Bouche, en bombé, les trous d'une bête rangée en .npz (V, F, COL ou UV, poids) : les sommets neufs prennent les poids et couleurs du plus proche sommet ancien. |
@@ -196,6 +201,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `grand_siege/foule_squelettes.py` | les premiers rangs de l'armée, tirés des squelettes du jeu (assets/creatures/squelettes). |
 | `grand_siege/imports.py` | dit à Godot de reprendre, pour chaque pièce, les matières de la Forteresse du Nord. |
 | `grand_siege/relief.py` | les hauteurs de la gorge du grand siège, et où vont ses matières. |
+| `histoire/silhouettes.py` | les morts de la quête 8 et l'ombre de la sœur, tirés de corps déjà dans le jeu. |
 | `histoire_acte1a_anims.py` | **sans en-tête** |
 | `histoire_acte1b/photos.gd` | Quêtes 4 à 6 de l'histoire, sur la vraie carte d'essai, la nuit : trois photos pour le juge. |
 | `histoire_acte1b/photos_navire.gd` | Quête 5, la nuit, sur la vraie carte d'essai : ce qui montre au joueur le chemin à bord. |
