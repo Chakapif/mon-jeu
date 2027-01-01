@@ -322,6 +322,8 @@ func _sur_le_chemin(m: float, cote: float) -> Transform3D:
 func _derriere_le_roi() -> Vector3:
 	if phase == Phase.RASSEMBLEMENT:
 		return nuit.heros().global_position
+	if _arrete > 0.0:
+		return centre()
 	return _sur_le_chemin(_tete - float(reglages["heros_derriere_m"]), 0.0).origin
 
 
