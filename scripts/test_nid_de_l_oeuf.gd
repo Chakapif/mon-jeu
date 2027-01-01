@@ -319,8 +319,13 @@ func _les_autres_cartes() -> void:
 func _le_journal() -> void:
 	print("\n-- Le journal --")
 	var texte := FileAccess.get_file_as_string(_journal._chemin_fichier)
-	for attendu: String in ["[œuf de dragon] nid posé au sommet des îles, en", "[œuf de dragon] œuf dans son nid, en",
+	for attendu: String in ["[œuf de dragon] nid posé au sommet des îles, à", "[œuf de dragon] œuf dans son nid, en",
 			"il y reste jusqu'à la quête " + QUETE, "[œuf de dragon] refusé : l'œuf reste dans son nid",
 			"[œuf de dragon] pas d'œuf où il tombe : il attend dans son nid", ": il se prend", "[œuf de dragon] étape : porte",
 			"[œuf de dragon] œuf laissé en"]:
 		_verifier(attendu in texte, "écrit : « %s »" % attendu)
+	# Le nid est lu à l'ouverture de la carte : le poser, quand les îles arrivent, ne coûte presque rien.
+	var poses: Array[float] = []
+	for trouve: RegExMatch in RegEx.create_from_string("nid posé au sommet des îles[^\\n]* en ([0-9.]+) ms").search_all(texte):
+		poses.append(float(trouve.get_string(1)))
+	_verifier(not poses.is_empty() and poses.max() < 8.0, "le poser quand les îles arrivent : %s ms (moins de 8 : une demi-image)" % [poses])
