@@ -272,6 +272,9 @@ func flaner(der, etape: Dictionary, cle: String) -> void:
 	if cle == "02_la_porte/portes":
 		await _fermer_les_portes()
 		return
+	if "lambin=" + cle in OS.get_cmdline_user_args():
+		await _lambiner(cle)
+		return
 	if cle == "16_les_cinq_prisonniers/dragon":
 		_au_lac()
 	if cle == "12_le_visiteur/nuit":
@@ -375,6 +378,8 @@ var _morts_max := 99      # mourir_max=3 : des étapes de rechange dans la liste
 var _morts_voulues := 0
 const GESTE := "18_le_nord_s_endort/geste"  # personne ne l'y frappe : le ciel descend, cinq minutes sans rien faire
 const SIEGE := "11_la_nuit_du_grand_siege/nuit"
+const SAUT := "15_celle_qui_attendait/route"  # en haut de la tour du dôme, 33 m : il saute dans le vide
+const SANS_COMBAT := ["03_le_village_vide/plancher", SAUT]  # personne n'y vient à lui : il va chercher sa mort
 
 
 func veut_mourir(cle: String) -> bool:
@@ -389,7 +394,7 @@ func veut_mourir(cle: String) -> bool:
 		return false  # une mort reste toujours pour le siège
 	if cle.begins_with("17_") and not p._sur_la_dalle():
 		return false  # en remontant au portail noir, pas encore
-	return cle in _a_mourir and not p._a_terre and p._heros_la() and (cle == GESTE or p._temps - p._coup_recu_a < 5.0 or p._ennemi_eveille(9.0) != null or cle == "08_le_chien_de_la_porte/garm" and p._dans_un_monde())
+	return cle in _a_mourir and not p._a_terre and p._heros_la() and (cle == GESTE or cle in SANS_COMBAT or p._temps - p._coup_recu_a < 5.0 or p._ennemi_eveille(9.0) != null or cle == "08_le_chien_de_la_porte/garm" and p._dans_un_monde())
 
 
 func se_laisser_tuer(cle: String) -> void:
@@ -398,8 +403,10 @@ func se_laisser_tuer(cle: String) -> void:
 	var depuis: float = p._temps
 	_dire("MORT VOULUE | %s | il ne fait plus rien, vie %d, bourse %d" % [cle, p._personnage().obtenir_pv(), p._joueur_commun.inventaire.pieces])
 	p._passif = true
+	if cle == SAUT:
+		await _sauter_dans_le_vide()
 	var seul := 0.0
-	while not p._a_terre and not p._fini and p._temps - depuis < (420.0 if cle == GESTE else 300.0) and seul < (400.0 if cle == GESTE else 45.0):
+	while not p._a_terre and not p._fini and p._temps - depuis < (420.0 if cle == GESTE else 900.0 if cle in SANS_COMBAT else 300.0) and seul < (400.0 if cle == GESTE else 45.0):
 		await p.physics_frame
 		if Engine.get_physics_frames() % 15 == 0:
 			p._voir_si_mort()
@@ -422,6 +429,51 @@ func se_laisser_tuer(cle: String) -> void:
 	p._lacher_tout()
 	_morts_voulues += int(p._a_terre)
 	_dire("MORT VOULUE | %s | %s en %d s" % [cle, "mort" if p._a_terre else "TOUJOURS EN VIE, l'étape s'est finie" if p._heros_la() and p._histoire.deroulement.cle_de_l_etape() != cle else "TOUJOURS EN VIE, plus personne pour le tuer" if seul >= (400.0 if cle == GESTE else 45.0) else "TOUJOURS EN VIE", roundi(p._temps - depuis)])
+
+
+## Du haut de la tour : W vers le bord, un saut au pied du garde-corps, jamais Espace en l'air (la voile).
+func _sauter_dans_le_vide() -> void:
+	var milieu: Vector3 = p._joueur.global_position
+	for b: Node in p.get_nodes_in_group("batiments_ouverts"):
+		if b is Node3D and Vector2(b.global_position.x - milieu.x, b.global_position.z - milieu.z).length() < 9.5:
+			milieu = b.global_position
+			break
+	var haut: float = p._joueur.global_position.y
+	if haut < 23.0:
+		_dire("SAUT | pas assez haut (%.0f m)" % haut)
+		return
+	for i in 16:
+		if p._a_terre or not p._heros_la() or p._joueur.global_position.y < haut - 6.0:
+			break
+		var vers := Vector3(sin(i * TAU / 16.0), 0.0, cos(i * TAU / 16.0))
+		await p._au_pas_vers(Vector3(milieu.x, haut, milieu.z) + vers * 20.0, 0.5, 3.0)
+		for saut in 2:
+			if p._heros_la() and not p._a_terre and p._joueur.is_on_floor():
+				p._touche(KEY_W, true)
+				await p._appuyer(KEY_SPACE)
+				await p._au_pas_vers(Vector3(milieu.x, haut, milieu.z) + vers * 20.0, 0.5, 1.2)
+	p._touche(KEY_W, false)
+	for i in 60 * 6:
+		if p._a_terre or not p._heros_la() or p._joueur.is_on_floor():
+			break
+		await p.physics_frame
+	await p._attendre(0.5)
+	p._voir_si_mort()
+	_dire("SAUT | parti de %.0f m | %s" % [haut, "mort en tombant" if p._a_terre else "pas mort, héros en %s, vie %d" % [p._arrondi(p._joueur.global_position), p._personnage().obtenir_pv()] if p._heros_la() else "la carte se refait"])
+
+
+## lambin=02_la_porte/os_des_morts : il reste plus de cinq minutes dans la cour ; les morts de la vague sont
+## partis, le jeu en pose un lui-même. Le niveau d'avant et d'après se lit dans les lignes ÉTAPE VUE.
+func _lambiner(cle: String) -> void:
+	var depuis: float = p._temps
+	_dire("LAMBIN | %s | il attend dans la cour, niveau %d" % [cle, p._personnage().obtenir_niveau()])
+	while p._temps - depuis < 340.0 and not c._arret() and p._histoire.deroulement.cle_de_l_etape() == cle:
+		if c._loin(COUR) > 8.0:
+			await _lieu({"ou": [COUR.x, 0, COUR.z], "rayon_m": 5})
+		await p._se_defendre(null)
+		await p._attendre(2.0)
+	if p._heros_la():
+		_dire("LAMBIN | %s | %d s attendues, niveau %d" % [cle, roundi(p._temps - depuis), p._personnage().obtenir_niveau()])
 
 
 ## Relevé au château : aucune vague ne doit l'y attendre, ni personne sur son dos.
@@ -557,6 +609,7 @@ func surveiller() -> void:
 	_suivre_l_etape(ici)
 	_voir_s_il_bute(ici)
 	_voir_la_fleche()
+	_lire_le_roi()
 	if Engine.get_physics_frames() % 2 == 0 and p._temps - _neuf_a < 1.0:
 		return
 	var la := {}
@@ -613,10 +666,31 @@ func _juger(etape: Dictionary) -> String:
 func _dire_l_etape() -> void:
 	if _etape == "":
 		return
-	var dit := "ÉTAPE VUE | %s | %s | 1re action à %s%s | durée %d s | bourse %d" % [_etape, _etape_dit if _etape_dit != "" else "passée en moins de 2 s",
-		"%d s" % roundi(_etape_agit) if _etape_agit >= 0.0 else "JAMAIS", " (flâné %d s)" % roundi(_flane_s[_etape]) if _flane_s.has(_etape) else "", roundi(p._temps - _etape_a), p._joueur_commun.inventaire.pieces]
+	var dit := "ÉTAPE VUE | %s | %s | 1re action à %s%s | durée %d s | bourse %d | niveau %d" % [_etape, _etape_dit if _etape_dit != "" else "passée en moins de 2 s",
+		"%d s" % roundi(_etape_agit) if _etape_agit >= 0.0 else "JAMAIS", " (flâné %d s)" % roundi(_flane_s[_etape]) if _flane_s.has(_etape) else "", roundi(p._temps - _etape_a), p._joueur_commun.inventaire.pieces, p._personnage().obtenir_niveau()]
 	print(dit)
 	p._noter(dit)
+
+
+## Quête 9, devant le trône : chaque phrase de l'étape vue à l'écran, une fois.
+var _phrases_du_roi: PackedStringArray = []
+var _phrases_lues := 0
+
+
+func _lire_le_roi() -> void:
+	if not _etape.begins_with("09_"):
+		return
+	if _etape == "09_le_roi_sans_couronne/trone" and _phrases_du_roi.is_empty() and _phrases_lues == 0:
+		for phrase: Dictionary in p._histoire.deroulement.etape_en_cours().get("phrases", []):
+			_phrases_du_roi.append(str(phrase["texte"]))
+	if _phrases_du_roi.is_empty():
+		return
+	var la: Array = _textes()
+	for dite in _phrases_du_roi.duplicate():
+		if la.any(func(t: String) -> bool: return t.contains(dite)):
+			_phrases_du_roi.remove_at(_phrases_du_roi.find(dite))
+			_phrases_lues += 1
+			_dire("LE ROI | à l'écran : « %s » | reste %d" % [dite, _phrases_du_roi.size()])
 
 
 ## Quête 10 : la flèche vers les derniers ennemis, dite une fois par étape.

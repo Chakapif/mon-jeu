@@ -54,6 +54,7 @@ VITE = os.environ.get("VITE", "") == "1"
 JOUEURS = os.environ.get("JOUEURS", "") == "1"
 CURIEUX = os.environ.get("CURIEUX", "") == "1"
 MOURIR = os.environ.get("MOURIR", "")  # « 06_l_eglise_noire/messe,09_… » : là, il se laisse tuer une fois
+LAMBIN = os.environ.get("LAMBIN", "")  # « 02_la_porte/os_des_morts » : là, il attend cinq minutes et demie dans la cour
 tete = {"rang": rang(re.sub(r"^apres_", "", os.environ.get("APRES", "0_"))), "f": f"{REL}/depart.json", "debut": f"{REL}/depart.json"}
 if NEUVE:
     tete["f"] = tete["debut"] = "neuve"
@@ -77,7 +78,7 @@ def lancer(n):
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)
     f = open(f"{d}/sortie.txt", "wb")
     p = subprocess.Popen(["godot", *(["--fixed-fps", "60"] if VITE else []), "--headless", "--path", ".", "-s", "res://outils/pilote_alpha.gd", "--", "acc=1", "traversee=arbalete",
-                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), *(["curieux=1"] if CURIEUX else []), *([f"mourir={MOURIR}"] if MOURIR else []), *(["--debug"] if os.environ.get("DEBUG_EX", "") == str(n) else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
+                          *(["garder=1"] if neuve else [f"partie=res://{d}/depart.json", "reprise=relais"]), *(["etapes=toutes"] if STRICT else []), *(["joueurs=1"] if JOUEURS else []), *(["curieux=1"] if CURIEUX else []), *([f"mourir={MOURIR}"] if MOURIR else []), *([f"lambin={LAMBIN}"] if LAMBIN else []), *(["--debug"] if os.environ.get("DEBUG_EX", "") == str(n) else []), f"jusqu_a={derniere}", f"journal=res://{d}/journal.txt",
                           f"table=res://{d}/table.md"], stdout=f, stderr=subprocess.STDOUT, env=env, start_new_session=True)
     en_cours[n] = {"p": p, "d": d, "t": time.time(), "lu": 0, "rang": tete["rang"], "fin": 0}
     dire(f"DÉPART | {n} | départ {departs} | de {tete['f']} (empreinte {empreinte(tete['f'])}){' | --debug, tout le journal du jeu' if os.environ.get("DEBUG_EX", "") == str(n) else ''}{' | HORLOGE RAPIDE (--fixed-fps 60) : pour chercher, pas une preuve' if VITE else ''}")

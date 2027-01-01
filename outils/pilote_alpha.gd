@@ -941,6 +941,9 @@ func _jouer_l_histoire() -> void:
 				await _garder_le_calme()
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
+			if _curieux != null and cle in _curieux.SANS_COMBAT and _curieux.veut_mourir(cle):
+				await _curieux.se_laisser_tuer(cle)
+				continue
 			if _curieux != null and not _module_presse(etape, cle):
 				await _curieux.flaner(der, etape, cle)
 				if _a_terre and not _fini or der.cle_de_l_etape() != cle:
