@@ -17,12 +17,23 @@ extends "res://outils/pilote_combats/commun.gd"
 const REACTION := 0.35
 const MARGE := 0.8
 const DE_LOIN_M := [6.0, 12.0]
+## Sans vue sur lui depuis tant de secondes (la tour de guet au sud-ouest, une pierre levée) :
+## ses tirs n'arrivent plus, et l'onde passe les murs. Il revient vers le milieu par la carte des
+## chemins, jusqu'à l'avoir revu REVU_S.
+const CACHE_S := 0.5
+const REVU_S := 0.4
+
+const Chemin := preload("res://outils/pilote_combats/chemin.gd")
 
 var _lieu: Node3D
 var _etat := -1
 var _vu_a := 0.0
 var _f_a := -100.0
 var _fait := ""
+var _chemin := Chemin.new()
+var _vu_le := -1.0      # dernière fois qu'il l'a vu, rien entre eux
+var _cache_le := -1.0   # dernière fois qu'il ne le voyait pas
+var _contourne := false
 
 
 func debut(p, etape: Dictionary) -> bool:
@@ -95,6 +106,9 @@ func image(p, _etape: Dictionary) -> bool:
 		return true
 	if _fuir_la_foudre(p):
 		_dire(p, "fuit la foudre")
+		return true
+	if _revenir_en_vue(p, lui):
+		_dire(p, "caché par un mur : revient au milieu")
 		return true
 	if lui.fait_quoi == lui.Gardien.FENDU or _lieu.get("eclair_du_heros") != null:
 		_dire(p, "tire : fendu, ou l'éclair en main")
@@ -233,6 +247,32 @@ func _fuir_la_foudre(p) -> bool:
 		return false  # il finit ses coups tant qu'il a le temps de sortir
 	_vers(p, ici + (ecart.normalized() if ecart.length() > 0.2 else Vector3.RIGHT) * 4.0)
 	return true
+
+
+## Un mur entre eux : il le contourne au lieu de marcher droit dedans. Rend vrai tant qu'il marche.
+func _revenir_en_vue(p, lui: Node3D) -> bool:
+	if _vu_le < 0.0:
+		_vu_le = p._temps
+	if _en_vue(p, lui):
+		_vu_le = p._temps
+	else:
+		_cache_le = p._temps
+	if _contourne:
+		_contourne = p._temps - _cache_le < REVU_S
+	elif p._temps - _vu_le >= CACHE_S:
+		_contourne = true
+		p._noter("orages : gardien caché par un mur, à %.0f m du milieu ; il revient en vue" % distance(p, _lieu))
+	if not _contourne:
+		return false
+	_vers(p, _chemin.pas(p._joueur, _lieu.global_position))
+	return true
+
+
+func _en_vue(p, lui: Node3D) -> bool:
+	var rayon := PhysicsRayQueryParameters3D.create(p._joueur.global_position + Vector3.UP * 1.0, lui.global_position + Vector3.UP * 1.5)
+	rayon.exclude = [p._joueur.get_rid()]
+	var choc: Dictionary = p._joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return choc.is_empty() or choc["collider"] == lui or choc["collider"] is CharacterBody3D
 
 
 func _sortir_des_coups(p, lui: Node3D) -> bool:
