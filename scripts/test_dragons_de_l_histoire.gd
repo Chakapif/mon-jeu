@@ -176,9 +176,12 @@ func _partie_signes() -> void:
 		"il entre pendant la scène, à son repère : %.1f s après son début (réglé : %.1f s)" % [entre_a, repere])
 	_verifier(_vorndrak_vole(), "Vorndrak est dans le ciel, visible")
 	_verifier(await _jusqu_a(func() -> bool: return _etape_du_cycle() >= 2 and not _evenement().scene_en_cours(), 90.0), "la scène finit")
+	# Les outils de l'essai ont figé Cethiel à l'ouverture de la carte, et le combat à deux ne dirige rien
+	# sans elle : elle est rendue au jeu pour la fin de cette partie, le temps de voir Vorndrak attaquer.
+	_cethiel().process_mode = Node.PROCESS_MODE_INHERIT
 	await _secondes(0.5)
 	_verifier(str(_histoire().etape_en_cours()["journal"]) == fiche, "il redevient : « %s »" % _histoire().etape_en_cours()["journal"])
-	_verifier(_cethiel_debout(), "Cethiel est là")
+	_verifier(_cethiel_debout() and _cethiel().can_process(), "Cethiel est là")
 	# La scène finie, il est toujours là, il vole, et il attaque.
 	var avant: Vector3 = volant.corps().global_position
 	await _secondes(3.0)
