@@ -14,8 +14,10 @@ extends RefCounted
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const PAR_FOIS := 2           # matières nouvelles à la fois quand Godot les fabrique : la barre avance
 const AU_PLUS := 16           # et quand il les a déjà en réserve : une seconde en tout
-const RAPIDE_MS := 50         # en dessous, pour deux images, il les avait
-const LONG_MS := 3000         # au-delà, rien n'était en réserve : c'est le premier lancement, et l'écran le dit
+const RAPIDE_MS := 120        # en dessous, pour deux images, il les avait
+## Écrit quand tout a été préparé, pour cette carte graphique et cette version de Godot. Absent : c'est le premier
+## lancement, et l'écran le dit.
+const DEJA_FAIT := "user://matieres_preparees.cfg"
 const HAUT_M := 600.0         # hors de portée de toutes les lampes de la carte
 const DEVANT_M := 3.0
 const LAMPE_M := 0.5          # leur portée : chacune n'éclaire que sa colonne
@@ -37,9 +39,9 @@ static func preparer(arbre: SceneTree, camera: Camera3D, dire := Callable()) -> 
 	var coin := _coin(arbre.current_scene, camera)
 	var faites := 0
 	var par_fois := PAR_FOIS
+	var mots := "matieres" if _deja_fait(arbre) else "matieres_premiere_fois"
 	while faites < a_faire.size() and Time.get_ticks_msec() - debut < plafond_ms and is_instance_valid(coin):
 		if dire.is_valid():
-			var mots := "matieres_premiere_fois" if Time.get_ticks_msec() - debut > LONG_MS else "matieres"
 			dire.call(Mots.dire(mots, [faites, a_faire.size()]), float(faites) / a_faire.size())
 		var carres: Array[Node3D] = []
 		for i in range(faites, mini(faites + par_fois, a_faire.size())):
@@ -64,7 +66,28 @@ static func preparer(arbre: SceneTree, camera: Camera3D, dire := Callable()) -> 
 		coin.queue_free()
 	if is_instance_valid(camera):
 		camera.make_current()
+	if faites >= a_faire.size():
+		_retenir(arbre)
 	arbre.root.get_node("Debug").noter("carte", "matières préparées d'avance : %d sur %d, en %d ms" % [faites, a_faire.size(), Time.get_ticks_msec() - debut])
+
+
+# Un pilote ou un Godot changé refait tout.
+static func _machine() -> String:
+	return "%s, %s, Godot %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), Engine.get_version_info()["string"]]
+
+
+static func _deja_fait(arbre: SceneTree) -> bool:
+	var fichier := ConfigFile.new()
+	return fichier.load(DEJA_FAIT) == OK and fichier.get_value(_machine(), arbre.current_scene.scene_file_path, false)
+
+
+static func _retenir(arbre: SceneTree) -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # rien n'a été dessiné
+	var fichier := ConfigFile.new()
+	fichier.load(DEJA_FAIT)  # absent : vide
+	fichier.set_value(_machine(), arbre.current_scene.scene_file_path, true)
+	fichier.save(DEJA_FAIT)
 
 
 ## Une matière par version à fabriquer, pour tout ce qui peut se dessiner sous [param racine], caché ou non :
