@@ -75,6 +75,7 @@ const Voisinage := preload("res://scripts/voisinage.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 const FouleLegere := preload("res://scripts/foule_legere.gd")
 const Metiers := preload("res://scripts/metiers.gd")
+const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -95,6 +96,7 @@ const PAS_SANS_BOUGER := 5
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 # Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
 const ECART_VOISINS := 1.0
+const DEVANT_LUI := 0.6  # cosinus : ce qu'un coup balaie, environ 50 degrés de chaque côté
 const DUREE_POUSSEE := 0.2  # secondes pour parcourir la distance d'un recul
 
 # Même règle que le joueur (player.gd) : course et recul sont à leur cadence
@@ -214,7 +216,9 @@ var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
 
 var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 
-var _cible: Node3D        # à qui il s'en prend : le héros
+var _cible: Node3D        # à qui il s'en prend : le héros, ou l'allié qui l'attire
+## L'allié qui l'attire en ce moment (allie_vise.gd) ; null : il s'en prend au héros.
+var attire_par: Node = null
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
 var _recharge := 0.0      # temps restant avant de pouvoir refrapper
 var _debout_ici := Vector3.INF  # où il était après son dernier pas, s'il ne marchait pas
@@ -605,7 +609,7 @@ func _physics_process(delta: float) -> void:
 	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _cible != null:
 		_s_ecarter(_cible.global_position - global_position)
 	if ecart_heros > 0.0 and _cible != null:
-		_traverse = PassageLibre.traverse(self, _cible, _traverse)
+		_traverse = attire_par == null and PassageLibre.traverse(self, _cible, _traverse)
 	_ralentir_dans_l_eau()
 	if etat == Etat.POURSUITE or etat == Etat.RETOUR or etat == Etat.MARCHE:
 		vitesse_voulue = velocity
@@ -709,6 +713,11 @@ func _danser() -> void:
 func _en_marche(delta: float) -> bool:
 	if marche == null:
 		return false
+	if attire_par != null:  # sa route attend qu'il revienne au héros
+		if etat == Etat.MARCHE or etat == Etat.REPOS:
+			_changer_etat(Etat.POURSUITE)
+		marche.coince = 0.0
+		return false
 	var perdu := _cible == null or not _cible_vivante() or _hors_d_atteinte()
 	if not marche.doit_marcher(null if perdu else _cible, delta):
 		if etat == Etat.MARCHE or etat == Etat.REPOS:
@@ -741,7 +750,78 @@ func _prochain_point(cible: Vector3) -> Vector3:
 
 func _trouver_sa_cible() -> void:
 	if _cible == null or not is_instance_valid(_cible):
-		_cible = get_tree().get_first_node_in_group("joueur") as Node3D
+		_cible = Cibles.le_heros(self)
+
+
+# --- Attiré par un allié (allie_vise.gd) -------------------------------------------------
+
+## Pourquoi il ne se laisse pas attirer maintenant, "" s'il le peut (cibles_des_ennemis.gd).
+func refus_d_etre_attire() -> String:
+	if epargne != "":
+		return epargne
+	if est_neutre():
+		return "il est tranquille"
+	if distance_detection <= 0.0 or has_method("est_sorti") and not call("est_sorti"):
+		return "il ne guette personne"
+	if _perdu_de_vue > 0.0:
+		return "il est dans la fumée"
+	if _abandon or _danse != "" or marche != null and "repart" in marche and marche["repart"]:
+		return "il s'en va"
+	return ""
+
+
+## Vrai le temps d'un coup, d'un bond ou d'un sort : il ne change pas de cible au milieu.
+func coup_en_cours() -> bool:
+	return _impact_dans >= 0.0 or coup_leve != null and coup_leve.leve() \
+		or gestes.any(func(geste: Node) -> bool: return geste.tient())
+
+
+## Vrai tant qu'il s'occupe encore de l'allié qui l'attire ; faux s'il a renoncé.
+func tient_sa_cible() -> bool:
+	return etat == Etat.POURSUITE or etat == Etat.ATTAQUE or etat == Etat.TOUCHE
+
+
+func prendre_pour_cible(allie: Node) -> void:
+	attire_par = allie
+	_changer_de_but(allie.corps)
+	if marche != null:
+		marche.frappe()  # ensuite, il s'en prend au héros un moment avant de reprendre sa route
+	_se_lancer()
+
+
+## [param annuler] : sa cible vient de disparaître, le coup levé contre elle ne part pas.
+func revenir_au_heros(annuler := false) -> void:
+	attire_par = null
+	if not is_inside_tree():
+		_cible = null
+		return
+	_changer_de_but(Cibles.le_heros(self))
+	if annuler:
+		_laisser_le_coup()
+	if etat == Etat.RETOUR and not _abandon:
+		_changer_etat(Etat.POURSUITE)
+
+
+func _changer_de_but(nouvelle: Node3D) -> void:
+	_cible = nouvelle
+	_avis_perche = false
+	_chemin_perime_dans = 0.0
+	if route != null:
+		route.changer_de_but()
+
+
+func _se_lancer() -> void:
+	if etat == Etat.REPOS or etat == Etat.RETOUR or etat == Etat.MARCHE:
+		_changer_etat(Etat.POURSUITE)
+
+
+# Un bond ou une course déjà partis finissent où ils allaient ; ce qui vise encore s'arrête.
+func _laisser_le_coup() -> void:
+	for geste in gestes:
+		if geste.has_method("perdre_sa_cible"):
+			geste.perdre_sa_cible()
+	if etat == Etat.ATTAQUE:
+		_changer_etat(Etat.POURSUITE)
 
 
 ## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
@@ -955,6 +1035,8 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 			if combat != null:
 				combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
 				combat.frappe_par.emit(self)
+		if _impact_dans < 0.0 and attire_par != null:
+			_blesser_qui_passe()
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
 	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)) and _son_tour():
@@ -966,6 +1048,20 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		_jouer(anim_attaque, true)
 	elif not lecteur.is_playing():
 		_jouer(anim_repos)
+
+
+# Il frappait un allié : un héros devant lui, à sa portée, prend le coup aussi.
+func _blesser_qui_passe() -> void:
+	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
+		var vers := heros.global_position - global_position
+		var a_plat := Vector3(vers.x, 0.0, vers.z)
+		var combat := heros.get_node_or_null("CombatJoueur")
+		if combat == null or not combat.est_vivant() or a_plat.length() > portee_attaque or absf(vers.y) >= 2.0 \
+				or a_plat.length() > 0.6 and a_plat.normalized().dot((_cible.global_position - global_position).slide(Vector3.UP).normalized()) < DEVANT_LUI \
+				or MurEntre.arrete(self, heros):
+			continue
+		combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
+		combat.frappe_par.emit(self)
 
 
 func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
@@ -1028,7 +1124,9 @@ func _voit_sa_cible() -> bool:
 ## De [param ici], le verrait-il ?
 func _verrait_sa_cible(ici: Vector3) -> bool:
 	var requete := PhysicsRayQueryParameters3D.create(ici + HAUTEUR_TIR,
-		_cible.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
+		Cibles.point_vise(_cible), Projectile.MASQUE_ENNEMI)
+	if attire_par != null:  # le héros au milieu n'est pas un mur : il prendra la flèche
+		requete.exclude = Cibles.corps_a_ignorer(self)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	return touche.is_empty() or touche.collider == _cible
 
@@ -1040,7 +1138,8 @@ func _tirer(direction := Vector3.ZERO, arrete_par_les_siens := false) -> void:
 	var depart := global_position + HAUTEUR_TIR
 	var projectile := Projectile.new()
 	projectile.direction = direction if direction != Vector3.ZERO \
-		else (_cible.global_position + HAUTEUR_TIR - depart).normalized()
+		else (Cibles.point_vise(_cible) - depart).normalized()
+	projectile.allie_vise = attire_par
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
 	projectile.degats = _degats_du_coup()
@@ -1476,6 +1575,8 @@ func _au_hasard(liste: String, defaut: String) -> String:
 
 func _cible_vivante() -> bool:
 	var combat := _cible.get_node_or_null("CombatJoueur")
+	if attire_par != null:
+		return combat.est_vivant()
 	return combat == null or combat.est_vivant() and not get_node("/root/Joueur").personnage.repit
 
 

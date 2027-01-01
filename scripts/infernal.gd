@@ -115,7 +115,7 @@ func _annoncer_le_coup() -> void:
 
 func _frapper() -> void:
 	var touches := 0
-	for cible: Node3D in get_tree().get_nodes_in_group("joueur"):
+	for cible: Node3D in Cibles.touchables(self):
 		if dans_la_zone(cible.global_position):
 			touches += 1
 			_blesser(cible, float(infernal["part_de_vie"]), "ses poings")
@@ -138,7 +138,7 @@ func dans_la_zone(point: Vector3) -> bool:
 func _chauffer(delta: float) -> void:
 	if etat == Etat.MORT:
 		return
-	for cible: Node3D in get_tree().get_nodes_in_group("joueur"):
+	for cible: Node3D in Cibles.touchables(self):
 		if not trop_pres(cible.global_position):
 			_colle.erase(cible)
 			continue

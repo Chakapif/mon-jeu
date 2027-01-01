@@ -13,6 +13,7 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
+const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
@@ -42,6 +43,8 @@ var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var camp := ""  # un corps de ce groupe l'arrête sans être blessé
 var tireur := RID()  # ne se touche pas lui-même
+## Tir d'un ennemi attiré par un allié (allie_vise.gd) : lui aussi l'arrête. null : le héros seul.
+var allie_vise: Node = null
 var id_tireur := ""  # l'ennemi qui l'a lancé (Debug.id_de), pour le journal
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
 # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
@@ -134,6 +137,11 @@ func _physics_process(delta: float) -> void:
 	var touche := _corps_au_depart(requete) if parcouru == 0.0 else {}
 	if touche.is_empty():
 		touche = get_world_3d().direct_space_state.intersect_ray(requete)
+	if is_instance_valid(allie_vise):  # il n'a pas toujours de corps : sa place suffit
+		var point: Vector3 = allie_vise.sur_la_ligne(global_position, arrivee if touche.is_empty() else touche.position)
+		if point != Vector3.INF:
+			_frapper(allie_vise.corps, point)
+			return
 	if traverse > 0.0:
 		_blesser_la_file(arrivee if touche.is_empty() else touche.position)
 	if not touche.is_empty():

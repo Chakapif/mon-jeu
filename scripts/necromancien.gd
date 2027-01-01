@@ -230,7 +230,7 @@ func _abattre_le_crane() -> void:
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var rarete := rarete_de_reference()
 	var touches := 0
-	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
+	for heros: Node3D in Cibles.touchables(self):
 		var combat := heros.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not _sous_le_crane(heros.global_position):
 			continue
@@ -247,6 +247,11 @@ func _abattre_le_crane() -> void:
 func _sous_le_crane(point: Vector3) -> bool:
 	var ecart := point - lieux[0]
 	return absf(ecart.y) <= HAUTEUR_TOUCHEE and _a_plat(ecart).length() <= float(_reglages["crane"]["rayon_m"])
+
+
+# Ses sorts visent un endroit, pas quelqu'un : commencés, ils vont au bout.
+func _laisser_le_coup() -> void:
+	pass
 
 
 func _rester_sur_place(delta: float) -> void:

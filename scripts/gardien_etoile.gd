@@ -229,7 +229,7 @@ func _frapper() -> void:
 		_finir_le_coup("appelées")
 		return
 	var suite := "esquivé"
-	for cible: Node3D in get_tree().get_nodes_in_group("joueur"):
+	for cible: Node3D in Cibles.touchables(self):
 		var combat := cible.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(cible.global_position):
 			continue
@@ -301,6 +301,10 @@ func _appeler_les_etoiles(delta: float) -> void:
 
 
 # --- Comment il bouge -----------------------------------------------------------------
+
+func coup_en_cours() -> bool:
+	return not coup.is_empty() or _etoiles > 0
+
 
 func _en_face(vers_joueur: Vector3) -> bool:
 	var angle := modele_racine.global_rotation.y - decalage_orientation

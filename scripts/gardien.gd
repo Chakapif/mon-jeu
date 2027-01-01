@@ -53,8 +53,7 @@ func _physics_process(delta: float) -> void:
 	vitesse_voulue = Vector3.ZERO
 	if etat == Etat.MORT or not actif:
 		return
-	if _cible == null or not is_instance_valid(_cible):
-		_cible = get_tree().get_first_node_in_group("joueur") as Node3D
+	_trouver_sa_cible()
 	# Joueur mort ou parti de l'île : il l'attend, avec la vie qui lui reste.
 	if _cible == null or not _cible_vivante() or not sur_l_ile(_cible.global_position):
 		_annuler()
@@ -246,7 +245,7 @@ func _preparer_l_impact(delta: float) -> void:
 		global_position = _depart_du_bond.lerp(arrivee, part) + Vector3.UP * sin(part * PI) * 4.0
 	if annonce > 0.0:
 		return
-	var atteint := _dans_une_zone(zones, _cible.global_position)
+	var atteints := Cibles.touchables(self).filter(func(qui: Node3D) -> bool: return _dans_une_zone(zones, qui.global_position))
 	CoupEvite.juger(get_tree(), func(point: Vector3) -> bool: return _dans_une_zone(zones, point),
 		self, reglage["attaque"])
 	for zone: Dictionary in zones:
@@ -265,8 +264,8 @@ func _preparer_l_impact(delta: float) -> void:
 	if sons != null:
 		sons.jouer("boule_de_feu_impact" if reglage["attaque"] == "pluie" else "impact", _cible.global_position)
 	coup_donne.emit()
-	if atteint:
-		var combat := _cible.get_node("CombatJoueur")
+	for atteint: Node3D in atteints:
+		var combat := atteint.get_node("CombatJoueur")
 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		get_node("/root/Debug").annoncer_attaque(self, reglage["attaque"])
 		var part := RegleDegats.avant_armure(float(reglage["degats_part"]) * force, rarete_de_reference())
@@ -284,6 +283,27 @@ func _annuler() -> void:
 	zones.clear()
 	global_position = _ramener(global_position)
 	_attente = 1.0
+
+
+func refus_d_etre_attire() -> String:
+	return super() if actif else "il entre en scène"
+
+
+func coup_en_cours() -> bool:
+	return not zones.is_empty()
+
+
+func tient_sa_cible() -> bool:
+	return etat != Etat.MORT and sur_l_ile(_cible.global_position)
+
+
+# Il n'a ni repos ni retour : il suit sa cible dès qu'elle est sur son île.
+func _se_lancer() -> void:
+	pass
+
+
+func _laisser_le_coup() -> void:
+	_annuler()
 
 
 func repoussable() -> bool:

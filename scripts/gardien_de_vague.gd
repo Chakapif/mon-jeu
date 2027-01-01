@@ -88,7 +88,7 @@ func _physics_process(delta: float) -> void:
 	_attente -= delta
 	velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
 	var perdu := _cible == null or not _cible_vivante() or _hors_d_atteinte(delta)
-	var en_route: bool = marche.doit_marcher(null if perdu else _cible, delta)
+	var en_route: bool = attire_par == null and marche.doit_marcher(null if perdu else _cible, delta)
 	_changer_etat(Etat.MARCHE if en_route else Etat.POURSUITE)
 	vitesse = marche.allure() if en_route else marche.course
 	if _la_herse_le_separe(en_route):

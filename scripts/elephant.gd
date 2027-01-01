@@ -445,7 +445,9 @@ func _voit_sa_cible() -> bool:
 		return false
 	var depart := global_position + Vector3.UP * HAUTEUR_REGARD
 	var requete := PhysicsRayQueryParameters3D.create(depart,
-		_cible.global_position + HAUTEUR_TIR, Calques.DECOR)
+		Cibles.point_vise(_cible), Calques.DECOR)
+	if attire_par != null:
+		requete.exclude = Cibles.corps_a_ignorer(self)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	return touche.is_empty() or touche.collider == _cible
 
@@ -614,7 +616,7 @@ func _premier_dur(de: Vector3, a: Vector3, exclus: Array[RID]) -> Dictionary:
 
 # Ce que son avant vient de balayer, dans le couloir.
 func _balayer(depart: Vector3, avance: float) -> void:
-	for cible: Node3D in get_tree().get_nodes_in_group("joueur") + get_tree().get_nodes_in_group("ennemis"):
+	for cible: Node3D in Cibles.touchables(self) + get_tree().get_nodes_in_group("ennemis"):
 		if cible == self or cible in _touches or not _balaye(cible.global_position, depart, avance):
 			continue
 		var cote := avant().cross(Vector3.UP)
@@ -635,7 +637,7 @@ func _balaye(point: Vector3, depart: Vector3, avance: float) -> bool:
 
 func _bousculer(cible: Node3D, direction: Vector3) -> void:
 	var fiche: Dictionary = reglages["charge"]
-	if not cible.is_in_group("joueur"):
+	if not cible.is_in_group("joueur") and not Cibles.est_un_allie(cible):
 		if cible.has_method("est_vivant") and cible.est_vivant() \
 				and Bousculade.bousculer(cible, direction, fiche["recul_ennemis_m"]) and cible.has_method("etourdir"):
 			cible.etourdir(fiche["etourdit_s"])
@@ -661,7 +663,7 @@ func _part_de_la_charge() -> float:
 
 
 func _a_touche_un_heros() -> bool:
-	return _touches.any(func(c: Variant) -> bool: return is_instance_valid(c) and c.is_in_group("joueur"))
+	return _touches.any(func(c: Variant) -> bool: return is_instance_valid(c) and (c.is_in_group("joueur") or Cibles.est_un_allie(c)))
 
 
 # Le décor qui lui fait face, null si c'est autre chose (un autre gros...).
@@ -747,6 +749,16 @@ func subir_degats(montant: int) -> void:
 	super(montant)
 	if etat == Etat.TOUCHE:
 		_changer_etat(avant_le_coup if avant_le_coup == Etat.ATTAQUE else Etat.POURSUITE)
+
+
+func coup_en_cours() -> bool:
+	return charge == Charge.ANNONCE or charge == Charge.COURSE
+
+
+func _laisser_le_coup() -> void:
+	if charge == Charge.ANNONCE:
+		_annuler_la_charge()
+	super()
 
 
 func oublier_joueur() -> void:

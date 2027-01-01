@@ -9,6 +9,7 @@ extends Node
 
 const Calques := preload("res://scripts/calques.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
 const JAUNE := Color(1.0, 0.82, 0.15)  # comme un gros coup que le bouclier arrête
 const GROUPE := "lignes_de_tir"
 const BOUGE_M := 0.5  # emporté plus loin que cela, à plat, il ne vise plus rien
@@ -52,15 +53,16 @@ func touche_dans() -> float:
 
 ## Vrai si aucun mur ni aucun autre squelette n'est entre lui et le héros.
 func degage() -> bool:
-	var touche := _premier_obstacle(_oeil(), _tireur._cible.global_position + _tireur.HAUTEUR_TIR,
+	var touche := _premier_obstacle(_oeil(), Cibles.point_vise(_tireur._cible),
 		Calques.OBSTACLES | Calques.PERSONNAGES)
-	return touche.is_empty() or touche["collider"] == _tireur._cible
+	return touche.is_empty() or touche["collider"] == _tireur._cible \
+		or _tireur.attire_par != null and (touche["collider"] as Node).is_in_group("joueur")
 
 
 func lever(_vers_joueur: Vector3) -> void:
 	_reste = float(_fiche["vise_s"])
 	_depart = _oeil()
-	_direction = (_tireur._cible.global_position + _tireur.HAUTEUR_TIR - _depart).normalized()
+	_direction = (Cibles.point_vise(_tireur._cible) - _depart).normalized()
 	_dessiner()
 	# Le geste ralentit : le tir part au moment où la ligne disparaît.
 	_tireur._jouer(_tireur.anim_attaque, true)
@@ -108,7 +110,8 @@ func _dessiner() -> void:
 	_tireur.add_child(_ligne)
 	_ligne.global_position = _tireur.global_position
 	var portee := float(_tireur.attaque["portee"])
-	var exclus: Array[RID] = [_tireur.get_rid(), (_tireur._cible as CollisionObject3D).get_rid()]
+	var exclus: Array[RID] = [_tireur.get_rid()]
+	exclus.append_array(Cibles.corps_a_ignorer(_tireur))
 	var mur := _tireur.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(_depart, _depart + _direction * portee, Calques.OBSTACLES, exclus))
 	if not mur.is_empty():
