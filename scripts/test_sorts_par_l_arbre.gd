@@ -163,9 +163,11 @@ func _lancer_chaque_sort() -> void:
 	(_scene.get_node("Ennemis") if _scene.has_node("Ennemis") else _scene).add_child(ennemi)
 	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	await _images()
-	# Le premier est un coup au contact : en dernier, une fois la charge passée, il est tout près.
 	for sort: String in _appris.slice(1) + _appris.slice(0, 1):
 		print("-- %s --" % sort)
+		if sort == "coup_puissant":  # un coup au contact : il vient tout près, la vue reste derrière lui
+			_scene.get_node("Player").global_position = ennemi.global_position - Vector3(0.0, 0.0, 1.5)
+			await _physique(5)
 		var ou: int = _barre().find(sort)
 		if ou < 0:
 			# Dans la rangée : survolé, la touche 1 le range dans la première case.

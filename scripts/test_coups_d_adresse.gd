@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_coups_d_adresse.gd
 ## Après « -- », le nom d'une ou plusieurs parties : seulement celles-là.
 
+const BancTalents := preload("res://scripts/banc_talents.gd")
 const BancCombat := preload("res://scripts/banc_combat.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
@@ -18,7 +19,7 @@ var _banc := BancCombat.new()
 var _carte := ""
 var _journal: Node
 var _evites: Array = []  # [attaque, sort]
-var _barre: Array = []  # celle du départ
+var _barre := ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"]
 
 
 ## Le combat final, sans rien de lui : seulement ce que les autres lui demandent.
@@ -62,11 +63,10 @@ func _ouvrir(carte: String) -> void:
 		ici.evite.connect(func(_par: Node, attaque: String, sort: String) -> void: _evites.append([attaque, sort]))
 
 
-## Les sorts du départ : une mort ou un niveau gagné ne laisse que ceux de l'arbre des talents.
+## Les six sorts de ces essais : une mort ou un niveau gagné ne laisse que ceux de l'arbre des talents.
 func _reapprendre() -> void:
 	var sorts: RefCounted = _banc.donnees.personnage.sorts
-	if _barre.is_empty():
-		_barre = sorts.obtenir_barre()
+	BancTalents.savoir(_banc.donnees, _barre)
 	sorts.remplacer(_barre)
 
 
