@@ -185,7 +185,9 @@ func _elle_tombe_s_il_attaque() -> void:
 	if not calmes.is_empty() and _combat.lancer(calmes[0]):
 		await _images(3)
 		_verifier(_perso.repit, "« %s » n'est pas une attaque : il reste protégé" % calmes[0])
-		await _attendre(func() -> bool: return not _combat.en_action(), 3.0)
+		await _attendre(func() -> bool: return not _combat.en_action() and not _combat.bouclier_leve(), 3.0)
+	_heros.get_node("Ciblage").choisir(_squelette)  # comme un clic sur lui
+	await _images(2)
 	_verifier(_perso.repit, "il est encore protégé au moment d'attaquer")
 	var depuis := _lignes.size()
 	var parti := ""
