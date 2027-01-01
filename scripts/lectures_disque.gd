@@ -9,7 +9,8 @@ extends ResourceFormatLoader
 ##
 ## Posé par lenteur.gd, donc seulement avec --debug. Une image qui a lu plus de SEUIL_MS :
 ##   [disque] 8 fichiers lus en 2960 ms, tout le jeu a attendu : os_0.ogg 820, chop.ogg 640…
-## La durée d'un fichier va jusqu'à la demande suivante : c'est un maximum.
+## La durée d'un fichier va jusqu'à la demande suivante, ou jusqu'à la fin des scripts de l'image : c'est
+## un maximum. Sans cette fin, le dernier lu portait aussi tout le dessin : portail.glb, lu en 40 ms, en a compté 4600.
 
 const SEUIL_MS := 50.0
 const CITES := 6
@@ -31,6 +32,13 @@ func _recognize_path(chemin: String, _sorte: StringName) -> bool:
 	return false
 
 
+## La dernière lecture est finie, même si aucune autre ne suit.
+func marquer_la_fin() -> void:
+	if not _chemins.is_empty() and _chemins[-1] != "":
+		_chemins.append("")
+		_heures.append(Time.get_ticks_usec())
+
+
 ## À la fin de chaque image. La ligne à écrire, "" s'il n'y a rien à dire.
 func bilan() -> String:
 	if _nombre == 0:
@@ -39,6 +47,8 @@ func bilan() -> String:
 	var durees := {}  # nom du fichier -> ms
 	var total := 0.0
 	for i in _chemins.size():
+		if _chemins[i] == "":  # entre la fin des scripts et la lecture d'après
+			continue
 		var duree := (_heures[i + 1] - _heures[i]) / 1000.0
 		var nom := _chemins[i].get_file()
 		durees[nom] = durees.get(nom, 0.0) + duree

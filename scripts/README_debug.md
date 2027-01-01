@@ -522,7 +522,7 @@ Quand une image dépasse 50 ms, une ligne `[lenteur]`, une par seconde au plus (
 ce qu'il y avait à ce moment-là :
 
 ```
-[lenteur] image 162 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas ; 6 image(s) lente(s) en 1.0 s ; 12 ennemis, 3 corps, 4 tirs, 7 effets, 1 débris ; 6480 nœuds, 55 paires ; calcul témoin 0.21 à 0.50 ms, d'habitude 0.06 ; mémoire libre du PC 900 Mo
+[lenteur] image 182 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas, affichage 41 ; 6 image(s) lente(s) en 1.0 s ; 12 ennemis, 3 corps, 4 tirs, 7 effets, 1 débris ; 6480 nœuds, 55 paires ; calcul témoin 0.21 à 0.50 ms, d'habitude 0.06 ; mémoire libre du PC 900 Mo
 ```
 
 - `calcul témoin` : toujours le même petit calcul, le plus court et le plus long de cinq essais. Aussi
@@ -530,9 +530,13 @@ ce qu'il y avait à ce moment-là :
   reste, c'est le PC qui a ralenti. Rapide au mieux et lent au pire, un autre programme prend le
   processeur par moments.
 - `en 8 pas` : la physique rattrape son retard, et rallonge encore l'image.
+- `affichage` : de la fin des scripts à l'image rendue, attente de l'écran comprise, pour cette image-ci.
+  `carte` et `dessin` viennent de Godot et parlent de l'image d'il y a trois tours : un arrêt n'y paraît
+  que dans les lignes d'après. Lui seul est long (`affichage 2270`) : Godot prépare une matière ou une
+  image jamais dessinée encore.
 
 Un fichier lu pour la première fois en plein jeu a sa ligne (`lectures_disque.gd`), si l'image a
-attendu plus de 50 ms ; la durée de chacun est un maximum :
+attendu plus de 50 ms ; la durée de chacun va jusqu'au fichier suivant ou à la fin des scripts :
 
 ```
 [disque] 8 fichier(s) lu(s) en 2960 ms au plus, tout le jeu a attendu : os_0.ogg 820, chop.ogg 640, …
