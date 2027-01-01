@@ -225,6 +225,8 @@ const LIBERES_SANS_DANGER := {
 func _references_mortes() -> Array[String]:
 	var debut := Time.get_ticks_msec()
 	_deja_vus.clear()
+	_par_variable.clear()
+	_fin_de_recherche = debut + 30000
 	var trouvees := {}
 	var a_lire: Array[Node] = [root]
 	while not a_lire.is_empty():
@@ -242,19 +244,34 @@ func _references_mortes() -> Array[String]:
 	var liste: Array[String] = []
 	liste.assign(trouvees.keys())
 	liste.sort()
-	print("        objets libérés cherchés en %d ms" % (Time.get_ticks_msec() - debut))
+	var lourdes := _par_variable.keys()
+	lourdes.sort_custom(func(a: String, b: String) -> bool: return _par_variable[a] > _par_variable[b])
+	print("        objets libérés cherchés en %d ms ; les plus lourdes : %s" % [Time.get_ticks_msec() - debut,
+		lourdes.slice(0, 4).map(func(v: String) -> String: return "%s %d" % [v, _par_variable[v]])])
+	_verifier(Time.get_ticks_msec() < _fin_de_recherche, "la recherche des objets libérés est allée au bout")
 	return liste
 
 
 # Au plus REGARDS valeurs par variable, et chaque objet une seule fois par recherche : ceux que cent ennemis
 # partagent prenaient des heures (055154, 055631). Une variable coupée est nommée.
 const REGARDS := 3000
+const REGARDS_EN_TOUT := 30000  # la même variable, chez tous les nœuds qui portent ce script
 var _regards := 0
+var _variable := ""
+var _par_variable := {}
+var _fin_de_recherche := 0
 var _deja_vus := {}
 
 
 func _chercher(quoi: Variant, ou: String, trouvees: Dictionary, profondeur: int) -> void:
-	_regards = 0 if profondeur == 0 else _regards + 1
+	if profondeur == 0:
+		_regards = 0
+		_variable = ou
+	else:
+		_regards += 1
+	_par_variable[_variable] = _par_variable.get(_variable, 0) + 1
+	if _par_variable[_variable] > REGARDS_EN_TOUT or Time.get_ticks_msec() > _fin_de_recherche:
+		return
 	if _regards >= REGARDS:
 		if _regards == REGARDS:
 			print("        trop grand, pas tout regardé : ", ou)
