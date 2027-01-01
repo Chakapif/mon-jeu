@@ -285,6 +285,11 @@ func foudroyer(secondes: float) -> void:
 	fait.emit("fendu", "")
 
 
+## Les secondes pendant lesquelles sa roche reste encore fendue ; zéro quand elle est fermée.
+func reste_fendu() -> float:
+	return maxf(_reste, 0.0) if fait_quoi == Gardien.FENDU else 0.0
+
+
 # Ses éclairs s'éteignent d'un coup, et le signe s'allume. Refendu, la fenêtre dure plus.
 func _ouvrir_la_fenetre(deja: bool) -> void:
 	_eteindre_la_foudre()
