@@ -987,7 +987,7 @@ func _coup_prepare(barre: Barre) -> Dictionary:
 		return {"part": 1.0 - clampf(float(annonce.annonce) / total, 0.0, 1.0),
 			"parable": bool(fiche.get("parable", false)), "nom": str(fiche.get("nom", "Gros coup"))}
 	var brute = ennemi.get(&"coup_leve") if barre.brute else null
-	if brute is Node and is_instance_valid(brute) and brute.has_method("leve") and brute.leve():
+	if brute is Node and is_instance_valid(brute) and brute.has_method("retombe_dans") and brute.leve():
 		var total := maxf(float((brute.get("_fiche") as Dictionary).get("leve_s", 1.0)), 0.01)
 		return {"part": 1.0 - clampf(brute.retombe_dans() / total, 0.0, 1.0), "parable": false, "nom": "Hache levée"}
 	return {}
