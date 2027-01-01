@@ -22,6 +22,8 @@
 		{"nom": "Pierres d'un grand rocher", "fichier": "pierre.json", "cle": "pierres_grand"},
 		{"nom": "Valeur d'une pierre (cuivre ; le marchand en donne 40 %)", "fichier": "objets.json", "cle": "pierre.valeur"},
 		{"nom": "Pierres par case du sac", "fichier": "objets.json", "cle": "pierre.pile_max"},
+		{"nom": "Ce qu'il reste du rocher avant le dernier coup (part de sa taille)", "fichier": "pierre.json", "cle": "reste_avant_chute"},
+		{"nom": "Durée d'un rétrécissement (s)", "fichier": "pierre.json", "cle": "duree_retrecit"},
 		{"nom": "Retour d'un rocher (s)", "fichier": "pierre.json", "cle": "repousse"}
 	],
 	"etat": "jouable",

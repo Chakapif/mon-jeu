@@ -69,6 +69,7 @@ var _arbre: StaticBody3D  # l'arbre en cours de coupe
 var _taille := 0.0  # sa hauteur et son bois, lus avant de cacher son dessin
 var _buches := 0
 var _grandeur := ""  # « petit », « moyen » ou « grand »
+var _montre := 1.0  # la part de sa taille qu'on en voit encore
 var _pivot: Node3D  # sa copie, secouée puis couchée
 var _caches: Array = []
 var _hache: Node3D  # la hache montrée dans la main
@@ -191,6 +192,7 @@ func couper(arbre: StaticBody3D) -> bool:
 	_taille = Arbres.hauteur(arbre)
 	_buches = buches_de(arbre)
 	_grandeur = taille_de(arbre)
+	_montre = 1.0
 	_depart = _joueur.global_position
 	_pv = _donnees.personnage.obtenir_pv()
 	_coups = 0
@@ -315,9 +317,32 @@ func _frapper() -> void:
 		_abattre(vers)
 	else:
 		_ebranler(vers)
+		_diminuer()
+
+
+# Ce qu'il reste de sa taille après [param coups] coups : autant de moins à chaque coup,
+# jusqu'à « reste_avant_chute » juste avant le dernier.
+func _reste_apres(coups: int) -> float:
+	return lerpf(1.0, float(reglages["reste_avant_chute"]), float(coups) / maxi(_coups_prevus - 1, 1))
+
+
+# Il rapetisse à vue, en douceur : on voit le travail avancer. Sa copie seule change (arbres.gd) ;
+# abandonné, il est rendu entier.
+func _diminuer() -> void:
+	if _coups == 1:
+		get_node("/root/Debug").noter("metier", "premier coup sur %s : il diminue à chaque coup, jusqu'à %d %% de sa taille" % [
+			get_node("/root/Debug").id_et_lieu(_arbre), roundi(float(reglages["reste_avant_chute"]) * 100.0)])
+	_pivot.create_tween().tween_method(_montrer.bind(_pivot), _montre, _reste_apres(_coups),
+		float(reglages["duree_retrecit"])).set_trans(Tween.TRANS_SINE)
 
 
 # --- Ce qui change d'un métier à l'autre --------------------------------------
+
+# Montre cette part de sa taille : la copie de l'arbre rapetisse autour de son pied.
+func _montrer(part: float, pivot: Node3D) -> void:
+	_montre = part
+	pivot.scale = Vector3.ONE * part
+
 
 ## Du centre à l'écorce, du côté du héros.
 func _rayon(arbre: StaticBody3D) -> float:
@@ -339,7 +364,7 @@ func _entaille(vers: Vector3) -> Vector3:
 	if _hache != null:
 		fer = _hache.global_transform * (_hache.get_child(0) as Node3D).transform * Vector3(0.0, FER, 0.0)
 	var cote := ((fer - pied) * Vector3(1.0, 0.0, 1.0)).normalized()
-	return Vector3(pied.x, fer.y, pied.z) + cote * Arbres.rayon_tronc(_arbre)
+	return Vector3(pied.x, fer.y, pied.z) + cote * Arbres.rayon_tronc(_arbre) * _montre
 
 
 # L'arbre se couche à l'opposé du joueur, donne son bois au sol, puis s'en va dans
@@ -376,7 +401,7 @@ func _abattre(vers: Vector3) -> void:
 	var pivot := _pivot
 	var buches := _buches
 	var rayon := Arbres.rayon_tronc(arbre)
-	var taille := _taille
+	var taille := _taille * _montre  # ce qu'il en reste se couche
 	get_node("/root/Debug").noter("metier", "%s %s : %s (%s), %d coups en %.1f s, %s : %d %s" % [verbe,
 		get_node("/root/Debug").id_et_lieu(arbre), _outil,
 		Catalogue.obtenir_rarete(Catalogue.obtenir_objet(_outil)["rarete"])["nom"], _coups, _duree,
