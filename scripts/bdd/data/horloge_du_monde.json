@@ -9,8 +9,8 @@
 		"etoiles": {"systeme": "pluie_d_etoiles", "priorite": 5, "premier_s": 480, "entre_s": [480, 900], "signes_s": 0, "reste_s": 300}
 	},
 	"_histoire": "pendant_l_histoire (facultatif) : faux, il ne vient pas de lui-même tant que l'histoire dure, et son attente ne passe pas ; l'histoire l'appelle quand elle en a besoin, et il revient à son heure une fois l'histoire finie. quetes : celles pendant lesquelles il peut être là. ennemis : ceux de pnjs.json qui viennent avec lui ; morts, ils ne reviennent pas seuls tant que l'histoire le retient (reapparition.gd). Vrai, ou rien : comme avant. force_monte_pendant_l_histoire (facultatif) : faux, il garde sa force de la première venue tant que l'histoire dure ; après, elle monte de venue en venue, à partir de la première d'après la fin.",
-	"_morts": "Un ennemi de la carte (pnjs.json) que l'histoire fait tuer : le fait qu'elle en garde. Tant qu'elle dure et le sait mort, il n'est plus posé et ne revient pas ; le fait effacé (quête recommencée), il est de nouveau là.",
-	"morts": {"elephant_guerre": "mort:elephant_guerre"},
+	"_morts": "Un ennemi de la carte (pnjs.json) que l'histoire fait tuer : les faits qui le disent mort, un seul suffit (sa quête finie, pour une partie d'avant). Tant qu'elle dure et le sait mort, il n'est plus posé et ne revient pas ; la quête recommencée les efface, il est de nouveau là.",
+	"morts": {"elephant_guerre": ["mort:elephant_guerre", "fait:07_le_cercle_des_orages"]},
 	"_lieux": "Les lieux tenus par la même règle. des (facultatif) : le fait de l'histoire qui les libère avant la fin. sorcier : tant que l'histoire dure, il ne vient pas de lui-même, et son portail ne s'ouvre pas ; l'histoire peut le montrer de loin. portail_noir : en haut des îles, les deux dragons vaincus ; il s'ouvre quand la quête 16 commence. PROVISOIRE.",
 	"lieux": {
 		"sorcier": {"pendant_l_histoire": false},
