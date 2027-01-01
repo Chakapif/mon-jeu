@@ -31,6 +31,11 @@ func tourner_vers(_position_visee: Vector3) -> void:
 	pass
 
 
+## Il ne vend rien : les cartes et les marchands le demandent à chacun (pnj_amical.gd).
+func est_marchand() -> bool:
+	return false
+
+
 ## « a_rendre » quand l'étape en cours l'attend, "" sinon.
 func etat_quete() -> String:
 	var ecran := get_node_or_null("/root/Histoire/EcranHistoire")
