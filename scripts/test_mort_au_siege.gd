@@ -76,6 +76,7 @@ func _mourir_au_siege(quand: String) -> void:
 	var carte := current_scene
 	var defenseurs: int = _nuit().defenseurs.size()
 	var avant := _photo()
+	var sa_carte := JSON.stringify(_auto.visite, "", true)
 	_lignes.clear()
 	var debut := Time.get_ticks_msec()
 	_joueur.personnage.immortel = false
@@ -104,6 +105,9 @@ func _mourir_au_siege(quand: String) -> void:
 	var p: Personnage = _joueur.personnage
 	_verifier(p.obtenir_pv() == p.obtenir_pv_max() and p.obtenir_mana() == p.obtenir_mana_max() and not _auto.quitter_tue, "vie et mana pleines, rien à payer")
 	_comparer(avant, quand)
+	_verifier("lieux" in _auto.visite["garde"] and JSON.stringify(_auto.visite, "", true) == sa_carte,
+		"%s : ce que la grande carte lui garde n'a pas bougé (%d caractères)%s" % [quand, sa_carte.length(),
+		"" if JSON.stringify(_auto.visite, "", true) == sa_carte else " ; avant %s ; après %s" % [sa_carte, JSON.stringify(_auto.visite, "", true)]])
 
 
 # --- Chaque moment, comparé à une nuit neuve -------------------------------------------------
