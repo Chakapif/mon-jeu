@@ -1,7 +1,22 @@
 {
 	"_": "Les vagues de Luthien. PROVISOIRE. Distances en mètres, durées en secondes, points en [x, z].",
 	"chateau": {"vie": 1000, "perte_s": 2.8, "perte_par_squelette_s": 1.08, "perte_max_s": 22.2, "repare_par_vague": 0.15, "cour": [60.94, -29.06, 119.06, 29.06]},
+	"_reparation": "Chez Gaspard, entre deux vagues, en plus de repare_par_vague. part : la vie rendue, de 0 à 1. prix : en cuivre (10000 = 1 or), multiplie : par combien il monte à chaque réparation. Il redescend d'un cran par vague repoussée.",
+	"reparation": {"actif": true, "part": 0.25, "prix": 10000, "multiplie": 2},
 	"luthien": {"place": [92, -4], "atteinte_m": 2.0},
+	"_mots": "Ce que le jeu écrit autour des vagues. %d et %s : ce que le jeu y met, à garder. noms : un seul, puis plusieurs, par famille d'ennemis (pnjs.json). autres : les familles mêlées.",
+	"mots": {
+		"tombe": "Le château est tombé", "partie_finie": "La partie est finie",
+		"dedans_un": "Un %s dans la cour !", "dedans": "%d %s dans la cour !",
+		"noms": {"squelette": ["squelette", "squelettes"], "gardien": ["gardien", "gardiens"], "autres": ["ennemi", "ennemis"]}
+	},
+	"_siege": "Dans la cour, une fois Luthien cachée, chacun va au pied du donjon et le frappe (siege_du_donjon.gd). centre et loin_m : où chercher ses murs. devant_m : du mur au premier rang. entre_sons_s : deux bruits de pierre au moins séparés d'autant. rangs à 0 : la foule garde ses places à elle, seuls les éclats et le bruit restent.",
+	"siege": {"actif": true, "centre": [105, 0], "loin_m": 14, "devant_m": 0.55, "rangs": 2, "entre_rangs_m": 1.1, "entre_voisins_m": 0.95, "entre_sons_s": 0.15},
+	"_abime": "Le donjon se voit s'abîmer (donjon_abime.gd) : il fume sous fume_sous, il brûle sous brule_sous, parts de sa vie de 0 à 1. fumees et flammes : [x, y, z, taille], en mètres autour de centre.",
+	"abime": {"actif": true, "centre": [105, 0], "fume_sous": 0.6, "brule_sous": 0.3,
+		"fumees": [[-6.4, 7.8, -2.1, 1.4], [-3.5, 12.6, 3.5, 2.2], [1.3, 19.6, 0, 2.2]],
+		"flammes": [[-6.5, 7.2, -2.1, 1.6], [-7.1, 3.3, 5.2, 1.2], [-1.8, 4.5, -6.5, 1.5], [1.8, 4.5, 6.5, 1.5],
+			[-4.5, 12.4, -3.5, 3.2], [-4.5, 12.4, 4, 3.2], [1.4, 19.2, 0, 2.2], [-6.5, 20.6, 6.5, 2.4]]},
 	"introduction": true,
 	"reprise_s": 3,
 	"fin": {"rayon_foule_m": 8, "foule_des": 5, "court_s": 300},

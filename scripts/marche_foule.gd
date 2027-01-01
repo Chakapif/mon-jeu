@@ -12,6 +12,10 @@ const Assaut := preload("res://scripts/assaut.gd")
 const MARGE_POUR_LACHER := 10.0  # il ne perd jamais de vue ce qu'il vient de voir
 const ATTEINT_M := 1.8  # à cette distance d'un point, il passe au suivant
 const LARGE_M := 4.0    # un chasseur tourne trop lentement pour s'arrêter pile
+const AU_MUR_M := 0.4   # sa place au pied d'un mur, il la prend vraiment
+## Plus haut que cela, il est sur un rebord. Pas moins : au pied du donjon, la carte des
+## chemins, donc sa place, passe déjà à 1,5 m du sol.
+const ETAGE_M := 2.0
 
 ## Points de passage, jusqu'au but dans la cour.
 var points: PackedVector3Array
@@ -36,6 +40,7 @@ var _rang := 0
 var _poursuit := false
 var _rancune := 0.0
 var _meilleur := INF
+var _mur := Vector3.INF  # ce qu'il frappe une fois arrivé, INF : rien de précis
 
 
 ## [param points] : la route, [param porte] : rang du premier point de la porte.
@@ -128,13 +133,22 @@ func dedans() -> bool:
 
 
 func arrive() -> bool:
-	return _rang >= points.size() - 1 \
-			and _a_plat(_ennemi.global_position, points[-1]) <= (LARGE_M if chasseur else ATTEINT_M)
+	return _rang >= points.size() - 1 and _a_plat(_ennemi.global_position, points[-1]) <= _assez_pres() \
+			and absf(_ennemi.global_position.y - points[-1].y) <= ETAGE_M
+
+
+## Sa place au pied d'un mur et le point du mur qu'il frappe (siege_du_donjon.gd).
+func viser(place: Vector3, mur: Vector3) -> void:
+	points = points.duplicate()  # la route est celle de tout son groupe
+	points[-1] = place
+	_mur = mur
+	_meilleur = INF
+	coince = 0.0
 
 
 ## Où il regarde, une fois arrivé.
 func regard() -> Vector3:
-	var vers := points[-1] - _ennemi.global_position
+	var vers := (points[-1] if _mur == Vector3.INF else _mur) - _ennemi.global_position
 	vers.y = 0.0
 	return vers if vers.length() > 0.1 else Vector3.FORWARD
 
@@ -182,6 +196,12 @@ func _avancer_dans_la_route() -> void:
 			return
 		_rang += 1
 		_meilleur = INF
+
+
+func _assez_pres() -> float:
+	if _mur != Vector3.INF:
+		return AU_MUR_M + _ennemi.rayon_corps * 0.5  # un gros ne peut pas s'en approcher autant
+	return LARGE_M if chasseur else ATTEINT_M
 
 
 func _compter_l_arret(delta: float) -> void:

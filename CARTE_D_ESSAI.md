@@ -1313,7 +1313,7 @@ Tomber de plus de 10 m blesse : 8 % de la vie maximale par mètre au-delà, du p
 
 La vie que le héros vient de perdre reste grise un court instant sur sa barre, avec le nombre reçu, puis se vide. Des coups rapprochés s'additionnent.
 
-- **Où** : La barre de vie, en haut à gauche, partout sur la carte d'essai et sur la carte de jeu.
+- **Où** : La barre de vie, en haut à gauche, partout, sur les trois cartes.
 - **Comment l'essayer** : Se laisser frapper par un squelette, puis par plusieurs à la fois. Dans le journal de partie, chercher [degats_recus].
 - **Pour le mettre dans le jeu** : C'est fait. Pour l'éteindre partout : "degats_recus": false dans scripts/bdd/data/systemes.json.
 

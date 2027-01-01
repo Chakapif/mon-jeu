@@ -353,9 +353,9 @@
 		"coffre": 3.0,
 		"maelle": 3.0
 	},
-	"_maelle": "or : en cuivre (10000 = 1 or).",
+	"_maelle": "or : en cuivre (10000 = 1 or). Un objet vert de Gaspard coûte autant.",
 	"maelle": {
-		"or": 2500,
+		"or": 10000,
 		"armes": [
 			"epee",
 			"hache",

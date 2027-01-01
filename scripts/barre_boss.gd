@@ -382,6 +382,15 @@ func actualiser(pv: int) -> void:
 	_barre.value = pv
 
 
+## Un texte de plus sur la ligne du nom, à droite : la barre garde sa taille.
+func a_cote_du_nom(texte: Label) -> void:
+	texte.add_theme_font_size_override("font_size", 18)
+	texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nom.add_child(texte)
+	texte.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+
 func enerver() -> void:
 	if not petite:  # en petit, la couleur le dit
 		_nom.text += " (furieux)"

@@ -110,6 +110,7 @@
 		"porte_ferme": {"fichiers": ["res://assets/sons/kenney_rpg/doorClose_1.ogg", "res://assets/sons/kenney_rpg/doorClose_2.ogg", "res://assets/sons/kenney_rpg/doorClose_3.ogg"], "volume_db": -2, "hauteur": 0.05, "portee": 30},
 		"herse_tombe": {"fichiers": ["res://assets/sons/rpg/chain_02.ogg"], "volume_db": 6, "hauteur": 0.03, "ton": 0.6, "portee": 90},
 		"herse_coup": {"fichiers": ["res://assets/sons/rpg/metal_01.ogg", "res://assets/sons/rpg/metal_02.ogg", "res://assets/sons/rpg/metal_03.ogg"], "volume_db": 2, "hauteur": 0.1, "ton": 0.65, "portee": 70},
+		"mur_frappe": {"fichiers": ["res://assets/sons/rpg/item_stone_02.ogg", "res://assets/sons/rpg/item_stone_03.ogg", "res://assets/sons/rpg/item_stone_04.ogg", "res://assets/sons/rpg/stones_01.ogg"], "volume_db": 4, "hauteur": 0.12, "ton": 0.5, "portee": 70},
 		"herse_casse": {"fichiers": ["res://assets/sons/kenney_rpg/metalPot3.ogg"], "volume_db": 12, "hauteur": 0, "ton": 0.45, "portee": 130},
 		"garm_chaine": {"fichiers": ["res://assets/sons/rpg/chain_01.ogg", "res://assets/sons/rpg/chain_02.ogg", "res://assets/sons/rpg/chain_03.ogg"], "volume_db": 2, "hauteur": 0.08, "ton": 0.6, "portee": 45},
 		"foudre": {"fichiers": ["res://assets/sons/rpg/spell_02.ogg"], "volume_db": -4, "hauteur": 0.05, "portee": 40},

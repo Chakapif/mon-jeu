@@ -17,6 +17,7 @@ const GrilleSac := preload("res://scripts/grille_sac.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Outils := preload("res://scripts/outils.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+const Reparation := preload("res://scripts/reparation_du_chateau.gd")
 
 const SYSTEME_BLANCS := "vendre_les_blancs"
 const PORTEE_FERMETURE := 4.5  # m
@@ -342,6 +343,8 @@ func _construire() -> void:
 	finances.add_child(bourse)
 	place = Label.new()
 	finances.add_child(place)
+	if Reparation.actif():
+		finances.add_child(Reparation.new(_conclure))
 
 	var colonnes := HBoxContainer.new()
 	colonnes.size_flags_vertical = Control.SIZE_EXPAND_FILL

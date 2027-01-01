@@ -6,8 +6,8 @@ extends "res://scripts/vagues.gd"
 ## signaux, donc /vague et le combat du lac (evenement_manche.gd) marchent pareil.
 ##
 ## Une vague part quand on l'accepte auprès de Luthien (quête « quete_vagues »), jamais
-## toute seule. Ses paquets marchent vers la porte ; dans la cour, ils abîment le château
-## et foncent vers elle. Où en est la partie : Joueur.assaut (assaut.gd). La force des
+## toute seule. Ses paquets marchent vers la porte ; dans la cour, ils abîment le château,
+## foncent vers elle, puis frappent le donjon (siege_du_donjon.gd). Où en est la partie : Joueur.assaut (assaut.gd). La force des
 ## coups : danger_des_vagues.gd. Chiffres : assauts.json.
 
 ## Ce qu'il y a à faire a changé (suivi_quetes.gd).
@@ -16,6 +16,9 @@ signal change
 const Assaut := preload("res://scripts/assaut.gd")
 const GardienDeVague := preload("res://scripts/gardien_de_vague.gd")
 const Herse := preload("res://scripts/herse.gd")
+const Siege := preload("res://scripts/siege_du_donjon.gd")
+const DonjonAbime := preload("res://scripts/donjon_abime.gd")
+const FouleDansLaCour := preload("res://scripts/foule_dans_la_cour.gd")
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Marche := preload("res://scripts/marche_foule.gd")
 const GardiensRealistes := preload("res://scripts/gardiens_realistes.gd")
@@ -34,6 +37,7 @@ const RECORD := "record_vagues"
 const TROPHEE := "cethiel_battu"
 const INTRODUCTION := "quete_premiers_os"
 const CHUTE := "chute du château"
+const CHUTE_LUE_S := 2.2  # le temps de lire pourquoi, avant l'écran de fin
 const VOLS := 3
 const ACIER := Color("#5B8DB8")
 const RYTHME_S := 0.25
@@ -80,6 +84,9 @@ func _ready() -> void:
 	_barre.d_un_boss = false
 	add_child(_barre)
 	Herse.poser(self, _assaut)
+	Siege.poser(self, _assaut, _luthien)
+	DonjonAbime.poser(self, _assaut)
+	add_child(FouleDansLaCour.new(_barre, dans_la_cour))
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))
 	add_child(Fleches.new(_a_montrer, _joueur))
@@ -113,7 +120,7 @@ func _foule_lisible(lue: Dictionary) -> Dictionary:
 	var nombre := func(v) -> bool: return (v is float or v is int) and is_finite(float(v))
 	if not lue["partis"].all(func(p) -> bool: return nombre.call(p) and p >= 0 and p < groupes.size()):
 		return {}
-	if not lue["vivants"].all(func(v) -> bool: return v is Array and v.size() == 5 and v[0] is String \
+	if not lue["vivants"].all(func(v) -> bool: return v is Array and v.size() in [5, 6] and v[0] is String \
 			and v.slice(1).all(nombre) and v[1] >= 0 and v[1] < groupes.size() and v[0] in _sortes_de(groupes[int(v[1])])):
 		return {}
 	return lue
@@ -182,6 +189,7 @@ func _process(delta: float) -> void:
 
 
 func _montrer_l_ecran() -> void:
+	_titre.visible = false
 	_ecran = EcranBilan.new()
 	add_child(_ecran)
 	_ecran.montrer(_bilan, _ancien_record, _moquerie(_bilan), _sur_ecran_ferme.bind(_bilan["victoire"]))
@@ -294,17 +302,29 @@ func _noter_la_foule() -> void:
 	for i in _paquets.size():
 		for ennemi in _paquets[i]["membres"]:
 			if is_instance_valid(ennemi) and ennemi.est_vivant():
-				vivants.append([ennemi.get_meta("sorte"), i, snappedf(ennemi.global_position.x, 0.01),
-					snappedf(ennemi.global_position.z, 0.01), snappedf(float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max, 0.001)])
+				vivants.append(_a_garder(ennemi.get_meta("sorte"), i, ennemi.global_position, float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max))
 		# Un paquet se crée en quelques images : quitter à ce moment-là n'en perd aucun.
 		if _paquets[i]["parti"]:
 			for id in _paquets[i]["a_creer"]:
-				var depart := _place_de_depart(_paquets[i]["points"], _paquets[i]["recul_m"], 0.0)
-				vivants.append([id, i, snappedf(depart.x, 0.01), snappedf(depart.z, 0.01), 1.0])
+				vivants.append(_a_garder(id, i, _place_de_depart(_paquets[i]["points"], _paquets[i]["recul_m"], 0.0), 1.0))
 	for sortie in _sorties:
-		vivants.append([sortie.sorte, _paquets.find(sortie.paquet), snappedf(sortie.global_position.x, 0.01), snappedf(sortie.global_position.z, 0.01), 1.0])
+		vivants.append(_a_garder(sortie.sorte, _paquets.find(sortie.paquet), sortie.global_position, 1.0))
 	_assaut.foule = {"vague": numero, "groupes": _paquets.size(), "temps_s": _depuis, "vivants": vivants,
 		"partis": range(_paquets.size()).filter(func(i: int) -> bool: return _paquets[i]["parti"])}
+
+
+# La hauteur est en dernier : elle manque aux parties écrites avant le 30/12/2026.
+func _a_garder(sorte: String, paquet: int, ou: Vector3, part_de_vie: float) -> Array:
+	return [sorte, paquet, snappedf(ou.x, 0.01), snappedf(ou.z, 0.01), snappedf(part_de_vie, 0.001), snappedf(ou.y, 0.01)]
+
+
+# Le sol sous ses pieds, et non le premier vu du ciel : au pied du donjon, ce serait son
+# rebord. Sans hauteur, on la cherche depuis le bas de la cour.
+func _place_gardee(garde: Array) -> Vector3:
+	var ou := Vector3(garde[2], garde[5] if garde.size() > 5 else 0.0, garde[3])
+	if garde.size() <= 5:
+		ou = _navigation.au_plus_pres(ou if Assaut.dans_la_cour(ou) else _au_sol(ou))
+	return _au_sol(ou, 1.0) + HAUT * 0.05
 
 
 # Remis en place un par image, puis immobiles quelques secondes : le temps de se repérer.
@@ -417,7 +437,7 @@ func _fiche_de(id: String) -> String:
 	return Assaut.reglages()["speciaux"].get(id, {}).get("base", id)
 
 
-# [param garde] : celui d'une partie quittée (sorte, paquet, x, z, part de vie).
+# [param garde] : celui d'une partie quittée (_a_garder).
 # [param sortie] : la tache rouge d'où il sort.
 func _creer(paquet: Dictionary, garde := [], sortie: SortieDeTerre = null) -> void:
 	var id: String = sortie.sorte if sortie != null else garde[0] if not garde.is_empty() else paquet["a_creer"].pop_front()
@@ -435,7 +455,7 @@ func _creer(paquet: Dictionary, garde := [], sortie: SortieDeTerre = null) -> vo
 	elif garde.is_empty():
 		ennemi.position = _place_de_depart(paquet["points"], paquet["recul_m"] + place.x, place.y)
 	else:
-		ennemi.position = _navigation.au_plus_pres(_au_sol(Vector3(garde[2], 0.0, garde[3]))) + HAUT * 0.05
+		ennemi.position = _place_gardee(garde)
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
@@ -729,9 +749,9 @@ func _points_de(route: String) -> PackedVector3Array:
 	return points
 
 
-func _au_sol(point: Vector3) -> Vector3:
+func _au_sol(point: Vector3, de_haut := 40.0) -> Vector3:
 	var touche := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-		point + HAUT * 40.0, point + HAUT * -20.0, 1, [_joueur.get_rid()]))
+		point + HAUT * de_haut, point + HAUT * -20.0, 1, [_joueur.get_rid()]))
 	return touche.position if not touche.is_empty() else point
 
 
@@ -829,12 +849,15 @@ func _montrer_luthien(visible_: bool) -> void:
 		_luthien.remove_from_group("pnj_amicaux")
 
 
-## Combien de squelettes de la vague sont dans la cour. Un gardien compte pour plusieurs, un
-## chasseur n'abîme pas le château.
-func dedans() -> int:
+## Ceux de la vague qui sont dans la cour. Un chasseur n'abîme pas le château.
+func dans_la_cour() -> Array:
 	return _vivants.filter(func(e: Node3D) -> bool:
-		return e.est_vivant() and not e.marche.chasseur and Assaut.dans_la_cour(e.global_position)) \
-		.reduce(func(somme: int, e: Node3D) -> int: return somme + int(e.get_meta("poids", 1)), 0)
+		return e.est_vivant() and not e.marche.chasseur and Assaut.dans_la_cour(e.global_position))
+
+
+## Ce qu'ils pèsent pour le château : un gardien compte pour plusieurs.
+func dedans() -> int:
+	return dans_la_cour().reduce(func(somme: int, e: Node3D) -> int: return somme + int(e.get_meta("poids", 1)), 0)
 
 
 func _abimer_le_chateau(delta: float) -> void:
@@ -849,6 +872,15 @@ func _abimer_le_chateau(delta: float) -> void:
 		# Un seul chemin pour perdre : le héros tombe avec le château.
 		get_node("/root/Debug").annoncer_attaque("château", CHUTE)
 		_joueur.get_node("CombatJoueur").tuer(true, CHUTE)
+		_dire_la_chute()
+
+
+# Rien n'a frappé le héros : l'écran dit tout de suite pourquoi il tombe.
+func _dire_la_chute() -> void:
+	_annoncer(Assaut.mot("tombe"))
+	_sous_titre.text = Assaut.mot("partie_finie")
+	if _avant_l_ecran >= 0.0:
+		_avant_l_ecran = CHUTE_LUE_S
 
 
 func _luthien_atteinte() -> bool:
