@@ -360,6 +360,9 @@ func _fins() -> void:
 	await _banc.vider()
 	var e := await _venir("squelette_guerrier")
 	var allie := _allie()
+	var signes := [0, 0]  # qui montre un signe sur ceux qu'il tient doit toujours pouvoir l'enlever
+	allie.moi.a_attire.connect(func(_e: Node3D) -> void: signes[0] += 1)
+	allie.moi.a_lache.connect(func(_e: Node3D, _p: String) -> void: signes[1] += 1)
 	# Trop loin.
 	allie.moi.attirer("essai", {"duree_s": 60.0, "rayon_m": 30.0, "lache_m": 12.0})
 	await _attendre(func() -> bool: return e.attire_par != null, 8.0)
@@ -390,6 +393,7 @@ func _fins() -> void:
 	e.personnage.definir_pv(1)
 	e.subir_degats(10)
 	await _banc.secondes(0.5)
+	_verifier(signes[0] == 3 and signes[1] == 3, "chaque ennemi annoncé pris est annoncé lâché, quelle que soit la fin : %s" % [signes])
 	_verifier(not e.est_vivant() and allie.moi.combien_le_visent() == 0 and not allie.moi.is_physics_processing(), "tué, il ne compte plus, et l'allié ne surveille plus rien")
 
 
