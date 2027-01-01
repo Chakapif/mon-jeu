@@ -137,7 +137,7 @@ func _exit_tree() -> void:
 func _commencer() -> bool:
 	if _ennemi.etat != _ennemi.Etat.POURSUITE and _ennemi.etat != _ennemi.Etat.ATTAQUE:
 		return false
-	var heros: Node3D = _lieu.heros if _ennemi.attire_par == null else _ennemi._joueur
+	var heros: Node3D = _ennemi._joueur if Cibles.attire(_ennemi) else _lieu.heros
 	if heros == null or not _ennemi.is_on_floor() or peut.is_valid() and not peut.call():
 		return false
 	var vers := heros.global_position - _ennemi.global_position

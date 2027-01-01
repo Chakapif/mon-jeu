@@ -202,7 +202,7 @@ func _abattre() -> void:
 		arrete = arrete or pare
 		get_node("/root/Debug").annoncer_attaque(_ennemi, _nom())
 		combat.recevoir_degats(degats, not fiche["parable"], _ennemi.personnage.obtenir_nom())
-		if Cibles.est_un_allie(joueur):  # ni étourdi, ni signe à l'écran
+		if not is_instance_valid(joueur) or Cibles.est_un_allie(joueur):  # ni étourdi, ni signe à l'écran
 			continue
 		if fiche["parable"]:
 			CoupDore.toucher(joueur, _nom(), _ennemi, pare)

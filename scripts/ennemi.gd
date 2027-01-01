@@ -609,7 +609,7 @@ func _physics_process(delta: float) -> void:
 	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
 		_s_ecarter(_joueur.global_position - global_position)
 	if ecart_heros > 0.0 and _joueur != null:
-		_traverse = attire_par == null and PassageLibre.traverse(self, _joueur, _traverse)
+		_traverse = not is_instance_valid(attire_par) and PassageLibre.traverse(self, _joueur, _traverse)
 	_ralentir_dans_l_eau()
 	if etat == Etat.POURSUITE or etat == Etat.RETOUR or etat == Etat.MARCHE:
 		vitesse_voulue = velocity
@@ -713,7 +713,7 @@ func _danser() -> void:
 func _en_marche(delta: float) -> bool:
 	if marche == null:
 		return false
-	if attire_par != null:  # sa route attend qu'il revienne au héros
+	if is_instance_valid(attire_par):  # sa route attend qu'il revienne au héros
 		if etat == Etat.MARCHE or etat == Etat.REPOS:
 			_changer_etat(Etat.POURSUITE)
 		if "coince" in marche:
@@ -751,6 +751,7 @@ func _prochain_point(cible: Vector3) -> Vector3:
 
 func _trouver_le_joueur() -> void:
 	if _joueur == null or not is_instance_valid(_joueur):
+		attire_par = null
 		_joueur = Cibles.le_heros(self)
 
 
@@ -1036,7 +1037,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 			if combat != null:
 				combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
 				combat.frappe_par.emit(self)
-		if _impact_dans < 0.0 and attire_par != null:
+		if _impact_dans < 0.0 and is_instance_valid(attire_par):
 			_blesser_qui_passe()
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
@@ -1126,7 +1127,7 @@ func _voit_joueur() -> bool:
 func _verrait_joueur(ici: Vector3) -> bool:
 	var requete := PhysicsRayQueryParameters3D.create(ici + HAUTEUR_TIR,
 		Cibles.point_vise(_joueur), Projectile.MASQUE_ENNEMI)
-	if attire_par != null:  # le héros au milieu n'est pas un mur : il prendra la flèche
+	if is_instance_valid(attire_par):  # le héros au milieu n'est pas un mur : il prendra la flèche
 		requete.exclude = Cibles.corps_a_ignorer(self)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	return touche.is_empty() or touche.collider == _joueur
@@ -1140,7 +1141,8 @@ func _tirer(direction := Vector3.ZERO, arrete_par_les_siens := false) -> void:
 	var projectile := Projectile.new()
 	projectile.direction = direction if direction != Vector3.ZERO \
 		else (Cibles.point_vise(_joueur) - depart).normalized()
-	projectile.allie_vise = attire_par
+	if is_instance_valid(attire_par):
+		projectile.allie_vise = attire_par
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
 	projectile.degats = _degats_du_coup()
@@ -1576,7 +1578,7 @@ func _au_hasard(liste: String, defaut: String) -> String:
 
 func _joueur_vivant() -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
-	if attire_par != null:
+	if is_instance_valid(attire_par) and combat != null:
 		return combat.est_vivant()
 	return combat == null or combat.est_vivant() and not get_node("/root/Joueur").personnage.repit
 

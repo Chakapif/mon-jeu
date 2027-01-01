@@ -119,7 +119,8 @@ func _frapper() -> void:
 		if dans_la_zone(cible.global_position):
 			touches += 1
 			_blesser(cible, float(infernal["part_de_vie"]), "ses poings")
-			Bousculade.bousculer(cible, cible.global_position - global_position, float(infernal["recul_m"]))
+			if is_instance_valid(cible):
+				Bousculade.bousculer(cible, cible.global_position - global_position, float(infernal["recul_m"]))
 	_noter("frappe le sol, %d touché(s)" % touches)
 	zone = {}
 	_impact_dans = -1.0
