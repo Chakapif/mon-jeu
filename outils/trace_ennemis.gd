@@ -20,10 +20,26 @@ const GENRES := ["squelette_guerrier", "squelette_hache", "squelette_bretteur", 
 	"feux_souffleur", "garde_du_tumulus", "garde_du_tumulus_hache", "gardien_etoile", "gardien_ogre", "gardien_yeti",
 	"gardien_elementaire", "gardien_geant", "gobelin_voleur", "brute", "tireur_de_vague", "groupe"]
 
+## Le banc flotte à 300 m, hors de la carte des chemins : ici tout est plat, on va tout droit.
+class ToutDroit extends Node:
+	func est_prete() -> bool:
+		return false
+	func chemin(_depart: Vector3, _arrivee: Vector3) -> PackedVector3Array:
+		return PackedVector3Array()
+	func mene_a(_depart: Vector3, _arrivee: Vector3) -> bool:
+		return true
+	func point_praticable(point: Vector3) -> Vector3:
+		return point
+	func au_plus_pres(point: Vector3) -> Vector3:
+		return point
+	func par_un_passage(_chemin: PackedVector3Array) -> bool:
+		return false
+
 class FauxLieu extends Node3D:
 	var heros: Node3D
 
 var _banc := BancCombat.new()
+var _tout_droit := ToutDroit.new()
 
 
 func _initialize() -> void:
@@ -38,6 +54,7 @@ func _lancer() -> void:
 	else:
 		await _genres(mots.slice(1))
 	print("FIN DE LA TRACE")
+	_tout_droit.free()
 	quit(0)
 
 
@@ -84,8 +101,7 @@ func _venir(genre: String, ecart: Vector3) -> Node3D:
 	e.position = BancCombat.SOL + ecart + Vector3.UP * 0.05
 	_banc.scene.add_child(e)
 	e.reapparition = 0.0
-	if not id.begins_with("gardien_"):
-		e._navigation = _banc._sans_chemin
+	e._navigation = _tout_droit
 	_banc.ennemis.append(e)
 	for geste: Node in e.gestes:
 		if "_hasard" in geste and geste._hasard is RandomNumberGenerator:
@@ -151,6 +167,7 @@ func _relever(quoi: String, eux: Array, pas: int) -> void:
 	var vie := moi.obtenir_pv()
 	for i in pas:
 		await physics_frame
+		seed(20270101 + i)  # le reste du jeu tire aussi au hasard, à l'heure de la vraie horloge
 		pris += maxi(vie - moi.obtenir_pv(), 0)
 		if moi.obtenir_pv() < moi.obtenir_pv_max() * 0.9 or not moi.est_vivant():
 			moi.restaurer_tout()
