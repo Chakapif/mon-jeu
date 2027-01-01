@@ -88,7 +88,7 @@
 		"marchands": {"faire": "Vends un objet, puis rachète-le.", "regarder": "Les prix, et la clarté de la boutique."},
 		"vendre": {"faire": "Clic droit sur un objet : protéger. Puis « Tout vendre ».", "regarder": "Rien ne se vend par erreur ?"},
 		"sacs": {"faire": "Clic droit sur Gaspard, rubrique « Sacs ». Le plus grand, 64 cases, est chez Thibault.", "regarder": "Le prix te semble-t-il juste ?"},
-		"melusine": {"faire": "Choisis une pièce, un enchantement, un objet à sacrifier.", "regarder": "Le sacrifice vaut-il le coup ?"},
+		"melusine": {"faire": "Choisis une rune, puis « Graver ».", "regarder": "Le sacrifice vaut-il le coup ?"},
 		"deux_mains": {"faire": "Achètes-en une, et frappe un groupe.", "regarder": "Les trois se jouent-elles autrement ?"},
 		"coffre": {"faire": "Clic droit sur le coffre, puis glisse un objet.", "regarder": "Ce coffre survit à ta mort."},
 		"bois": {"faire": "Clic droit bref sur un tronc, tout près.", "regarder": "Le rythme."},

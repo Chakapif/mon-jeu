@@ -1187,6 +1187,8 @@ Mélusine (`scenes/enchanteresse.tscn`) enchante une pièce portée. Règles dan
   plus de 4 %.
 - **Prix** : `part_du_prix` du prix d'achat de la pièce, et un équipement du sac, détruit.
   Un objet protégé ne se sacrifie pas, et rien ne se passe avant « Oui ».
+- **Fenêtre** : à l'ouverture, la première pièce qu'il peut payer et le sacrifice le moins cher sont
+  déjà choisis ; ce qui manque se lit sous le titre de sa colonne et à côté du bouton.
 - Au journal : `[enchantement] Braise sur epee:rare:25#104 (arme), pour 2 or et bouclier`.
 
 ## Niveau du butin (système `butin_a_niveau`)
