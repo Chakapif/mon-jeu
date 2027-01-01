@@ -51,6 +51,8 @@ const DONNEES := "res://scripts/bdd/data/mondes/labyrinthe/talos.json"
 const NOM_JOURNAL := "talos"
 const MATIERE := "pierre"      # sa ligne dans effets_zone.json : la poussière du parvis
 const EVEIL_S := 2.5
+const PREPARE_IMAGES := 12    # le sol d'une zone se découpe dans un fil à part : lui laisser le temps
+const BLOCS := 8              # formes de bloc à lancer : au-delà, chaque rocher fabriquait la sienne
 
 var etat := Etat.ATTEND
 var reglages: Dictionary
@@ -136,6 +138,61 @@ func installer(monde: Node3D, anneau: Node3D = null, place: Node3D = null, _pier
 	_regler_la_cible(0.0)
 	_noter("il attend sur le parvis, ses jambes comme deux colonnes, %d PV%s" % [cible.personnage.obtenir_pv(),
 		"" if corps.complet() else " (formes de secours)"])
+	_preparer_les_matieres()
+
+
+# --- Préparer les matières d'avance ------------------------------------------------------
+
+# Une matière se prépare à son premier dessin, et tout le jeu l'attend (prechauffage.gd) : au
+# premier coup de Talos, l'image durait plus d'une demi-seconde sur une vieille carte. Dès
+# l'arrivée, ce que le combat montrera est donc dessiné une fois, minuscule, devant la
+# caméra : ses zones, de l'annonce au coup, son rocher, son bronze. Sans écran (les tests),
+# il n'y a rien à préparer.
+func _preparer_les_matieres() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if DisplayServer.get_name() == "headless" or camera == null:
+		return
+	var debut := Time.get_ticks_msec()
+	var ici := camera.global_position - camera.global_basis.z * 6.0 - camera.global_basis.y * 1.5
+	var petit := Transform3D(Basis.from_scale(Vector3.ONE * 0.01), ici)
+	var a := reglages["attaques"] as Dictionary
+	var zones: Array[Node3D] = [Annonce.sous(_monde, MATIERE, self, ici)]
+	for sorte: Array in [[Annonce.rond(float(a["ecrasement"]["rayon_m"])), MATIERE], [Annonce.rond(float(a["brulant"]["rayon_m"])), "feu"],
+			[Annonce.bande(Vector3.ZERO, Vector3.FORWARD, float(a["main"]["large_m"]), float(a["main"]["long_m"])), MATIERE]]:
+		var zone: Node3D = ANNONCE.instantiate()
+		zone.boss = sorte[1]
+		zone.geste = "esquiver"
+		_monde.add_child(zone)
+		zone.annoncer(petit, sorte[0][0], sorte[0][1], ici)
+		zones.append(zone)
+	zones[0].global_transform = petit
+	var pieces := Node3D.new()
+	_monde.add_child(pieces)
+	pieces.global_transform = petit
+	var matieres := {_pierre_du_rocher(): Roche.bloc(0)}
+	for morceau: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
+		if morceau.material_override != null:
+			matieres[morceau.material_override] = morceau.mesh
+	for matiere: Material in matieres:
+		var piece := MeshInstance3D.new()
+		piece.mesh = matieres[matiere]
+		piece.material_override = matiere
+		pieces.add_child(piece)
+	for coup: bool in [false, true]:
+		for i in PREPARE_IMAGES:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+			for zone in zones:
+				if is_instance_valid(zone) and not coup:
+					zone.suivre(float(i + 1) / PREPARE_IMAGES)
+		for zone in zones:
+			if is_instance_valid(zone) and not coup:
+				zone.lacher(_monde, true)
+	for noeud: Node3D in zones + [pieces]:
+		if is_instance_valid(noeud):
+			noeud.queue_free()
+	_noter("%d matières et %d zones du combat préparées d'avance, en %d ms" % [matieres.size(), zones.size(), Time.get_ticks_msec() - debut])
 
 
 ## Le héros repart : il retrouve tout ce qu'il avait.
@@ -580,7 +637,7 @@ func _toucher_rouge(heros: Node3D, fiche: Dictionary) -> void:
 func _jeter_un_rocher() -> void:
 	_jeter_le_rocher()
 	_rocher = MeshInstance3D.new()
-	_rocher.mesh = Roche.bloc(tirage.randi())
+	_rocher.mesh = Roche.bloc(tirage.randi() % BLOCS)
 	_rocher.scale = Vector3.ONE * 1.6
 	_rocher.material_override = _pierre_du_rocher()
 	_monde.add_child(_rocher)
