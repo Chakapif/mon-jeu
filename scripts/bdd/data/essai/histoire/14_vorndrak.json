@@ -102,6 +102,7 @@
 	},
 	"donne": {
 		"emplacement": "bouclier",
+		"a_deux_mains": "poignets",
 		"rarete": "epique"
 	},
 	"passe": "Vorndrak est venu la chercher, et il est tombé près d'elle. Le ciel s'est ouvert. Mélusine est partie seule vers le portail noir.",

@@ -23,6 +23,7 @@ const Outils := preload("res://scripts/outils.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const Sacs := preload("res://scripts/sacs.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const SYSTEME_TROIS := "trois_marchands"
 ## Mots de "rayons", en plus des noms d'emplacement (arme, bouclier, torse...).
 const TOUT_L_EQUIPEMENT := "equipement"
@@ -289,7 +290,8 @@ static func prix_achat(cle: String) -> int:
 
 ## Ce que le marchand lui en donne : toujours moins que le prix d'achat.
 static func prix_rachat(cle: String) -> int:
-	var prix := floori(Butin.prix(cle) * float(
+	# Une pièce de quête montée par ce que le héros portait : au prix de la couleur prévue.
+	var prix := floori(Butin.prix(PiecesDesQuetes.pour_la_revente(cle)) * float(
 		Catalogue.reglages_marchand().get("multiplicateur_rachat", 0.0)))
 	return clampi(prix, 0, prix_achat(cle) - 1)
 
