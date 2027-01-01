@@ -3957,6 +3957,8 @@ func _est_a_distance() -> bool:
 
 ## Posé à côté, tourné vers lui, W puis 1, soigné entre deux coups.
 func _tuer(cible_brut) -> bool:
+	if _passif:
+		return false
 	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return false
@@ -4125,7 +4127,12 @@ func _ouvrir_une_porte_proche() -> bool:
 
 ## En chemin, ce qui s'est levé et le voit : il se bat, comme un joueur, avant de repartir
 ## (sans cela il marche en se faisant frapper dans le dos). Pas la cible elle-même.
+var _passif := false   # le curieux se laisse tuer : il ne frappe ni ne se défend
+
+
 func _se_defendre(cible_brut) -> void:
+	if _passif:
+		return
 	var cible: Node3D = cible_brut if is_instance_valid(cible_brut) else null  # effacé : null, jamais une erreur à l'appel
 	if _fini_sur_mort or not _heros_la():
 		return
@@ -6356,6 +6363,8 @@ var _tenues := {}            # touche -> tenue (ce combat)
 ## un coup annoncé, après son temps de réaction, roulade (le sort d'esquive de sa barre), parade, ou
 ## un pas de côté ; ses sorts dès qu'ils sont prêts ; il boit sous 40 % et fuit sous 25 %.
 func _combat_de_joueur(cible_brut) -> void:
+	if _passif:
+		return
 	if _curieux != null and _curieux.veut_mourir(_cle_en_cours):
 		await _curieux.se_laisser_tuer(_cle_en_cours)
 		return

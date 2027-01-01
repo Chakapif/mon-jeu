@@ -371,6 +371,9 @@ func _au_lac() -> void:
 
 var _a_mourir: PackedStringArray = []
 var _mourir_lu := false
+var _morts_max := 99      # mourir_max=3 : des étapes de rechange dans la liste, si l'une ne le tue pas
+var _morts_voulues := 0
+const SIEGE := "11_la_nuit_du_grand_siege/nuit"
 
 
 func veut_mourir(cle: String) -> bool:
@@ -379,6 +382,10 @@ func veut_mourir(cle: String) -> bool:
 		for mot in OS.get_cmdline_user_args():
 			if mot.begins_with("mourir="):
 				_a_mourir = mot.substr(7).split(",", false)
+			elif mot.begins_with("mourir_max="):
+				_morts_max = int(mot.substr(11))
+	if _morts_voulues >= _morts_max or cle != SIEGE and SIEGE in _a_mourir and _morts_voulues >= _morts_max - 1:
+		return false  # une mort reste toujours pour le siège
 	return cle in _a_mourir and not p._a_terre and p._heros_la() and (p._temps - p._coup_recu_a < 5.0 or p._ennemi_eveille(9.0) != null)
 
 
@@ -387,18 +394,25 @@ func se_laisser_tuer(cle: String) -> void:
 	p._lacher_tout()
 	var depuis: float = p._temps
 	_dire("MORT VOULUE | %s | il ne fait plus rien, vie %d, bourse %d" % [cle, p._personnage().obtenir_pv(), p._joueur_commun.inventaire.pieces])
-	while not p._a_terre and not p._fini and p._temps - depuis < 300.0:
+	p._passif = true
+	var seul := 0.0
+	while not p._a_terre and not p._fini and p._temps - depuis < 300.0 and seul < 45.0:
 		await p.physics_frame
 		if Engine.get_physics_frames() % 15 == 0:
 			p._voir_si_mort()
 		if p._a_terre or not p._heros_la():
 			continue
-		if p._temps - p._coup_recu_a > 15.0 and Engine.get_physics_frames() % 120 == 0:
-			var lui: Node3D = p._ennemi_proche(60.0)  # plus personne ne le frappe : il y va
-			if lui != null and is_instance_valid(lui):
-				await c._pas(lui.global_position, 1.5, 4.0)
+		if p._temps - p._coup_recu_a > 10.0 and Engine.get_physics_frames() % 60 == 0:
+			var lui: Node3D = p._ennemi_proche(150.0)  # plus personne ne le frappe : il y va, par les chemins
+			if lui == null or not is_instance_valid(lui):
+				seul += 1.0
+			elif p._distance(lui) > 2.5:
+				await p._aller_vers(lui, 1.5, 15.0, true)
 				p._touche(KEY_W, false)
-	_dire("MORT VOULUE | %s | %s en %d s" % [cle, "mort" if p._a_terre else "TOUJOURS EN VIE", roundi(p._temps - depuis)])
+	p._passif = false
+	p._lacher_tout()
+	_morts_voulues += int(p._a_terre)
+	_dire("MORT VOULUE | %s | %s en %d s" % [cle, "mort" if p._a_terre else "TOUJOURS EN VIE, plus personne pour le tuer" if seul >= 45.0 else "TOUJOURS EN VIE", roundi(p._temps - depuis)])
 
 
 ## Relevé au château : aucune vague ne doit l'y attendre, ni personne sur son dos.
