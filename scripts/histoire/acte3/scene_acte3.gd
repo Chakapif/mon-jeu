@@ -251,7 +251,8 @@ func garder_les_dragons(delta: float) -> void:
 		if not _dragons_la:
 			noter("lac : les dragons sont déjà en chemin (%s)" % horloge.etat(DRAGONS))
 		_dragons_la = true
-		_rappeler_le_mort()
+		if horloge.etat(DRAGONS) == HorlogeDuMonde.LA:  # avant, la venue d'avant est encore en mémoire
+			_rappeler_le_mort()
 		return
 	if _dragons_la:
 		noter("lac : les dragons sont repartis, ils sont rappelés au retour du héros")
