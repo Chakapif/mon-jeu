@@ -1,0 +1,18 @@
+Nid de dragon (nid.glb, nid_loin.glb, nid_couleur.jpg)
+
+D'après « NEST DINOSAUR Maiasaura NHM LONDON 2020 », d'Arqueomodel3D
+(https://sketchfab.com/juanbrualla), le moulage d'un nid du musée d'histoire naturelle de Londres.
+Page : https://sketchfab.com/3d-models/nest-dinosaur-maiasaura-nhm-london-2020-c3e820ea21e141668cfe39b6196ce1b0
+Licence : Creative Commons Attribution - Pas d'utilisation commerciale 4.0 (CC BY-NC 4.0),
+https://creativecommons.org/licenses/by-nc/4.0/
+NON COMMERCIAL : ces fichiers ne se vendent pas, et l'auteur se cite partout où ils vont.
+
+Modifié pour ce jeu par outils/nid/fabriquer.py (rien n'est retouché à la main) :
+- les œufs et les petits du moulage sont effacés, le fond de la cuvette refermé avec la terre d'à
+  côté et creusé de 20 cm ;
+- le socle du musée est coupé, et le bord descend de 45 cm pour s'enterrer ;
+- 1 650 000 triangles ramenés à 15 465 (nid.glb) et 1 516 (nid_loin.glb, vu de loin) ;
+- la couleur est refaite en une image de 1024 points de côté, vue de dessus (nid_couleur.jpg).
+Le jeu l'agrandit à la pose (scripts/bdd/data/oeuf_dragon.json, « nid »).
+
+L'œuf posé dedans n'est pas de ce modèle : c'est celui du jeu (assets/dragons/oeufs/).

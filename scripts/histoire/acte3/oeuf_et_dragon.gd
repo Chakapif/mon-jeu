@@ -4,12 +4,13 @@ extends "res://scripts/histoire/en_chemin.gd"
 ## =============================================================================
 ## Étapes « oeuf » (quête 15, faite quand il éclot) et « dragon » (quête 16, faite en selle). L'œuf
 ## et le dragon sont ceux du jeu (oeuf_de_la_carte.gd). Ici, ce qui les empêche de manquer :
-##   pas d'œuf, pas de dragon   l'œuf resté au lac y est de nouveau (« oeuf_ou »), à prendre ;
+##   pas d'œuf, pas de dragon   l'œuf est dans son nid, au sommet des îles (oeuf_de_la_carte.gd) ; sans
+##                              nid posé, il est de nouveau au lac (« oeuf_ou »), à prendre ;
 ##   l'œuf porté                le feu ;
 ##   il couve, il grandit       l'objectif dit d'attendre ;
 ##   le dragon est grand        le repère est sur lui.
 ## « dit_quand » : le temps où ses phrases du début sont vraies (« porte », « grand »).
-## « consignes » de la fiche : « lac », « feu », « couve », « petit ». Le temps que la fiche n'a pas
+## « consignes » de la fiche : « nid », « lac », « feu », « couve », « petit ». Le temps que la fiche n'a pas
 ## est l'étape elle-même.
 
 const Nuit := preload("res://scripts/histoire/acte4/nuit_des_esprits.gd")
@@ -39,6 +40,12 @@ func _suivre() -> void:
 		return
 	match _temps():
 		"":
+			# Il attend dans son nid : le gardien de l'œuf l'y pose, et cette quête l'ouvre (« se_prend_des »).
+			if gardien.a_un_nid() and (not is_instance_valid(gardien.oeuf) or gardien._au_nid):
+				consigne("nid")
+				if is_instance_valid(gardien.oeuf):
+					montrer(gardien.oeuf.global_position)
+				return
 			if not is_instance_valid(gardien.oeuf) or not is_instance_valid(gardien._prise):  # pas un œuf qu'on ne pourrait pas prendre
 				gardien.laisser(vecteur(_regle["oeuf_ou"]))
 				noter("étape %s : ni œuf ni dragon, l'œuf est au lac, en %s" % [id_etape, gardien.oeuf.global_position.snappedf(0.1)])

@@ -6,6 +6,10 @@ extends Node3D
 ## un œuf là où il s'écrase, si le héros n'en a pas déjà un ni de dragon. Clic droit pour
 ## le prendre, puis pour le poser devant un feu de camp : il chauffe, et il éclot. Le petit
 ## suit le héros, grandit, puis se laisse monter (dragon_allie.gd).
+## Avec « nid » dans les réglages, et les îles volantes sur la carte : l'œuf n'est plus laissé
+## où le dragon tombe, il attend dans son nid au sommet des îles (nid_de_l_oeuf.gd) tant que le
+## héros n'a ni œuf ni dragon. Avant la quête « se_prend_des », il y reste : le clic droit dit
+## pourquoi. Sans l'histoire, il se prend tout de suite.
 ##
 ## Où il en est est dans la partie (joueur.gd, « dragon ») : on le retrouve en rouvrant le
 ## jeu. La mort du héros l'efface avec tout le reste.
@@ -23,20 +27,28 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Nid := preload("res://scripts/nid_de_l_oeuf.gd")
+const Histoire := preload("res://scripts/histoire/histoire.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
 const COULEUR := Color(0.86, 0.74, 0.58)
 const ATTENTE_CHEMINS_S := 20.0
 const NOTER_TOUTES_LES_S := 5.0
 const ECART_DU_CORPS := 5.0      # m : l'œuf roule à côté du dragon tombé
 const ECART_DU_FEU := 1.35
+const VEILLE_DU_NID_S := 1.0
 
 var dragon: Node3D          # le sien, dès l'éclosion
 var oeuf: Node3D            # celui qu'on voit, par terre ou devant un feu
 var feux: Array[Node3D] = []
+var nid: Node3D             # son nid au sommet des îles (« nid » des réglages) ; null : il est laissé où le dragon tombe
 
 var _prise: Node3D          # ce qui répond au clic droit : l'œuf par terre, ou les feux
 var _a_noter := NOTER_TOUTES_LES_S
 var _navigation: Node
 var _pret := false
+var _au_nid := false        # l'œuf qu'on voit est dans son nid…
+var _nid_ouvert := false    # … et le clic droit l'emporte
+var _veille_du_nid := 0.0
 
 @onready var _joueur: Node = get_node("/root/Joueur")
 
@@ -50,6 +62,9 @@ func _ready() -> void:
 	while not _navigation.est_prete() and Time.get_ticks_msec() < limite:
 		await get_tree().physics_frame
 	_allumer_les_feux()
+	if Allie.reglages().has("nid"):
+		nid = Nid.new(Allie.reglages()["nid"])
+		add_child(nid)
 	_ecouter_le_dragon_volant()
 	_pret = true
 	_reprendre()
@@ -87,6 +102,11 @@ func _sur_dragon_tue(combat: Node) -> void:
 	await get_tree().create_timer(float(combat.reglages["chute_s"]) + 0.3, false).timeout
 	if not is_instance_valid(combat):
 		return
+	if a_un_nid():
+		_noter("pas d'œuf où il tombe : il attend dans son nid")
+		if _etat().is_empty():
+			_dire(str(Allie.reglages()["nid"].get("dit_a_sa_mort", "")))
+		return
 	if not _etat().is_empty() or is_instance_valid(oeuf):
 		_noter("pas d'œuf : le héros en a déjà un, ou un dragon")
 		return
@@ -110,6 +130,54 @@ func _prendre() -> void:
 	_dire("Un œuf de dragon. Il lui faut un feu.")
 
 
+# --- Son nid ------------------------------------------------------------------
+
+## Vrai si l'œuf attend dans un nid posé sur son île : il n'est plus laissé où le dragon tombe.
+func a_un_nid() -> bool:
+	return nid != null and nid.pret
+
+
+# Ni œuf ni dragon : l'œuf est dans son nid. Un œuf déjà posé ailleurs (une partie d'avant) y reste.
+func _tenir_le_nid() -> void:
+	if not a_un_nid() or not _etat().is_empty():
+		return
+	var ouvert := _le_nid_est_ouvert()
+	if is_instance_valid(oeuf) and (not _au_nid or ouvert == _nid_ouvert):
+		return
+	_montrer_l_oeuf(nid.oeuf_ou(), 0.0)
+	_au_nid = true
+	_nid_ouvert = ouvert
+	if is_instance_valid(_prise):
+		_prise.queue_free()
+		_prise = null
+	if ouvert:
+		_poser_la_prise(oeuf.global_position, "prendre l'œuf de dragon", _prendre)
+		_noter("œuf dans son nid, en %s : il se prend" % oeuf.global_position.snappedf(0.1))
+		return
+	_prise = Prise.new(str(Allie.reglages()["nid"]["garde"]), float(Allie.reglages()["oeuf"]["portee_m"]))
+	_prise.lieux.append(oeuf)
+	_prise.prise.connect(func(_quoi: Node3D) -> void: _refuser())
+	add_child(_prise)
+	_prise.global_position = oeuf.global_position
+	_noter("œuf dans son nid, en %s : il y reste jusqu'à la quête %s" % [oeuf.global_position.snappedf(0.1),
+		Allie.reglages()["nid"]["se_prend_des"]])
+
+
+func _refuser() -> void:
+	_dire(str(Allie.reglages()["nid"]["refus"]))
+	_noter("refusé : l'œuf reste dans son nid jusqu'à la quête %s" % Allie.reglages()["nid"]["se_prend_des"])
+
+
+# « se_prend_des » : la quête de l'histoire à partir de laquelle on l'emporte. Sans l'histoire, tout de suite.
+func _le_nid_est_ouvert() -> bool:
+	var des := str(Allie.reglages()["nid"].get("se_prend_des", ""))
+	var histoire := Histoire.ici(self)
+	if des == "" or histoire == null or histoire.deroulement == null:
+		return true
+	var fiche: Dictionary = Recit.quete(des, histoire.deroulement.dossier)
+	return fiche.is_empty() or histoire.deroulement.situation(fiche) != "a_venir"
+
+
 # --- Le couver ----------------------------------------------------------------
 
 func _poser_devant(feu: Node3D) -> void:
@@ -126,6 +194,7 @@ func _devant_le_feu(feu: Node3D) -> Vector3:
 func _montrer_l_oeuf(ou: Vector3, chaleur: float) -> void:
 	if is_instance_valid(oeuf):
 		oeuf.queue_free()
+	_au_nid = false
 	oeuf = Oeuf.new(Allie.reglages()["oeuf"])
 	oeuf.position = ou
 	add_child(oeuf)
@@ -219,6 +288,10 @@ func _process(delta: float) -> void:
 				_eclore()
 			else:
 				_finir_de_grandir()
+	_veille_du_nid -= delta
+	if _veille_du_nid <= 0.0:
+		_veille_du_nid = VEILLE_DU_NID_S
+		_tenir_le_nid()
 	_a_noter -= delta
 	if _a_noter <= 0.0:
 		_a_noter = NOTER_TOUTES_LES_S

@@ -7,6 +7,22 @@
 		"lueur": [0.0, 3.0]
 	},
 	"feux": [[-4.0, 0.0, -7.0], [80.0, 0.0, 9.0]],
+	"_nid": "Le nid de Vorndrak (scripts/nid_de_l_oeuf.gd) : l'œuf y attend, au sommet des îles volantes, tant que le héros n'a ni œuf ni dragon. Ôter « nid » : l'œuf est laissé là où le dragon s'écrase, comme avant. « decale_m » : depuis le milieu de l'île la plus haute (x, z). « echelle » : largeur, hauteur, largeur ; à 1, le modèle fait 6,9 m de large et 1,7 m de haut. « oeuf_m », « rayon_pied_m » : la place de l'œuf et le rayon du pied dans le modèle, avant l'échelle (nid.json, écrit par outils/nid/fabriquer.py). « oeuf_enfonce_m » : ce dont l'œuf s'enfonce dans la terre du fond. « loin_m » : au-delà, la version allégée. « se_prend_des » : la quête à partir de laquelle on l'emporte (vide, ou sans l'histoire : tout de suite) ; avant, on lit « garde » au-dessus de lui et le clic droit dit « refus ». « dit_a_sa_mort » : ce qui s'affiche quand le dragon tombe.",
+	"nid": {
+		"modele": "res://assets/dragons/nid/nid.glb",
+		"modele_loin": "res://assets/dragons/nid/nid_loin.glb",
+		"decale_m": [0.0, 0.0],
+		"tourne_degres": 0.0,
+		"echelle": [1.15, 0.85, 1.15],
+		"oeuf_m": [-0.2, 1.222, -0.047],
+		"oeuf_enfonce_m": 0.04,
+		"rayon_pied_m": 3.41,
+		"loin_m": 45.0,
+		"se_prend_des": "15_celle_qui_attendait",
+		"garde": "L'œuf de Vorndrak",
+		"refus": "L'œuf de Vorndrak reste dans son nid pour l'instant. Tu reviendras le chercher.",
+		"dit_a_sa_mort": "Vorndrak laisse un œuf, là-haut, dans son nid."
+	},
 	"grandit": {"dure_s": 60, "envergure_petit_m": 2.6, "envergure_grand_m": 11.0},
 	"modele": {
 		"scene": "res://assets/dragons/vorndrak/vorndrak.tscn",

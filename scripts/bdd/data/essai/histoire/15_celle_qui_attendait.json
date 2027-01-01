@@ -23,7 +23,7 @@
 				"demande": {"groupe": "oeuf_de_la_carte"},
 				"oeuf_ou": [60, 0, -98],
 				"dit_quand": "porte",
-				"consignes": {"lac": {"journal": "L'œuf de Vorndrak est resté au bord du lac. Prends-le.", "ou": "sur la rive du lac"}, "couve": {"journal": "L'œuf chauffe. Il va éclore.", "ou": "devant le feu"}},
+				"consignes": {"nid": {"journal": "L'œuf de Vorndrak est dans son nid, tout en haut des îles. Prends-le.", "ou": "au sommet des îles volantes"}, "lac": {"journal": "L'œuf de Vorndrak est resté au bord du lac. Prends-le.", "ou": "sur la rive du lac"}, "couve": {"journal": "L'œuf chauffe. Il va éclore.", "ou": "devant le feu"}},
 				"dit": [
 					{"qui": "", "texte": "L'œuf est froid contre toi. Un feu brûle dans la cour de la forteresse.", "voix": ""},
 					{"qui": "isaure", "texte": "Cet œuf a froid. Pose-le devant notre feu. Maëlle t'attend, après.", "voix": ""}

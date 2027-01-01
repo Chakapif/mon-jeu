@@ -23,7 +23,7 @@
 				"demande": {"groupe": "oeuf_de_la_carte"},
 				"oeuf_ou": [60, 0, -98],
 				"dit_quand": "grand",
-				"consignes": {"lac": {"journal": "Pas de dragon sans œuf. Il en reste un au bord du lac.", "ou": "sur la rive du lac"}, "feu": {"journal": "L'œuf est froid. Pose-le devant un feu de camp.", "ou": "au feu le plus proche"}, "couve": {"journal": "L'œuf chauffe. Il va éclore.", "ou": "devant le feu"}, "petit": {"journal": "Ton dragon grandit. Une minute, et il te portera.", "ou": "il te suit"}},
+				"consignes": {"nid": {"journal": "Pas de dragon sans œuf. Il en reste un dans le nid, tout en haut des îles.", "ou": "au sommet des îles volantes"}, "lac": {"journal": "Pas de dragon sans œuf. Il en reste un au bord du lac.", "ou": "sur la rive du lac"}, "feu": {"journal": "L'œuf est froid. Pose-le devant un feu de camp.", "ou": "au feu le plus proche"}, "couve": {"journal": "L'œuf chauffe. Il va éclore.", "ou": "devant le feu"}, "petit": {"journal": "Ton dragon grandit. Une minute, et il te portera.", "ou": "il te suit"}},
 				"dit": [
 					{"qui": "", "texte": "Ton dragon tourne au-dessus de toi. Il a grandi.", "voix": ""},
 					{"qui": "maelle", "texte": "Il te portera au lac. Tu n'iras pas seul.", "voix": ""}
