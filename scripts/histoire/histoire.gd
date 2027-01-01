@@ -109,8 +109,8 @@ func _ready() -> void:
 	deroulement.quete_finie.connect(_dire_la_reputation)
 	deroulement.quete_finie.connect(func(_fiche: Dictionary) -> void: joueur.marchand.regarnir())
 	get_node("/root/Debug").ligne_notee.connect(deroulement.sur_trace)
-	joueur.quetes.quete_rendue.connect(func(id: String, _n: int) -> void: deroulement.sur_quete_rendue(id))
-	joueur.histoire.change.connect(func(_cle: String, _v: Variant) -> void: _cacher_les_morts())
+	joueur.quetes.quete_rendue.connect(_sur_quete_rendue)
+	joueur.histoire.change.connect(_sur_fait_change)
 	_calque = CanvasLayer.new()
 	_calque.layer = 5
 	add_child(_calque)
@@ -138,6 +138,28 @@ func _exit_tree() -> void:
 	Commandes.oublier("histoire_choix")
 	Commandes.oublier("histoire_passer")
 	Commandes.oublier("histoire_reprendre")
+	_ne_plus_ecouter()
+
+
+# Le jeu qui se ferme retire ce nœud avant la carte et le Joueur, qui changent encore. Hors de l'arbre,
+# get_node() et get_tree() rendent null : le jeu livré tomberait, avant d'avoir fini d'écrire.
+func _ne_plus_ecouter() -> void:
+	var joueur := get_node("/root/Joueur")
+	joueur.histoire.change.disconnect(_sur_fait_change)
+	joueur.quetes.quete_rendue.disconnect(_sur_quete_rendue)
+	get_node("/root/Debug").ligne_notee.disconnect(deroulement.sur_trace)
+	_ecoute.deroulement = null
+	for signal_: Dictionary in deroulement.get_signal_list():
+		for lien: Dictionary in deroulement.get_signal_connection_list(signal_["name"]):
+			lien["signal"].disconnect(lien["callable"])
+
+
+func _sur_quete_rendue(id: String, _nombre: int) -> void:
+	deroulement.sur_quete_rendue(id)
+
+
+func _sur_fait_change(_cle: String, _valeur: Variant) -> void:
+	_cacher_les_morts()
 
 
 ## La carte vient de s'ouvrir (ou de se recharger après une mort) : la partie lue

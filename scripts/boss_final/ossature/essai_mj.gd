@@ -34,12 +34,14 @@ var _cases: Array = []  # le rangement du sac
 var _places := {}       # joueur -> sa place d'avant
 var _choisi := false     # le lieu du retour a été demandé : on ne l'en éloigne pas
 var _sauvegardait := false
+var _rendue := false     # le joueur quitte : la partie d'avant est déjà revenue
 var lieu_du_retour := ""  # « au départ »... "" : à sa place, sans avoir vérifié
 
 
 func _init(combat: Node) -> void:
 	name = "EssaiMJ"
 	_combat = combat
+	add_to_group("essai_mj")
 
 
 func _ready() -> void:
@@ -110,6 +112,24 @@ func finir(en_partant := false) -> void:
 	if not en_essai:
 		return
 	en_essai = false
+	if not _rendue:
+		_rendre(en_partant)
+	_rendue = false
+
+
+## Le joueur quitte la carte ou le jeu (sauvegarde.gd, conclure()) : la partie d'avant revient et
+## s'écrit tant que tout est debout. Dans _exit_tree(), des nœuds qui l'écoutent sont déjà partis.
+## Le combat s'arrête, mais reste un essai jusqu'au bout : il passerait pour un vrai (quitter_tue).
+func rendre_avant_de_partir() -> void:
+	if not en_essai or _rendue:
+		return
+	_rendue = true
+	_rendre(true)
+	_combat.process_mode = Node.PROCESS_MODE_DISABLED
+	get_node("/root/Debug").noter("sauvegarde", "quitté pendant un essai : la partie d'avant est revenue, elle s'écrit")
+
+
+func _rendre(en_partant: bool) -> void:
 	var joueur := get_node("/root/Joueur")
 	joueur.personnage.pv_change.disconnect(_sur_pv)
 	joueur.personnage.plancher_pv = 0
