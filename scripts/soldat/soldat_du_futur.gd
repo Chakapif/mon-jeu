@@ -824,9 +824,10 @@ func _taire_les_invites() -> void:
 	if not en_main:
 		return
 	for corps: Node in get_tree().get_nodes_in_group("ennemis"):
-		var invite := corps.get_node_or_null("SigneButin/Invite") as Label3D
-		if invite != null and invite.visible and invite.text.begins_with("Clic droit"):
-			invite.visible = false
+		for signe: String in ["SigneButin", "SigneDepecage"]:
+			var invite := corps.get_node_or_null(signe + "/Invite") as Label3D
+			if invite != null and invite.visible and invite.text.begins_with("Clic droit"):
+				invite.visible = false
 
 
 func _suivre_la_liste() -> void:

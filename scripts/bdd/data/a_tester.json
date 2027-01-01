@@ -602,8 +602,8 @@
 				},
 				{
 					"id": "depecer",
-					"texte": "Dépèce un ennemi : clic droit sur son corps fouillé",
-					"commande": "/ennemis_appeler squelette_guerrier 3",
+					"texte": "Dépèce une bête : clic droit sur son corps fouillé",
+					"commande": "/ennemis_appeler dragonnet 2",
 					"trace": "\\[metier\\] dépecé "
 				},
 				{

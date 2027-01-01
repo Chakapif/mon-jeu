@@ -1,17 +1,21 @@
 {
-	"_lisez_moi": "Les métiers (système « metiers », carte d'essai) : l'équarrisseur dépèce les corps, le forgeron retrempe ce qu'on porte. PROVISOIRE : tous les nombres sont à régler par le game designer. Les matières sont dans objets.json.",
+	"_lisez_moi": "Les métiers (système « metiers », carte d'essai) : l'équarrisseur dépèce les bêtes (les morts laissent leurs os dans leur butin), le forgeron retrempe ce qu'on porte. PROVISOIRE : tous les nombres sont à régler par le game designer. Les matières sont dans objets.json.",
 	"equarrisseur": {
-		"_facons": "La dernière frappe décide de la matière. L'élément d'un sort vient de capacites.json ; « coups » : les autres (objets lancés, météores, armes enchantées). « etourdi » : tué par un autre coup alors qu'il était étourdi.",
+		"_facons": "La dernière frappe décide de la matière, celle du couteau sur une bête comme celle qu'un mort laisse dans son butin. L'élément d'un sort vient de capacites.json ; « coups » : les autres (objets lancés, météores, armes enchantées). « etourdi » : tué par un autre coup alors qu'il était étourdi.",
 		"facons": {
 			"feu": {"matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"]},
 			"foudre": {"matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"]},
 			"etourdi": {"matiere": "crane_intact", "dit": "tué étourdi", "coups": []},
 			"normal": {"matiere": "os_long", "dit": "tué à l'arme", "coups": []}
 		},
-		"_uniques": "Une seule part par corps, au choix. Les os longs toujours : « quantite » du rang plus « os_longs_en_plus ». La matière de « facons », selon sa mort : « quantite » du rang. Un boss, un gardien ou un dragon ajoute « unique » au choix.",
+		"_uniques": "Une bête dépecée : une seule part par corps, au choix. Les os longs toujours : « quantite » du rang plus « os_longs_en_plus ». La matière de « facons », selon sa mort : « quantite » du rang. Un boss, un gardien ou un dragon ajoute « unique » au choix.",
 		"os_longs_en_plus": 2,
 		"unique": {"matiere": "moelle_noire", "quantite": 1, "familles": ["gardien", "dragon"], "rangs": ["boss"], "groupes": ["dragons_volants"]},
 		"sans_os": ["mannequin"],
+		"_animaux": "CHOIX PROVISOIRE : seule une bête se dépèce. « familles » et « id » : ceux de pnjs.json (ou de gardiens_realistes.json) ; « groupes » : ceux du corps. Tous les autres, les morts d'abord, ne se dépècent jamais et ne portent jamais le signe du couteau.",
+		"animaux": {"familles": ["elephant", "dragon", "dragonnet"], "id": ["garm", "gardien_yeti", "gardien_tisseuse"], "groupes": ["dragons_volants"]},
+		"_os_des_morts": "CHOIX PROVISOIRE : ce qu'un corps qui n'est pas une bête laisse dans son butin, ramassé en le fouillant. Une seule sorte, sans hasard : la moelle d'un gardien ou d'un boss (« unique »), sinon la matière de sa mort (« facons »). Ici, combien : les nombres d'un apprenti au couteau, jamais plus. Ni « sans_os », ni « sans_peau », ni le combat final.",
+		"os_des_morts": {"os_long": 4, "os_calcine": 2, "os_foudroye": 2, "crane_intact": 2, "moelle_noire": 1},
 		"_sans_peau": "CHOIX PROVISOIRE : la pierre n'a pas de peau. Ces ennemis (« id ») ou ces familles ne se dépècent pas, et rien ne le propose ; les bêtes et les morts, oui.",
 		"sans_peau": {"id": ["gardien_orages"], "familles": ["infernal"]},
 		"portee_m": 3.5,
@@ -23,11 +27,11 @@
 		"travail": {"coups": 2, "duree_s": 2.4},
 		"points_par_corps": 3,
 		"rangs": [
-			{"nom": "Apprenti", "points": 0, "quantite": 2, "dit": "Quatre os longs, ou deux os rares par corps."},
-			{"nom": "Compagnon", "points": 30, "quantite": 3, "dit": "Cinq os longs, ou trois os rares par corps."},
-			{"nom": "Maître", "points": 90, "quantite": 4, "dit": "Six os longs, ou quatre os rares par corps."}
+			{"nom": "Apprenti", "points": 0, "quantite": 2, "dit": "Quatre os longs, ou deux os rares par bête dépecée."},
+			{"nom": "Compagnon", "points": 30, "quantite": 3, "dit": "Cinq os longs, ou trois os rares par bête dépecée."},
+			{"nom": "Maître", "points": 90, "quantite": 4, "dit": "Six os longs, ou quatre os rares par bête dépecée."}
 		],
-		"_tas_d_os": "Un squelette vole en éclats et son corps est caché : ce tas reste à sa place jusqu'au dépeçage. « max » tas dessinés, les plus proches, à moins de « vue_m ».",
+		"_tas_d_os": "Un squelette vole en éclats et son corps est caché : ce tas reste à sa place tant que ses os ne sont pas ramassés. « max » tas dessinés, les plus proches, à moins de « vue_m ».",
 		"tas_d_os": {"modele": "res://assets/metiers/tas_d_os.glb", "matiere": "res://assets/metiers/tas_d_os.tres", "max": 24, "vue_m": 25.0},
 		"_gestes": "un mouvement humain à genoux (assets/metiers/SOURCES.md) ; « debut_s » : où il commence dans le clip",
 		"gestes": "res://assets/metiers/gestes_metiers.res",

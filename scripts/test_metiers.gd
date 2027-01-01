@@ -1,9 +1,10 @@
 extends "res://scripts/test_bois.gd"
 ## =============================================================================
-## test_metiers.gd — Dépecer un corps, forger une pièce portée, garder son savoir
+## test_metiers.gd — Dépecer une bête, forger une pièce portée, garder son savoir
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_metiers.gd
-## Le travail se fait tout seul : ici, on le lance, on attend, on choisit.
+## Le travail se fait tout seul : ici, on le lance, on attend, on choisit. Seule une bête se
+## dépèce (BETE) ; les os des morts, dans leur butin : test_depecage_animaux.gd.
 
 const Metiers := preload("res://scripts/metiers.gd")
 const GesteTravail := preload("res://scripts/geste_travail.gd")
@@ -11,6 +12,8 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const ButinRegles := preload("res://scripts/butin.gd")
 const CHEMIN := "user://test_metiers.json"
 const MATIERES := ["os_long", "os_calcine", "os_foudroye", "crane_intact", "moelle_noire"]
+## Une bête ordinaire : elle se dépèce, sans moelle noire.
+const BETE := "dragonnet"
 
 var _equarrisseur: Node
 var _forgeron: Node
@@ -167,14 +170,20 @@ func _tester_les_facons() -> void:
 	tombe.free()
 	var mannequin := {"famille": "mannequin"}
 	_verifier(mannequin["famille"] in Metiers.reglages("equarrisseur")["sans_os"], "un mannequin ne se dépèce pas")
-	var sbire := _ennemi()
+	var sbire := _ennemi(BETE)
 	await _images(2)
 	_achever(sbire, "coup_rapide")
 	sbire.butin = {}
-	_verifier(_equarrisseur.a_depecer(sbire), "témoin : un corps vide se dépèce")
+	_verifier(_equarrisseur.a_depecer(sbire), "témoin : une bête au corps vide se dépèce")
 	sbire.add_to_group("hors_carte")
 	_verifier(not _equarrisseur.a_depecer(sbire), "un corps du combat final, non")
 	sbire.free()
+	var mort := _ennemi()
+	await _images(2)
+	_achever(mort, "coup_rapide")
+	mort.butin = {}
+	_verifier(not _equarrisseur.a_depecer(mort), "un mort, jamais")
+	mort.free()
 
 
 func _viser(corps: Node3D) -> void:
@@ -211,21 +220,20 @@ func _repondre(id: String) -> void:
 func _tester_un_depecage() -> void:
 	print("\n-- Dépecer --")
 	await _place()
-	var ennemi := _ennemi()
+	var ennemi := _ennemi(BETE)
 	await _images(2)
 	_achever(ennemi, "boule_de_feu")
 	ennemi.butin = {"id": "piece", "rarete": "commun", "quantite": 5}
 	await _secondes(0.4)
 	_verifier(not _equarrisseur.a_depecer(ennemi), "un corps se fouille d'abord")
+	_verifier(ennemi.has_node("SigneButin") and not ennemi.has_node("SigneDepecage"), "du butin à prendre : le losange, pas le signe du couteau")
 	_clic_sur(ennemi)
 	_verifier(not _equarrisseur.au_travail(), "le premier clic n'est pas pour l'équarrisseur")
 	_scene.get_node("ButinJoueur").fouiller(ennemi)
 	await _secondes(0.4)
-	var tas: MultiMeshInstance3D = _equarrisseur._tas
-	_verifier(not ennemi.modele_racine.visible and tas.visible and tas.multimesh.visible_instance_count >= 1,
-		"parti en éclats, il reste un tas d'os (%d)" % tas.multimesh.visible_instance_count)
-	_verifier(ennemi.has_node("SigneButin") and "dépecer (brûlé)" in ennemi.get_node("SigneButin/Invite").text
-		and ennemi.get_node("SigneButin/Invite").visible, "fouillé, le corps dit : dépecer (brûlé)")
+	_verifier(not ennemi.has_node("SigneButin"), "fouillé : plus de losange")
+	_verifier(ennemi.has_node("SigneDepecage") and "dépecer (brûlé)" in ennemi.get_node("SigneDepecage/Invite").text
+		and ennemi.get_node("SigneDepecage/Invite").visible, "fouillé, le corps dit : dépecer (brûlé)")
 	_viser(ennemi)
 	var butin: Node = _scene.get_node("ButinJoueur")
 	var ou := root.get_camera_3d().unproject_position(ennemi.global_position + Vector3.UP * 0.5)
@@ -248,7 +256,7 @@ func _tester_un_depecage() -> void:
 	# Laissé pour plus tard : le corps attend, et ne se retravaille pas.
 	_equarrisseur.fermer_le_choix("essai")
 	await _secondes(0.4)
-	_verifier(_equarrisseur._choix == null and "choisir" in ennemi.get_node("SigneButin/Invite").text, "fermé sans choisir : le corps attend")
+	_verifier(_equarrisseur._choix == null and "choisir" in ennemi.get_node("SigneDepecage/Invite").text, "fermé sans choisir : le corps attend")
 	_clic_sur(ennemi)
 	await _images(2)
 	_verifier(not _equarrisseur.au_travail() and _question().size() == 2, "un clic, et la question revient tout de suite")
@@ -258,7 +266,7 @@ func _tester_un_depecage() -> void:
 	_verifier("gardé 2 os_calcine parmi" in _trace("[metier] dépecé "), "au journal : %s" % _trace("[metier] dépecé "))
 	_verifier(Metiers.points(root, "equarrisseur") == 3, "trois points de métier")
 	await _images(5)
-	_verifier(not _equarrisseur.depecer(ennemi) and not ennemi.has_node("SigneButin"), "une seule fois par corps")
+	_verifier(not _equarrisseur.depecer(ennemi) and not ennemi.has_node("SigneDepecage") and not ennemi.has_node("SigneButin"), "une seule fois par corps")
 	_verifier(_joueur.get_node("Knight").find_child("OutilDeMetier", true, false) == null, "le couteau est rangé")
 	ennemi.free()
 
@@ -272,7 +280,7 @@ func _geste_joue(clip: String) -> bool:
 func _tester_les_arrets() -> void:
 	print("\n-- Ce qui arrête le geste --")
 	await _place()
-	var ennemi := _ennemi()
+	var ennemi := _ennemi(BETE)
 	await _images(2)
 	_achever(ennemi, "coup_rapide")
 	ennemi.butin = {}
@@ -296,9 +304,9 @@ func _tester_les_arrets() -> void:
 	await _images(3)
 	_verifier(not _equarrisseur.depecer(ennemi), "trop loin, rien")
 	ennemi.free()
-	# Tué simplement à l'arme : une seule part, aucune question.
+	# Tuée simplement à l'arme : une seule part, aucune question.
 	await _place()
-	ennemi = _ennemi()
+	ennemi = _ennemi(BETE)
 	await _images(2)
 	_achever(ennemi, "coup_rapide")
 	ennemi.butin = {}
@@ -309,7 +317,7 @@ func _tester_les_arrets() -> void:
 	ennemi.free()
 	# Le corps part pendant qu'on hésite : la récolte reste due.
 	await _place()
-	ennemi = _ennemi()
+	ennemi = _ennemi(BETE)
 	await _images(2)
 	_achever(ennemi, "foudre")
 	ennemi.butin = {}

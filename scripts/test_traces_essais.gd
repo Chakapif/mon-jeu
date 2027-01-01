@@ -520,7 +520,7 @@ func _tester_metiers() -> void:
 	await _attendre_que(func() -> bool: return not mineur.coupe_en_cours(), 30.0)
 	_prouver(["pierre", "outils_qualite"])
 	var equarrisseur: Node = current_scene.get_node("Equarrisseur")
-	var corps := _faire_venir("squelette_guerrier", "")
+	var corps := _faire_venir("dragonnet", "")  # seule une bête se dépèce
 	corps.global_position = _moi.global_position + Vector3(0.0, 0.0, 1.5)
 	await _images(2)
 	CoupDonne.porter(corps, 10000000)

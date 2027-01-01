@@ -1,25 +1,33 @@
 extends "res://scripts/metier_sur_place.gd"
 ## =============================================================================
-## equarrisseur.gd — Dépecer les corps : la dernière frappe décide de la matière
+## equarrisseur.gd — Dépecer les bêtes : la dernière frappe décide de la matière
 ## =============================================================================
-## Créé par metiers.gd. Un corps déjà fouillé (ou qui n'avait rien) se dépèce d'un
-## clic droit bref, tout près : le héros travaille tout seul, puis on choisit ce qu'on garde. Achevé par le feu, il donne des os calcinés ; par la
-## foudre, des os foudroyés ; à l'arme pendant qu'il est étourdi, des crânes intacts.
-## Un boss, un gardien ou un dragon : de la moelle noire. Une seule part par corps ; les os
-## longs sont toujours possibles, et la seule part d'un ennemi tué simplement à l'arme.
+## Créé par metiers.gd. Seule une bête se dépèce (« animaux » de metiers.json) : son corps
+## déjà fouillé (ou qui n'avait rien) se dépèce d'un clic droit bref, tout près : le héros
+## travaille tout seul, puis on choisit ce qu'on garde. Achevée par le feu, elle donne des os
+## calcinés ; par la foudre, des os foudroyés ; à l'arme pendant qu'elle est étourdie, des
+## crânes intacts. Un boss, un gardien ou un dragon : de la moelle noire. Une seule part par
+## corps ; les os longs sont toujours possibles, et la seule part d'une bête tuée simplement
+## à l'arme.
+##
+## Un mort ne se dépèce jamais. Ses os sont dans son butin (« os_des_morts ») : une seule
+## sorte, celle de sa mort, en nombre fixe, ramassée en le fouillant (_laisser_les_os()).
+##
+## Le losange (signe_butin.gd) ne veut dire que « butin » : une bête à dépecer porte un autre
+## signe, discret (signe_depecage.gd), et l'invite dit quoi faire tout près.
 ##
 ## Un objet ou une porte sous la souris, un ennemi vivant, un corps à fouiller, un
 ## arbre ou un rocher tout proche passent avant. Réglages : data/metiers.json.
 ##
 ## L'invite et le clic suivent la même règle (a_depecer(), puis propose()) : l'invite n'est
-## que sur le corps qu'un clic droit bref dépècerait. Un corps qui ne se voit plus (sauf le
-## tas d'os d'un squelette) ou fait de pierre (« sans_peau ») ne propose rien. Un clic sur
-## une invite affichée qui ne fait rien écrit toujours pourquoi au journal.
+## que sur le corps qu'un clic droit bref dépècerait. Un corps qui ne se voit plus ou fait de
+## pierre (« sans_peau ») ne propose rien. Un clic sur une invite affichée qui ne fait rien
+## écrit toujours pourquoi au journal.
 
 const GesteTravail := preload("res://scripts/geste_travail.gd")
 const PanneauChoix := preload("res://scripts/panneau_choix_os.gd")
 const PanneauCoupe := preload("res://scripts/panneau_coupe.gd")
-const SigneButin := preload("res://scripts/signe_butin.gd")
+const SigneDepecage := preload("res://scripts/signe_depecage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
@@ -27,13 +35,14 @@ const JournalObjets := preload("res://scripts/journal_objets.gd")
 const FACON := &"facon_de_mort"
 const DEPECE := &"depece"
 const OUVERT := &"depece_a_choisir"  # le travail est fait, il reste à choisir
+const OS_LAISSES := &"os_laisses"    # ce mort a déjà laissé ses os dans son butin
 const GROUPE_FENETRE := &"fenetres_ouvertes"  # Échap ferme le choix, sans ouvrir le menu
 const OS_LONG := "os_long"
 const TasDOs := preload("res://scripts/tas_d_os.gd")
 const RECENSEMENT := 0.2  # s entre deux recherches de corps
 
 var _corps_proches: Array = []  # à dépecer, à moins de « vue_m »
-var _tas: MultiMeshInstance3D   # les os des squelettes partis en éclats
+var _tas: MultiMeshInstance3D   # les os des squelettes partis en éclats, tant qu'ils sont à prendre
 var _corps: Node3D              # celui qu'on dépèce
 var _matiere := ""
 var _options: Array = []  # [{"id", "quantite"}] : ce que ce corps peut donner
@@ -67,6 +76,7 @@ func _sur_coup(cible: Node3D, sort: String, _voulu: int, _pris: int, evite: Stri
 	if cible.est_vivant():
 		return
 	cible.set_meta(FACON, facon_du_coup(sort, cible.has_meta(ControlesEnnemi.MORT_ETOURDI)))
+	_laisser_les_os(cible)
 
 
 ## "feu", "foudre", "etourdi" ou "normal" (« facons » de metiers.json).
@@ -102,6 +112,68 @@ func est_unique(corps: Node3D) -> bool:
 		or regle["groupes"].any(func(groupe: String) -> bool: return corps.is_in_group(groupe))
 
 
+## Seule une bête se dépèce (« animaux » de metiers.json) : sa famille, son nom de fiche ou
+## un de ses groupes.
+func est_un_animal(corps: Node3D) -> bool:
+	if not corps.get("donnees") is Dictionary:
+		return false
+	return fiche_d_animal(corps.donnees) or fiche_d_animal({"id": str(corps.get("id_pnj"))}) \
+		or reglages["animaux"]["groupes"].any(func(groupe: String) -> bool: return corps.is_in_group(groupe))
+
+
+## La même question pour une fiche de pnjs.json.
+func fiche_d_animal(fiche: Dictionary) -> bool:
+	var regle: Dictionary = reglages["animaux"]
+	return str(fiche.get("famille", "")) in regle["familles"] or str(fiche.get("id", "")) in regle["id"]
+
+
+# --- Les os des morts ---------------------------------------------------------------
+
+## Ce qu'un mort laisse dans son butin : {"id", "quantite"}. Une seule sorte, sans hasard : la
+## moelle d'un corps rare, sinon l'os de sa mort. Le nombre : « os_des_morts ».
+func part_d_un_mort(corps: Node3D) -> Dictionary:
+	var matiere: String = reglages["unique"]["matiere"] if est_unique(corps) else str(_fiche_de(corps)["matiere"])
+	return {"id": matiere, "quantite": int(reglages["os_des_morts"][matiere])}
+
+
+## Vrai pour un mort qui doit encore laisser ses os : ni une bête, ni de la pierre, ni un
+## mannequin, ni un corps du combat final, ni une mort en sursis (ennemi.gd : son butin vient
+## quand elle est achevée).
+func _doit_ses_os(corps) -> bool:
+	return is_instance_valid(corps) and corps is Node3D and corps.is_inside_tree() and not corps.is_queued_for_deletion() \
+		and corps.has_method("est_vivant") and not corps.est_vivant() and not corps.has_meta(OS_LAISSES) \
+		and corps.get("butin") is Dictionary and corps.get("autres_butins") is Array and corps.get("donnees") is Dictionary \
+		and corps.get("_en_sursis") != true and corps.has_method("_marquer_butin") \
+		and corps.donnees.get("famille", "") not in reglages["sans_os"] and not corps.is_in_group("hors_carte") \
+		and a_une_peau(corps) and not est_un_animal(corps)
+
+
+# Ses os rejoignent son butin : ramassés avec le reste, sous le même losange. Une fois par mort.
+func _laisser_les_os(corps) -> void:
+	if not _doit_ses_os(corps):
+		return
+	corps.set_meta(OS_LAISSES, true)
+	var part := part_d_un_mort(corps)
+	var os := {"id": part["id"], "rarete": str(Catalogue.obtenir_objet(part["id"])["rarete"]),
+		"quantite": part["quantite"], "cle": part["id"]}
+	if corps.butin.is_empty():
+		corps.butin = os
+		corps._marquer_butin(0.9)
+	else:
+		corps.autres_butins.append(os)
+	var debug := get_node("/root/Debug")
+	debug.noter("metier", "os laissés : %s, %s, %d %s dans son butin" % [debug.id_et_lieu(corps),
+		_fiche_de(corps)["dit"], part["quantite"], part["id"]])
+
+
+## Vrai s'il reste des os à ramasser sur ce corps.
+func os_a_prendre(corps) -> bool:
+	if not is_instance_valid(corps) or not corps.get("butin") is Dictionary:
+		return false
+	var restes: Array = [corps.butin] + (corps.autres_butins if corps.get("autres_butins") is Array else [])
+	return restes.any(func(reste: Dictionary) -> bool: return reglages["os_des_morts"].has(str(reste.get("id", ""))))
+
+
 # --- Les corps à dépecer ------------------------------------------------------------
 
 # Sans type : le corps a pu être effacé depuis le dernier recensement. Pas ceux du combat
@@ -111,7 +183,7 @@ func a_depecer(corps) -> bool:
 		and corps.has_method("est_vivant") and not corps.est_vivant() and corps.get("butin") is Dictionary \
 		and corps.butin.is_empty() and corps.get("donnees") is Dictionary and not corps.has_meta(DEPECE) \
 		and corps.donnees.get("famille", "") not in reglages["sans_os"] and not corps.is_in_group("hors_carte") \
-		and a_une_peau(corps) and se_voit(corps)
+		and a_une_peau(corps) and est_un_animal(corps) and se_voit(corps)
 
 
 ## La pierre n'a pas de peau (« sans_peau » de metiers.json).
@@ -137,6 +209,8 @@ func pourquoi_pas(corps) -> String:
 		return "le corps a disparu"
 	if corps.has_method("est_vivant") and corps.est_vivant():
 		return "il est vivant"
+	if corps.get("donnees") is Dictionary and not est_un_animal(corps):
+		return "%s n'est pas une bête : un mort ne se dépèce pas" % str(corps.get("id_pnj"))
 	if corps.get("butin") is Dictionary and not corps.butin.is_empty():
 		return "à fouiller d'abord"
 	if corps.has_meta(DEPECE):
@@ -162,10 +236,11 @@ func propose() -> Node3D:
 	return _propose if a_depecer(_propose) and a_portee(_propose) and not au_travail() else null
 
 
-# Fouillé ou non, tant qu'il n'est pas dépecé.
+# Un corps dont le tas d'os reste à voir : ses os ne sont pas encore ramassés.
 func _est_tombe(corps: Node) -> bool:
 	return corps is Node3D and corps.is_inside_tree() and corps.has_method("est_vivant") and not corps.est_vivant() \
-		and not corps.has_meta(DEPECE) and not corps.is_in_group("hors_carte")
+		and not corps.has_meta(DEPECE) and not corps.is_in_group("hors_carte") \
+		and (not corps.has_meta(OS_LAISSES) or os_a_prendre(corps))
 
 
 func a_portee(corps: Node3D) -> bool:
@@ -178,19 +253,24 @@ func _process(delta: float) -> void:
 	_attente -= delta
 	if _attente <= 0.0:
 		_attente = RECENSEMENT
-		_corps_proches = get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		var ennemis := get_tree().get_nodes_in_group("ennemis")
+		for ennemi: Node in ennemis:
+			if ennemi.has_meta(OS_LAISSES) and ennemi.has_method("est_vivant") and ennemi.est_vivant():
+				ennemi.remove_meta(OS_LAISSES)  # relevé : sa prochaine mort laissera ses os
+			_laisser_les_os(ennemi)  # tombé sans un coup du héros (chute, allié)
+		_corps_proches = ennemis.filter(func(e: Node) -> bool:
 			return a_depecer(e) and e.distance_bord(_joueur.global_position) <= float(reglages["vue_m"]))
-		_tas.montrer(get_tree().get_nodes_in_group("ennemis").filter(_est_tombe), _joueur.global_position)
+		_tas.montrer(ennemis.filter(_est_tombe), _joueur.global_position)
 	_montrer_les_signes()
 
 
-# Le même signe que pour fouiller ; un seul dit quoi faire, le plus proche.
+# Le signe du couteau, pas le losange du butin ; un seul dit quoi faire, le plus proche.
 func _montrer_les_signes() -> void:
 	var proche: Node3D = null
 	_corps_proches = _corps_proches.filter(a_depecer)
 	for corps in _signes:  # il a disparu, ou n'a plus rien à donner : plus d'invite
-		if is_instance_valid(corps) and corps not in _corps_proches and corps != _corps and corps.has_node("SigneButin"):
-			SigneButin.retirer(corps)
+		if is_instance_valid(corps) and corps not in _corps_proches and corps != _corps:
+			SigneDepecage.retirer(corps)
 	_signes = _corps_proches.duplicate()
 	for corps: Node3D in _corps_proches:
 		if a_portee(corps) and (proche == null
@@ -200,12 +280,10 @@ func _montrer_les_signes() -> void:
 	for corps: Node3D in _corps_proches:
 		if corps == _corps:
 			continue
-		if not corps.has_node("SigneButin"):
-			var fiche := _fiche_de(corps)
-			var matiere: String = reglages["unique"]["matiere"] if est_unique(corps) else fiche["matiere"]
-			SigneButin.poser(corps, Catalogue.obtenir_objet(matiere)["rarete"],
-				ToucheFouiller.invite("choisir ce que tu gardes" if corps.has_meta(OUVERT) else "dépecer (%s)" % fiche["dit"]), 2.0 if corps.rayon_corps > 1.5 else 0.9)
-		SigneButin.montrer_portee(corps, corps == proche and not au_travail())
+		if not corps.has_node(SigneDepecage.NOM):
+			SigneDepecage.poser(corps, ToucheFouiller.invite("choisir ce que tu gardes" if corps.has_meta(OUVERT)
+				else "dépecer (%s)" % _fiche_de(corps)["dit"]), 2.0 if corps.rayon_corps > 1.5 else 0.9)
+		SigneDepecage.montrer_portee(corps, corps == proche and not au_travail())
 
 
 ## Le corps à dépecer le plus proche du curseur, à portée ; sinon celui qui porte
@@ -288,7 +366,7 @@ func depecer(corps: Node3D) -> bool:
 	_comment = _fiche_de(corps)["dit"]
 	_matiere = _options[-1]["id"]
 	_lieu = get_node("/root/Debug").id_et_lieu(corps)
-	SigneButin.retirer(corps)
+	SigneDepecage.retirer(corps)
 	if corps.has_meta(OUVERT):  # déjà travaillé : il ne restait qu'à choisir
 		_proposer()
 		return true
