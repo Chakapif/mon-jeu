@@ -160,6 +160,13 @@ def monter(fichier_leger):
 	talos = bpy.context.view_layer.objects.active
 	talos.name = "Talos"
 	talos.data.name = "Talos"
+	# Un second dépliage qui ne sert qu'aux lueurs du jeu : le rang de la pièce, et sa hauteur au repos (0 au sol, 1 au sommet).
+	masque = talos.data.uv_layers.new(name="pieces")
+	rang = np.array([v.groups[0].group for v in talos.data.vertices], "f")
+	haut = commun.sommets(talos)[:, 2] / commun.HAUTEUR_M
+	coins = np.empty(len(talos.data.loops), "i")
+	talos.data.loops.foreach_get("vertex_index", coins)
+	masque.data.foreach_set("uv", np.stack([(rang[coins] + 0.5) / len(pieces.NOMS), np.clip(haut[coins], 0.0, 1.0)], 1).ravel())
 
 	donnees = bpy.data.armatures.new("Squelette")
 	squelette = bpy.data.objects.new("Squelette", donnees)
@@ -198,6 +205,7 @@ def de_loin(talos, squelette, voulus):
 	reduction.ratio = voulus / len(loin.data.polygons)
 	reduction.use_collapse_triangulate = True
 	bpy.ops.object.modifier_apply(modifier="loin")
+	loin.data.validate()
 	modif = loin.modifiers.new("Squelette", "ARMATURE")
 	modif.object = squelette
 	commun.dire("de loin : %d triangles" % len(loin.data.polygons))
@@ -234,6 +242,7 @@ def habiller(objets, dossier_images):
 		feu = image("lueur.webp", True)
 		liens.new(feu.outputs["Color"], bsdf.inputs["Emission Color"])
 		bsdf.inputs["Emission Strength"].default_value = 1.0
+	matiere.use_backface_culling = True  # les pièces sont fermées : on n'en dessine pas l'intérieur
 	for o in objets:
 		o.data.materials.clear()
 		o.data.materials.append(matiere)

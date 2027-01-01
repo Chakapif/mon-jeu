@@ -4,7 +4,7 @@
 
 talos-pieces.glb vient de decouper.py : le corps en pièces sur son squelette, sans geste. Ici on ajoute
 se tenir, dormir, s'éveiller, marcher, lever le pied, frapper des mains, tomber à genoux, rester à genoux,
-se relever, arracher son pied du sol. Les poses sont données par mannequin.py ; chaque pièce tourne d'un bloc.
+se relever, arracher son pied du sol, tomber vaincu. Les poses sont données par mannequin.py ; chaque pièce tourne d'un bloc.
 Puis chaque geste est mesuré, image par image, sur tous les sommets : largeur, point le plus bas, et
 glissement des pieds posés. Sans Blender : numpy, quelques secondes.
 """
@@ -497,6 +497,23 @@ def geste_se_releve(corps):
 	], {"debout_s": 1.5, "colere_s": 1.5}
 
 
+def geste_abattu(corps):
+	"""Vaincu : à genoux, ses bras cèdent, le buste tombe face contre terre et n'en bouge plus."""
+	genoux = _a_genoux(corps)
+	cede = sur(plus(genoux, bassin=(0.0, -0.1, 0.05), torse=(-6.0, 0.0, 5.0), epauliere_s=(0.0, 6.0, 0.0)),
+		main_g_vers=(4.0, -6.0, 1.3), main_d_vers=(-3.9, -5.9, 1.3))
+	tombe = sur(plus(genoux, bassin=(0.0, -0.45, -0.02), torse=(22.0, 0.0, 6.0), epauliere_s=(0.0, -16.0, 0.0)),
+		main_g_vers=(4.9, -6.4, 1.0), main_d_vers=(-4.6, -7.0, 1.0), main_s_tour=(-88.0, 0.0, 0.0))
+	repose = plus(tombe, torse=(-2.5, 0.0, 0.0), epauliere_s=(0.0, 5.0, 0.0))
+	return [
+		(0.0, genoux),
+		(0.45, cede, "doux"),
+		(1.05, tombe, "tombe"),
+		(1.25, repose, "arrive"),
+		(1.6, tombe, "doux"),
+	], {"au_sol_s": 1.05}
+
+
 def geste_arrache_pied():
 	"""Son pied gauche est pris dans le sol : il tire, le corps s'arc-boute de l'autre côté, rien ne vient ; puis le pied cède d'un coup."""
 	pris = plus(DEBOUT, pied_g=(0.0, 0.0, -0.32))
@@ -526,7 +543,7 @@ def tous_les_gestes(corps):
 		"debout": geste_debout(), "endormi": geste_endormi(), "eveil": geste_eveil(), "marche": geste_marche(),
 		"lever_pied_g": geste_lever_pied(), "frappe_mains": geste_frappe_mains(corps),
 		"tombe_a_genoux": geste_tombe_a_genoux(corps), "a_genoux": geste_a_genoux(corps), "se_releve": geste_se_releve(corps),
-		"arrache_pied_g": geste_arrache_pied(),
+		"arrache_pied_g": geste_arrache_pied(), "abattu": geste_abattu(corps),
 	}
 	for nom in ("lever_pied", "arrache_pied"):
 		cles, infos = gestes[nom + "_g"]
@@ -549,6 +566,12 @@ def fabriquer(entree, sortie, fichier_mesures=""):
 	repos = mesurer(corps, [(0.0, {})], P, O)
 	mesures["repos_du_modele"] = repos
 	print("%-16s %s" % ("(repos du modèle)", json.dumps(repos, ensure_ascii=False)), flush=True)
+	# L'ombre des creux est dans la même image que la rugosité et le métal ; rien n'est dessiné de l'intérieur.
+	for matiere in j.get("materials", []):
+		matiere.pop("doubleSided", None)
+		image = matiere.get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture")
+		if image is not None:
+			matiere["occlusionTexture"] = {"index": image["index"]}
 	ecrire(sortie, j, binaire)
 	if fichier_mesures:
 		with open(fichier_mesures, "w", encoding="utf-8") as f:
