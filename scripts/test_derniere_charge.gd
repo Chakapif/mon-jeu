@@ -103,11 +103,14 @@ func _tout() -> void:
 	_joueur.personnage.immortel = true  # l'essai regarde la charge, pas le combat
 	await _d_un_bout_a_l_autre()
 	await _frapper_en_selle()
+	await _les_sorts_en_selle()
+	await _arriver_en_planant()
 	await _tomber_de_cheval()
 	await _le_seigneur_debout()
 	await _un_heros_absent()
 	await _la_nuit_recommence()
 	await _mourir()
+	await _perdre_pendant_que_l_histoire_parle()
 	_verifier(_erreurs.lues.is_empty(), "aucune erreur d'un script (%d) %s" % [_erreurs.lues.size(), _erreurs.lues.slice(0, 6)])
 	print("DERNIÈRE CHARGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -292,3 +295,69 @@ func _mourir() -> void:
 		_verifier(_d.get_child_count() == 0 and _nuit.armee.sillons() == 0 and _heros().knight.position.length() < 0.05
 			and _heros().find_children("JambesEnSelle", "", true, false).is_empty(), "   plus rien de la charge, ni sur lui")
 		_joueur.personnage.immortel = true
+
+
+# --- Les sorts en selle, et l'arrivée en vol ---------------------------------------------------------------------
+
+func _les_sorts_en_selle() -> void:
+	print("-- Ses sorts, du haut de la selle --")
+	await _en_selle()
+	var combat: Node = _heros().get_node("CombatJoueur")
+	_heros().cap = _d.cheval._cap + PI * 0.5  # la vue ailleurs, et plongeante
+	_heros().camera_rig.tourner(0.0, -1.0, false)
+	await _secondes(0.2)
+	_heros().get_node("Ciblage").perdre()
+	var devant: Vector3 = _d.cheval.avant()
+	var tout_droit: Vector3 = combat._droit_devant()
+	_verifier(combat._devant().dot(devant) > 0.99 and tout_droit.dot(devant) > 0.97 and tout_droit.y < 0.0 and tout_droit.y > -0.2,
+		"sans cible, devant le cheval et non dans l'axe de la vue : %s" % tout_droit.snappedf(0.01))
+	_verifier(absf(combat.hauteur_de_tir().y - 2.4) < 0.01, "depuis la hauteur du cavalier (%.1f m)" % combat.hauteur_de_tir().y)
+	_verifier(not combat._en_vol_de_combat(), "les mêmes règles qu'à pied : ni les murs ni le sol ne s'oublient")
+	_verifier(not combat.lancer("dash") and _d.cheval.en_selle, "ce qui le déplacerait est refusé, il reste en selle")
+	await _jusqu_a(func() -> bool: return _d.phase == Phase.ENCERCLES, 40.0)
+	await _secondes(0.2)
+	_verifier(absf(combat.hauteur_de_tir().y - 1.0) < 0.01, "à pied, tout part de nouveau de sa main")
+
+
+func _arriver_en_planant() -> void:
+	print("-- Arrivé près du cheval en planant --")
+	await _au_moment()
+	await _dit("se rangent devant", 30.0)
+	_heros().global_position = _d.cheval.global_position + Vector3(8.0, 0.1, 0.0)
+	await _secondes(0.2)
+	_vol().decoller({}, false, "essai")
+	await _secondes(0.1)
+	_heros().global_position = _d.cheval.global_position + Vector3(1.5, 1.5, 0.0)
+	_vol()._retenir_la_position()
+	var avant := _heros().global_position
+	_verifier(not _d.cheval._a_portee(), "en vol, le cheval ne le prend pas")
+	await _secondes(0.1)
+	_verifier(not _d.cheval.en_selle and _heros().global_position.distance_to(avant) < 1.6, "il n'est pas ramené dessus (%.1f m)" % _heros().global_position.distance_to(avant))
+	_verifier(await _jusqu_a(func() -> bool:
+		if _vol().etat == VolPlane.Etat.SOL:
+			_heros().global_position = _d.cheval.global_position + Vector3(1.0, 0.1, 0.0)
+		return _d.cheval.en_selle, 20.0), "posé, il monte")
+
+
+# Dans la quête 11, l'histoire parle 13,5 s avant le roi : ni cheval ni cavaliers n'existent encore.
+func _perdre_pendant_que_l_histoire_parle() -> void:
+	print("-- La nuit perdue pendant que l'histoire parle --")
+	var parler := func() -> void: _d.laisser_parler(13.5)
+	_d.appel.connect(parler)
+	for quoi: String in ["le héros tombe", "la porte cède"]:
+		await _au_moment()
+		await _jusqu_a(func() -> bool: return _d.phase == Phase.APPEL, 30.0)
+		await _secondes(3.0)
+		_verifier(_d.phase == Phase.APPEL and _d.cheval == null, "le roi attend son tour")
+		var fautes := _erreurs.lues.size()
+		if quoi == "le héros tombe":
+			_joueur.personnage.immortel = false
+			_joueur.personnage.definir_pv(0)
+		else:
+			_nuit.perdre("la porte de la grande salle cède")
+		await _secondes(2.0)
+		_verifier(_nuit.acte == _nuit.Acte.PERDU and _erreurs.lues.size() == fautes, "%s : aucune erreur (%d)" % [quoi, _erreurs.lues.size() - fautes])
+		_verifier(await _jusqu_a(func() -> bool: return _d.phase == Phase.ATTEND and _joueur.personnage.est_vivant(), 60.0) and _d.get_child_count() == 0,
+			"   la nuit repart, sans rien garder")
+		_joueur.personnage.immortel = true
+	_d.appel.disconnect(parler)

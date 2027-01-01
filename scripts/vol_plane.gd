@@ -219,13 +219,13 @@ func temps_restant() -> float:
 	return _restant
 
 
-## Vrai pendant le vol de combat et la descente qui le suit ; en selle aussi, sur une monture d'où le
-## héros frappe lui-même (« laisse_frapper », le cheval du grand siège).
+## Vrai pendant le vol de combat et la descente qui le suit.
 func attaques_permises() -> bool:
-	return etat == Etat.COMBAT or etat == Etat.RETOUR or frappe_en_selle()
+	return etat == Etat.COMBAT or etat == Etat.RETOUR
 
 
-## Vrai en selle, quand ce sont les armes et les sorts du héros qui servent, pas ceux de la monture.
+## Vrai en selle sur une monture d'où le héros frappe lui-même (« laisse_frapper », le cheval du grand
+## siège) : ses armes et ses sorts servent, comme à pied. Ce n'est pas un vol de combat.
 func frappe_en_selle() -> bool:
 	return etat == Etat.MONTURE and is_instance_valid(monture) and monture.has_method("laisse_frapper") and monture.laisse_frapper()
 
@@ -233,7 +233,7 @@ func frappe_en_selle() -> bool:
 ## Vrai quand le dash marche en vol. Pas pendant le retour automatique : les touches n'y
 ## dirigent plus.
 func dash_permis() -> bool:
-	return _vif != null and attaques_permises() and etat != Etat.MONTURE and not (etat == Etat.RETOUR and _ramene)
+	return _vif != null and attaques_permises() and not (etat == Etat.RETOUR and _ramene)
 
 
 ## Pendant les descentes suivantes, ramener le joueur près de [param cible]

@@ -108,7 +108,8 @@ func _ready() -> void:
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
-	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	$Player/VolPlane.vol_change.connect(func(oui: bool) -> void:
+		$Hud.bloquer_sorts(oui and not $Player/VolPlane.frappe_en_selle()))  # à cheval, ses sorts servent
 	if Catalogue.systeme_actif("arbre_talents"):
 		add_child(CommandesSorts.new($Player/CombatJoueur))
 	$Hud/Racine/ZoneVitales/BarreVitesse.vol = $Player/VolPlane

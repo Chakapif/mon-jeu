@@ -50,7 +50,7 @@ func _exit_tree() -> void:
 ## Où part [param capacite] : {"direction": Vector3, "point": où elle éclate, Vector3.INF
 ## si c'est nulle part, "cible": l'ennemi cliqué qu'elle suit, ou null}.
 func viser(capacite: Dictionary) -> Dictionary:
-	var depart: Vector3 = _joueur.global_position + _combat.HAUTEUR_TIR
+	var depart: Vector3 = _joueur.global_position + _combat.hauteur_de_tir()
 	var clique := _clique(capacite)
 	if clique != null:
 		var corps := clique.global_position + Explosion.HAUTEUR_CORPS
@@ -86,6 +86,8 @@ func _regard() -> Vector3:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null and _combat._en_vol_de_combat():
 		return -camera.global_basis.z
+	if _combat.en_selle():
+		return _combat._devant()
 	return _pouvoirs.direction_de_coup()
 
 

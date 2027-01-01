@@ -559,7 +559,8 @@ func _finir() -> void:
 		", la nuit est perdue" if nuit.acte == Nuit.Acte.PERDU else ", les secours ont brisé l'armée"])
 	phase = Phase.FINIE
 	_objectif = ""
-	cheval.descendre("la nuit est finie")
+	if is_instance_valid(cheval):  # perdue pendant que l'histoire parle, il n'est pas encore là
+		cheval.descendre("la nuit est finie")
 	_lacher_le_combat()
 	if nuit.acte != Nuit.Acte.PERDU:
 		nuit.etat_porte.dire("")
@@ -586,6 +587,8 @@ func _ouvrir_la_foule() -> void:
 
 # Le roi devant ; derrière lui, deux par deux. Encerclés : en rond, face au dehors, le roi au milieu.
 func _placer(delta: float) -> void:
+	if _troupe == null:
+		return
 	var vent := clampf(_vitesse / float(reglages["vitesse_m_s"]), 0.0, 1.0)
 	var au_galop := "galop" if _vitesse > 0.8 else "attente"
 	_troupe.souffler(vent)

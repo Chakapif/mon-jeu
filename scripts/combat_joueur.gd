@@ -128,6 +128,7 @@ const URGENTS := ["charge", "traversee", "teleportation", "bond", "esquive", "bu
 const CASE_DE_SURVIE := 4
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
+const EN_SELLE_M := 1.4    # de combien la selle le lève
 ## Contre un créneau ou un parapet, le héros se penche : il regarde de ses yeux, la tête
 ## passée au-dessus (choix d'essai, à revoir).
 const HAUTEUR_OEIL := 1.6
@@ -315,8 +316,10 @@ func lancer(id: String) -> bool:
 	if longue_vue_en_main:
 		joueur.tenir_la_longue_vue(false, "Tu attaques")  # l'arme est équipée : le coup part tout de suite
 	if _vol_interdit(capacite):
+		if en_selle() and _joueur.has_node("Ciblage"):
+			_joueur.get_node("Ciblage").message("Pas en selle")
 		return _refuser(capacite, "longue-vue en main" if longue_vue_en_main \
-			else "façon de jouer" if _demander(&"interdit", [capacite], false) else "vol")
+			else "façon de jouer" if _demander(&"interdit", [capacite], false) else "en selle" if en_selle() else "vol")
 	if Etourdissement.est_etourdi(_joueur) and not _part_meme_etourdi(id):
 		return _refuser(capacite, "étourdi")
 	if sorts_talents != null and sorts_talents.peut_revenir(id):
@@ -533,7 +536,7 @@ func bloque_le_coup() -> bool:
 		if Engine.get_physics_frames() - _derniere_etincelle < 10:
 			return true
 		_derniere_etincelle = Engine.get_physics_frames()
-	var point := _joueur.global_position + HAUTEUR_TIR + _devant() * 0.5
+	var point := _joueur.global_position + hauteur_de_tir() + _devant() * 0.5
 	if EffetsHeros.actifs():
 		EffetsHeros.jouer(_joueur.get_parent(), "parade", point + Vector3.UP * 0.3,  # sur le bouclier
 			_devant(), _joueur.global_position.y)
@@ -989,8 +992,27 @@ func _vol_interdit(capacite: Dictionary) -> bool:
 	if vol == null or not vol.actif():
 		return false
 	var effet: String = capacite.get("effet", "")
+	if vol.frappe_en_selle():
+		return effet in DEPLACEMENTS
 	return not vol.attaques_permises() \
 		or effet in DEPLACEMENTS and not (effet == "dash" and vol.dash_permis())
+
+
+## À cheval, avec ses propres armes (vol_plane.gd, frappe_en_selle) : comme à pied, mais de plus haut, et
+## devant lui, c'est devant le cheval.
+func en_selle() -> bool:
+	var vol := _joueur.get_node_or_null("VolPlane")
+	return vol != null and vol.frappe_en_selle()
+
+
+## D'où partent ses tirs et ses sorts, au-dessus de ses pieds.
+func hauteur_de_tir() -> Vector3:
+	return HAUTEUR_TIR + Vector3.UP * (EN_SELLE_M if en_selle() else 0.0)
+
+
+# Sans cible : à plat ; de la selle, un peu vers le bas, pour ne pas passer au-dessus des têtes.
+func _droit_devant() -> Vector3:
+	return (_devant() * 10.0 + Vector3.DOWN * EN_SELLE_M).normalized() if en_selle() else _devant()
 
 
 func _en_vol_de_combat() -> bool:
@@ -1165,8 +1187,8 @@ func _petit_recul_max() -> float:
 
 # [param ecart] : de combien ce tir s'écarte de la visée (radians), pour un éventail.
 func _tirer(ecart := 0.0) -> void:
-	var depart := _joueur.global_position + HAUTEUR_TIR
-	var direction := _devant()
+	var depart := _joueur.global_position + hauteur_de_tir()
+	var direction := _droit_devant()
 	if _en_vol_de_combat():
 		direction = -get_viewport().get_camera_3d().global_basis.z
 	var a_la_camera: bool = pouvoirs != null and _en_cours.get("visee", "") == "camera"
@@ -1244,9 +1266,9 @@ func _tirer(ecart := 0.0) -> void:
 # Sinon l'éclair part devant, jusqu'au premier mur.
 func _foudroyer() -> void:
 	var monde: Node3D = _joueur.get_parent()
-	var depart := _joueur.global_position + HAUTEUR_TIR
+	var depart := _joueur.global_position + hauteur_de_tir()
 	var portee: float = _en_cours["portee"]
-	var direction := _devant()
+	var direction := _droit_devant()
 	if _en_vol_de_combat():
 		direction = -get_viewport().get_camera_3d().global_basis.z
 	var arrivee := depart + direction * portee
@@ -1410,6 +1432,8 @@ func _signaler_recharge(id: String) -> void:
 
 ## Direction horizontale du héros : son cap, pas l'ennemi qu'il regarde.
 func _devant() -> Vector3:
+	if en_selle():
+		return _joueur.get_node("VolPlane").monture.avant()
 	return _joueur.devant()
 
 
@@ -1494,7 +1518,7 @@ func _en_vue(ennemi: Node3D) -> bool:
 ## D'où le héros regarde vers [param vers] : à hauteur de tir, ou penché par-dessus le
 ## créneau qu'il a juste devant lui, à la ceinture (Calques.CRENEAUX).
 func _oeil(vers: Vector3) -> Vector3:
-	var tir := _joueur.global_position + HAUTEUR_TIR
+	var tir := _joueur.global_position + hauteur_de_tir()
 	var plat := Vector3(vers.x - tir.x, 0.0, vers.z - tir.z)
 	if plat.length() < 0.01 or not _joueur.is_inside_tree():
 		return tir
@@ -1520,13 +1544,13 @@ func _peut_viser(ennemi: Node3D, capacite: Dictionary, automatique := false) -> 
 	var portee: float = _portee_auto(capacite) if automatique else capacite.get("portee", 0.0)
 	if not _a_distance(capacite):
 		return _a_portee(ennemi, portee, capacite.get("hauteur_max", HAUTEUR_MELEE))
-	var depart := _joueur.global_position + HAUTEUR_TIR
+	var depart := _joueur.global_position + hauteur_de_tir()
 	var but := ennemi.global_position + HAUTEUR_TIR
-	if capacite.has("angle_visee"):  # seulement devant le joueur
+	if capacite.has("angle_visee") and not en_selle():  # seulement devant le joueur ; un cavalier se tourne
 		var vers := Vector3(but.x - depart.x, 0.0, but.z - depart.z).normalized()
 		if vers.dot(_devant()) < cos(deg_to_rad(capacite["angle_visee"])):
 			return false
-	return not _trop_loin(ennemi, depart - HAUTEUR_TIR, portee + 0.01) and _en_vue(ennemi)
+	return not _trop_loin(ennemi, _joueur.global_position, portee + 0.01) and _en_vue(ennemi)
 
 
 # Une créature neutre ne s'attaque pas toute seule : il faut la désigner.

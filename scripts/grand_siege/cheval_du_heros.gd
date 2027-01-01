@@ -64,8 +64,14 @@ func attendre(ou: Vector3, vers: float) -> void:
 	libre = true
 
 
+## C'est le héros qui frappe, avec ses armes (combat_joueur.gd, en_selle).
 func laisse_frapper() -> bool:
-	return en_selle
+	return true
+
+
+## Devant lui.
+func avant() -> Vector3:
+	return Vector3(sin(_cap), 0.0, cos(_cap))
 
 
 func _physics_process(delta: float) -> void:
@@ -79,18 +85,19 @@ func _physics_process(delta: float) -> void:
 
 func _a_portee() -> bool:
 	var lui: CharacterBody3D = nuit.heros()
-	return lui != null and lui.get_node("CombatJoueur").est_vivant() and not Etourdissement.est_etourdi(lui) \
+	return lui != null and lui.get_node("CombatJoueur").est_vivant() and not lui.get_node("VolPlane").actif() and not Etourdissement.est_etourdi(lui) \
 		and lui.global_position.distance_to(global_position) < float(reglages["monter_m"])
 
 
 func _monter() -> void:
 	_joueur = nuit.heros()
-	_joueur.global_position = global_position + Vector3.UP * 0.05
-	_joueur.reset_physics_interpolation()
-	if not _joueur.get_node("VolPlane").enfourcher(self):
+	if not _joueur.get_node("VolPlane").enfourcher(self):  # refusé : il reste où il est
 		_repos_dans = 1.0
 		return
 	en_selle = true
+	_joueur.global_position = global_position + Vector3.UP * 0.05
+	_joueur.reset_physics_interpolation()
+	_joueur.get_node("VolPlane").point_de_depart = _joueur.global_position
 	_chute = 0.0
 	_vise = 0.0
 	_cap_mis = _joueur.knight.rotation.y
