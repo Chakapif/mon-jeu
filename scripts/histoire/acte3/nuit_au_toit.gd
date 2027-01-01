@@ -8,6 +8,7 @@ extends "res://scripts/histoire/acte2a/etape_jouee.gd"
 ## La carte rouverte ou le héros parti trop loin : ceux qui restent s'en vont, puis reviennent.
 
 const Apparition := preload("res://scripts/apparition.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const UnToit := preload("res://scripts/histoire/acte3/un_toit.gd")
 
@@ -53,6 +54,7 @@ func _venir() -> void:
 	var centre: Vector3 = maison if pres else heros().global_position
 	_la = true
 	_abattus = 0
+	_ouvrir_les_petites_pieces(true)
 	var viennent: Array = etape["viennent"]
 	for i in viennent.size():
 		var sens := Vector3.BACK.rotated(Vector3.UP, TAU * i / viennent.size() + 0.4)
@@ -89,7 +91,19 @@ func _recommencer(pourquoi: String) -> void:
 	_dans = float(etape.get("viennent_dans_s", 20.0))
 
 
+# Même une maison d'une case ne l'abrite pas, tant que la nuit dure (maison_attaquee.gd).
+func _ouvrir_les_petites_pieces(oui: bool) -> void:
+	for attaque: Node in get_tree().get_nodes_in_group(Navigation.OUVERTURES):
+		if "petites_pieces" in attaque:
+			attaque.petites_pieces = oui
+
+
+func _exit_tree() -> void:
+	_ouvrir_les_petites_pieces(false)
+
+
 func _a_la_fin() -> void:
+	_ouvrir_les_petites_pieces(false)
 	for e: Variant in _venus:
 		if is_instance_valid(e):
 			e.queue_free()

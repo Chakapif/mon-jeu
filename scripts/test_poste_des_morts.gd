@@ -7,6 +7,8 @@ extends SceneTree
 ## du monde : trop loin de là, il y rentrait au lieu de se battre. Ici :
 ##   la nuit au toit (quête 12) : la maison à plus de 100 m du centre, le héros dedans, sans un coup ;
 ##   la même, plus près, et le héros qui s'en va pour de bon : elle recommence, comme prévu ;
+##   une petite maison (une, deux, trois cases), avec son lit : ils y entrent cette nuit-là, et elle
+##   redevient un abri après ;
 ##   les ruines (8), le chemin du nuage (7), l'armée du tumulus (9) ;
 ##   tout le code : personne ne fait apparaître un ennemi sans lui donner sa place avant, ou son
 ##   poste après. Code 1 si échec.
@@ -15,7 +17,9 @@ const Cartes := preload("res://scripts/cartes.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
+const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const VENU_M := 3.0        # au contact : la porte a cédé
 const TIREUR_M := 20.0     # l'arbalétrier s'arrête à portée de tir
@@ -64,6 +68,13 @@ func _lancer() -> void:
 			e.process_mode = Node.PROCESS_MODE_DISABLED
 		await _la_nuit_au_loin()
 		await _la_nuit_de_pres_puis_il_part()
+		await _la_nuit_dans_une_petite_maison(Vector2i(1, 1), false, 180)
+		await _hors_de_la_nuit()
+		await _la_nuit_dans_une_petite_maison(Vector2i(1, 1), true)
+		await _la_nuit_dans_une_petite_maison(Vector2i(1, 2))
+		await _la_nuit_dans_une_petite_maison(Vector2i(1, 2), false, 60, true)
+		await _la_nuit_dans_une_petite_maison(Vector2i(2, 1))
+		await _la_nuit_dans_une_petite_maison(Vector2i(1, 3))
 		await _les_ruines()
 		await _le_chemin_du_nuage()
 		await _l_armee()
@@ -132,9 +143,10 @@ func _tuer(morts: Array) -> void:
 		e.subir_degats(e.personnage.obtenir_pv())
 
 
-# Quatre cases closes, une porte au sud, un toit (la maison de test_maison_attaquee.gd). Le milieu de
-# la première, où se tient le héros ; INF sans place.
-func _batir(places: Array) -> Vector3:
+# Une maison close de [param taille] cases, une porte au sud, un toit. Le milieu de la première
+# case, où se tient le héros, près de son lit ; INF sans place. [param sans_mur] : rien à la place de la porte ;
+# [param lit_a_la_porte] : le lit dans la dernière case, devant elle.
+func _batir(places: Array, taille := Vector2i(2, 2), sans_mur := false, lit_a_la_porte := false) -> Vector3:
 	root.get_node("Sauvegarde").compte.erase("maison")
 	_chantier.maison.plan.lire([])
 	_chantier.maison.redessiner()
@@ -148,25 +160,53 @@ func _batir(places: Array) -> Vector3:
 				var milieu: Vector3 = Plan.centre(Plan.sol(coin))
 				_poser(milieu.x - 3.0, milieu.z - 3.0)
 				await physics_frame
-				var cases: Array[Vector2i] = [coin, coin + Vector2i(1, 0), coin + Vector2i(0, 1), coin + Vector2i(1, 1)]
+				var cases: Array[Vector2i] = []
+				for j in taille.y:
+					for i in taille.x:
+						cases.append(coin + Vector2i(i, j))
 				if cases.any(func(c: Vector2i) -> bool: return _chantier.refus("sol", Plan.sol(c)) != ""):
 					continue
 				var fait := cases.all(func(c: Vector2i) -> bool: return _chantier.poser("sol", Plan.sol(c)))
 				milieu.y = _chantier.maison.plan.niveau(Plan.sol(coin)) + 0.1
+				fait = _chantier.poser("lit", Plan.meuble(cases[-1] if lit_a_la_porte else cases[0])) and fait
+				if cases.size() == 1 or not lit_a_la_porte:
+					milieu += _a_cote_du_lit(cases[0])
 				OutilsJoueur.poser(_heros, Transform3D(Basis.IDENTITY, milieu))
 				await physics_frame
 				for case: Vector2i in cases:
 					for cote: Vector2i in Plan.VOISINES:
 						if not case + cote in cases:
-							var porte := case == cases[2] and cote == Vector2i.DOWN
-							fait = _chantier.poser("porte" if porte else "mur", Plan.bord(case, cote)) and fait
+							var porte := case == coin + Vector2i(0, taille.y - 1) and cote == Vector2i.DOWN
+							if not (porte and sans_mur):
+								fait = _chantier.poser("porte" if porte else "mur", Plan.bord(case, cote)) and fait
 				for case: Vector2i in cases:
 					fait = _chantier.poser("toit", Plan.toit(case)) and fait
-				await _attendre(6.0)  # la carte des chemins se refait autour d'elle
-				_verifier(fait, "une maison close en (%.0f, %.0f), à %.0f m du centre, le héros dedans" % [milieu.x, milieu.z, _plat(milieu, Vector3.ZERO)])
+				await _attendre(2.0)
+				await _chemins_a_jour()
+				_verifier(fait, "une maison de %d × %d%s en (%.0f, %.0f), à %.0f m du centre, son lit, le héros dedans" % [taille.x, taille.y, ", ouverte" if sans_mur else " close", milieu.x, milieu.z, _plat(milieu, Vector3.ZERO)])
 				return milieu
 	_verifier(false, "aucune place pour bâtir près de %s" % [places])
 	return Vector3.INF
+
+
+# Du milieu de cette case vers la place libre, entre le lit et le mur.
+func _a_cote_du_lit(case: Vector2i) -> Vector3:
+	var maison: Node3D = _chantier.maison
+	var ou := Plan.meuble(case)
+	var lit: Vector3 = maison.repere_du_meuble("lit", ou, maison.plan.pieces[ou]["tour"], 0.0) * (maison.MEUBLES["lit"] as AABB).get_center()
+	var vers := Plan.centre(ou) - lit
+	return (Vector3(signf(vers.x), 0.0, 0.0) if absf(vers.x) > absf(vers.z) else Vector3(0.0, 0.0, signf(vers.z))) * 0.6
+
+
+# La carte des chemins se refait en tâche de fond, en vraies secondes : ici les images vont plus vite.
+func _chemins_a_jour() -> void:
+	var nav := Navigation.pour(current_scene)
+	for i in 1200:
+		if _chantier.maison._attente < 0.0 and nav.est_a_jour():
+			return
+		OS.delay_msec(20)
+		await physics_frame
+	_verifier(false, "la carte des chemins se refait autour de la maison")
 
 
 # --- Quête 12, « nuit » --------------------------------------------------------------------
@@ -213,9 +253,78 @@ func _la_nuit_de_pres_puis_il_part() -> void:
 	_verifier(_dites("ils reviendront") == 0, "le héros là, la nuit ne recommence pas")
 	_poser(maison.x - 110.0, maison.z + 20.0)
 	_verifier(await _jusqu_a(func() -> bool: return _dites("le héros est parti, ils reviendront") == 1, 10.0), "parti à plus de 90 m : ils s'en vont")
+	_verifier(not _chantier.maison.attaque.petites_pieces, "et la petite pièce redevient un abri jusqu'à leur retour")
 	_verifier(_etape() == "nuit" and await _jusqu_a(func() -> bool: return _les("NuitAuToit").size() == 5, 40.0), "et reviennent, l'étape attend toujours (%s)" % _etape())
 	_tuer(_les("NuitAuToit"))
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "nuit", 10.0), "abattus : l'étape finit (%s)" % _etape())
+
+
+# Une petite maison, et le héros enfermé qui ne sort pas et ne frappe pas ; puis il sort les battre.
+func _la_nuit_dans_une_petite_maison(taille: Vector2i, sans_mur := false, secondes := 60, lit_a_la_porte := false) -> void:
+	print("\n-- 12, nuit : %d × %d%s%s, le héros n'en sort pas --" % [taille.x, taille.y, ", un côté ouvert" if sans_mur else "", ", le lit à la porte" if lit_a_la_porte else ""])
+	var maison := await _batir([Vector2(42.0, 105.0), Vector2(-110.0, 20.0)], taille, sans_mur, lit_a_la_porte)
+	if maison == Vector3.INF:
+		return
+	_aller_a("12", "nuit")
+	_journal.clear()
+	_verifier(await _jusqu_a(func() -> bool: return _les("NuitAuToit").size() == 5, 40.0), "cinq morts viennent")
+	var s := await _un_mort_le_frappe("NuitAuToit", secondes)
+	var casse: Array = _journal.filter(func(t: String) -> bool: return t.begins_with("[maison]"))
+	if lit_a_la_porte:
+		# Le lit barre le passage : ils ne passent pas, mais la porte est tombée et il les voit, contre elle.
+		_verifier(s >= 0.0 or casse.any(func(t: String) -> bool: return "la porte tombe" in t) and _les("NuitAuToit").all(func(e: Node3D) -> bool:
+			return _plat(e.global_position, _heros.global_position) < 8.0), "la porte tombe, ils sont tous là, à la porte (%s)" % [casse])
+	else:
+		_verifier(s >= 0.0, "un mort est entré et le frappe, en %.0f s (%s)" % [s, casse])
+	_poser(maison.x, maison.z + 12.0)
+	_verifier(await _jusqu_a(func() -> bool: return _les("NuitAuToit").size() == 5 and _les("NuitAuToit").all(func(e: Node3D) -> bool:
+		return _plat(e.global_position, _heros.global_position) < 15.0), 40.0), "il sort : ils viennent tous à lui (%s)" % [_les("NuitAuToit").map(func(e: Node) -> String: return "%s à %.1f m%s" % [
+			e.Etat.keys()[e.etat], _plat(e.global_position, _heros.global_position), ", renonce" if e.route != null and e.route.renonce() else ""])])
+	_tuer(_les("NuitAuToit"))
+	_verifier(await _jusqu_a(func() -> bool: return _etape() != "nuit", 10.0), "abattus : l'étape finit (%s)" % _etape())
+	await _attendre(1.0)
+	_verifier(not _chantier.maison.attaque.petites_pieces and not Navigation.pour(current_scene)._pays.has(_chantier.maison.attaque.PETITES_PIECES),
+		"la nuit finie, le sol des petites pièces a disparu de la carte des chemins")
+
+
+# Secondes avant qu'un mort de mêlée frappe le héros ; -1 : aucun en [param secondes].
+func _un_mort_le_frappe(debut: String, secondes: int) -> float:
+	for images in secondes * 60:
+		if images % 900 == 0:
+			print("   %3d s : %s ; %d pièces" % [images / 60, _les(debut).map(func(e: Node) -> String: return "%s à %.1f m%s" % [
+				e.Etat.keys()[e.etat], _plat(e.global_position, _heros.global_position), ", renonce" if e.route != null and e.route.renonce() else ""]),
+				_chantier.maison.plan.pieces.size()])
+		if _les(debut).any(func(e: Node3D) -> bool:
+				return e.attaque.is_empty() and e.etat == e.Etat.ATTAQUE and _plat(e.global_position, _heros.global_position) <= e.portee_attaque):
+			return images / 60.0
+		_heros_debout()
+		await physics_frame
+	return -1.0
+
+
+# Hors de cette nuit, rien ne change : une case close reste un abri, même contre ceux qui viennent le
+# chercher de partout, réglés comme ceux d'une vague (vagues.gd).
+func _hors_de_la_nuit() -> void:
+	print("\n-- hors de la nuit : une case close reste un abri --")
+	var maison := await _batir([Vector2(42.0, 105.0), Vector2(-110.0, 20.0)], Vector2i.ONE)
+	if maison == Vector3.INF:
+		return
+	_histoire.deroulement.preparer(3)
+	var pieces: int = _chantier.maison.plan.pieces.size()
+	for i in 4:
+		var mort := Apparition.creer("squelette_guerrier")
+		mort.name = "DeLaVague%d" % i
+		var ou := maison + Vector3.BACK.rotated(Vector3.UP, TAU * i / 4.0) * 15.0
+		mort.position = Vector3(ou.x, float(PlaceDeCombat.terrain(current_scene, Vector3(ou.x, 60.0, ou.z))) + 0.1, ou.z)
+		mort.set_meta("poste_bulle", true)
+		current_scene.add_child(mort)
+		mort.distance_detection = 10000.0
+		mort.distance_abandon = 0.0
+	var s := await _un_mort_le_frappe("DeLaVague", 60)
+	_verifier(s < 0.0 and _chantier.maison.plan.pieces.size() == pieces, "en une minute, personne n'entre et rien ne casse (%d pièces sur %d)" % [
+		_chantier.maison.plan.pieces.size(), pieces])
+	for e: Node in _les("DeLaVague"):
+		e.queue_free()
 
 
 # --- Les autres ----------------------------------------------------------------------------
