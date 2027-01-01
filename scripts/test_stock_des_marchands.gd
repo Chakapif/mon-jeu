@@ -1,11 +1,12 @@
 extends "res://scripts/test_etals_pilles.gd"
 ## =============================================================================
-## test_stock_des_marchands.gd — Ce qui est épuisé revient
+## test_stock_des_marchands.gd — Ce qui est épuisé revient, et un étal rebâti est comme avant
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_stock_des_marchands.gd
 ## Sur la carte d'essai. Le stock ne revenait que pour une quête du catalogue rendue : en suivant
-## l'histoire, jamais. Il revient quand une quête de l'histoire finit, et entre deux des dix vagues. Code 1
-## si échec.
+## l'histoire, jamais. Il revient quand une quête de l'histoire finit, et entre deux des dix vagues.
+## Brûlé, l'étal de Gaspard garde de quoi manger et se soigner ; rebâti, il est plein, et chaque chose
+## a repris son allure d'avant. Code 1 si échec.
 
 const GASPARD := "pnj_marchand"
 
@@ -26,6 +27,7 @@ func _lancer() -> void:
 	_verifier(plein.size() == 5 and not 0 in plein.values(), "Gaspard vend cinq nourritures %s" % plein)
 	_une_quete_finit(plein)
 	await _une_vague_tenue(plein)
+	await _un_etal_brule(plein)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	Horloge.imposee = 0
 	DirAccess.remove_absolute(CHEMIN)
@@ -87,3 +89,51 @@ func _une_vague_tenue(plein: Dictionary) -> void:
 	vagues[0]._tenir("essai")
 	_visiter()
 	_verifier(_nourriture() == plein, "une vague tenue : plein %s" % _nourriture())
+
+
+# Ce qu'on voit de l'étal : la matière de chaque chose, si elle se voit, et comment elle est tournée.
+func _allure(corps: Node3D) -> Dictionary:
+	var la := {}
+	for vue: Node in corps.find_children("*", "Node3D", true, false):
+		la[str(corps.get_path_to(vue))] = [vue.visible, vue.rotation.snappedf(0.001), vue.get("material_override")]
+	return la
+
+
+func _un_etal_brule(plein: Dictionary) -> void:
+	print("\n-- Un étal brûle, puis il est rebâti --")
+	for nom: String in _etals.etals:
+		var etal: Node3D = _etals.etals[nom]
+		var avant := _allure(etal.corps)
+		etal.piller()
+		if nom == "EtalPotions":
+			var sauve := _nourriture()
+			var articles: Dictionary = _joueur.marchand.articles_de(GASPARD)
+			_verifier(int(sauve["pain"]) >= 4 and int(articles["potion_vie"]) >= 4 and int(articles["potion_mana"]) >= 4 and int(sauve["ragout"]) == 0,
+				"brûlé, Gaspard a sauvé du pain et des potions, pas le reste %s" % sauve)
+		etal.rebatir()
+		_visiter()
+		if nom == "EtalPotions":
+			_verifier(_nourriture() == plein, "rebâti, son étal est plein %s" % _nourriture())
+		var apres := _allure(etal.corps)
+		var changees := avant.keys().filter(func(c: String) -> bool: return str(avant[c]) != str(apres.get(c)))
+		_verifier(changees.is_empty(), "%s rebâti : tout a repris son allure (%d sur %d changées) %s" % [etal.fiche["nom"], changees.size(), avant.size(),
+			changees.slice(0, 6).map(func(c: String) -> String: return "%s : %s -> %s" % [c, avant[c], apres.get(c)])])
+	print("\n-- Brûlés, la partie fermée et rouverte, puis rebâtis --")
+	var neufs := {}
+	for nom: String in _etals.etals:
+		neufs[nom] = _allure(_etals.etals[nom].corps)
+		_etals.etals[nom].piller()
+	await _quitter()
+	await _ouvrir()
+	await _secondes(3.0)
+	_horloge.avancer(float(_etals.reglages["brule_s"]) + 1.0)
+	await _secondes(1.0)
+	for nom: String in _etals.etals:
+		var etal: Node3D = _etals.etals[nom]
+		_verifier(etal.est_pille() and etal.corps.find_children("*", "GeometryInstance3D", true, false).all(func(v: GeometryInstance3D) -> bool:
+			return v.material_override != null), "%s : toujours brûlé" % etal.fiche["nom"])
+		etal.rebatir()
+		var apres := _allure(etal.corps)
+		var changees: Array = neufs[nom].keys().filter(func(c: String) -> bool: return str(neufs[nom][c]) != str(apres.get(c)))
+		_verifier(changees.is_empty() and apres.size() == neufs[nom].size(), "rebâti : comme avant (%d sur %d changées) %s" % [changees.size(), apres.size(),
+			changees.slice(0, 6).map(func(c: String) -> String: return "%s : %s -> %s" % [c, neufs[nom][c], apres.get(c)])])

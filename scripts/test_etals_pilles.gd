@@ -166,8 +166,10 @@ func _personne_ne_defend() -> void:
 	_verifier(_pilles().size() == 1, "une porte à enfoncer : un seul étal brûle (%d)" % _pilles().size())
 	var etal: Node = _pilles()[0]
 	var id: String = etal.fiche["marchand"]
-	var reste := int(_etals.reglages["reste"])
-	_verifier(avant[id] > reste and _en_vente(id) == reste, "%s vend %d articles au lieu de %d" % [etal.fiche["nom"], _en_vente(id), avant[id]])
+	# Ses articles les moins chers, et un peu de quoi manger et se soigner (« au_moins »).
+	var au_moins: Dictionary = Catalogue.reglages_marchand()["au_moins"]
+	var reste := int(_etals.reglages["reste"]) + au_moins.keys().filter(func(c: String) -> bool: return _joueur.marchand.articles_de(id).has(c)).size()
+	_verifier(avant[id] > reste and _en_vente(id) <= reste and _en_vente(id) >= int(_etals.reglages["reste"]), "%s vend %d articles au lieu de %d" % [etal.fiche["nom"], _en_vente(id), avant[id]])
 	_verifier(_joueur.inventaire.vers_dictionnaire() == sac and root.get_node("Sauvegarde").coffre.vers_dictionnaire() == coffre, "le sac, l'or et le coffre du héros n'ont pas bougé")
 	_verifier(etal._feu != null, "il brûle")
 	_verifier(_joueur.marchand.vendre("epee", _joueur.inventaire) == "", "son marchand achète encore")
@@ -212,10 +214,7 @@ func _rebatir() -> void:
 	_corps.get_node("Regeneration").avancer_temps(60.0)  # la partie vient de s'ouvrir : il se croit encore au combat
 	_verifier(place.clic_droit() and not etal.est_pille() and _joueur.inventaire.compter("buche") == 0, "avec %d bûches, il est rebâti" % buches)
 	_visiter()
-	_verifier(_en_vente(id) <= int(_etals.reglages["reste"]), "ce qui a brûlé ne revient pas : %d articles" % _en_vente(id))
-	_joueur.marchand.cycle = -1
-	_visiter()
-	_verifier(_en_vente(id) > int(_etals.reglages["reste"]), "le stock suivant est entier : %d articles" % _en_vente(id))
+	_verifier(_en_vente(id) > int(_etals.reglages["reste"]), "et il est de nouveau plein : %d articles" % _en_vente(id))
 
 
 # Le héros est là, mais ne se bat pas : elle entre pour de vrai.

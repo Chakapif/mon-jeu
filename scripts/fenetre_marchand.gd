@@ -75,7 +75,8 @@ func ouvrir(pnj: Node3D) -> void:
 func _pourquoi_il_en_manque() -> String:
 	var marchand: Marchand = _joueur().marchand
 	if _pnj.id_pnj in marchand.pilles:
-		return "Son étal a brûlé : il vend ce qu'il a sauvé."
+		return "Son étal a brûlé : il vend ce qu'il a sauvé. Rebâti avec %d bûches, il sera de nouveau plein." % int(
+			Catalogue.reglages_horloge()["pillage"]["rebatir"])
 	if Catalogue.systeme_actif("histoire") and 0 in marchand.articles_de(_pnj.id_pnj).values().map(func(n: Variant) -> int: return int(n)):
 		return "Ce qui est épuisé revient quand ta quête est finie."
 	return ""

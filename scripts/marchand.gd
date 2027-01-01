@@ -123,7 +123,8 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arm
 
 # --- Un étal pillé (système « etals_pilles ») ---
 
-## L'étal de [param id_pnj] brûle : il ne garde que ses « reste » articles les moins chers. Les
+## L'étal de [param id_pnj] brûle : il ne garde que ses « reste » articles les moins chers, et un peu
+## de ce que dit « au_moins » ({objet: nombre}, marchand.json) : de quoi manger et se soigner. Les
 ## ventes du joueur restent à reprendre. Renvoie combien d'articles sont perdus.
 func piller(id_pnj: String) -> int:
 	if id_pnj not in pilles:
@@ -131,9 +132,15 @@ func piller(id_pnj: String) -> int:
 	return _ne_garder_que_le_reste(id_pnj)
 
 
-## Rebâti : ce qui a brûlé ne revient pas, le prochain stock sera entier.
-func rebatir(id_pnj: String) -> void:
+## Rebâti : son étal est de nouveau plein ; ceux des autres ne changent pas.
+func rebatir(id_pnj: String, quetes: GestionnaireQuetes = null, arme := "") -> void:
 	pilles.erase(id_pnj)
+	if quetes == null or not GainsFixes.actif():
+		return
+	var plein := GainsFixes.stock_du_marchand(self, quetes, arme)
+	for cle: String in plein:
+		if vendeur_de(cle) == id_pnj:
+			stock[cle] = maxi(int(stock.get(cle, 0)), int(plein[cle]))
 
 
 ## Le stock sera refait à la prochaine visite : une quête de l'histoire vient de finir (histoire.gd), une
@@ -154,9 +161,11 @@ func _ne_garder_que_le_reste(id_pnj: String) -> int:
 		return int(stock[cle]) > 0 and cle not in sans_fin)
 	articles.sort_custom(func(a: String, b: String) -> bool: return prix_achat(a) < prix_achat(b))
 	var perdus := 0
+	var au_moins: Dictionary = Catalogue.reglages_marchand().get("au_moins", {})
 	for cle: String in articles.slice(int(Catalogue.reglages_horloge()["pillage"]["reste"])):
-		perdus += int(stock[cle])
-		stock[cle] = 0
+		var sauve := mini(int(stock[cle]), int(au_moins.get(cle, 0)))
+		perdus += int(stock[cle]) - sauve
+		stock[cle] = sauve
 	return perdus
 
 
