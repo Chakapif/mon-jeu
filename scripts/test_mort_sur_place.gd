@@ -146,14 +146,30 @@ const NOIR_AU_PLUS_S := 10.0  # la limite, du coup mortel à l'image revenue
 func _mourir(verifier_l_ecran := true) -> float:
 	var deja := _lignes.size()
 	_morts = 0
+	var carte := current_scene
+	var refaite: int = int(_joueur.histoire.depart.get("fois", 0))
+	var manche: int = _auto.manche()
+	var en_quete := _quete() != ""
 	_joueur.personnage.pv_change.connect(_compter_les_morts)
 	var s: float = await super(verifier_l_ecran)
 	_joueur.personnage.pv_change.disconnect(_compter_les_morts)
-	_verifier(_morts == 1, "sa vie n'est annoncée à zéro qu'une fois (%d)" % _morts)
+	if carte == current_scene:
+		_verifier(_morts == 1, "sa vie n'est annoncée à zéro qu'une fois (%d)" % _morts)
+	# Rechargée par le secours, la carte relit le fichier, qui garde 0 : annoncée plusieurs fois, payée une seule.
+	var fois := int(_joueur.histoire.depart.get("fois", 0)) - refaite
+	var payees := _combien(deja, "[combat] mort : ")
+	var tombees := _combien(deja, "[combat] mort du joueur")
+	var perdus := _combien(deja, " perdu : ")
+	_verifier(payees == 1 and tombees == 1 and fois == int(en_quete) and _auto.manche() == manche and perdus <= 1,
+		"payée une seule fois : %d au journal, %d mort du joueur, quête refaite %d fois de plus, manche %d puis %d, %d combat perdu" % [payees, tombees, fois, manche, _auto.manche(), perdus])
 	var evenement := get_first_node_in_group("evenement_manche")
 	_verifier(evenement == null or not evenement._joueur_mort, "les dragons le savent debout")
 	_le_noir(deja)
 	return s
+
+
+func _combien(deja: int, quoi: String) -> int:
+	return _lignes.slice(deja).filter(func(l: String) -> bool: return quoi in l).size()
 
 
 var _morts := 0
@@ -729,6 +745,7 @@ func _pendant_la_chute() -> void:
 	print("\n-- Ce qui arrive entre le coup mortel et le noir --")
 	await _amener("3", "retour")
 	var id := _quete()
+	PiecesDesQuetes._donnees(_joueur).erase(id + "#0")  # les cas d'avant ont pu finir cette quête
 	PiecesDesQuetes.rattraper(_joueur, _d())
 	var avant := _photo()
 	await _finir_la_quete(id)
