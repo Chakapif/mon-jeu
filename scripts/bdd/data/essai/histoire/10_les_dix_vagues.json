@@ -111,9 +111,9 @@
 				"_remplacees": "La vague 10 du château appelle les dragons, pas l'armée : la 9 revient à sa place, les suivantes gardent leur force. Choix provisoire.",
 				"remplacees": {"10": 9},
 				"premiere_pause_s": 6.0,
-				"pause_s": 90.0,
+				"pause_s": 30.0,
 				"pauses_longues": {
-					"6": 150.0
+					"6": 60.0
 				},
 				"part_de_la_bourse": 0.5,
 				"prix_min": 150,

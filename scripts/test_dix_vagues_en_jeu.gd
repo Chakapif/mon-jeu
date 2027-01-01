@@ -116,7 +116,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
 	var reglages: Dictionary = Recit.quete(QUETE)["etapes"].filter(func(e: Dictionary) -> bool: return e["id"] == "armee")[0]["reglages"]
-	_verifier(float(reglages["pauses_longues"]["6"]) >= 120.0, "après la sixième, le temps d'aller au bois et de rebâtir (%.0f s)" % reglages["pauses_longues"]["6"])
+	_verifier(float(reglages["pauses_longues"]["6"]) >= 60.0, "après la sixième, plus de temps d'aller au bois et de rebâtir (%.0f s)" % reglages["pauses_longues"]["6"])
 	reglages["pause_s"] = 1.0
 	reglages["premiere_pause_s"] = 1.0
 	root.get_node("Joueur").personnage.immortel = true
