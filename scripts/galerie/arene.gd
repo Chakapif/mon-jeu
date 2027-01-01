@@ -16,6 +16,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Exposition := preload("res://scripts/galerie/exposition.gd")
 const Fenetre := preload("res://scripts/galerie/fenetre_montreur.gd")
+const FenetreNoter := preload("res://scripts/galerie/fenetre_noter.gd")
 const SOL := preload("res://scripts/galerie/sol_arene.gdshader")
 const PNJ_AMICAL := preload("res://scenes/pnj_amical.tscn")
 const COMMANDES := "res://scripts/commandes_terminal.gd"  # manque aux versions publiées
@@ -34,6 +35,7 @@ var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGLA
 var mesures: Dictionary = reglages["arene"]
 var exposition: Exposition
 var fenetre: Fenetre
+var fenetre_noter: FenetreNoter
 var montreur: Node3D
 var dedans := false
 var eloignes: Array[Vector3] = []  # où sont allés les postes d'ennemis trop proches
@@ -62,6 +64,9 @@ func _ready() -> void:
 	add_child(exposition)
 	fenetre = Fenetre.new(self)
 	add_child(fenetre)
+	fenetre_noter = FenetreNoter.new(exposition, reglages)
+	add_child(fenetre_noter)
+	fenetre.noter_demande.connect(fenetre_noter.ouvrir)
 	if ResourceLoader.exists(COMMANDES):
 		load(COMMANDES).ajouter("galerie", "à l'arène, devant le montreur, pour voir les modèles à choisir ; la même commande te ramène",
 			func(_mots: PackedStringArray) -> String: return aller_ou_revenir())
