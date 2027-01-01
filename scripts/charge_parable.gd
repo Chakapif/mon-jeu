@@ -416,6 +416,8 @@ func _toucher(heros: Node3D, combat: Node) -> void:
 	var degats := roundi(maximum * _ennemi.part_du_gros_coup * part)
 	_debug().annoncer_attaque(_ennemi, _nom())
 	combat.recevoir_degats(degats, true, _ennemi.personnage.obtenir_nom())
+	if not is_instance_valid(heros):
+		return
 	if recul > 0.05:
 		Bousculade.bousculer(heros, sens, recul)
 	var etourdi := float(_fiche["etourdi_s"])

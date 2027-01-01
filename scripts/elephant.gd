@@ -446,7 +446,7 @@ func _voit_joueur() -> bool:
 	var depart := global_position + Vector3.UP * HAUTEUR_REGARD
 	var requete := PhysicsRayQueryParameters3D.create(depart,
 		Cibles.point_vise(_joueur), Calques.DECOR)
-	if attire_par != null:
+	if is_instance_valid(attire_par):
 		requete.exclude = Cibles.corps_a_ignorer(self)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	return touche.is_empty() or touche.collider == _joueur
