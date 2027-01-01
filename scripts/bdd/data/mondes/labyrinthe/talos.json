@@ -1,5 +1,7 @@
 {
 	"_": "Talos, le géant de bronze du parvis (scripts/mondes/talos/talos.gd). Suit docs/conception/2026-12-29-nouveaux-boss.md, partie 5. Mètres, secondes, degrés ; « part » : ce qu'un coup retire de la vie maximale du héros (fautes : majeure 0,25, mineure 0,15). Tout est provisoire.",
+	"_combat": "Le combat est en chantier. « parvis » : l'ancien, sur le parvis seul (talos.gd). « chasse » : le nouveau, dans tout le labyrinthe (chasse.gd), à n'allumer que complet. Dans le jeu, /talos chasse ou /talos parvis change sur place.",
+	"combat": "parvis",
 	"talos": {
 		"nom": "Talos",
 		"_vie_s": "Sa vie : ce qu'un héros de son niveau retire en autant de secondes à pleine force (ExamenDegats), comme Garlon.",
@@ -31,6 +33,23 @@
 		"brulant": { "_": "Le bronze rougit depuis les pieds, le sol fume. Sortir en « sortir_s », revenir quand il noircit.", "annonce_s": 0.6, "sortir_s": 2.5, "chaud_s": 3.0, "rayon_m": 7.5, "part": 0.25, "tous_les_s": 16.0 },
 		"main": { "_": "Il se penche, son ombre s'étale devant lui. Passer entre ses jambes.", "annonce_s": 1.7, "reprise_s": 1.8, "long_m": 13.0, "large_m": 12.0, "entre_jambes_m": 1.4, "part": 0.15, "tous_les_s": 10.0 },
 		"paume": { "_": "À genoux : la main tombe là où est le héros. Il y laisse son poids : le talon est en l'air derrière lui.", "annonce_s": 1.8, "fixe_s": 0.45, "reprise_s": 1.8, "rayon_m": 2.6, "part": 0.25 }
+	},
+	"_chasse": "Le nouveau combat (chasse.gd) : il chasse le héros dans les couloirs. Tout est provisoire. « remplace » : ce qui change dans le reste de ce fichier pendant la chasse (sa vie, ce que valent les coups debout, son pas). « large_m » : sa largeur d'épaules, bras compris ; les murs ne se ferment pas à moins de « ecart_des_murs_m » de lui. « pivot_deg » : au-delà de cet angle il pivote sur place, de « pivot_pas_deg » par pas, chacun en « pivot_s ». « tourne_deg_s » : sinon il tourne en marchant. « murs_toutes_les_s » : d'un mugissement à l'autre pendant la chasse. « parvis » : là où il marche hors de l'enclos, au nord (x, z de deux coins) ; « seuil_m » : où il s'aligne devant la porte de la mer. « mains » : il marche les mains devant lui, à cette hauteur au-dessus des hanches, à cette distance et à cet écart. « coups » : ceux qu'il porte. « genoux_s » : le temps qu'il reste à genoux, pris dans un piège. « pas » : chaque pied posé s'entend et secoue l'écran jusqu'à « portee_m », au plus de « secousse_m » ; le journal dit qu'on l'entend à moins de « entendu_m ». « rocher » : il ne le lance que s'il voit le héros sans mur entre eux, regardé toutes les « regard_s » ; le bloc vole droit (« cloche_m » de flèche), et le premier mur sur sa route l'arrête. « colere » : ce qui changerait chaque fois qu'il se relève ; éteint, rien ne change.",
+	"chasse": {
+		"remplace": {
+			"talos": { "vie_s": 42.0, "facteurs": { "ferme": 0.1, "talon": 0.1, "genou": 1.0 } },
+			"corps": { "pas_s": 0.8 }
+		},
+		"large_m": 6.0, "ecart_des_murs_m": 3.0,
+		"mains": { "haut_m": 2.4, "devant_m": 3.2, "ecart_m": 2.2 },
+		"pivot_deg": 50.0, "pivot_pas_deg": 60.0, "pivot_s": 0.5, "tourne_deg_s": 120.0,
+		"murs_toutes_les_s": 12.0,
+		"parvis": [-19.0, -103.0, 19.0, -65.0], "seuil_m": 6.0,
+		"coups": ["ecrasement", "balayage", "rocher"],
+		"genoux_s": 8.0,
+		"pas": { "portee_m": 60.0, "secousse_m": 0.16, "entendu_m": 40.0, "son": "choc" },
+		"rocher": { "regard_s": 0.25, "cloche_m": 1.0, "yeux_m": 6.0 },
+		"colere": { "allumee": false, "allure_par_releve": 0.1, "coups_par_releve": [["brulant"], ["main"]] }
 	},
 	"_retour": "Le héros à bout : rien n'est perdu, le combat recommence à neuf (essai_mj.gd). Où le héros revient : au milieu du parvis, à « devant_m » de Talos.",
 	"retour": { "devant_m": 9.0 },
