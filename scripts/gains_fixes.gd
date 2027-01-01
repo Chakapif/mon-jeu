@@ -296,6 +296,11 @@ static func outils_du_marchand(reputation: int) -> Dictionary:
 	return articles
 
 
+## Ce que le marchand [param id_pnj] vendra de mieux plus tard : [{"cle", "reputation"}].
+static func a_venir(_id_pnj: String, _reputation: int) -> Array:
+	return []
+
+
 # --- Le coffre de l'aube (grand siège) ---
 
 const SOURCE_AUBE := "coffre:aube"
@@ -336,3 +341,4 @@ static func versions() -> Array[String]:
 		if tendance not in vues:
 			vues.append(tendance)
 	return vues
+
