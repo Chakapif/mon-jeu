@@ -241,16 +241,16 @@ func _physics_process(delta: float) -> void:
 	if etat == Etat.MORT:
 		return
 	vitesse_voulue = Vector3.ZERO
-	if _joueur == null or not is_instance_valid(_joueur):
-		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
-		if _joueur is PhysicsBody3D:
+	if _cible == null or not is_instance_valid(_cible):
+		_cible = get_tree().get_first_node_in_group("joueur") as Node3D
+		if _cible is PhysicsBody3D:
 			# Pas de choc entre eux : son corps rond écrasait le joueur par le
 			# dessus. Il est écarté à plat (_ecarter_joueur).
-			add_collision_exception_with(_joueur)
-			(_joueur as PhysicsBody3D).add_collision_exception_with(self)
+			add_collision_exception_with(_cible)
+			(_cible as PhysicsBody3D).add_collision_exception_with(self)
 	var distance := INF
-	if _joueur != null:
-		distance = Bulle.distance_a_plat(global_position, _joueur.global_position)
+	if _cible != null:
+		distance = Bulle.distance_a_plat(global_position, _cible.global_position)
 	lecteur.active = traque or distance <= Bulle.RAYON_ENTREE_ENNEMIS
 	var avant_le_pas := global_position
 	if etat == Etat.ATTAQUE:
@@ -312,9 +312,9 @@ func _terrain_sous(point: Vector3) -> float:
 func _poursuivre(delta: float) -> void:
 	_passe_outre = false
 	_tracer(delta, _ou_aller)
-	if (not _perche and distance_bord(_joueur.global_position) <= CONTACT) or _au_bout():
+	if (not _perche and distance_bord(_cible.global_position) <= CONTACT) or _au_bout():
 		_repere = Vector3.INF
-		_tourner_vers(_joueur.global_position - global_position, delta)
+		_tourner_vers(_cible.global_position - global_position, delta)
 		if _geste_courant != "attente":
 			_geste("attente")
 		_glisser(delta, Vector3.ZERO)
@@ -322,7 +322,7 @@ func _poursuivre(delta: float) -> void:
 	if _geste_courant != "marche":
 		_geste("marche")
 	if _route.is_empty():
-		_tourner_vers(_joueur.global_position - global_position, delta)
+		_tourner_vers(_cible.global_position - global_position, delta)
 		_glisser(delta, avant() * vitesse)
 	else:
 		_suivre_la_route(delta)
@@ -331,7 +331,7 @@ func _poursuivre(delta: float) -> void:
 # Sous le joueur ; s'il est perché, une place d'où le menacer. Elle ne change que
 # s'il se déplace là-haut.
 func _ou_aller() -> Vector3:
-	var joueur := _joueur.global_position
+	var joueur := _cible.global_position
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
 	var sol := _terrain_sous(joueur)
 	# Sur les premières marches de l'escalier, il reste à sa portée.
@@ -439,7 +439,7 @@ func _va_tout_droit(direction: Vector3, longueur: float) -> bool:
 func _voie_libre() -> bool:
 	if _perche or not _voit_le_joueur():
 		return false
-	var vers := _joueur.global_position - global_position
+	var vers := _cible.global_position - global_position
 	vers.y = 0.0
 	var direction := vers.normalized()
 	var course := maxf(vers.length() - _avant_du_corps(), 0.0)
@@ -449,14 +449,14 @@ func _voie_libre() -> bool:
 # Les arbres ne comptent pas : il les traverse, et son feu aussi.
 func _voit_le_joueur() -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-		global_position + Vector3.UP * 2.0, _joueur.global_position + Vector3.UP, 1,
+		global_position + Vector3.UP * 2.0, _cible.global_position + Vector3.UP, 1,
 		_exclus_joueur())).is_empty()
 
 
 # Le joueur dans l'emprise du corps en est sorti à plat : par le flanc le plus
 # proche, ou par un autre côté si un mur le retient. Rien ne le retient jamais.
 func _ecarter_joueur(delta: float) -> void:
-	var joueur := _joueur as CharacterBody3D
+	var joueur := _cible as CharacterBody3D
 	if joueur == null or collision.disabled:
 		return
 	var haut := joueur.global_position.y - global_position.y
@@ -588,8 +588,8 @@ func _hauteur_sol(point: Vector3) -> float:
 
 func _exclus_joueur() -> Array[RID]:
 	var exclus: Array[RID] = []
-	if _joueur is CollisionObject3D:
-		exclus.append(_joueur.get_rid())
+	if _cible is CollisionObject3D:
+		exclus.append(_cible.get_rid())
 	return exclus
 
 
@@ -785,7 +785,7 @@ func _pause() -> void:
 
 
 func _combattre(delta: float, distance: float) -> void:
-	if _joueur == null:
+	if _cible == null:
 		oublier_joueur()
 		return
 	# En pleine charge, on le laisse finir avant de juger de la fuite.
@@ -795,7 +795,7 @@ func _combattre(delta: float, distance: float) -> void:
 		return
 	temps -= delta
 	_avancer_la_tete()
-	var vers_joueur := _joueur.global_position - global_position
+	var vers_joueur := _cible.global_position - global_position
 	match phase:
 		Phase.PAUSE:
 			if duel != null and duel.griffe():
@@ -821,9 +821,9 @@ func _combattre(delta: float, distance: float) -> void:
 				_pause()
 			elif duel != null:
 				duel.coups.frapper("cethiel", "souffle", _brule)
-			elif _brule(_joueur.global_position):
+			elif _brule(_cible.global_position):
 				# Protégé (bouclier, /immortel), il peut y rester : pas une ligne par image.
-				if _tuer_le_joueur("souffle") and (not _joueur_vivant() or get_node("/root/Debug").une_par_seconde("souffle")):
+				if _tuer_le_joueur("souffle") and (not _cible_vivante() or get_node("/root/Debug").une_par_seconde("souffle")):
 					_noter_attaque("souffle", true)
 			else:
 				CoupEvite.juger(get_tree(), _brule, self, "souffle")
@@ -878,14 +878,14 @@ func _frapper_le_sol() -> void:
 		Effets.poussiere(self, _contour(0.0), _contour(rayon))
 	_annuler_attaque()
 	_son("pied")
-	var touche: bool = dans_le_coup_de_pied(_joueur.global_position) if duel == null \
+	var touche: bool = dans_le_coup_de_pied(_cible.global_position) if duel == null \
 			else duel.coups.frapper("cethiel", "coup de pied", _sous_le_pied)
 	_noter_attaque("coup de pied", touche)
 	if duel == null:  # à deux, coups_dragons.gd pose la question
 		CoupEvite.juger(get_tree(), dans_le_coup_de_pied, self, "coup de pied")
 	if touche:
 		get_node("/root/Debug").noter_touche(self, "pied")
-		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
+		Etourdissement.appliquer(_cible, reglages["pied"]["duree_etourdi"])
 		_journal("joueur étourdi %.1f s" % float(reglages["pied"]["duree_etourdi"]))
 	if duel != null:
 		if etat == Etat.ATTAQUE:  # ce coup peut tuer, et la mort le calme
@@ -1018,13 +1018,13 @@ func preparer_charge() -> void:
 	_combos = 0
 	var charge: Dictionary = reglages["charge"]
 	_entrer(Phase.BALANCE, charge["annonce"])
-	_tourner_vers(_joueur.global_position - global_position)
+	_tourner_vers(_cible.global_position - global_position)
 	# Jusqu'un peu après le joueur, et pas plus : le couloir a cette longueur.
 	# Sans "depassement" dans les données, la course est de longueur fixe.
 	var voulue: float = charge["distance"]
 	if charge.has("depassement"):
 		voulue = maxf(float(charge.get("distance_min", 0.0)),
-			Bulle.distance_a_plat(global_position, _joueur.global_position) + float(charge["depassement"]))
+			Bulle.distance_a_plat(global_position, _cible.global_position) + float(charge["depassement"]))
 	_longueur = _course_libre(voulue)
 	if float(charge["verrou_avant"]) >= float(charge["annonce"]):
 		var museau := _avant_du_corps()
@@ -1107,7 +1107,7 @@ func _foncer(delta: float) -> void:
 		if etat == Etat.ATTAQUE and (_parcouru >= _longueur - 0.05 or avance < allure * delta * 0.4):
 			_finir_charge()
 		return
-	if _fauche(_joueur.global_position, depart, avance):
+	if _fauche(_cible.global_position, depart, avance):
 		if _tuer_le_joueur("charge"):
 			_noter_attaque("charge", true)
 		if not CoupsPlafonnes.actif():
@@ -1145,14 +1145,14 @@ func _finir_charge() -> void:
 # Quels que soient le niveau et l'armure. Avec « coups_plafonnes », une part de la vie, une
 # seule fois par souffle et par charge. Vrai si le coup a porté.
 func _tuer_le_joueur(attaque := "attaque") -> bool:
-	var combat := _joueur.get_node_or_null("CombatJoueur")
+	var combat := _cible.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.est_vivant():
 		return false
 	if CoupsPlafonnes.actif() and _deja_touche and attaque != "météorite":
 		return false
 	get_node("/root/Debug").annoncer_attaque(self, Phase.keys()[phase].to_lower())
 	if CoupsPlafonnes.actif():
-		var porte := CoupsPlafonnes.frapper(_joueur, attaque, "%s de %s" % [attaque, personnage.obtenir_nom()])
+		var porte := CoupsPlafonnes.frapper(_cible, attaque, "%s de %s" % [attaque, personnage.obtenir_nom()])
 		if porte:
 			_deja_touche = attaque != "météorite"
 			_journal("%s : %d %% de la vie du joueur" % [attaque, roundi(CoupsPlafonnes.part(attaque) * 100.0)])
@@ -1183,8 +1183,8 @@ func _journal(message: String) -> void:
 
 func _noter_attaque(type: String, touche: bool) -> void:
 	var ou := ""
-	if touche and _joueur != null and _joueur.is_inside_tree():
-		var p := _joueur.global_position
+	if touche and _cible != null and _cible.is_inside_tree():
+		var p := _cible.global_position
 		ou = " (joueur en %.1f, %.1f, %.1f)" % [p.x, p.y, p.z]
 	_journal("%s, joueur %s%s" % [type, "touché" if touche else "manqué", ou])
 

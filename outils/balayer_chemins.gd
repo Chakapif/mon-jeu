@@ -169,7 +169,7 @@ func _partir(numero: int) -> Dictionary:
 	_scene.add_child(ennemi)
 	ennemi.reapparition = 0.0
 	ennemi.distance_abandon = 0.0
-	ennemi._joueur = but
+	ennemi._cible = but
 	ennemi._changer_etat(ennemi.Etat.POURSUITE)
 	return {"trajet": trajet, "vitesse": ennemi.vitesse, "parti": float(Engine.get_physics_frames()) / Suivi.PAR_SECONDE,
 		"suivi": Suivi.new(ennemi, but, "%s#%d" % [ennemi.id_pnj, numero + 1])}

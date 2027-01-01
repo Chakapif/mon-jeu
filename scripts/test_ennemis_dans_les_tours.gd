@@ -219,7 +219,7 @@ func _tester_heros_qui_court(lieu: Dictionary) -> void:
 	_poser(la)
 	var e := _creer()
 	_lancer_vers(e, lieu["depart"])
-	e._trouver_le_joueur()
+	e._trouver_sa_cible()
 	e.route._anticipation = 1.0
 	_joueur.velocity = Vector3(10, 0, 0)
 	e._physics_process(1.0 / 60.0)
@@ -275,7 +275,7 @@ func _tester_les_coups(lieu: Dictionary) -> void:
 	gros.set_physics_process(false)
 	gros.global_position = lieu["depart"]
 	gros.rayon_corps = 2.5
-	gros._trouver_le_joueur()
+	gros._trouver_sa_cible()
 	_poser(lieu["buts"]["la salle"])
 	_verifier(gros._hors_d_atteinte() and CoupDonne._depuis_un_abri(gros), "héros dans la salle : il rentre chez lui, et les coups ne le blessent pas")
 	gros.free()

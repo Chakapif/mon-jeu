@@ -120,7 +120,7 @@ func _coup_de_pied() -> void:
 
 func _souffle() -> void:
 	_boss.traque = true
-	_boss._joueur = _joueur
+	_boss._cible = _joueur
 	_boss._frapper_le_sol()
 	var zone: Node3D = _boss._zone
 	var marge: float = _boss.reglages["souffle"]["marge_joueur"]

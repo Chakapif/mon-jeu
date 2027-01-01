@@ -140,14 +140,14 @@ func touche(point: Vector3) -> bool:
 # poursuivant, si sa fiche dit « debut_m ».
 func _peut_commencer() -> bool:
 	if not _ennemi.etat in [_ennemi.Etat.ATTAQUE, _ennemi.Etat.POURSUITE] or _ennemi._impact_dans >= 0.0 or _ennemi._recharge > 0.0 \
-			or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
+			or not is_instance_valid(_ennemi._cible) or not _ennemi._cible_vivante():
 		return false
-	var ecart: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
+	var ecart: Vector3 = _ennemi._cible.global_position - _ennemi.global_position
 	var distance := Vector2(ecart.x, ecart.z).length()
 	var au_contact: bool = _ennemi.etat == _ennemi.Etat.ATTAQUE and distance <= _ennemi.portee_attaque
-	if not au_contact and (distance > fiche.get("debut_m", 0.0) or not _ennemi._voit_joueur()):
+	if not au_contact and (distance > fiche.get("debut_m", 0.0) or not _ennemi._voit_sa_cible()):
 		return false
-	if au_contact and MurEntre.arrete(_ennemi, _ennemi._joueur):
+	if au_contact and MurEntre.arrete(_ennemi, _ennemi._cible):
 		return false
 	# Son tour en dernier : demandé et obtenu, il est pris.
 	return absf(ecart.y) < HAUTEUR_TOUCHEE \
@@ -159,7 +159,7 @@ func _annoncer() -> void:
 	if not _suite.is_empty():
 		fiche = _ennemi.donnees["geste_annonce"].merged(_suite[_rang], true)
 		_rang = (_rang + 1) % _suite.size()
-	var vers: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
+	var vers: Vector3 = _ennemi._cible.global_position - _ennemi.global_position
 	vers.y = 0.0
 	centre = _ennemi.global_position + vers.normalized() * float(fiche["devant_m"])
 	annonce = fiche["annonce_s"]

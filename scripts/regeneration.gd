@@ -80,7 +80,7 @@ func _un_ennemi_le_vise() -> bool:
 		var etat = ennemi.get("etat")
 		if not etat is int or not etat in [1, 2, 3]:  # ennemi.gd : POURSUITE, ATTAQUE, TOUCHE
 			continue
-		if ennemi.get("_joueur") == null or not ennemi.has_method("est_vivant") or not ennemi.est_vivant():
+		if ennemi.get("_cible") == null or not ennemi.has_method("est_vivant") or not ennemi.est_vivant():
 			continue
 		var marche = ennemi.get("marche")
 		if marche != null and marche.has_method("en_poursuite") and not marche.en_poursuite():

@@ -110,7 +110,7 @@ func _ouvrir() -> void:
 	_attaques = evenement._acteur("dragon_volant").get_node("Attaques")
 	_attaques.set_physics_process(false)
 	_boss = get_first_node_in_group("boss")
-	_boss._joueur = _joueur
+	_boss._cible = _joueur
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 1})
 	_donnees.personnage.definir_niveau(8)
 	for piece in ([["torse", "robe_magicien"], ["arme", "baton"]] if _sort == "bouclier_magique" else [["torse", "cape_elfe"], ["arme", "arc"]]):
@@ -188,7 +188,7 @@ func _squelette() -> void:
 	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 	ennemi.id_pnj = "squelette_hache"
 	current_scene.add_child(ennemi)
-	ennemi._joueur = _joueur
+	ennemi._cible = _joueur
 	ennemi._impact_dans = 0.0
 	ennemi._attaquer(0.1, Vector3.FORWARD, true)
 	ennemi.free()
@@ -203,7 +203,7 @@ func _gardien() -> void:
 	gardien.rayon_ile = 10.0
 	gardien.marge_bord = 1.0
 	current_scene.add_child(gardien)
-	gardien._joueur = _joueur
+	gardien._cible = _joueur
 	gardien.zones = [gardien._zone(_sol, 6.0)]
 	gardien._dessiner(gardien.zones[0])
 	gardien.annonce = 0.0
@@ -367,7 +367,7 @@ func _ouvrir_en_chevalier() -> void:
 	await _porter("cuirasse", "epee")
 	await get_first_node_in_group("evenement_manche")._presenter("boss", true)
 	_boss.get_node("Griffes").set_physics_process(false)
-	_boss._joueur = null  # il le trouve tout seul, et ne se cogne pas à lui
+	_boss._cible = null  # il le trouve tout seul, et ne se cogne pas à lui
 	await _temps(0.1)
 	await _neuf()
 

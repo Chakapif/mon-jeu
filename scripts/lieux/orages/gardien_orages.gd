@@ -237,7 +237,7 @@ func _poser_eteint() -> void:
 
 
 func commencer(contre: Node3D) -> void:
-	_joueur = contre
+	_cible = contre
 	_soigner()
 	_changer_etat(Etat.ATTAQUE)
 	epargner("")
@@ -314,8 +314,8 @@ func _fermer_la_fenetre(pourquoi: String) -> void:
 		return
 	signe_vulnerable.fermer()
 	# Un sort commencé pendant la fenêtre compte en entier, même s'il arrive juste après.
-	if is_instance_valid(_joueur) and _joueur.get_node("CombatJoueur").incante():
-		_sorts_de_la_fenetre.append(str(_joueur.get_node("CombatJoueur").incantation().get("id", "")))
+	if is_instance_valid(_cible) and _cible.get_node("CombatJoueur").incante():
+		_sorts_de_la_fenetre.append(str(_cible.get_node("CombatJoueur").incantation().get("id", "")))
 	_grace = float(_armure["grace_s"])
 	lecteur.speed_scale = 1.0
 	_pose_a_genou.clear()
@@ -447,7 +447,7 @@ func _marcher_encore(secondes: float) -> void:
 
 
 func _marcher(delta: float) -> void:
-	if _joueur == null:
+	if _cible == null:
 		return
 	var vers := _vers_le_heros()
 	_tourner_vers(vers, delta)
@@ -485,10 +485,10 @@ func _choisir(loin: float) -> void:
 
 # Le bouclier du héros se recharge, ou sa main est prise : il ne demande pas l'impossible.
 func _peut_parer(dans_s: float) -> bool:
-	var porteur := _joueur.get_node_or_null("Porteur")
+	var porteur := _cible.get_node_or_null("Porteur")
 	if porteur != null and porteur.porte() != null:
 		return false
-	var combat := _joueur.get_node("CombatJoueur")
+	var combat := _cible.get_node("CombatJoueur")
 	return combat.bouclier_leve() or combat.recharge_restante("blocage") <= dans_s - float(regles["reaction_s"])
 
 
@@ -503,7 +503,7 @@ func _annoncer(nom: String) -> void:
 	_sens = _vers_le_heros().normalized()
 	_pied = global_position + _sens * float(coup.get("devant_m", 0.0))
 	_annonce = float(coup["annonce_s"])
-	_signe = Signes.parer(get_parent(), _joueur, global_position) if se_pare() \
+	_signe = Signes.parer(get_parent(), _cible, global_position) if se_pare() \
 		else Signes.esquiver(get_parent(), coup, _pied, _sens)
 	get_node("/root/Debug").noter_attaque(self, nom, _annonce + 0.3)
 	_jouer(anim_attaque, true)
@@ -514,7 +514,7 @@ func _annoncer(nom: String) -> void:
 func _lever() -> void:
 	var part := clampf(_depuis / _annonce, 0.0, 1.0)
 	if se_pare():
-		_signe.accompagner(_joueur, part)
+		_signe.accompagner(_cible, part)
 	else:
 		_signe.suivre(part)
 	if _reste > 0.0:
@@ -525,10 +525,10 @@ func _lever() -> void:
 	frappe_le_sol.emit(_pied)
 	var apres := float(coup["apres_s"])
 	var pare := false
-	if _joueur == null or not est_dans_la_zone(_joueur.global_position):
+	if _cible == null or not est_dans_la_zone(_cible.global_position):
 		fait.emit("evite", nom_du_coup)
-	elif se_pare() and _joueur.get_node("CombatJoueur").bloque_le_coup():
-		if _joueur.get_node("CombatJoueur").bouclier_leve():
+	elif se_pare() and _cible.get_node("CombatJoueur").bloque_le_coup():
+		if _cible.get_node("CombatJoueur").bouclier_leve():
 			fait.emit("pare", nom_du_coup)
 			if etat == Etat.MORT:
 				return  # la parade l'a tué (« Riposte », sicaire.gd) : il reste à terre
@@ -540,7 +540,7 @@ func _lever() -> void:
 	else:
 		_blesser(coup, nom_du_coup)
 		if se_pare():
-			CoupDore.toucher(_joueur, nom_du_coup, self, false)
+			CoupDore.toucher(_cible, nom_du_coup, self, false)
 	_changer(Gardien.SOUFFLE, apres)
 	_titube = pare
 
@@ -595,7 +595,7 @@ func _viser_avec_la_lance(delta: float) -> void:
 	_lacher_le_signe(true)
 	_prochaine_lance = float(regles["lance"]["toutes_les_s"])
 	fait.emit("lance", "")
-	if _joueur != null and est_dans_la_zone(_joueur.global_position):
+	if _cible != null and est_dans_la_zone(_cible.global_position):
 		_blesser(coup, "lance")
 	else:
 		fait.emit("evite", "lance")
@@ -649,7 +649,7 @@ func _entamer(sort: String) -> void:
 	_noter_les_coups_perdus()
 	if not sort.begins_with("auto_attaque"):
 		fait.emit("ricoche", sort)
-	var vers := _vers_le_heros().normalized() if _joueur != null else Vector3.FORWARD
+	var vers := _vers_le_heros().normalized() if _cible != null else Vector3.FORWARD
 	var ici := global_position + Vector3.UP * 1.5 + vers * rayon_corps
 	for i in 3:
 		FoudreDuCiel.arc(get_parent(), ici, ici + (vers + Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1))).normalized() * 0.35,
@@ -674,8 +674,8 @@ func _blesser(fiche: Dictionary, nom: String) -> void:
 	get_node("/root/Debug").annoncer_attaque(self, nom)
 	var faute := float(regles["fautes"][fiche["faute"]]) * force
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	Bousculade.bousculer(_joueur, _sens, float(fiche.get("recul_m", 0.0)))
-	_joueur.get_node("CombatJoueur").recevoir_degats(
+	Bousculade.bousculer(_cible, _sens, float(fiche.get("recul_m", 0.0)))
+	_cible.get_node("CombatJoueur").recevoir_degats(
 		roundi(maximum * minf(RegleDegats.avant_armure(faute, rarete_de_reference()), COUP_MAX)), true, nom)
 
 
@@ -718,7 +718,7 @@ func _lacher_le_signe(il_frappe: bool) -> void:
 
 
 func _vers_le_heros() -> Vector3:
-	return Vector3.ZERO if _joueur == null else (_joueur.global_position - global_position) * Vector3(1, 0, 1)
+	return Vector3.ZERO if _cible == null else (_cible.global_position - global_position) * Vector3(1, 0, 1)
 
 
 func _ecart_d_angle() -> float:

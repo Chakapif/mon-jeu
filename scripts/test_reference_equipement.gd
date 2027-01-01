@@ -167,7 +167,7 @@ func _squelette(id: String) -> CharacterBody3D:
 	_scene.add_child(ennemi)
 	ennemi.set_physics_process(false)
 	ennemi.global_position = _joueur.global_position + Vector3(1.0, 0.0, 0.0)
-	ennemi._joueur = _joueur
+	ennemi._cible = _joueur
 	await _images(1)
 	return ennemi
 

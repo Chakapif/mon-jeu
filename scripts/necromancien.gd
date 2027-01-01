@@ -90,7 +90,7 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 # À sa distance du héros, dans la ligne d'un des siens : il faut contourner celui-ci ou
 # passer au travers. Celui qui demande le moins de chemin.
 func _ou_se_tenir() -> Vector3:
-	var heros := _joueur.global_position
+	var heros := _cible.global_position
 	var distance := float(_reglages["distance_m"])
 	var depuis := _a_plat(global_position - heros).normalized()
 	var choisie := depuis
@@ -115,7 +115,7 @@ func _ou_se_tenir() -> Vector3:
 # --- Les sorts --------------------------------------------------------------------
 
 func _choisir_un_sort(a_portee: bool) -> bool:
-	if _a_plat(_joueur.global_position - global_position).length() > PORTEE_DES_SORTS:
+	if _a_plat(_cible.global_position - global_position).length() > PORTEE_DES_SORTS:
 		return false
 	if _relever_dans <= 0.0 and releves < int(_reglages["relever"]["maximum"]):
 		_corps_vises = _les_tombes()
@@ -142,11 +142,11 @@ func _les_tombes() -> Array:
 
 func _la_ou_il_va() -> Vector3:
 	var course := Vector3.ZERO
-	if _joueur is CharacterBody3D:
-		course = _a_plat(_joueur.velocity) * float(_reglages["crane"]["devance_s"])
-	var ou := _joueur.global_position + course.limit_length(_reglages["crane"]["devance_max_m"])
+	if _cible is CharacterBody3D:
+		course = _a_plat(_cible.velocity) * float(_reglages["crane"]["devance_s"])
+	var ou := _cible.global_position + course.limit_length(_reglages["crane"]["devance_max_m"])
 	var sol: Variant = PlaceDeCombat.terrain(self, ou + Vector3.UP * 1.5)
-	if sol != null and absf(sol - _joueur.global_position.y) < HAUTEUR_TOUCHEE:
+	if sol != null and absf(sol - _cible.global_position.y) < HAUTEUR_TOUCHEE:
 		ou.y = sol
 	return ou
 
@@ -155,7 +155,7 @@ func _incanter(lequel: Magie, duree: float, ou: Array[Vector3]) -> void:
 	sort = lequel
 	reste = duree
 	lieux = ou
-	_regarder((lieux[0] if sort == Magie.CRANE else _joueur.global_position) - global_position)
+	_regarder((lieux[0] if sort == Magie.CRANE else _cible.global_position) - global_position)
 	_jouer(GESTES[sort], true)
 	# Le geste dure ce que dure l'incantation.
 	lecteur.speed_scale = lecteur.current_animation_length / duree if lecteur.current_animation != "" else 1.0
@@ -171,7 +171,7 @@ func tenir(delta: float) -> bool:
 		return true
 	if sort == Magie.AUCUN:
 		return false
-	if etat != Etat.ATTAQUE or not is_instance_valid(_joueur) or not _joueur_vivant():
+	if etat != Etat.ATTAQUE or not is_instance_valid(_cible) or not _cible_vivante():
 		_finir_le_sort(false)
 		return false
 	reste -= delta

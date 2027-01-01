@@ -174,13 +174,13 @@ func touche(point: Vector3) -> bool:
 func _peut_bondir() -> bool:
 	if _attente_bond > 0.0 or not _ennemi.attaque.is_empty() or _ennemi.etat != _ennemi.Etat.POURSUITE \
 			or not _au_contact() or not _ennemi.is_on_floor() \
-			or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
+			or not is_instance_valid(_ennemi._cible) or not _ennemi._cible_vivante():
 		return false
-	var ecart: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
+	var ecart: Vector3 = _ennemi._cible.global_position - _ennemi.global_position
 	var loin := Vector2(ecart.x, ecart.z).length()
 	return loin >= fiche["de_m"] and loin <= fiche["a_m"] and absf(ecart.y) < 1.0 \
 		and get_tree().get_node_count_in_group(CoupAnnonce.GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) \
-		and _ennemi._voit_joueur() and _trouver_ou_retomber(ecart)
+		and _ennemi._voit_sa_cible() and _trouver_ou_retomber(ecart)
 
 
 # Celui à qui on a demandé une autre place (route_ennemi.gd) la garde.
@@ -192,7 +192,7 @@ func _au_contact() -> bool:
 # squelette : la place prise, il retombe à côté ; tout autour, il ne saute pas. Ni au pied
 # d'une estrade où se tient le héros : il y resterait coincé, il en fait le tour par la route.
 func _trouver_ou_retomber(vers_joueur: Vector3) -> bool:
-	var but: Vector3 = _ennemi._joueur.global_position
+	var but: Vector3 = _ennemi._cible.global_position
 	centre = Vector3(but.x, _ennemi.global_position.y, but.z)
 	var devant := (vers_joueur * Vector3(1.0, 0.0, 1.0)).normalized() * float(fiche["devant_m"])
 	for angle: float in ANGLES_DE_CHUTE:
@@ -215,7 +215,7 @@ func _accessible(place: Vector3) -> bool:
 	var corps := PhysicsShapeQueryParameters3D.new()
 	corps.shape = _ennemi.collision.shape
 	corps.collision_mask = Calques.OBSTACLES
-	corps.exclude = [_ennemi._joueur.get_rid()]  # il est sur le calque du décor
+	corps.exclude = [_ennemi._cible.get_rid()]  # il est sur le calque du décor
 	for i in etapes:
 		var la := _sol(ici + vers / etapes + pas, 2.0 * HAUTEUR_DU_PAS)
 		if not la.is_finite():
@@ -225,13 +225,13 @@ func _accessible(place: Vector3) -> bool:
 		if _ennemi.get_world_3d().direct_space_state.cast_motion(corps)[0] < 1.0:
 			return false
 		ici = la
-	return _sol(_ennemi._joueur.global_position + pas, HAUTEUR_DE_SAUT).y - ici.y <= HAUTEUR_DU_PAS
+	return _sol(_ennemi._cible.global_position + pas, HAUTEUR_DE_SAUT).y - ici.y <= HAUTEUR_DU_PAS
 
 
 # Le décor sous [param point], jusqu'à [param dessous] mètres. Vector3.INF s'il n'y en a pas.
 func _sol(point: Vector3, dessous: float) -> Vector3:
 	var rayon := PhysicsRayQueryParameters3D.create(point, point + Vector3.DOWN * dessous,
-		Calques.OBSTACLES, [_ennemi._joueur.get_rid()])
+		Calques.OBSTACLES, [_ennemi._cible.get_rid()])
 	return _ennemi.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", Vector3.INF)
 
 
@@ -313,7 +313,7 @@ func tourner(delta: float, vers_joueur: Vector3) -> void:
 	var loin := maxf(a_plat.length(), 0.1)
 	var travers := a_plat.cross(Vector3.UP) / loin
 	var trop_derriere := _trop_derriere(-a_plat / loin)
-	if trop_derriere and (travers * _cote).dot(_ennemi._joueur.devant()) <= 0.0:
+	if trop_derriere and (travers * _cote).dot(_ennemi._cible.devant()) <= 0.0:
 		_cote = -_cote
 	# Un voisin de ce côté : il part de l'autre. Serré des deux côtés, il garde sa place.
 	if _cote_pris(travers):
@@ -337,7 +337,7 @@ func _cote_pris(travers: Vector3) -> bool:
 # Celui que le héros regarde reste devant lui ; les autres passent sur ses flancs, sans
 # jamais finir dans son dos.
 func _trop_derriere(du_heros: Vector3) -> bool:
-	var joueur: Node3D = _ennemi._joueur
+	var joueur: Node3D = _ennemi._cible
 	var ciblage := joueur.get_node_or_null("Ciblage")
 	var vise: bool = ciblage != null and ciblage.cible_actuelle() == _ennemi
 	var limite := deg_to_rad(float(_regles["tour"]["angle_vise_degres" if vise else "angle_degres"]))
@@ -433,7 +433,7 @@ func _faire_un_pas_de_cote(delta: float, vers_joueur: Vector3) -> void:
 func _pas_libre(chemin: Vector3) -> bool:
 	var au_dessus_du_sol := _ennemi.global_transform.translated(Vector3.UP * HAUTEUR_DU_PAS)
 	return not _ennemi.test_move(au_dessus_du_sol, chemin) and [0.4, 0.7, 1.0].all(func(part: float) -> bool:
-		return _ennemi._verrait_joueur(_ennemi.global_position + chemin * part))
+		return _ennemi._verrait_sa_cible(_ennemi.global_position + chemin * part))
 
 
 # --- Outils ---------------------------------------------------------------------------

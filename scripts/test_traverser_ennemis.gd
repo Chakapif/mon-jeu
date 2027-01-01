@@ -331,7 +331,7 @@ func _tester_les_coups() -> void:
 		_poser()
 		var tireur := _faire_venir("squelette_arbaletrier", Vector3(0, 0, ecart))
 		tireur.set_physics_process(false)
-		tireur._joueur = _joueur
+		tireur._cible = _joueur
 		await _images(3)
 		_personnage.restaurer_tout()
 		tireur._tirer()

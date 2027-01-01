@@ -142,9 +142,9 @@ func _tirer(combat: Node, longue_vue: Node, cible: CharacterBody3D, ici: Vector3
 	var retour := espace.intersect_ray(PhysicsRayQueryParameters3D.create(cible.global_position + Vector3.UP,
 		_heros.global_position + Vector3.UP, Projectile.MASQUE_ENNEMI))
 	var arrive: bool = retour.is_empty() or retour["collider"] == _heros or not retour_aussi
-	if cible.get("_joueur") == null:
-		cible.set("_joueur", _heros)
-	var vu_d_en_face: bool = cible._verrait_joueur(cible.global_position) or not retour_aussi  # ce que l'ennemi regarde avant de tirer
+	if cible.get("_cible") == null:
+		cible.set("_cible", _heros)
+	var vu_d_en_face: bool = cible._verrait_sa_cible(cible.global_position) or not retour_aussi  # ce que l'ennemi regarde avant de tirer
 	var lv := "pas de longue-vue"
 	var vue_ok := true
 	if longue_vue != null:

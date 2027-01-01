@@ -53,17 +53,17 @@ func lever(vers_joueur: Vector3) -> void:
 
 ## À chaque image, tant que la hache est levée.
 func avancer(delta: float) -> void:
-	if _ennemi._joueur == null or not _ennemi._joueur_vivant():
+	if _ennemi._cible == null or not _ennemi._cible_vivante():
 		baisser()
 		return
 	_reste -= delta
 	if _reste >= 0.0:
 		return
-	var atteint: bool = touche(_ennemi._joueur.global_position) and _ennemi._voit_joueur()
+	var atteint: bool = touche(_ennemi._cible.global_position) and _ennemi._voit_sa_cible()
 	baisser()
 	_ennemi.coup_donne.emit()
 	if atteint:
-		_ennemi._joueur.get_node("CombatJoueur").recevoir_part_de_vie(float(_fiche["part_de_vie"]), _ennemi.personnage.obtenir_nom())
+		_ennemi._cible.get_node("CombatJoueur").recevoir_part_de_vie(float(_fiche["part_de_vie"]), _ennemi.personnage.obtenir_nom())
 
 
 ## Le coup est donné, ou il ne partira pas.

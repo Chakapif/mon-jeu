@@ -74,21 +74,21 @@ func _physics_process(delta: float) -> void:
 	vitesse_voulue = Vector3.ZERO
 	if etat == Etat.MORT:
 		return
-	_trouver_le_joueur()
+	_trouver_sa_cible()
 	_souffle -= delta
 	_heurter_la_herse()
 	_montrer_la_barre()
 	if not zones.is_empty():
 		velocity = Vector3.ZERO
-		if _joueur == null or not _joueur_vivant():
+		if _cible == null or not _cible_vivante():
 			_annuler()
 		else:
 			_preparer_l_impact(delta)
 		return
 	_attente -= delta
 	velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
-	var perdu := _joueur == null or not _joueur_vivant() or _hors_d_atteinte(delta)
-	var en_route: bool = marche.doit_marcher(null if perdu else _joueur, delta)
+	var perdu := _cible == null or not _cible_vivante() or _hors_d_atteinte(delta)
+	var en_route: bool = marche.doit_marcher(null if perdu else _cible, delta)
 	_changer_etat(Etat.MARCHE if en_route else Etat.POURSUITE)
 	vitesse = marche.allure() if en_route else marche.course
 	if _la_herse_le_separe(en_route):
@@ -103,7 +103,7 @@ func _physics_process(delta: float) -> void:
 	_bouger_ou_attendre()
 	move_and_slide()
 	if vitesse_voulue != Vector3.ZERO:
-		_contourner(delta, _prochain_point(marche.but() if en_route else _joueur.global_position))
+		_contourner(delta, _prochain_point(marche.but() if en_route else _cible.global_position))
 
 
 # --- Marcher ----------------------------------------------------------------------
@@ -142,7 +142,7 @@ func _la_herse_le_separe(en_route: bool) -> bool:
 		return false
 	if en_route:
 		return herse.distance(global_position) < DEVANT_LA_HERSE_M * 2.0
-	return herse.dans_la_cour(_joueur.global_position)
+	return herse.dans_la_cour(_cible.global_position)
 
 
 func _aller_casser_la_herse(delta: float) -> void:
@@ -165,7 +165,7 @@ func _aller_casser_la_herse(delta: float) -> void:
 # --- Combattre --------------------------------------------------------------------
 
 func _combattre(delta: float) -> void:
-	var vers := _joueur.global_position - global_position
+	var vers := _cible.global_position - global_position
 	vers.y = 0.0
 	var distance := vers.length()
 	var portee := float(reglage["portee_m"])
@@ -173,9 +173,9 @@ func _combattre(delta: float) -> void:
 	_regard_dans -= delta
 	if _regard_dans <= 0.0:
 		_regard_dans = ENTRE_DEUX_REGARDS_S
-		_voie_libre = _voit_joueur() and (reglage["attaque"] != "saut" or _peut_bondir(distance))
+		_voie_libre = _voit_sa_cible() and (reglage["attaque"] != "saut" or _peut_bondir(distance))
 	if not _voie_libre or distance > maxf(voulue, portee * 0.7):
-		_avancer(delta, route.but(_joueur) if route != null else _joueur.global_position)
+		_avancer(delta, route.but(_cible) if route != null else _cible.global_position)
 	else:
 		_regarder(vers)
 		if distance < voulue - 1.0:
@@ -186,12 +186,12 @@ func _combattre(delta: float) -> void:
 
 ## Vrai si le chemin à pied est presque droit : jamais par-dessus un mur.
 func _peut_bondir(distance: float) -> bool:
-	var chemin: PackedVector3Array = _navigation.chemin(global_position, _joueur.global_position)
+	var chemin: PackedVector3Array = _navigation.chemin(global_position, _cible.global_position)
 	var longueur := 0.0
 	for i in range(1, chemin.size()):
 		longueur += chemin[i - 1].distance_to(chemin[i])
 	return chemin.size() > 1 and longueur <= maxf(distance * DETOUR_DU_BOND, 2.0) \
-		and Bulle.distance_a_plat(chemin[-1], _joueur.global_position) < 1.5
+		and Bulle.distance_a_plat(chemin[-1], _cible.global_position) < 1.5
 
 
 # Un seul coup levé à la fois, entre tous les gardiens de la vague.
@@ -265,8 +265,8 @@ func _ramener(point: Vector3) -> Vector3:
 	if Bulle.distance_a_plat(la, point) < 0.6:  # contre un mur, il ne glisse pas d'un pas
 		la = Vector3(point.x, la.y, point.z)
 	var requete := PhysicsRayQueryParameters3D.create(la + Vector3.UP * 1.5, la + Vector3.DOWN * 3.0, Calques.DECOR)
-	if _joueur is CollisionObject3D:
-		requete.exclude = [(_joueur as CollisionObject3D).get_rid()]
+	if _cible is CollisionObject3D:
+		requete.exclude = [(_cible as CollisionObject3D).get_rid()]
 	var sol := get_world_3d().direct_space_state.intersect_ray(requete)
 	return sol["position"] if not sol.is_empty() else la
 
@@ -278,7 +278,7 @@ func _zone(centre: Vector3, rayon: float, devant := Vector3.BACK, demi_angle := 
 
 ## Un point hors des zones, où le héros peut aller à pied à temps.
 func reste_un_abri(menaces: Array) -> bool:
-	var ici := _joueur.global_position
+	var ici := _cible.global_position
 	for metres: float in [2.0, 4.0, SORTIE_M]:
 		for i in 12:
 			var point := ici + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 12.0) * metres
@@ -303,6 +303,6 @@ func _montrer_la_barre() -> void:
 
 # Celui qu'elle montre déjà la garde un peu : à égale distance, elle clignoterait.
 func _eloignement() -> float:
-	if _joueur == null:
+	if _cible == null:
 		return INF
-	return Bulle.distance_a_plat(global_position, _joueur.global_position) - (AVANCE_DE_LA_BARRE_M if _barre.visible else 0.0)
+	return Bulle.distance_a_plat(global_position, _cible.global_position) - (AVANCE_DE_LA_BARRE_M if _barre.visible else 0.0)

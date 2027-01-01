@@ -45,7 +45,7 @@ static func faire_surgir(le_duel: Node, le_role: int, ou: Vector3) -> Node3D:
 
 func _ready() -> void:
 	super()
-	_joueur = duel.joueur
+	_cible = duel.joueur
 	infernal = infernal.merged({"rayon_m": reglage["rayon_m"], "part_de_vie": reglage["morsure_part"], "chaleur_m": reglage["chaleur_m"]}, true)
 	delai_impact = float(reglage["annonce_s"])
 	cadence_attaque = float(reglage["repos_s"])
@@ -57,11 +57,11 @@ func _ready() -> void:
 	_attente = float(reglage["vole_tous_les_s"])
 	_butin.preparer(self, duel, reglage)
 	# On passe à côté de lui. Sinon, il retiendrait le joueur dans une zone de feu, ou sa mère dans sa charge.
-	for corps: Variant in [_joueur, duel.cethiel]:
+	for corps: Variant in [_cible, duel.cethiel]:
 		if corps is PhysicsBody3D:
 			add_collision_exception_with(corps)
 			corps.add_collision_exception_with(self)
-	pv_max = roundi(VieSelonNiveau.vie_pour(_joueur, float(reglage["vie_s"][_nom_du_role()]), rarete_de_reference())
+	pv_max = roundi(VieSelonNiveau.vie_pour(_cible, float(reglage["vie_s"][_nom_du_role()]), rarete_de_reference())
 		* VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
 	personnage.definir_pv_max(pv_max)
 	personnage.definir_pv(pv_max)

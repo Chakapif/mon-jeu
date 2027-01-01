@@ -85,9 +85,9 @@ func sortir() -> void:
 	collision.disabled = true
 	_jouer(SORTIE, true)
 	lecteur.speed_scale = lecteur.current_animation_length / _sort
-	_trouver_le_joueur()
-	if _joueur != null:
-		var vers := _joueur.global_position - global_position
+	_trouver_sa_cible()
+	if _cible != null:
+		var vers := _cible.global_position - global_position
 		modele_racine.global_rotation.y = atan2(vers.x, vers.z) + decalage_orientation
 	_noter("sort de terre en %s" % get_node("/root/Debug").lieu(global_position))
 	_monter()
@@ -153,7 +153,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		_suite = _choisir()
 	var prochain: Dictionary = reglage["coups"][_suite[0]]
 	if Vector2(vers_joueur.x, vers_joueur.z).length() > float(prochain["approche_m"]):
-		_avancer(delta, _joueur.global_position)
+		_avancer(delta, _cible.global_position)
 		_jouer(anim_poursuite)
 	elif _souffle <= 0.0 and _en_face(vers_joueur) and _son_tour(true, prochain["parable"]):
 		_annoncer(_suite.pop_front(), vers_joueur)
@@ -289,10 +289,10 @@ func _appeler_les_etoiles(delta: float) -> void:
 	var eclats: Dictionary = reglage["coups"]["eclats"]
 	_avant_etoile = float(eclats["toutes_les_s"])
 	_etoiles -= 1
-	if _joueur == null or not _joueur_vivant():
+	if _cible == null or not _cible_vivante():
 		_etoiles = 0
 		return
-	var ici := _joueur.global_position
+	var ici := _cible.global_position
 	var sol: Variant = PlaceDeCombat.terrain(self, ici + Vector3.UP)
 	if sol == null or absf(float(sol) - ici.y) > 6.0:
 		return

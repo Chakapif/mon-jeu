@@ -284,7 +284,7 @@ func _tester_la_lunette() -> void:
 func _lever_son_arme(ennemi: Node3D, reste: float) -> Node:
 	var coup: Node = ennemi.get_node("CoupAnnonce")
 	coup.annuler()
-	ennemi._trouver_le_joueur()
+	ennemi._trouver_sa_cible()
 	coup._annoncer()
 	coup.annonce = reste
 	return coup

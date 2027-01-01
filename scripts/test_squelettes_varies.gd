@@ -130,7 +130,7 @@ func _tester_tirs() -> void:
 	var voisin := _poser("squelette_guerrier", ICI + AXE * 5.0)
 	voisin.process_mode = Node.PROCESS_MODE_DISABLED
 	await _images(5)
-	e._joueur = _joueur
+	e._cible = _joueur
 
 	e._tirer()
 	var recu := await _premier_degat()
@@ -160,7 +160,7 @@ func _tester_tirs() -> void:
 	mur.rotation.y = atan2(-AXE.z, AXE.x)
 	_scene.add_child(mur)
 	await _images(3)
-	_verifier(not e._voit_joueur(), "derrière un mur, le tireur ne voit pas le joueur")
+	_verifier(not e._voit_sa_cible(), "derrière un mur, le tireur ne voit pas le joueur")
 	pv = _combat.stats.pv_courants
 	e._tirer()
 	await _images(90)

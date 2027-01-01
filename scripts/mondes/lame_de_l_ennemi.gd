@@ -75,8 +75,8 @@ func annuler() -> bool:
 
 func _sabre_a_prendre() -> int:
 	if not _ennemi.etat in [_ennemi.Etat.ATTAQUE, _ennemi.Etat.POURSUITE] or _ennemi._impact_dans >= 0.0 \
-			or not _ennemi.is_on_floor() or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant() \
-			or _ennemi.global_position.distance_to(_ennemi._joueur.global_position) > float(_regles["heros_m"]) \
+			or not _ennemi.is_on_floor() or not is_instance_valid(_ennemi._cible) or not _ennemi._cible_vivante() \
+			or _ennemi.global_position.distance_to(_ennemi._cible.global_position) > float(_regles["heros_m"]) \
 			or get_tree().get_node_count_in_group(PORTEURS) >= int(_regles["a_la_fois"]):
 		return -1
 	return _monde.lames.la_plus_proche(_ennemi.global_position, float(_regles["cherche_m"]))

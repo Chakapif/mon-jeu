@@ -76,15 +76,15 @@ func _doit_attendre() -> bool:
 		return false
 	if _herse.distance(_ennemi.global_position) > float(_herse.reglages["attend_m"]) + (2.0 if _tenu else 0.0):
 		return false
-	_ennemi._trouver_le_joueur()
-	var heros: Node3D = _ennemi._joueur
+	_ennemi._trouver_sa_cible()
+	var heros: Node3D = _ennemi._cible
 	var marche = _ennemi.marche
-	if heros == null or not _ennemi._joueur_vivant() or _ennemi._hors_d_atteinte():
+	if heros == null or not _ennemi._cible_vivante() or _ennemi._hors_d_atteinte():
 		return marche != null
 	var ecart := heros.global_position - _ennemi.global_position
 	var loin := Vector2(ecart.x, ecart.z).length()
 	if _herse.dans_la_cour(heros.global_position):
-		if loin <= _ennemi.portee_attaque and absf(ecart.y) < 2.0 and (_ennemi.attaque.is_empty() or _ennemi._voit_joueur()):
+		if loin <= _ennemi.portee_attaque and absf(ecart.y) < 2.0 and (_ennemi.attaque.is_empty() or _ennemi._voit_sa_cible()):
 			return false  # il le frappe à travers les barreaux
 		return marche != null or _ennemi.etat == _ennemi.Etat.POURSUITE or _ennemi.etat == _ennemi.Etat.ATTAQUE
 	return marche != null and not marche.en_poursuite() \

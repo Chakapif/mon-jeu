@@ -396,7 +396,7 @@ func _hors_d_atteinte(delta := 0.0) -> bool:
 	if not super(delta):
 		return false
 	var au_plus_pres := global_position if _chemin.is_empty() else _chemin[-1]
-	return MurCassable.en_travers(self, au_plus_pres, _joueur.global_position,
+	return MurCassable.en_travers(self, au_plus_pres, _cible.global_position,
 		float(reglages["charge"]["siege_m"]), HAUTEUR_REGARD).is_empty()
 
 
@@ -420,8 +420,8 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	if not a_portee:
 		_changer_etat(Etat.POURSUITE)
 		return
-	if distance_bord(_joueur.global_position) > CONTACT:
-		_avancer(delta, _joueur.global_position)
+	if distance_bord(_cible.global_position) > CONTACT:
+		_avancer(delta, _cible.global_position)
 		if not _route_commune:
 			_jouer(anim_poursuite)
 	else:
@@ -440,14 +440,14 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 
 # À hauteur de poitrail : un muret ne lui cache pas le héros. À travers une porte ouverte
 # ou tombée, il ne compte pas l'avoir vu : il le chargerait par là, et resterait coincé.
-func _voit_joueur() -> bool:
-	if _porte_en_travers(_joueur.global_position) != null:
+func _voit_sa_cible() -> bool:
+	if _porte_en_travers(_cible.global_position) != null:
 		return false
 	var depart := global_position + Vector3.UP * HAUTEUR_REGARD
 	var requete := PhysicsRayQueryParameters3D.create(depart,
-		_joueur.global_position + HAUTEUR_TIR, Calques.DECOR)
+		_cible.global_position + HAUTEUR_TIR, Calques.DECOR)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
-	return touche.is_empty() or touche.collider == _joueur
+	return touche.is_empty() or touche.collider == _cible
 
 
 ## Annonce une charge dans [param direction], jusqu'un peu après [param distance]

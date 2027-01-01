@@ -51,9 +51,9 @@ func sortir() -> void:
 	collision.disabled = true
 	_jouer(CLIP_SORTIE, true)
 	lecteur.speed_scale = lecteur.current_animation_length / _sort
-	_trouver_le_joueur()
-	if _joueur != null:
-		var vers := _joueur.global_position - global_position
+	_trouver_sa_cible()
+	if _cible != null:
+		var vers := _cible.global_position - global_position
 		modele_racine.global_rotation.y = atan2(vers.x, vers.z) + decalage_orientation
 	_noter("sort de terre en %s" % get_node("/root/Debug").lieu(global_position))
 

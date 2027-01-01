@@ -250,7 +250,7 @@ func _un_squelette(scene: Node, joueur: CharacterBody3D, p: Personnage, niveau: 
 		scene.add_child(ennemi)
 		ennemi.set_physics_process(false)
 		ennemi.global_position = joueur.global_position + Vector3(1.0, 0.0, 0.0)
-		ennemi._joueur = joueur
+		ennemi._cible = joueur
 		await _images(1)
 		p.restaurer_tout()
 		if ennemi.attaque.is_empty():

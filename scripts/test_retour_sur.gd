@@ -317,12 +317,12 @@ func _ouvrir_pres_d_un_ennemi() -> void:
 	var elephant: Node3D = _elephant()[0]
 	var loin := _heros().global_position.distance_to(elephant.global_position)
 	_verifier(loin >= 25.0, "déplacé, à %.0f m de lui" % loin)
-	_verifier(_perso().repit and not elephant._joueur_vivant(), "protégé, et l'éléphant ne le vise pas")
+	_verifier(_perso().repit and not elephant._cible_vivante(), "protégé, et l'éléphant ne le vise pas")
 	var pv := _perso().obtenir_pv()
 	_heros().get_node("CombatJoueur").recevoir_degats(300, true)
 	_verifier(_perso().obtenir_pv() == pv, "un coup : rien")
 	await _secondes(5.5)
-	_verifier(not _perso().repit and elephant._joueur_vivant(), "cinq secondes plus tard : le jeu reprend")
+	_verifier(not _perso().repit and elephant._cible_vivante(), "cinq secondes plus tard : le jeu reprend")
 	# Tant que l'écran de chargement cache l'image, le temps ne part pas.
 	var voile := Node.new()
 	voile.add_to_group("prechauffage")

@@ -525,7 +525,7 @@ func _sait_revenir() -> bool:
 	if not navigation.est_prete():
 		return true
 	return _praticable(ici) and (navigation.mene_a(ici, _dernier_sur) \
-		or is_instance_valid(_ennemi._joueur) and navigation.mene_a(ici, _ennemi._joueur.global_position))
+		or is_instance_valid(_ennemi._cible) and navigation.mene_a(ici, _ennemi._cible.global_position))
 
 
 func _verifier_le_sol() -> void:

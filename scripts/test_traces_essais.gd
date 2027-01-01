@@ -582,7 +582,7 @@ func _tester_combat() -> void:
 	voisin.global_position = cible.global_position + Vector3(2.0, 0.0, 0.0)
 	await _images(3)
 	_recues.clear()
-	cible._joueur = _moi
+	cible._cible = _moi
 	cible.subir_degats(1)
 	_prouver(["entraide"])
 	_recues.clear()

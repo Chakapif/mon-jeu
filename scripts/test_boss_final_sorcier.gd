@@ -979,7 +979,7 @@ func _tester_rien_ne_touche_pendant_la_bascule() -> void:
 		await _images(1)
 	_verifier(_sorcier.terrain.en_retournement and is_instance_valid(ombre), "le demi-tour commence, elle est là")
 	if _sorcier.terrain.en_retournement and is_instance_valid(ombre):
-		ombre._joueur = _joueur
+		ombre._cible = _joueur
 		ombre._blesser(ombre.sorts[0].merged({"genre": "tir"}, true))
 		ombre._blesser({"id": "coup_puissant", "genre": "coup_annonce"})
 		var retenus: Dictionary = _punitions.get("_retenus")

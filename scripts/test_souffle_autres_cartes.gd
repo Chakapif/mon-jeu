@@ -80,7 +80,7 @@ func _un_souffle(nom: String) -> void:
 	heros.global_position = _boss.global_position + _boss.avant() * 12.0 + Vector3.UP
 	_boss.traquer()
 	await _images(5)
-	_boss._joueur = heros
+	_boss._cible = heros
 	_boss._frapper_le_sol()  # suivi du souffle, quand il est seul
 	var geste_avant_le_feu := ""
 	var depart := Vector3.INF

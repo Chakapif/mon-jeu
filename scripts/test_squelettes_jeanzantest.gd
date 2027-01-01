@@ -201,7 +201,7 @@ func _controler_la_force() -> void:
 	_joueur.personnage.definir_niveau(30)
 	_verifier(arme.pv_max == 600 and arme.degats == 189, "leur force ne bouge plus une fois apparus")
 	var mage := await _poser(Vector3(0.0, 0.0, 6.0), "squelette_mage_feu")
-	mage._joueur = _corps
+	mage._cible = _corps
 	mage._tirer()
 	var boule: Node = get_nodes_in_group("projectiles_ennemis")[0]
 	_verifier(boule.degats == mage.degats and mage.degats > 100, "les tirs aussi (%d)" % boule.degats)

@@ -232,7 +232,7 @@ func _contre_un_ennemi_qui_revient() -> void:
 		_equiper(arme, "commun")
 		for essai in 3:  # le hasard des critiques pèse trop sur un seul combat
 			var cible := _groupe(1, 1000000)
-			cible[0]._joueur = _joueur
+			cible[0]._cible = _joueur
 			cible[0].set_physics_process(true)
 			var bilan: Array = await _tuer(cible, 20.0)
 			totaux[-1] += _perdu(cible[0])

@@ -274,7 +274,7 @@ func _tester_les_boss() -> void:
 	print("\n-- Les attaques des boss --")
 	var boss: Node3D = get_first_node_in_group("boss")
 	var id: String = _debug.id_de(boss)
-	boss._joueur = _joueur
+	boss._cible = _joueur
 	boss.etat = boss.Etat.ATTAQUE
 	_nouvelles("")
 	for phase in ["RECUL", "SOUFFLE", "PAUSE", "BALANCE", "CHARGE"]:

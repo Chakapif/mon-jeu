@@ -53,15 +53,15 @@ func _physics_process(delta: float) -> void:
 	vitesse_voulue = Vector3.ZERO
 	if etat == Etat.MORT or not actif:
 		return
-	if _joueur == null or not is_instance_valid(_joueur):
-		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
+	if _cible == null or not is_instance_valid(_cible):
+		_cible = get_tree().get_first_node_in_group("joueur") as Node3D
 	# Joueur mort ou parti de l'île : il l'attend, avec la vie qui lui reste.
-	if _joueur == null or not _joueur_vivant() or not sur_l_ile(_joueur.global_position):
+	if _cible == null or not _cible_vivante() or not sur_l_ile(_cible.global_position):
 		_annuler()
 		if not lecteur.is_playing():
 			_jouer(anim_repos)
 		return
-	var vers := _joueur.global_position - global_position
+	var vers := _cible.global_position - global_position
 	vers.y = 0.0
 	if not zones.is_empty():
 		_preparer_l_impact(delta)
@@ -80,7 +80,7 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector3.ZERO
 	if contourne:
 		_navigation = _carte_des_chemins()
-		_avancer(delta, _joueur.global_position)
+		_avancer(delta, _cible.global_position)
 		if velocity == Vector3.ZERO:
 			_tout_droit = SANS_ROUTE_S
 	if velocity == Vector3.ZERO:
@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	if allure != 0.0:
 		move_and_slide()
 		if contourne:
-			_contourner(delta, _joueur.global_position)
+			_contourner(delta, _cible.global_position)
 		_jouer(anim_poursuite)
 	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_poursuite):
 		_jouer(anim_repos)
@@ -106,8 +106,8 @@ func _carte_des_chemins() -> Node:
 
 ## Annonce l'attaque. Faux : elle ne laisserait aucun abri, il patiente.
 func attaquer() -> bool:
-	var ici := _ramener(_joueur.global_position)
-	var devant := _joueur.global_position - global_position
+	var ici := _ramener(_cible.global_position)
+	var devant := _cible.global_position - global_position
 	devant.y = 0.0
 	devant = devant.normalized() if devant.length() > 0.1 else Vector3.BACK
 	var rayon := float(reglage["rayon_m"])
@@ -246,7 +246,7 @@ func _preparer_l_impact(delta: float) -> void:
 		global_position = _depart_du_bond.lerp(arrivee, part) + Vector3.UP * sin(part * PI) * 4.0
 	if annonce > 0.0:
 		return
-	var atteint := _dans_une_zone(zones, _joueur.global_position)
+	var atteint := _dans_une_zone(zones, _cible.global_position)
 	CoupEvite.juger(get_tree(), func(point: Vector3) -> bool: return _dans_une_zone(zones, point),
 		self, reglage["attaque"])
 	for zone: Dictionary in zones:
@@ -263,10 +263,10 @@ func _preparer_l_impact(delta: float) -> void:
 	_attente = float(reglage["repos_s"])
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
-		sons.jouer("boule_de_feu_impact" if reglage["attaque"] == "pluie" else "impact", _joueur.global_position)
+		sons.jouer("boule_de_feu_impact" if reglage["attaque"] == "pluie" else "impact", _cible.global_position)
 	coup_donne.emit()
 	if atteint:
-		var combat := _joueur.get_node("CombatJoueur")
+		var combat := _cible.get_node("CombatJoueur")
 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		get_node("/root/Debug").annoncer_attaque(self, reglage["attaque"])
 		var part := RegleDegats.avant_armure(float(reglage["degats_part"]) * force, rarete_de_reference())

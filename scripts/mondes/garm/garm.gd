@@ -168,7 +168,7 @@ func avant() -> Vector3:
 # Il pèse : quand il retombe, le sol tremble autour de lui.
 func _peser(quoi: String) -> void:
 	var fiche: Dictionary = regles["pas"]
-	var loin := _vers_le_heros().length() if _joueur != null else INF
+	var loin := _vers_le_heros().length() if _cible != null else INF
 	get_node("/root/Sons").jouer("rocher_casse", global_position)
 	if loin < float(fiche["tremble_m"]):
 		SecousseCamera.secouer(get_tree(), float(fiche["force"]) * (1.0 - loin / float(fiche["tremble_m"])))
@@ -241,7 +241,7 @@ func _physics_process(delta: float) -> void:
 	_reste -= delta
 	var chute := 0.0 if is_on_floor() else velocity.y - gravite * delta
 	velocity = Vector3.ZERO
-	_trouver_le_joueur()
+	_trouver_sa_cible()
 	if en_combat():
 		_faire_tomber_la_glace(delta)
 		_lancer_les_morceaux(delta)
@@ -250,7 +250,7 @@ func _physics_process(delta: float) -> void:
 			_se_recoucher()
 	match fait_quoi:
 		Garm.DORT:
-			if _joueur != null and (_loin_de_l_anneau() < float(regles["reveil_m"]) or _vers_le_heros().length() < float(regles["reveil_tout_pres_m"])):
+			if _cible != null and (_loin_de_l_anneau() < float(regles["reveil_m"]) or _vers_le_heros().length() < float(regles["reveil_tout_pres_m"])):
 				_changer(Garm.SE_LEVE, float(regles["reveil_s"]))
 				_changer_etat(Etat.ATTAQUE)
 				get_node("/root/Sons").jouer_ou(str(regles["sons"]["reveil"]), "", global_position)
@@ -374,7 +374,7 @@ func _hate() -> float:
 
 
 func _poursuivre(delta: float) -> void:
-	if _joueur == null:
+	if _cible == null:
 		return
 	var vers := _vers_le_heros()
 	var loin := vers.length()
@@ -558,7 +558,7 @@ func _compter_le_calme(delta: float) -> void:
 ## Quelque chose arrive au héros : une annonce, un coup, un morceau ou un bloc en l'air, ou
 ## lui sur ses talons.
 func menace() -> bool:
-	if fait_quoi == Garm.COURT and _joueur != null and _vers_le_heros().length() < float(regles["aux_talons_m"]) + 1.0:
+	if fait_quoi == Garm.COURT and _cible != null and _vers_le_heros().length() < float(regles["aux_talons_m"]) + 1.0:
 		return true  # sur ses talons
 	return fait_quoi in MENACES or _blocs > 0 or _jets > 0 or not get_tree().get_nodes_in_group(Bloc.GROUPE).is_empty()
 
@@ -618,7 +618,7 @@ func _bondir(delta: float) -> void:
 	_filer(_sens * float(coup["portee_m"]) / _vole)
 	if _coup_nom == "bond":
 		corps.hauteur(sin(clampf(_depuis / _vole, 0.0, 1.0) * PI) * 1.1)
-	if not _touche and _joueur != null and _est_dans_la_zone(_joueur) and _vers_le_heros().length() < float(regles[_coup_nom]["contact_m"]) + velocity.length() * delta:
+	if not _touche and _cible != null and _est_dans_la_zone(_cible) and _vers_le_heros().length() < float(regles[_coup_nom]["contact_m"]) + velocity.length() * delta:
 		_touche = true
 		_blesser(_coup_nom, _sens)
 	if _reste > 0.0:
@@ -662,13 +662,13 @@ func _est_dans_la_zone(cible: Node3D) -> bool:
 
 # Le bouclier du héros se recharge : il ne demande pas l'impossible.
 func _peut_parer(dans_s: float) -> bool:
-	var combat := _joueur.get_node("CombatJoueur")
+	var combat := _cible.get_node("CombatJoueur")
 	return combat.bouclier_leve() or combat.recharge_restante("blocage") <= dans_s - float(regles["morsure"]["reaction_s"])
 
 
 func _preparer_la_morsure() -> void:
 	_annonce = float(regles["morsure"]["annonce_s"]) * _hate()
-	_signe = Signes.parer(get_parent(), _joueur, global_position)
+	_signe = Signes.parer(get_parent(), _cible, global_position)
 	_annoncer("morsure", _annonce)
 	_changer(Garm.GRONDE, _annonce)
 
@@ -678,7 +678,7 @@ func _gronder(delta: float) -> void:
 	var fiche: Dictionary = regles["morsure"]
 	var vers := _vers_le_heros()
 	_tourner_vers(vers, delta, float(fiche["tourne_deg_s"]))
-	_signe.accompagner(_joueur, clampf(_depuis / _annonce, 0.0, 1.0))
+	_signe.accompagner(_cible, clampf(_depuis / _annonce, 0.0, 1.0))
 	if vers.length() > float(fiche["contact_m"]):
 		_filer(vers.normalized() * float(regles["court_m_s"]))
 	if _reste <= float(fiche["mord_s"]):
@@ -690,15 +690,15 @@ func _mordre(delta: float) -> void:
 	var fiche: Dictionary = regles["morsure"]
 	var vers := _vers_le_heros()
 	_tourner_vers(vers, delta, float(fiche["tourne_deg_s"]))
-	_signe.accompagner(_joueur, 1.0)
+	_signe.accompagner(_cible, 1.0)
 	if vers.length() > float(fiche["contact_m"]):
 		_filer(vers.normalized() * float(regles["court_m_s"]) * float(fiche["elan"]))
 	if _reste > 0.0:
 		return
 	_lacher_le_signe(true)
 	get_node("/root/Sons").jouer("coup_brutal", global_position)
-	var combat := _joueur.get_node("CombatJoueur")
-	if vers.length() > float(fiche["portee_m"]) or absf(_joueur.global_position.y - global_position.y) > 2.2:
+	var combat := _cible.get_node("CombatJoueur")
+	if vers.length() > float(fiche["portee_m"]) or absf(_cible.global_position.y - global_position.y) > 2.2:
 		fait.emit("evite", "morsure")
 	elif combat.bloque_le_coup():
 		fait.emit("pare" if combat.bouclier_leve() else "evite", "morsure")
@@ -709,7 +709,7 @@ func _mordre(delta: float) -> void:
 			return
 	else:
 		_blesser("morsure", vers)
-		CoupDore.toucher(_joueur, "morsure", self, false)
+		CoupDore.toucher(_cible, "morsure", self, false)
 	_souffler(float(regles["souffle_s"]) * _hate())
 
 
@@ -747,8 +747,8 @@ func _griffer(delta: float) -> void:
 	get_node("/root/Sons").jouer("coup_brutal", global_position)
 	if _coup_nom == "griffe":
 		_peser("sa patte")
-	var pouvoirs: Node = _joueur.get_node("CombatJoueur").pouvoirs if _joueur != null else null
-	if _joueur != null and _est_dans_la_zone(_joueur) and not (pouvoirs != null and pouvoirs.en_esquive()):
+	var pouvoirs: Node = _cible.get_node("CombatJoueur").pouvoirs if _cible != null else null
+	if _cible != null and _est_dans_la_zone(_cible) and not (pouvoirs != null and pouvoirs.en_esquive()):
 		_blesser(_coup_nom, _sens)
 	else:
 		fait.emit("evite", _coup_nom)
@@ -781,15 +781,15 @@ func _jeter(delta: float) -> void:
 # Un morceau après l'autre : le premier là où est le héros, les suivants là où il va.
 func _lancer_les_morceaux(delta: float) -> void:
 	_avant_jet -= delta
-	if _jets <= 0 or _avant_jet > 0.0 or _joueur == null:
+	if _jets <= 0 or _avant_jet > 0.0 or _cible == null:
 		return
 	var fiche: Dictionary = regles["jet"]
 	var lances := int(fiche["nombre"][_phase]) - _jets
 	_jets -= 1
 	_avant_jet = float(fiche["entre_s"])
-	var ou := Bloc.sol_sous(_joueur)
+	var ou := Bloc.sol_sous(_cible)
 	if lances > 0:
-		ou += (_joueur as CharacterBody3D).velocity * Vector3(1, 0, 1) * float(fiche["vol_s"]) * float(fiche["devance"])
+		ou += (_cible as CharacterBody3D).velocity * Vector3(1, 0, 1) * float(fiche["vol_s"]) * float(fiche["devance"])
 		ou = _dans_la_cour(ou)
 	var morceau := Bloc.new()
 	morceau.preparer({"chute_s": fiche["vol_s"], "rayon_m": fiche["rayon_m"], "haut_m": fiche["haut_m"], "depuis": corps.collier(),
@@ -832,7 +832,7 @@ func _voir_le_choc() -> void:
 func _elle_le_retient() -> bool:
 	var de := ficelle.depart()
 	return _plat(global_position).distance_to(de) > ficelle.libre() - 0.6 \
-		and _plat(_joueur.global_position).distance_to(de) > ficelle.libre() + float(regles["hurle"]["au_dela_m"])
+		and _plat(_cible.global_position).distance_to(de) > ficelle.libre() + float(regles["hurle"]["au_dela_m"])
 
 
 func _preparer_le_hurlement() -> void:
@@ -855,14 +855,14 @@ func _hurler() -> void:
 # Un bloc après l'autre, là où se tient le héros : il suffit de ne pas y rester.
 func _faire_tomber_la_glace(delta: float) -> void:
 	_avant_bloc -= delta
-	if _blocs <= 0 or _avant_bloc > 0.0 or _joueur == null:
+	if _blocs <= 0 or _avant_bloc > 0.0 or _cible == null:
 		return
 	_blocs -= 1
 	_avant_bloc = float(regles["hurle"]["entre_s"])
 	var bloc := Bloc.new()
 	bloc.preparer(regles["hurle"], self)
 	get_parent().add_child(bloc)
-	bloc.global_position = Bloc.sol_sous(_joueur)
+	bloc.global_position = Bloc.sol_sous(_cible)
 
 
 ## Un bloc est tombé : [param sur_lui], le héros était dessous. [param nom] : « hurle », la
@@ -871,19 +871,19 @@ func bloc_tombe(ou: Vector3, sur_lui: bool, nom := "hurle") -> void:
 	if not en_combat():
 		return
 	if sur_lui:
-		_blesser(nom, _joueur.global_position - ou)
+		_blesser(nom, _cible.global_position - ou)
 	else:
 		fait.emit("evite", nom)
 
 
 # Trop loin pour rien, trop longtemps : ce n'est plus un combat.
 func _le_heros_est_parti(delta: float) -> bool:
-	_enfui = _enfui + delta if _joueur == null or _loin_de_l_anneau() > float(regles["abandon"]["au_dela_m"]) else 0.0
+	_enfui = _enfui + delta if _cible == null or _loin_de_l_anneau() > float(regles["abandon"]["au_dela_m"]) else 0.0
 	return _enfui > float(regles["abandon"]["apres_s"])
 
 
 func _loin_de_l_anneau() -> float:
-	return _plat(_joueur.global_position).distance_to(_plat(_attache))
+	return _plat(_cible.global_position).distance_to(_plat(_attache))
 
 
 func _se_recoucher() -> void:
@@ -909,13 +909,13 @@ func _se_recoucher() -> void:
 # où les angles montent.
 func _angle_du_heros() -> float:
 	var de := ficelle.depart()
-	return (_plat(global_position) - de).angle_to(_plat(_joueur.global_position) - de)
+	return (_plat(global_position) - de).angle_to(_plat(_cible.global_position) - de)
 
 
 func _peut_faucher() -> bool:
 	var fiche: Dictionary = regles["fauche"]
 	var bras := _plat(global_position).distance_to(ficelle.depart())
-	var a_lui := _plat(_joueur.global_position).distance_to(ficelle.depart())
+	var a_lui := _plat(_cible.global_position).distance_to(ficelle.depart())
 	var ecart := rad_to_deg(absf(_angle_du_heros()))
 	return not _une_pierre_entre_eux(bras) and bras > float(fiche["bras_m"][0]) and bras < float(fiche["bras_m"][1]) \
 		and a_lui > float(fiche["pres_m"]) and a_lui < bras - float(fiche["pres_m"]) \
@@ -976,7 +976,7 @@ func _faucher(delta: float) -> void:
 	# Elle vient de lui passer dessus : elle était d'un côté de lui, elle est de l'autre. Une
 	# seule fois par balayage : repoussé, il peut se retrouver encore devant elle.
 	if not _touche and signf(cote) != signf(_cote_avant) and absf(cote) < 0.8 \
-			and _plat(_joueur.global_position).distance_to(ficelle.depart()) < bras + 0.3:
+			and _plat(_cible.global_position).distance_to(ficelle.depart()) < bras + 0.3:
 		_passer_sur_le_heros()
 	_cote_avant = cote
 	if _a_tourner <= 0.0 or _reste <= 0.0:
@@ -986,8 +986,8 @@ func _faucher(delta: float) -> void:
 
 func _passer_sur_le_heros() -> void:
 	_touche = true
-	var pouvoirs: Node = _joueur.get_node("CombatJoueur").pouvoirs
-	if _joueur.global_position.y - global_position.y > float(regles["fauche"]["a_sauter_m"]) \
+	var pouvoirs: Node = _cible.get_node("CombatJoueur").pouvoirs
+	if _cible.global_position.y - global_position.y > float(regles["fauche"]["a_sauter_m"]) \
 			or pouvoirs != null and pouvoirs.en_esquive():
 		fait.emit("saute", "fauche")
 	else:
@@ -1109,8 +1109,8 @@ func _arracher() -> void:
 	var pierre: Node3D = _pierres[rang]
 	var fiche: Dictionary = regles["pierre"]
 	var part := clampf(_depuis / float(fiche["annonce_s"]), 0.0, 1.0)
-	if _joueur != null:
-		_sens = ((_joueur.global_position - pierre.global_position) * Vector3(1, 0, 1)).normalized()
+	if _cible != null:
+		_sens = ((_cible.global_position - pierre.global_position) * Vector3(1, 0, 1)).normalized()
 	var axe: Vector3 = (pierre.get_parent() as Node3D).global_basis.inverse() * Vector3.UP.cross(_sens)
 	if axe.length() > 0.5:
 		pierre.basis = Basis(axe.normalized(), deg_to_rad(float(fiche["penche_deg"])) * part * part + sin(_temps * 60.0) * 0.008) * _droite
@@ -1128,14 +1128,14 @@ func _arracher() -> void:
 	fait.emit("arrache", str(rang))
 	_noter("arrache la pierre %d (%s) : %d encore debout, %.1f m de chaîne libre" % [rang, "elle le retenait" if _cede else "étranglé",
 		debout(), ficelle.libre()])
-	if _cede and _joueur != null:
+	if _cede and _cible != null:
 		# Un éclat de la pierre part sur le héros.
 		var eclat := Bloc.new()
 		var jet: Dictionary = regles["jet"]
 		eclat.preparer({"chute_s": jet["vol_s"], "rayon_m": jet["rayon_m"], "haut_m": jet["haut_m"],
 			"depuis": pierre.global_position + Vector3.UP * 3.0, "glace": false, "nom": "jet"}, self)
 		get_parent().add_child(eclat)
-		eclat.global_position = Bloc.sol_sous(_joueur)
+		eclat.global_position = Bloc.sol_sous(_cible)
 	_annonce = float(fiche["tombe_s"])
 	_annoncer("pierre", _annonce)
 	_changer(Garm.CHUTE, _annonce)
@@ -1145,7 +1145,7 @@ func _suivre_la_chute() -> void:
 	_signe.suivre(clampf(_depuis / _annonce, 0.0, 1.0))
 	if _reste > 0.0:
 		return
-	if _joueur != null and _est_dans_la_zone(_joueur):
+	if _cible != null and _est_dans_la_zone(_cible):
 		_blesser("pierre", _sens)
 	else:
 		fait.emit("evite", "pierre")
@@ -1197,8 +1197,8 @@ func _blesser(nom: String, vers: Vector3) -> void:
 	var faute := float(regles["fautes"][fiche["faute"]]) * force
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var perdu := roundi(maximum * minf(RegleDegats.avant_armure(faute, rarete_de_reference()), COUP_MAX))
-	Bousculade.bousculer(_joueur, vers, float(fiche["recul_m"]))
-	_joueur.get_node("CombatJoueur").recevoir_degats(perdu, true, nom)
+	Bousculade.bousculer(_cible, vers, float(fiche["recul_m"]))
+	_cible.get_node("CombatJoueur").recevoir_degats(perdu, true, nom)
 
 
 func repoussable() -> bool:
@@ -1251,7 +1251,7 @@ func _lacher_le_signe(il_frappe: bool) -> void:
 
 
 func _vers_le_heros() -> Vector3:
-	return Vector3.ZERO if _joueur == null else (_joueur.global_position - global_position) * Vector3(1, 0, 1)
+	return Vector3.ZERO if _cible == null else (_cible.global_position - global_position) * Vector3(1, 0, 1)
 
 
 func _devant() -> Vector3:

@@ -134,8 +134,8 @@ func _vue_du_joueur(avec_arbre: bool) -> void:
 func _tir_ennemi(id: String, avec_arbre: bool) -> void:
 	await _placer_joueur()
 	var e := await _poser(id)
-	e._joueur = _joueur
-	_verifier(e._voit_joueur() != avec_arbre,
+	e._cible = _joueur
+	_verifier(e._voit_sa_cible() != avec_arbre,
 		"%s : %s le joueur" % [id, "ne voit pas" if avec_arbre else "voit"])
 	var pv: int = _combat.stats.pv_courants
 	e._tirer()

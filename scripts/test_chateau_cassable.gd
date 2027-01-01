@@ -575,7 +575,7 @@ func _tester_l_elephant_devant_une_porte_tombee() -> void:
 	_fins.clear()
 	_elephant.charge_finie.connect(func(resultat: String, contre: Node) -> void: _fins.append([resultat, contre]))
 	await _images(5)
-	_verifier(_porte.est_perce() and _passe_t_on(0, 1.5) and not _elephant._voit_joueur(), "le héros est droit derrière l'arche : il ne le charge pas par là")
+	_verifier(_porte.est_perce() and _passe_t_on(0, 1.5) and not _elephant._voit_sa_cible(), "le héros est droit derrière l'arche : il ne le charge pas par là")
 	var suivi := {"arche": INF, "plante": 0.0, "pire": 0.0}
 	var dehors := signf(_mur.pan.to_local(_elephant.global_position).z)
 	var suivre := func() -> void:

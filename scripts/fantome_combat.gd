@@ -84,9 +84,9 @@ func _ready() -> void:
 	personnage.definir_pv(pv_max)
 	_souffle = 0.8  # le temps que le héros se mette en garde
 	_changer_etat(Etat.POURSUITE)
-	_trouver_le_joueur()
-	if _joueur != null:
-		_joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite_du_heros)
+	_trouver_sa_cible()
+	if _cible != null:
+		_cible.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite_du_heros)
 
 
 # Le héros de référence de ce niveau (regle_degats.gd) la viderait en « tient_s ».
@@ -162,11 +162,11 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - gravite * delta
 	velocity.x = 0.0
 	velocity.z = 0.0
-	_trouver_le_joueur()
-	if _joueur == null or not _joueur_vivant():
+	_trouver_sa_cible()
+	if _cible == null or not _cible_vivante():
 		_lacher("héros tombé")
 		return
-	var vers := _joueur.global_position - global_position
+	var vers := _cible.global_position - global_position
 	var distance := Vector2(vers.x, vers.z).length()
 	if _abandonne(delta, distance):
 		return
@@ -202,7 +202,7 @@ func _abandonne(delta: float, distance: float) -> bool:
 	var regle: Dictionary = reglages["combat"]
 	_loin = _loin + delta if distance > regle["abandon_m"] else 0.0
 	# Perché ou enfermé, il se bat encore s'il a de quoi tirer et qu'il le voit.
-	var perdu := _hors_d_atteinte(delta) and not (_a_de_quoi_tirer() and _voit_joueur())
+	var perdu := _hors_d_atteinte(delta) and not (_a_de_quoi_tirer() and _voit_sa_cible())
 	_hors_de_portee = _hors_de_portee + delta if perdu else 0.0
 	if _loin > regle["abandon_s"]:
 		_lacher("héros parti")
@@ -241,7 +241,7 @@ func _decider(delta: float, vers: Vector3, distance: float) -> void:
 # Un sort au hasard, selon son poids, parmi ceux qui peuvent partir maintenant.
 func _choisir(distance: float) -> Dictionary:
 	# Comme un joueur : on ne frappe pas un bouclier levé, on attend qu'il baisse.
-	if _joueur.get_node("CombatJoueur").bouclier_leve():
+	if _cible.get_node("CombatJoueur").bouclier_leve():
 		return {}
 	var permis := sorts.filter(func(s: Dictionary) -> bool: return _peut_partir(s, distance))
 	var total := 0.0
@@ -260,8 +260,8 @@ func _peut_partir(sort: Dictionary, distance: float) -> bool:
 			or distance < sort.get("loin_de_m", 0.0):
 		return false
 	if sort["genre"] in TIRS:
-		return _voit_joueur()
-	return absf(_joueur.global_position.y - global_position.y) < 2.0
+		return _voit_sa_cible()
+	return absf(_cible.global_position.y - global_position.y) < 2.0
 
 
 func _se_placer(delta: float, vers: Vector3, distance: float) -> void:
@@ -270,8 +270,8 @@ func _se_placer(delta: float, vers: Vector3, distance: float) -> void:
 	var voulue: float = regle["distance_tireur_m"] if de_loin else float(sorts[0]["portee_m"]) * PRESQUE
 	if de_loin and distance < regle["trop_pres_tireur_m"]:
 		_marcher(-vers, 0.6, A_RECULONS, vers)
-	elif distance > voulue or not _voit_joueur():
-		_avancer(delta, route.but(_joueur) if route != null else _joueur.global_position)
+	elif distance > voulue or not _voit_sa_cible():
+		_avancer(delta, route.but(_cible) if route != null else _cible.global_position)
 		if not _patiente:
 			_jouer(anim_poursuite)
 	elif _souffle > 0.0 and not de_loin and geste == Geste.AUCUN and distance < voulue:
@@ -355,11 +355,11 @@ func _frapper(sort: Dictionary, vers: Vector3) -> void:
 func _abattre(sort: Dictionary) -> void:
 	_annonce.frapper()
 	_annonce = null
-	var ecart := _joueur.global_position - global_position
+	var ecart := _cible.global_position - global_position
 	var a_plat := Vector3(ecart.x, 0.0, ecart.z)
 	var dedans: bool = a_plat.length() <= sort["rayon_m"] and absf(ecart.y) < 2.0 \
 		and (a_plat.length() < 0.6 or a_plat.angle_to(_sens) <= deg_to_rad(sort["angle_degres"]) / 2.0)
-	var combat := _joueur.get_node("CombatJoueur")
+	var combat := _cible.get_node("CombatJoueur")
 	_noter("%s : %s" % [sort["id"], "esquivé" if not dedans else "paré" if combat.bouclier_leve() else "touché"])
 	if dedans:
 		_blesser(sort)
@@ -369,7 +369,7 @@ func _abattre(sort: Dictionary) -> void:
 func _lancer(sort: Dictionary) -> void:
 	var depart := global_position + HAUTEUR_TIR
 	var tir := Projectile.new()
-	tir.direction = (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
+	tir.direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	tir.vitesse = sort["vitesse_projectile"]
 	tir.portee = float(sort["portee_m"]) + 10.0
 	tir.degats = _degats_de(sort)
@@ -391,7 +391,7 @@ func _lancer(sort: Dictionary) -> void:
 # Un mur l'arrête : se mettre à couvert avant la fin de l'incantation suffit.
 func _foudroyer(sort: Dictionary) -> void:
 	var depart := global_position + HAUTEUR_TIR
-	var but := _joueur.global_position + HAUTEUR_TIR
+	var but := _cible.global_position + HAUTEUR_TIR
 	var mur := Explosion.obstacle(_monde(), depart, but)
 	Effets.eclair(_monde(), depart, but if mur.is_empty() else mur["position"], str(sort.get("effet_visuel", "")))
 	if mur.is_empty() and depart.distance_to(but) <= float(sort["portee_m"]) + 4.0:
@@ -400,7 +400,7 @@ func _foudroyer(sort: Dictionary) -> void:
 
 func _blesser(sort: Dictionary) -> void:
 	get_node("/root/Debug").annoncer_attaque(self, str(sort["id"]))
-	_joueur.get_node("CombatJoueur").recevoir_degats(_degats_de(sort), false, personnage.obtenir_nom())
+	_cible.get_node("CombatJoueur").recevoir_degats(_degats_de(sort), false, personnage.obtenir_nom())
 
 
 # La part écrite, d'une vie du niveau du fantôme : un jeune héros la sent passer. Une
@@ -426,7 +426,7 @@ func _guetter(delta: float, distance: float) -> void:
 			_lever_la_garde()
 	if not _peut_se_garder():
 		return
-	var combat := _joueur.get_node("CombatJoueur")
+	var combat := _cible.get_node("CombatJoueur")
 	if not combat.incante():
 		_incantation_vue = false
 	elif not _incantation_vue and distance < 40.0:
@@ -447,7 +447,7 @@ func _guetter(delta: float, distance: float) -> void:
 
 func _sur_capacite_du_heros(capacite: Dictionary) -> void:
 	if _fini or capacite.get("effet", "") != "frappe" or not _peut_se_garder() \
-			or Bulle.distance_a_plat(global_position, _joueur.global_position) > COUP_VU_DE:
+			or Bulle.distance_a_plat(global_position, _cible.global_position) > COUP_VU_DE:
 		return
 	if _chance("coup"):
 		_parade_dans = reglages["parade"]["reaction_s"]
@@ -523,7 +523,7 @@ func _doit_dasher(vers: Vector3, distance: float) -> bool:
 			or _dasher(-devant.cross(Vector3.UP), "gauche")
 	if not de_loin and distance > regle["pour_approcher_de_m"] and distance < 18.0:
 		return _dasher(devant, "avant")
-	if _joueur.get_node("CombatJoueur").bouclier_leve() and distance < 3.0 and randf() < regle["chance_de_rompre"]:
+	if _cible.get_node("CombatJoueur").bouclier_leve() and distance < 3.0 and randf() < regle["chance_de_rompre"]:
 		return _dasher(-devant, "arriere")
 	return false
 

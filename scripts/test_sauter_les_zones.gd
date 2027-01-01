@@ -78,7 +78,7 @@ func _aller(carte: String) -> void:
 	_attaques = evenement._acteur("dragon_volant").get_node("Attaques")
 	_attaques.set_physics_process(false)
 	var boss := get_first_node_in_group("boss")
-	boss._joueur = _joueur
+	boss._cible = _joueur
 	_salve = boss.get_node("SalveMeteores")
 	_salve.set_physics_process(false)
 	_sol = _attaques._sol(PLAINE + Vector3.UP * 5.0)

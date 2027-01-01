@@ -382,7 +382,7 @@ func _tester_les_traces() -> void:
 	var pres := _faire_venir("squelette_hache", Vector3(23.0, 0.0, 0.0))
 	var loin := _faire_venir("squelette_hache", Vector3(60.0, 0.0, 0.0))
 	await _attendre(0.1)
-	blesse._joueur = _joueur
+	blesse._cible = _joueur
 	var deja := _lignes_de_partie("[ennemi] entraide : ").size()
 	blesse.subir_degats(1)
 	var appels := _lignes_de_partie("[ennemi] entraide : ").slice(deja)
@@ -446,7 +446,7 @@ func _tester_les_boss() -> void:
 	var dragon: Node = get_first_node_in_group("dragon_combat")
 	for attaque in ["charge", "souffle"]:
 		await _remettre_debout()
-		boss._joueur = _joueur
+		boss._cible = _joueur
 		boss.phase = boss.Phase[attaque.to_upper()]
 		boss._tuer_le_joueur()
 		_une_ligne({"de": _debug.id_de(boss), "avec": attaque, "mortel": true}, "Cethiel, %s" % attaque)

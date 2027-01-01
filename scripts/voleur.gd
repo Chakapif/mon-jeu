@@ -98,7 +98,7 @@ func _physics_process(delta: float) -> void:
 			_releve = Vector3.INF  # tenu : il n'est pas coincé
 			return
 	velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
-	_trouver_le_joueur()
+	_trouver_sa_cible()
 	_phase_s += delta
 	if etat == Etat.TOUCHE:
 		_reaction -= delta
@@ -123,19 +123,19 @@ func _physics_process(delta: float) -> void:
 # --- Avant le vol -----------------------------------------------------------------
 
 func _attendre() -> void:
-	if _joueur == null:
+	if _cible == null:
 		return
-	_regarder(_joueur.global_position - global_position)
+	_regarder(_cible.global_position - global_position)
 	if _phase_s >= float(_reglages["guette_s"]):
 		_passer_a(Phase.APPROCHE)
 
 
 func _approcher(delta: float) -> void:
-	if _joueur == null or not _joueur_vivant():
+	if _cible == null or not _cible_vivante():
 		_fuir_les_mains_vides()
 		return
 	_courir_a(float(_reglages["approche_m_s"]))
-	var vers := _joueur.global_position - global_position
+	var vers := _cible.global_position - global_position
 	if Vector2(vers.x, vers.z).length() <= portee_attaque and absf(vers.y) < HAUTEUR_VOL:
 		_tenter_le_vol()
 		return
@@ -144,13 +144,13 @@ func _approcher(delta: float) -> void:
 	if _hors_de_portee > 1.0 or _phase_s - _perdu_dans_l_eau_s > float(_reglages["approche_max_s"]):
 		_fuir_les_mains_vides()
 		return
-	_avancer(delta, _joueur.global_position)
+	_avancer(delta, _cible.global_position)
 
 
 func _tenter_le_vol() -> void:
 	var debug := get_node("/root/Debug")
 	debug.annoncer_attaque(self, "vol à la tire")
-	var combat := _joueur.get_node_or_null("CombatJoueur")
+	var combat := _cible.get_node_or_null("CombatJoueur")
 	if combat != null and (combat.en_dash() or combat.bloque_le_coup()):
 		_noter("vol manqué : bouclier ou dash")
 		a_manque.emit()
@@ -279,7 +279,7 @@ func _distance_restante(reste_s: float) -> float:
 
 
 func _loin_du_heros() -> Vector3:
-	var fuit := -_vers_le_heros().normalized() if _joueur != null else Vector3.FORWARD
+	var fuit := -_vers_le_heros().normalized() if _cible != null else Vector3.FORWARD
 	for angle: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, PI]:
 		var voulu := global_position + fuit.rotated(Vector3.UP, angle) * 20.0
 		var point: Vector3 = _navigation.point_praticable(voulu)
@@ -289,7 +289,7 @@ func _loin_du_heros() -> Vector3:
 
 
 func _passe_par_le_heros(vers: Vector3) -> bool:
-	if _joueur == null or _vers_le_heros().length() > 15.0:
+	if _cible == null or _vers_le_heros().length() > 15.0:
 		return false
 	return Vector3(vers.x, 0.0, vers.z).normalized().dot(_vers_le_heros().normalized()) > DOS_AU_HEROS
 
@@ -349,7 +349,7 @@ func _courir_a(allure: float) -> void:
 
 
 func _allure_du_heros() -> float:
-	var allure = _joueur.get("vitesse") if _joueur != null else null
+	var allure = _cible.get("vitesse") if _cible != null else null
 	return allure if allure is float and allure > 0.0 else Catalogue.reglage("vitesse_joueur")
 
 
@@ -450,11 +450,11 @@ func _a_plat(vers: Vector3) -> Vector3:
 
 
 func _vers_le_heros() -> Vector3:
-	return _a_plat(_joueur.global_position)
+	return _a_plat(_cible.global_position)
 
 
 func _ici_du_heros() -> Vector3:
-	return _joueur.global_position if _joueur != null else global_position
+	return _cible.global_position if _cible != null else global_position
 
 
 func _noter(message: String) -> void:

@@ -214,7 +214,7 @@ var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
 
 var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 
-var _joueur: Node3D
+var _cible: Node3D        # à qui il s'en prend : le héros
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
 var _recharge := 0.0      # temps restant avant de pouvoir refrapper
 var _debout_ici := Vector3.INF  # où il était après son dernier pas, s'il ne marchait pas
@@ -504,8 +504,8 @@ func _physics_process(delta: float) -> void:
 		var delta_du_pas := delta
 		delta = _foule.temps(delta)
 		if delta < 0.0:
-			if etat == Etat.ATTAQUE and is_instance_valid(_joueur):
-				_regarder(_joueur.global_position - global_position)
+			if etat == Etat.ATTAQUE and is_instance_valid(_cible):
+				_regarder(_cible.global_position - global_position)
 			if not _foule.glisser(delta_du_pas):
 				_faire_son_pas()  # entre deux décisions, sur sa lancée
 			return
@@ -525,11 +525,11 @@ func _physics_process(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 
-	_trouver_le_joueur()
+	_trouver_sa_cible()
 
 	# La distance seule décide, jamais ce que voit la caméra.
-	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
-		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.rayon_actif()
+	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _cible != null \
+		and Bulle.distance_a_plat(global_position, _cible.global_position) > Bulle.rayon_actif()
 	lecteur.active = not endormi
 	if endormi or _tranquille() and Engine.get_physics_frames() % VEILLE != _tour_de_veille:
 		return
@@ -552,14 +552,14 @@ func _physics_process(delta: float) -> void:
 		_danser()
 	elif _en_marche(delta):
 		pass
-	elif _joueur == null or not _joueur_vivant() or _hors_d_atteinte(delta):
+	elif _cible == null or not _cible_vivante() or _hors_d_atteinte(delta):
 		if etat != Etat.REPOS:
 			_changer_etat(Etat.RETOUR)
 			_noter_s_il_renonce(route != null and route.renonce())
 		if etat == Etat.RETOUR:
 			_rentrer(delta, du_poste)
 	elif etat == Etat.RETOUR:
-		var ecart := _joueur.global_position - global_position
+		var ecart := _cible.global_position - global_position
 		if (du_poste <= RAYON_REPRISE or _renonce and not _abandon) \
 				and Vector2(ecart.x, ecart.z).length() <= distance_detection * vue \
 				and donnees["attitude"] == "hostile":
@@ -569,14 +569,14 @@ func _physics_process(delta: float) -> void:
 		else:
 			_rentrer(delta, du_poste)
 	else:
-		var vers_joueur := _joueur.global_position - global_position
+		var vers_joueur := _cible.global_position - global_position
 		var distance := Vector2(vers_joueur.x, vers_joueur.z).length()
 		var a_portee := distance <= portee_attaque and absf(vers_joueur.y) < 2.0
 		if not attaque.is_empty():
 			# Un tireur a aussi besoin de voir sa cible.
-			a_portee = distance <= portee_attaque and etat != Etat.REPOS and _voit_joueur()
+			a_portee = distance <= portee_attaque and etat != Etat.REPOS and _voit_sa_cible()
 		elif a_portee and etat != Etat.REPOS:
-			a_portee = not MurEntre.arrete(self, _joueur)
+			a_portee = not MurEntre.arrete(self, _cible)
 
 		match etat:
 			Etat.REPOS:
@@ -588,8 +588,8 @@ func _physics_process(delta: float) -> void:
 					_changer_etat(Etat.ATTAQUE)
 				else:
 					# Entre des murs, il va droit sur lui : le devancer mènerait dehors.
-					_avancer(delta, route.but(_joueur) if route != null and not _heros_a_l_interieur
-						else _joueur.global_position)
+					_avancer(delta, route.but(_cible) if route != null and not _heros_a_l_interieur
+						else _cible.global_position)
 			Etat.ATTAQUE:
 				if attaque.is_empty():
 					_attaquer(delta, vers_joueur, a_portee)
@@ -602,10 +602,10 @@ func _physics_process(delta: float) -> void:
 				if _reaction <= 0.0:
 					_changer_etat(Etat.POURSUITE)
 
-	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
-		_s_ecarter(_joueur.global_position - global_position)
-	if ecart_heros > 0.0 and _joueur != null:
-		_traverse = PassageLibre.traverse(self, _joueur, _traverse)
+	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _cible != null:
+		_s_ecarter(_cible.global_position - global_position)
+	if ecart_heros > 0.0 and _cible != null:
+		_traverse = PassageLibre.traverse(self, _cible, _traverse)
 	_ralentir_dans_l_eau()
 	if etat == Etat.POURSUITE or etat == Etat.RETOUR or etat == Etat.MARCHE:
 		vitesse_voulue = velocity
@@ -617,7 +617,7 @@ func _physics_process(delta: float) -> void:
 	if etat == Etat.MARCHE:
 		_contourner(delta, _prochain_point(marche.but()))
 	elif etat == Etat.POURSUITE:
-		_contourner(delta, _joueur.global_position if marche == null else _prochain_point(_joueur.global_position))
+		_contourner(delta, _cible.global_position if marche == null else _prochain_point(_cible.global_position))
 	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
 
@@ -636,8 +636,8 @@ func _ralentir_dans_l_eau() -> void:
 ## chaque pas : il repère le héros au même instant qu'avant.
 func _tranquille() -> bool:
 	return etat == Etat.REPOS and _perdu_de_vue <= 0.0 and _poussee_restante <= 0.0 and _danse == "" \
-		and marche == null and coup_leve == null and is_on_floor() and _joueur != null \
-		and Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection + MARGE_DE_VEILLE
+		and marche == null and coup_leve == null and is_on_floor() and _cible != null \
+		and Bulle.distance_a_plat(global_position, _cible.global_position) > distance_detection + MARGE_DE_VEILLE
 
 
 # Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
@@ -646,8 +646,8 @@ func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
 	move_and_slide()
 	if _perdu_de_vue > 0.0 or du_poste <= RAYON_REPRISE:
 		return
-	if donnees["attitude"] != "hostile" or _joueur == null \
-			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
+	if donnees["attitude"] != "hostile" or _cible == null \
+			or Bulle.distance_a_plat(global_position, _cible.global_position) > distance_detection:
 		_changer_etat(Etat.RETOUR)
 
 
@@ -699,8 +699,8 @@ func danse() -> bool:
 
 
 func _danser() -> void:
-	if _joueur != null:
-		_regarder(_joueur.global_position - global_position)
+	if _cible != null:
+		_regarder(_cible.global_position - global_position)
 	if not lecteur.is_playing() or not lecteur.current_animation.ends_with(_danse):
 		_jouer(_danse, true)
 
@@ -709,8 +709,8 @@ func _danser() -> void:
 func _en_marche(delta: float) -> bool:
 	if marche == null:
 		return false
-	var perdu := _joueur == null or not _joueur_vivant() or _hors_d_atteinte()
-	if not marche.doit_marcher(null if perdu else _joueur, delta):
+	var perdu := _cible == null or not _cible_vivante() or _hors_d_atteinte()
+	if not marche.doit_marcher(null if perdu else _cible, delta):
 		if etat == Etat.MARCHE or etat == Etat.REPOS:
 			_changer_etat(Etat.POURSUITE)
 		return false
@@ -739,9 +739,9 @@ func _prochain_point(cible: Vector3) -> Vector3:
 	return _chemin[_point] if _point < _chemin.size() else cible
 
 
-func _trouver_le_joueur() -> void:
-	if _joueur == null or not is_instance_valid(_joueur):
-		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
+func _trouver_sa_cible() -> void:
+	if _cible == null or not is_instance_valid(_cible):
+		_cible = get_tree().get_first_node_in_group("joueur") as Node3D
 
 
 ## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
@@ -750,7 +750,7 @@ func _trouver_le_joueur() -> void:
 # Un héros qui bondit au-dessus de la foule n'est pas perché, il va retomber : pendant
 # ce temps, l'ennemi garde l'avis qu'il avait.
 func _hors_d_atteinte(delta := 0.0) -> bool:
-	var combat := _joueur.get_node_or_null("CombatJoueur")
+	var combat := _cible.get_node_or_null("CombatJoueur")
 	if combat == null or not combat.has_method("en_bond") or not combat.en_bond():
 		_avis_perche = _est_perche(delta)
 	return _avis_perche
@@ -758,27 +758,27 @@ func _hors_d_atteinte(delta := 0.0) -> bool:
 
 func _est_perche(delta: float) -> bool:
 	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
-	if degagement_escalier > 0.0 and AbriDuHeros.sur_les_iles(_joueur):
+	if degagement_escalier > 0.0 and AbriDuHeros.sur_les_iles(_cible):
 		return true
 	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer, ou
 	# si ce bâtiment se casse.
 	_heros_a_l_interieur = false
-	for batiment in AbriDuHeros.batiments(_joueur):
+	for batiment in AbriDuHeros.batiments(_cible):
 		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)) and not _peut_y_entrer(batiment):
 			return true
 		_heros_a_l_interieur = true
 	if route != null and (etat == Etat.POURSUITE or route.renonce()):
 		# Un tireur se passe de route, tant qu'il voit sa cible.
-		return route.inaccessible(delta, _joueur) and (attaque.is_empty() or not _voit_joueur())
+		return route.inaccessible(delta, _cible) and (attaque.is_empty() or not _voit_sa_cible())
 	if _heros_a_l_interieur:
 		return false  # si haut qu'il soit, un escalier y mène
-	var ecart := _joueur.global_position - global_position
+	var ecart := _cible.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
 
 
 # Une maison qui se casse (maison_attaquee.gd) n'arrête pas un ennemi. Un boss, si.
 func _peut_y_entrer(batiment: Node) -> bool:
-	return batiment.has_method("se_force") and batiment.se_force(_joueur.global_position) and not is_in_group("boss")
+	return batiment.has_method("se_force") and batiment.se_force(_cible.global_position) and not is_in_group("boss")
 
 
 func _noter_s_il_renonce(renonce: bool) -> void:
@@ -849,7 +849,7 @@ func _remis_au_poste(delta: float) -> bool:
 		_retour_ici = global_position
 		_retour_bloque = 0.0
 	_retour_bloque += delta
-	if _retour_bloque < RETOUR_BLOQUE_S or (_joueur != null and _voit_joueur()):
+	if _retour_bloque < RETOUR_BLOQUE_S or (_cible != null and _voit_sa_cible()):
 		return false
 	var debug := get_node("/root/Debug")
 	debug.noter("ennemi", "coincé en rentrant, remis à son poste : %s" % debug.id_et_lieu(self))
@@ -951,7 +951,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		if _impact_dans < 0.0:
 			coup_donne.emit()
 		if _impact_dans < 0.0 and a_portee:
-			var combat := _joueur.get_node_or_null("CombatJoueur")
+			var combat := _cible.get_node_or_null("CombatJoueur")
 			if combat != null:
 				combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
 				combat.frappe_par.emit(self)
@@ -972,7 +972,7 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	_regarder(vers_joueur)
 	if _impact_dans >= 0.0:
 		_impact_dans -= delta
-		if _impact_dans < 0.0 and _voit_joueur():
+		if _impact_dans < 0.0 and _voit_sa_cible():
 			coup_donne.emit()
 			_tirer()
 	elif not a_portee:
@@ -1006,7 +1006,7 @@ func _son_tour(gros_coup := false, parable := false) -> bool:
 func _se_meler_a_la_foule(delta: float, vers_joueur: Vector3) -> void:
 	var court := lecteur.is_playing() and lecteur.current_animation.ends_with(anim_poursuite)
 	if Vector2(vers_joueur.x, vers_joueur.z).length() > approche + (0.0 if court else 1.0):
-		_avancer(delta, _joueur.global_position)
+		_avancer(delta, _cible.global_position)
 		_jouer(anim_poursuite)
 	elif court or not lecteur.is_playing():
 		_jouer(anim_repos)
@@ -1021,16 +1021,16 @@ func _degats_du_coup() -> int:
 		* RegleDegats.avant_armure(float(heros.degats_subis(degats)) / vie, rarete_de_reference()))
 
 
-func _voit_joueur() -> bool:
-	return _verrait_joueur(global_position)
+func _voit_sa_cible() -> bool:
+	return _verrait_sa_cible(global_position)
 
 
 ## De [param ici], le verrait-il ?
-func _verrait_joueur(ici: Vector3) -> bool:
+func _verrait_sa_cible(ici: Vector3) -> bool:
 	var requete := PhysicsRayQueryParameters3D.create(ici + HAUTEUR_TIR,
-		_joueur.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
+		_cible.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
-	return touche.is_empty() or touche.collider == _joueur
+	return touche.is_empty() or touche.collider == _cible
 
 
 ## Vise là où se trouve le joueur à cet instant : en bougeant, il esquive. Ou suit la
@@ -1040,7 +1040,7 @@ func _tirer(direction := Vector3.ZERO, arrete_par_les_siens := false) -> void:
 	var depart := global_position + HAUTEUR_TIR
 	var projectile := Projectile.new()
 	projectile.direction = direction if direction != Vector3.ZERO \
-		else (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
+		else (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
 	projectile.degats = _degats_du_coup()
@@ -1246,8 +1246,8 @@ func _appeler_les_voisins() -> void:
 	var rayon := Catalogue.reglage("alerte_rayon_m")
 	if rayon <= 0.0 or donnees["attitude"] != "hostile":
 		return
-	_trouver_le_joueur()
-	if _joueur == null or not _joueur_vivant() or _hors_d_atteinte():
+	_trouver_sa_cible()
+	if _cible == null or not _cible_vivante() or _hors_d_atteinte():
 		return
 	var debug := get_node("/root/Debug")
 	var venus := PackedStringArray()
@@ -1269,8 +1269,8 @@ func _se_fait_entendre(point: Vector3) -> bool:
 		return false
 	var requete := PhysicsRayQueryParameters3D.create(global_position + HAUTEUR_TETE,
 		point + HAUTEUR_TETE, Calques.DECOR)
-	if _joueur is CollisionObject3D:
-		requete.exclude = [_joueur.get_rid()]  # il est sur le calque du décor
+	if _cible is CollisionObject3D:
+		requete.exclude = [_cible.get_rid()]  # il est sur le calque du décor
 	return get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
 
 
@@ -1474,8 +1474,8 @@ func _au_hasard(liste: String, defaut: String) -> String:
 	return clips.pick_random() if not clips.is_empty() else defaut
 
 
-func _joueur_vivant() -> bool:
-	var combat := _joueur.get_node_or_null("CombatJoueur")
+func _cible_vivante() -> bool:
+	var combat := _cible.get_node_or_null("CombatJoueur")
 	return combat == null or combat.est_vivant() and not get_node("/root/Joueur").personnage.repit
 
 

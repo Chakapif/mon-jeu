@@ -46,21 +46,21 @@ func direction() -> Vector3:
 
 ## Secondes avant que son tir arrive sur le héros, s'il visait maintenant.
 func touche_dans() -> float:
-	return float(_fiche["vise_s"]) + _tireur.global_position.distance_to(_tireur._joueur.global_position) \
+	return float(_fiche["vise_s"]) + _tireur.global_position.distance_to(_tireur._cible.global_position) \
 		/ float(_tireur.attaque["vitesse_projectile"])
 
 
 ## Vrai si aucun mur ni aucun autre squelette n'est entre lui et le héros.
 func degage() -> bool:
-	var touche := _premier_obstacle(_oeil(), _tireur._joueur.global_position + _tireur.HAUTEUR_TIR,
+	var touche := _premier_obstacle(_oeil(), _tireur._cible.global_position + _tireur.HAUTEUR_TIR,
 		Calques.OBSTACLES | Calques.PERSONNAGES)
-	return touche.is_empty() or touche["collider"] == _tireur._joueur
+	return touche.is_empty() or touche["collider"] == _tireur._cible
 
 
 func lever(_vers_joueur: Vector3) -> void:
 	_reste = float(_fiche["vise_s"])
 	_depart = _oeil()
-	_direction = (_tireur._joueur.global_position + _tireur.HAUTEUR_TIR - _depart).normalized()
+	_direction = (_tireur._cible.global_position + _tireur.HAUTEUR_TIR - _depart).normalized()
 	_dessiner()
 	# Le geste ralentit : le tir part au moment où la ligne disparaît.
 	_tireur._jouer(_tireur.anim_attaque, true)
@@ -70,7 +70,7 @@ func lever(_vers_joueur: Vector3) -> void:
 ## À chaque image, tant qu'il vise.
 func avancer(delta: float) -> void:
 	var ecart := _oeil() - _depart
-	if _tireur._joueur == null or not _tireur._joueur_vivant() or Vector2(ecart.x, ecart.z).length() > BOUGE_M:
+	if _tireur._cible == null or not _tireur._cible_vivante() or Vector2(ecart.x, ecart.z).length() > BOUGE_M:
 		baisser()
 		return
 	_reste -= delta
@@ -108,7 +108,7 @@ func _dessiner() -> void:
 	_tireur.add_child(_ligne)
 	_ligne.global_position = _tireur.global_position
 	var portee := float(_tireur.attaque["portee"])
-	var exclus: Array[RID] = [_tireur.get_rid(), (_tireur._joueur as CollisionObject3D).get_rid()]
+	var exclus: Array[RID] = [_tireur.get_rid(), (_tireur._cible as CollisionObject3D).get_rid()]
 	var mur := _tireur.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(_depart, _depart + _direction * portee, Calques.OBSTACLES, exclus))
 	if not mur.is_empty():

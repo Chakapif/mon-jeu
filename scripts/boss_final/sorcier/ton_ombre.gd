@@ -45,7 +45,7 @@ static func de(magie: Node3D, joueur: CharacterBody3D, fiche: Dictionary, rang: 
 	var heros: Personnage = joueur.get_node("/root/Joueur").personnage
 	ombre._magie = magie
 	ombre._regles = fiche
-	ombre._joueur = joueur
+	ombre._cible = joueur
 	ombre.fantome = {
 		"id": rang,
 		"niveau": heros.obtenir_niveau(),
@@ -86,7 +86,7 @@ func _sa_vie(_niveau: int) -> float:
 # Rien n'est figé ici : elle part du modèle que le joueur a en ce moment, et prend comme lui le
 # corps de heros.json (heros_visible.gd). Un nouveau héros lui va donc sans rien changer.
 func _installer_modele() -> void:
-	var sien: String = _joueur.knight.scene_file_path
+	var sien: String = _cible.knight.scene_file_path
 	if sien != "":
 		chemin_modele = sien
 	super()
@@ -151,8 +151,8 @@ func _figee() -> bool:
 
 
 # Le plus proche de nous, s'ils sont plusieurs.
-func _trouver_le_joueur() -> void:
-	_joueur = OutilsJoueur.plus_proche(_magie.vivants(), global_position)
+func _trouver_sa_cible() -> void:
+	_cible = OutilsJoueur.plus_proche(_magie.vivants(), global_position)
 
 
 # Elle ne quitte jamais le combat d'elle-même.
@@ -345,10 +345,10 @@ func _commencer(sort: Dictionary, vers: Vector3) -> void:
 # Non paré, le doré étourdit : magie.gd, pare() (CoupDore).
 func _blesser(sort: Dictionary) -> void:
 	if sort["genre"] != "coup_annonce":
-		if not _terrain().transporte(_joueur):
+		if not _terrain().transporte(_cible):
 			super(sort)
-	elif not _magie.pare(_joueur):
-		_magie.punir(_joueur, _regles["erreur"])
+	elif not _magie.pare(_cible):
+		_magie.punir(_cible, _regles["erreur"])
 
 
 func _frapper(sort: Dictionary, vers: Vector3) -> void:
@@ -390,7 +390,7 @@ func _foudroyer(sort: Dictionary) -> void:
 
 
 func _bout(loin: float) -> Vector3:
-	var vers := (_joueur.global_position - global_position).normalized()
+	var vers := (_cible.global_position - global_position).normalized()
 	return global_position + HAUTEUR_TIR + vers * loin
 
 
@@ -399,7 +399,7 @@ func _jusqu_au_sorcier() -> float:
 	var sorcier: Node3D = _magie.sorcier
 	var a_plat := Vector3(1, 0, 1)
 	var proche := Geometry3D.get_closest_point_to_segment(sorcier.global_position * a_plat,
-		global_position * a_plat, _joueur.global_position * a_plat)
+		global_position * a_plat, _cible.global_position * a_plat)
 	if proche.distance_to(sorcier.global_position * a_plat) > sorcier.rayon_corps + float(_regles["largeur_du_tir"]) / 2.0:
 		return INF
 	return proche.distance_to(global_position * a_plat)
@@ -421,7 +421,7 @@ func _toucher_le_sorcier(sort: Dictionary) -> void:
 func _degats_sur_lui(sort: Dictionary) -> int:
 	var coup: Dictionary = sort if sort.has("degats") else Catalogue.obtenir_capacite("coup_rapide")
 	var du_joueur: int = get_node("/root/Joueur").personnage.degats_au_niveau(int(coup["degats"])) \
-		+ _joueur.get_node("CombatJoueur").bonus_degats
+		+ _cible.get_node("CombatJoueur").bonus_degats
 	return maxi(roundi(du_joueur * float(_regles["part_sur_lui"])), 1)
 
 

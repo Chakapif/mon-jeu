@@ -140,7 +140,7 @@ func _subir(attaque: String) -> int:
 	_personnage().restaurer_tout()
 	Etourdissement.lever(_heros)
 	_attaques._passages.clear()
-	_boss._joueur = _heros
+	_boss._cible = _heros
 	_boss.etat = _boss.Etat.ATTAQUE
 	_boss._tourner_vers(_heros.global_position - _boss.global_position)
 	_coups.clear()

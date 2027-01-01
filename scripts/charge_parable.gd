@@ -176,7 +176,7 @@ func _commencer() -> bool:
 	if absf(heros.global_position.y - _ennemi.global_position.y) > 2.5 or MurEntre.arrete(_ennemi, heros):
 		return false
 	var de: Array = reglages["de_m"]
-	if _attente <= 0.0 and distance >= float(de[0]) and distance <= float(de[1]) and _ennemi._voit_joueur():
+	if _attente <= 0.0 and distance >= float(de[0]) and distance <= float(de[1]) and _ennemi._voit_sa_cible():
 		var choisie := _choisir(distance)
 		if choisie.is_empty() or not _a_son_tour():
 			return false
@@ -199,7 +199,7 @@ func _commencer() -> bool:
 	# Entre deux charges, il ne court pas à vide : il se rue sur le héros.
 	var ruee: Dictionary = reglages.get("ruee", {})
 	if not ruee.is_empty() and _sans_menace >= float(reglages["ruee_apres_s"]) \
-			and distance > _ennemi.portee_attaque and distance <= float(ruee["jusqu_a_m"]) and _ennemi._voit_joueur() \
+			and distance > _ennemi.portee_attaque and distance <= float(ruee["jusqu_a_m"]) and _ennemi._voit_sa_cible() \
 			and _a_son_tour():
 		_fiche = reglages.merged(ruee, true)
 		variante = "ruée"
@@ -467,8 +467,8 @@ func _attendre_la_suivante(enchainer := false) -> void:
 # --- Ce qui l'entoure -----------------------------------------------------------------
 
 func _cible() -> Node3D:
-	var heros: Variant = _ennemi._joueur
-	if not is_instance_valid(heros) or not _ennemi._joueur_vivant() \
+	var heros: Variant = _ennemi._cible
+	if not is_instance_valid(heros) or not _ennemi._cible_vivante() \
 			or not _ennemi.etat in [_ennemi.Etat.POURSUITE, _ennemi.Etat.ATTAQUE]:
 		return null
 	return heros

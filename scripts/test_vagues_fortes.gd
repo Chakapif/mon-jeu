@@ -178,7 +178,7 @@ func _fleche() -> void:
 	tireur.set_physics_process(false)
 	if tireur.has_method("renforcer"):
 		tireur.renforcer(_vie(11), _force(11))
-	tireur._joueur = _joueur()
+	tireur._cible = _joueur()
 	tireur._tirer()
 	var fleches := get_nodes_in_group("projectiles_ennemis")
 	_verifier(fleches.size() == 1 and fleches[0].degats == _subis(tireur, roundi(int(tireur.donnees["degats"]) * _force(11))),

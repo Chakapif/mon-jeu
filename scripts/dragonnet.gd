@@ -55,15 +55,15 @@ func _ready() -> void:
 	add_to_group("dragonnets")
 	_butin.preparer(self, duel, reglage)
 	encaisse_debout = true
-	_joueur = duel.joueur
+	_cible = duel.joueur
 	modele_racine.scale = Vector3.ONE * 0.05
 	create_tween().tween_property(modele_racine, "scale", Vector3.ONE * float(reglage["echelle"]), 0.5) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_prendre_ses_couleurs()
 	# Il vole : on passe dessous. Sinon, il retiendrait le joueur dans une zone de feu.
-	add_collision_exception_with(_joueur)
-	(_joueur as PhysicsBody3D).add_collision_exception_with(self)
-	pv_max = VieSelonNiveau.vie_pour(_joueur, float(reglage["vie_s"][_nom_du_role()]), rarete_de_reference())
+	add_collision_exception_with(_cible)
+	(_cible as PhysicsBody3D).add_collision_exception_with(self)
+	pv_max = VieSelonNiveau.vie_pour(_cible, float(reglage["vie_s"][_nom_du_role()]), rarete_de_reference())
 	personnage.definir_pv_max(pv_max)
 	personnage.definir_pv(pv_max)
 	_changer_etat(Etat.POURSUITE)
@@ -118,7 +118,7 @@ func _filer(but: Vector3, allure: float, delta: float, regard: Vector3) -> void:
 
 func _garder(delta: float) -> void:
 	var mere: Node3D = duel.cethiel
-	var ici := _joueur.global_position
+	var ici := _cible.global_position
 	if _fond:
 		_filer(_but, float(reglage["fond_m_s"]), delta, _but)
 		if global_position.distance_to(_but) < 0.3:
@@ -149,7 +149,7 @@ func _garder(delta: float) -> void:
 
 func _annoncer() -> void:
 	_temps = 0.0
-	_but = _sol(_joueur.global_position)
+	_but = _sol(_cible.global_position)
 	var d_ici := (global_position - _but) * Vector3(1, 0, 1)
 	d_ici = d_ici.rotated(Vector3.UP, deg_to_rad(float(reglage["de_cote_deg"])))
 	_ciel = _but + d_ici.normalized() * float(reglage["recule_m"]) + Vector3.UP * float(reglage["monte_m"])
@@ -180,9 +180,9 @@ func dans_combien() -> float:
 
 
 func _mordre() -> void:
-	if dans_la_zone(_joueur.global_position) and _joueur.global_position.y - _but.y < 2.5:
+	if dans_la_zone(_cible.global_position) and _cible.global_position.y - _but.y < 2.5:
 		get_node("/root/Debug").annoncer_attaque(self, "morsure")
-		_joueur.get_node("CombatJoueur").recevoir_part_de_vie(float(reglage["morsure_part"]), "morsure du gardien")
+		_cible.get_node("CombatJoueur").recevoir_part_de_vie(float(reglage["morsure_part"]), "morsure du gardien")
 	if _anneau.has_method("frapper"):
 		_anneau.frapper()  # le sol éclate, puis la zone s'efface toute seule
 		_anneau = null
@@ -207,7 +207,7 @@ func _effacer_l_anneau() -> void:
 
 func _voler(delta: float) -> void:
 	var mere: Node3D = duel.cethiel
-	var ici := _joueur.global_position
+	var ici := _cible.global_position
 	if _attente > 0.0:
 		# Il tourne autour du héros, à portée d'épée.
 		_cap += delta * float(reglage["tourne"])

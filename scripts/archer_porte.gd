@@ -73,18 +73,18 @@ func _combattre_dans_la_nacelle(delta: float) -> void:
 	if not lecteur.active:
 		return
 	_recharge = maxf(_recharge - delta, 0.0)
-	_trouver_le_joueur()
+	_trouver_sa_cible()
 	if etat == Etat.TOUCHE:
 		_reaction -= delta
 		if _reaction > 0.0:
 			return
-	if _joueur == null or not _joueur_vivant() or not monture.se_bat():
+	if _cible == null or not _cible_vivante() or not monture.se_bat():
 		_changer_etat(Etat.REPOS)
 		_regarder(monture.avant())
 		return
 	_changer_etat(Etat.ATTAQUE)
-	var vers := _joueur.global_position - global_position
-	var a_portee := vers.length() <= portee_attaque and _voit_joueur()
+	var vers := _cible.global_position - global_position
+	var a_portee := vers.length() <= portee_attaque and _voit_sa_cible()
 	if a_portee or _impact_dans >= 0.0:
 		_tirer_et_garder_ses_distances(delta, vers, a_portee)
 	else:
