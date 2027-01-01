@@ -167,8 +167,9 @@ func _lancer_chaque_sort() -> void:
 	await _images()
 	for sort: String in _appris.slice(1) + _appris.slice(0, 1):
 		print("-- %s --" % sort)
-		if sort == "coup_puissant":  # un coup au contact : il vient tout près, la vue reste derrière lui
+		if sort == "coup_puissant":  # un coup au contact : il vient tout près
 			_scene.get_node("Player").global_position = ennemi.global_position - Vector3(0.0, 0.0, 1.5)
+			_scene.get_node("Player/Ciblage").choisir(ennemi)  # il lui faut une cible choisie
 			await _physique(5)
 		var ou: int = _barre().find(sort)
 		if ou < 0:
