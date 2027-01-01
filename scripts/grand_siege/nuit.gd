@@ -105,6 +105,7 @@ var _voile: ColorRect
 var etat_porte: CanvasLayer
 var horloge: CanvasLayer      # l'heure de la nuit, à l'écran
 var _annonces := 0            # combien de phrases sur l'aube ont été dites
+var moment := {}              # celui d'où la nuit est repartie (« moments »), pour un essai
 var _pour_essayer := false    # partie d'un bouton d'essai : elle ne coûte rien
 var _marque_dans := 0.0       # secondes avant de revoir si quitter compte comme une mort
 var _image_de_bruit: NoiseTexture2D
@@ -305,6 +306,7 @@ func _installer() -> void:
 	_poterne_ouverte = false
 	brute_abattue = false
 	_annonces = 0
+	moment = {}
 	_dire_si_c_est_un_essai()
 	armee.remettre()
 	_fixer_le_retour()
@@ -384,6 +386,7 @@ func _repartir(nom: String, m: Dictionary) -> String:
 		return "Attends d'être relevé"
 	_pour_essayer = true
 	recommencer()
+	moment = m
 	heure = float(m["heure"])
 	_passer(int(m["acte"]) as Acte)
 	if acte != Acte.ATTENTE:

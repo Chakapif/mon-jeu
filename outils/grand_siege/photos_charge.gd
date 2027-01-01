@@ -3,12 +3,11 @@ extends SceneTree
 ## photos_charge.gd — La dernière charge, moment par moment, comme le joueur la voit
 ## =============================================================================
 ##   godot --path . --resolution 1280x720 --fixed-fps 30 -s res://outils/grand_siege/photos_charge.gd -- <dossier>
-## Sur la vraie carte du siège : /derniere_charge, puis une image à chaque moment, par la caméra du
+## Sur la vraie carte du siège : /nuit derniere_charge, puis une image à chaque moment, par la caméra du
 ## joueur (« vue_… ») et par une caméra de côté (« cote_… »). Le journal [siege], [vol] et les
 ## erreurs sont écrits à la sortie avec l'heure. Il faut un écran (réel ou virtuel).
 
 const Cartes := preload("res://scripts/cartes.gd")
-const DerniereCharge := preload("res://scripts/grand_siege/derniere_charge.gd")
 
 var _dossier := "photos"
 var _nuit: Node3D
@@ -50,34 +49,40 @@ func _tout() -> void:
 	current_scene.add_child(_cam)
 	root.get_node("Joueur").personnage.immortel = true
 	physics_frame.connect(func() -> void: _t += 1.0 / Engine.physics_ticks_per_second)
-	print("/derniere_charge -> ", _d.aller())
-	await _images(20)
-	await _photo("01_avant")
-	await _attendre_phase(DerniereCharge.Phase.TRAVERSE, 20.0)
-	await _images(15)
-	await _photo("02_depart")
+	print("/nuit derniere_charge -> ", _nuit.aller_au_moment(PackedStringArray(["derniere_charge"])))
+	await _attendre("le roi appelle son cheval", 40.0)
+	await _photo("01_mon_cheval")
+	await _attendre("se rangent devant", 20.0)
+	_nuit.heros().global_position = _d.cheval.global_position + Vector3(1.5, 0.1, 0.0)
+	await _images(40)
+	await _photo("02_en_selle")
+	await _attendre("le héros en selle derrière lui", 40.0)
 	await _images(60)
-	await _photo("03_traverse")
-	await _images(45)
-	await _photo("04_dans_l_armee")
-	await _attendre_phase(DerniereCharge.Phase.ENCERCLES, 30.0)
-	await _images(30)
-	await _photo("05_encercles")
-	await _images(30 * 12)
-	await _photo("06_tenir")
-	await _attendre("la charge de la crête part", 90.0)
-	await _photo("07_au_pire")
-	await _attendre("un cavalier seul", 30.0)
-	await _images(15)
-	await _photo("08_cavalier_seul")
-	await _attendre("la charge descend", 30.0)
-	await _photo("09_toute_la_ligne")
-	await _attendre("la charge brise l'armée", 30.0)
+	await _photo("03_la_rampe")
+	await _images(50)
+	await _photo("04_dans_la_foule")
+	_nuit.heros().get_node("CombatJoueur").lancer_case(0)
+	await _images(12)
+	await _photo("05_il_frappe")
+	await _images(75)
+	await _photo("06_la_traversee")
+	await _attendre("encerclés,", 40.0)
 	await _images(20)
-	await _photo("10_le_choc")
+	await _photo("07_encercles")
+	await _images(30 * 12)
+	await _photo("08_tenir")
+	await _attendre("le cor sonne", 70.0)
+	await _images(30 * 4)
+	await _photo("09_le_cor_la_crete")
+	await _attendre("se cabre sur la crête", 20.0)
+	await _images(10)
+	await _photo("10_le_cavalier_seul")
+	await _attendre("la charge descend", 20.0)
+	await _images(10)
+	await _photo("11_toute_la_ligne")
 	await _attendre("la nuit est tenue", 30.0)
-	await _images(90)
-	await _photo("11_l_aube")
+	await _images(150)
+	await _photo("12_l_aube")
 	print("PHOTOS FINIES, au bout de %.0f s" % _t)
 	quit(0)
 
@@ -88,14 +93,6 @@ func _attendre(morceau: String, au_plus_s: float) -> void:
 			return
 		await process_frame
 	print("[ECHEC] jamais vu en %.0f s : %s" % [au_plus_s, morceau])
-
-
-func _attendre_phase(voulue: int, au_plus_s: float) -> void:
-	for i in int(au_plus_s * 30.0):
-		if _d.phase >= voulue:
-			return
-		await process_frame
-	print("[ECHEC] phase %d jamais atteinte en %.0f s" % [voulue, au_plus_s])
 
 
 ## La vue du joueur, puis la même scène de côté, à 12 m.
@@ -113,6 +110,17 @@ func _photo(nom: String) -> void:
 	await _images(2)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("%s/cote_%s.jpg" % [_dossier, nom], 0.85)
+	if nom.begins_with("1") or nom.begins_with("09"):  # la crête, vue du milieu de la cour
+		_cam.look_at_from_position(_d.centre() + Vector3(-6.0, 4.0, 4.0), Vector3(88.0, 27.0, -50.0))
+		await _images(2)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/crete_%s.jpg" % [_dossier, nom], 0.85)
+	if nom.begins_with("02") or nom.begins_with("06"):  # le roi, de face
+		var roi: Node3D = _d._roi
+		_cam.look_at_from_position(roi.global_position + roi.global_basis.z * 7.0 + roi.global_basis.x * 2.5 + Vector3.UP * 2.2, roi.global_position + Vector3.UP * 1.9)
+		await _images(2)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/roi_%s.jpg" % [_dossier, nom], 0.85)
 	if is_instance_valid(sienne):
 		sienne.make_current()
 	root.disable_3d = true

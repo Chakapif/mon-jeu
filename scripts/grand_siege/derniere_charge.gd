@@ -1,67 +1,71 @@
 extends Node3D
 ## =============================================================================
-## derniere_charge.gd — La dernière charge : le roi mène les derniers cavaliers dans l'armée
+## derniere_charge.gd — Avant l'aube, le roi appelle son cheval et charge ; le héros le suit
 ## =============================================================================
-## Le mur est tombé, l'armée a envahi la cour, tout semble perdu. Le seigneur des morts abattu
-## (le duel vient avant, dans la cour), le roi part à cheval avec les derniers cavaliers ; le héros est en selle derrière lui (vol_plane.gd,
-## enfourcher() : ce nœud est sa monture, conduire() à chaque image). Ils traversent l'armée en
-## renversant ce qu'ils touchent, jusqu'au milieu. Là, encerclés : le cheval du héros s'abat, il se
-## bat à pied ; d'autres morts viennent toujours, les cavaliers tombent un à un. Quand il n'en
-## reste presque plus, le cor sonne au loin : c'est la charge de la crête (charge.gd), retenue
-## jusque-là, qui part et brise l'armée. Le héros qui tombe là perd la nuit, comme ailleurs (nuit.gd).
+## La cour est pleine de morts. Dans l'ordre : le roi appelle son cheval (APPEL) ; les derniers
+## cavaliers se rangent devant la grande salle, un cheval attend le héros, le roi parle
+## (RASSEMBLEMENT) ; ils descendent la rampe et traversent la cour, la foule tombe sous les chevaux
+## (TRAVERSE) ; au milieu, ils sont arrêtés et encerclés, et tiennent à pied (ENCERCLES) ; au pire
+## moment le cor sonne sur la crête, et la charge de l'aube descend (COR ; charge.gd).
 ##
-## Posé par carte.gd sous la nuit. Réglages : data/mondes/grand_siege/derniere_charge.json.
-## Le bouton « Y aller » d'« À tester » : /derniere_charge. Tout s'écrit au journal, sous [siege].
+## Elle a toujours lieu : après la chute du seigneur des morts, ou, s'il tient encore, juste avant
+## l'aube. Jusqu'au cor, l'aube attend (suite.gd, aube_repoussee). Rien n'y attend le héros : à
+## pied, désarçonné, loin ou en retard, il continue, et la nuit finit pareil.
 ##
-## Corps : les cavaliers de la charge de l'aube (dessinés d'une seule fois, comme dans charge.gd),
-## le roi compris, en attendant le sien ; le cheval du héros est celui de Mesh2Motion (CC0).
+## Posée par carte.gd sous la nuit, hors de « Vif » : quand la nuit recommence, _remettre() efface
+## tout. Le cheval : cheval_du_heros.gd ; le roi : roi_a_cheval.gd ; les cavaliers :
+## troupe_a_cheval.gd. Réglages : data/mondes/grand_siege/derniere_charge.json. Journal : [siege].
 
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
-const Charge := preload("res://scripts/grand_siege/charge.gd")
-const Monde := preload("res://scripts/monde/monde.gd")
 const Mission := preload("res://scripts/mission.gd")
-const AnimationsKayKit := preload("res://scripts/animations_kaykit.gd")
-const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
-const CAVALIER := preload("res://scripts/grand_siege/cavalier.gdshader")
+const Herse := preload("res://scripts/grand_siege/herse.gd")
+const Troupe := preload("res://scripts/grand_siege/troupe_a_cheval.gd")
+const Cheval := preload("res://scripts/grand_siege/cheval_du_heros.gd")
+const Roi := preload("res://scripts/grand_siege/roi_a_cheval.gd")
 const DONNEES := "res://scripts/bdd/data/mondes/grand_siege/derniere_charge.json"
-const SIMULATION := "res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb"
-const ASSIS := "Sit_Chair_Idle"
-const TAILLE := 1.2      # comme ceux de la crête
-const FONDU_S := 0.25
+const REDIRE_S := 15.0          # l'objectif reste à l'écran (etat_de_la_porte.gd l'efface après 16 s)
+const BRAS_LOIN := 12.0         # m : ce qu'une arme à distance couche dans la foule, au plus loin
 
-enum Phase { ATTEND, TRAVERSE, ENCERCLES, COR, FINIE }
+enum Phase { ATTEND, APPEL, RASSEMBLEMENT, TRAVERSE, ENCERCLES, COR, FINIE }
 
-signal partie          # le roi part
+## Le roi va appeler son cheval : l'histoire peut parler d'abord (laisser_parler()).
+signal appel
+signal partie
 signal encercles
-signal cor             # la charge de la crête part
+signal cor
 
 var nuit: Node3D
 var reglages: Dictionary
 var phase := Phase.ATTEND
 var roi := "le roi"
-## Les cavaliers encore en selle, le roi compris (le roi est le 0 et ne tombe pas).
+var cheval: Node3D
+## Les cavaliers encore en selle, le roi non compris.
 var debout: Array[int] = []
 
+var _roi: Node3D
+var _troupe: MultiMeshInstance3D
 var _chemin := Curve3D.new()
 var _long := 0.0
-var _tete := 0.0          # m parcourus par le roi
+var _rang := 0.0                # m du chemin où le roi se range, avant de partir
+var _tete := 0.0                # m parcourus par le roi
 var _vitesse := 0.0
-var _ecart := 0.0         # le héros, de côté
-var _depuis := 0.0        # dans la phase
+var _depuis := 0.0              # dans la phase
+var _attente := -1.0
+var _dit := {}                  # les phrases déjà dites
+var _places: Array[Vector3] = []
+var _a_terre := {}              # cavalier -> secondes depuis sa chute
+var _prochain_sillon := 0.0
 var _prochain_renfort := 0.0
 var _prochaine_chute := 0.0
+var _frappe_dans := 0.0
 var _autour: Array[CharacterBody3D] = []
-var _gestes: Dictionary
-var _tas: MultiMesh
-var _matiere: ShaderMaterial
-var _poses := []           # par cavalier : {"ou", "cap", "phase", "image", "quoi", "depuis", "fondu", "a_terre"}
-var _cheval: Node3D
-var _lecteur_cheval: AnimationPlayer
-var _en_selle := false
-var _joueur: CharacterBody3D
-var _charge_d_alors: Node3D   # la charge de la crête de cette nuit-là ; une autre, la nuit est repartie
-var _attente := -1.0          # depuis la chute du seigneur
+var _renverses := 0
+var _objectif := ""
+var _redire := 0.0
+var _charge_d_alors: Node3D     # la charge de la crête de cette nuit-là ; une autre, la nuit est repartie
+var _combat: Node
+var _vue := -1.0                # secondes depuis que la vue se tourne vers la crête ; négatif : non
 
 
 func _init() -> void:
@@ -72,16 +76,9 @@ func _ready() -> void:
 	nuit = get_parent()
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
 	roi = _nom_du_roi()
-	Commandes.ajouter("derniere_charge", "la dernière charge : la nuit repart juste avant que %s mène les derniers cavaliers" % roi, aller)
-	_annoncer.call_deferred()  # la nuit est prête après ses enfants
-
-
-func _annoncer() -> void:
-	nuit.noter("la dernière charge attend la chute du seigneur des morts (%d cavaliers avec %s)" % [int(reglages["cavaliers"]), roi])
-
-
-func _exit_tree() -> void:
-	Commandes.oublier("derniere_charge")
+	if nuit.has_signal("nuit_recommencee"):
+		nuit.connect("nuit_recommencee", _remettre)
+	_prechauffer.call_deferred()  # la nuit est prête après ses enfants
 
 
 func _nom_du_roi() -> String:
@@ -91,130 +88,203 @@ func _nom_du_roi() -> String:
 	return str(lui.get("nom", r["sinon"])) if lui is Dictionary else str(r["sinon"])
 
 
-## /derniere_charge : la nuit repart juste avant (nuit.gd, _repartir), comme les autres moments.
-func aller(_mots: PackedStringArray = PackedStringArray()) -> String:
-	if get_node("/root/Sauvegarde").en_visite():
-		return "Pas pendant le vrai siège."
-	_remettre()
-	var m: Dictionary = reglages["moment"].duplicate()
-	m["a_part"] = true
-	var dit: String = nuit._repartir("la dernière charge", m)
-	if nuit.suite.attend_le_seigneur() or not nuit.suite.chef_abattu():
-		nuit.suite._seigneur_venu = true  # le duel a eu lieu : il est tombé dans la cour
-		nuit.noter("essai : le seigneur des morts est déjà tombé dans la cour")
-	return dit
+# Le roi et les chevaux, minuscules sous le sol devant la caméra : leur premier dessin se fait avant
+# l'assaut, pas au milieu de la charge (même recette que nuit.gd, _prechauffer).
+func _prechauffer() -> void:
+	nuit.noter("la dernière charge attend : %s et %d cavaliers" % [roi, int(reglages["cavaliers"])])
+	var temoin := _nouveau_roi()
+	temoin.scale = Vector3.ONE * 0.05
+	temoin.monter()
+	for i in 15:
+		await get_tree().process_frame
+		if not is_inside_tree() or not is_instance_valid(temoin):
+			return
+		var camera := get_viewport().get_camera_3d()
+		if camera != null:
+			var ou := camera.global_position - camera.global_basis.z * 30.0 + Vector3.DOWN * 25.0
+			temoin.global_position = ou
+	temoin.queue_free()
+
+
+func _nouveau_roi() -> Node3D:
+	var lui := Roi.new()
+	lui.nuit = nuit
+	lui.reglages = reglages["roi"]
+	add_child(lui)
+	return lui
 
 
 # Une nuit neuve, ou repartie : tout revient comme avant.
 func _remettre() -> void:
-	if _en_selle:
-		_joueur.get_node("VolPlane").arreter("la nuit repart")
-	phase = Phase.ATTEND
-	_attente = -1.0
-	_charge_d_alors = null
+	if phase == Phase.ATTEND:
+		_attente = -1.0
+		return
+	if is_instance_valid(cheval):
+		cheval.descendre("la nuit recommence")
+	_lacher_le_combat()
+	if nuit.etat_porte != null and _objectif != "":
+		nuit.etat_porte.dire("")
 	if nuit.horloge != null:
 		nuit.horloge.visible = true
-	_tete = 0.0
-	_vitesse = 0.0
-	_ecart = 0.0
-	_autour.clear()
 	for enfant in get_children():
 		enfant.queue_free()
-	_tas = null
-	_cheval = null
+	cheval = null
+	_roi = null
+	_troupe = null
+	phase = Phase.ATTEND
+	_attente = -1.0
+	_tete = 0.0
+	_vitesse = 0.0
+	_depuis = 0.0
+	_vue = -1.0
+	_objectif = ""
+	_renverses = 0
+	_dit.clear()
+	_a_terre.clear()
+	_autour.clear()
+	_places.clear()
 	debout.clear()
-	_poses.clear()
+	_charge_d_alors = null
+	nuit.noter("la dernière charge est remise à zéro")
 
 
 func _physics_process(delta: float) -> void:
 	if phase != Phase.ATTEND and nuit.charge != _charge_d_alors:
 		_remettre()  # la nuit est repartie
+	_faire_attendre_l_aube()
+	_depuis += delta
 	match phase:
 		Phase.ATTEND:
-			_attente = _attente + delta if _peut_partir() else -1.0
-			if _attente >= float(reglages["apres_le_seigneur_s"]):
-				_partir()
+			_attendre(delta)
+		Phase.APPEL:
+			_appeler()
+		Phase.RASSEMBLEMENT:
+			_rassembler(delta)
 		Phase.TRAVERSE:
 			_traverser(delta)
 		Phase.ENCERCLES, Phase.COR:
 			_tenir(delta)
-	if phase != Phase.ATTEND and phase != Phase.FINIE:
-		nuit.horloge.visible = false  # nuit.gd la remontre à chaque acte
-		_poser_les_cavaliers(delta)
-		if nuit.acte == Nuit.Acte.AUBE or nuit.acte == Nuit.Acte.PERDU:
-			_finir()
+	if phase in [Phase.ATTEND, Phase.FINIE]:
+		return
+	nuit.horloge.visible = false  # aucun compte ; nuit.gd la remontre à chaque acte
+	_ouvrir_la_foule()
+	if phase >= Phase.RASSEMBLEMENT:
+		_placer(delta)
+	_rappeler_l_objectif(delta)
+	_tourner_la_vue(delta)
+	if nuit.acte == Nuit.Acte.PERDU:
+		_finir()
 
 
-func _peut_partir() -> bool:
-	var charge: Node3D = nuit.charge
+# --- Quand ------------------------------------------------------------------------------------
+
+# Jusqu'au cor, il reste toujours « garde_s » avant l'aube : la charge de la crête, qui vient à son
+# heure, ne peut pas passer devant le roi.
+func _faire_attendre_l_aube() -> void:
+	if phase >= Phase.COR or not nuit.en_cours() or nuit.moment.get("sans_le_roi", false) or not nuit.suite.mur_tombe:
+		return
+	var reste: float = nuit.suite.aube_s() - nuit.heure
+	if reste < float(reglages["garde_s"]):
+		if nuit.suite.aube_repoussee == 0.0:
+			nuit.noter("l'aube attend la dernière charge")
+		nuit.suite.aube_repoussee += float(reglages["garde_s"]) - reste
+
+
+func _attendre(delta: float) -> void:
+	if nuit.moment.get("sans_le_roi", false) or not nuit.en_cours() or not nuit.suite.mur_tombe:
+		return
+	if nuit.moment.get("seigneur_tombe", false) and nuit.suite.seigneur == null and not nuit.suite.chef_abattu():
+		nuit.suite.passer_le_seigneur()
+	var abattu: bool = nuit.suite.chef_abattu()
+	_attente = _attente + delta if abattu else -1.0
+	var derniere: bool = nuit.suite.aube_s() - nuit.heure <= float(reglages["garde_s"]) + 0.1
+	if (derniere or _attente >= float(reglages["apres_le_seigneur_s"])) and _le_heros_vit():
+		_commencer(abattu)
+
+
+func _le_heros_vit() -> bool:
 	var lui: CharacterBody3D = nuit.heros()
-	return charge != null and charge.attendue() and not charge.commencee and lui != null \
-		and lui.get_node("CombatJoueur").est_vivant() and nuit.en_cours() and nuit.suite.mur_tombe \
-		and nuit.suite.chef_abattu() and not _se_releve() \
-		and nuit.suite.aube_s() - nuit.heure >= float(reglages["au_plus_tard_avant_l_aube_s"])
-
-
-func _se_releve() -> bool:
 	var retour: Node = get_tree().get_first_node_in_group("retour_au_spawn")
-	return retour != null and retour.en_cours()
+	return lui != null and lui.get_node("CombatJoueur").est_vivant() and not (retour != null and retour.en_cours())
 
 
-# --- Le départ ---------------------------------------------------------------------------
-
-func _partir() -> void:
-	_joueur = nuit.heros()
-	var charge: Node3D = nuit.charge
-	# La charge de la crête attend le cor : elle ne vient plus à son heure.
-	charge._venue["avant_l_aube_s"] = -1.0e9
-	_charge_d_alors = charge
-	# Aucun compte : ni l'heure de l'aube à l'écran, ni ses annonces.
-	nuit.horloge.visible = false
-	nuit._annonces = nuit.reglages["heure"]["annonces"].size()
-	var regles_charge: Dictionary = nuit.reglages["charge"]
-	if nuit.armee.front > -float(regles_charge["cour_envahie_m"]) + 1.0:
-		nuit.armee.avancer(-float(regles_charge["cour_envahie_m"]), float(regles_charge["envahir_en_s"]))
-		charge._envahie = true
-		nuit.noter("l'armée entre dans la cour basse")
-	_tracer()
-	_preparer_les_cavaliers()
-	_preparer_le_cheval()
-	phase = Phase.TRAVERSE
+func _commencer(abattu: bool) -> void:
+	phase = Phase.APPEL
 	_depuis = 0.0
-	_vitesse = 0.0
-	conduire(0.0)  # en selle d'abord : la selle n'est pas un saut (vol_plane.gd, _emmene)
-	if not _joueur.get_node("VolPlane").enfourcher(self):
-		nuit.noter("la dernière charge part sans le héros : il ne peut pas monter")
-	else:
-		_en_selle = true
-		_asseoir(true)
-	_dire("depart")
-	nuit.son("cri_de_la_charge")
+	_charge_d_alors = nuit.charge
+	_attente = 0.0
+	nuit.noter("le roi se prépare à charger : le seigneur des morts est %s" % ("tombé" if abattu else "encore debout, mais l'aube est là"))
+	# La cour finit de se remplir pendant qu'ils se rangent ; la barricade et la herse n'arrêtent plus personne.
+	var fond := -float(nuit.reglages["charge"]["cour_envahie_m"])
+	if nuit.armee.front > fond + 0.5:
+		nuit.armee.avancer(fond, 12.0)
+	if is_instance_valid(nuit.suite.cible_barricade) and nuit.suite.cible_barricade.est_debout():
+		nuit.suite.cible_barricade.recevoir(1000000, null)
+	if nuit.suite.herse.etat in [Herse.Etat.BASSE, Herse.Etat.SOULEVEE]:
+		nuit.suite.herse.remonter()
+	_tracer()
+	_roi = _nouveau_roi()
+	var d: Array = reglages["roi"]["debout"]
+	_roi.debout(_au_sol(d[0], d[2]), PI)
+	appel.emit()
+
+
+## L'histoire a quelque chose à dire avant lui : il attend [param secondes].
+func laisser_parler(secondes: float) -> void:
+	_attente = secondes
+
+
+func _appeler() -> void:
+	if _depuis < _attente:
+		return
+	_dire_du_roi("cheval")
+	nuit.noter("le roi appelle son cheval")
+	_troupe = Troupe.new()
+	add_child(_troupe)
+	_troupe.preparer(nuit, int(reglages["cavaliers"]))
+	for i in int(reglages["cavaliers"]):
+		debout.append(i)
+		_places.append(Vector3.ZERO)
+	cheval = Cheval.new()
+	cheval.nuit = nuit
+	cheval.reglages = reglages["cheval"]
+	cheval.suivre_qui = _derriere_le_roi
+	add_child(cheval)
+	cheval.monte.connect(_sur_monte)
+	cheval.descendu.connect(_sur_descendu)
+	_combat = nuit.heros().get_node("CombatJoueur")
+	_combat.capacite_appliquee.connect(_sur_un_coup)
+	phase = Phase.RASSEMBLEMENT
+	_depuis = 0.0
+	_viser("rejoindre")
 	nuit.son("galop")
-	nuit.noter("la dernière charge : %s part à cheval avec %d cavaliers, le héros derrière lui, %.0f m jusqu'au milieu de l'armée" % [
-		roi, debout.size() - 1, _long])
-	partie.emit()
 
 
-# Le chemin, à la hauteur du sol (le premier point du sol trouvé sous chaque point).
+# --- Le chemin ---------------------------------------------------------------------------------
+
+# Du côté de la grande salle au rassemblement, puis « trajet ». Le premier sol trouvé sous chaque point.
 func _tracer() -> void:
 	_chemin = Curve3D.new()
-	_chemin.bake_interval = 1.0
-	var points: Array = reglages["trajet"]
+	_chemin.bake_interval = 0.5
+	var v: Array = reglages["viennent_de"]
+	var trajet: Array = reglages["trajet"]
+	var points: Array = [v, [v[0], 77.0], [(float(v[0]) + float(trajet[0][0])) * 0.5, 71.0]] + trajet
+	var plat := Curve2D.new()  # arrondi : un cheval ne tourne pas à angle droit
+	plat.bake_interval = 1.5
 	for i in points.size():
-		var p: Array = points[i]
-		_chemin.add_point(_au_sol(float(p[0]), float(p[1])))
+		var ici := Vector2(points[i][0], points[i][1])
+		var avant := Vector2(points[maxi(i - 1, 0)][0], points[maxi(i - 1, 0)][1])
+		var apres := Vector2(points[mini(i + 1, points.size() - 1)][0], points[mini(i + 1, points.size() - 1)][1])
+		var sens := (apres - avant).normalized()
+		plat.add_point(ici, -sens * ici.distance_to(avant) * 0.3, sens * ici.distance_to(apres) * 0.3)
+	for p: Vector2 in plat.get_baked_points():
+		_chemin.add_point(_au_sol(p.x, p.y))
 	_long = _chemin.get_baked_length()
+	_rang = _chemin.get_closest_offset(_au_sol(trajet[0][0], trajet[0][1]))
 
 
 func _au_sol(x: float, z: float) -> Vector3:
-	var espace := get_world_3d().direct_space_state
-	var demande := PhysicsRayQueryParameters3D.create(Vector3(x, 30.0, z), Vector3(x, -30.0, z))
-	demande.collide_with_areas = false
-	demande.collision_mask = Calques.DECOR | Calques.SOL
-	if is_instance_valid(_joueur):
-		demande.exclude = [_joueur.get_rid()]
-	var vu := espace.intersect_ray(demande)
-	return Vector3(x, (vu["position"].y if not vu.is_empty() else nuit.hauteur(x, z)) + 0.05, z)
+	return Vector3(x, nuit.hauteur(x, z) + 0.03, z)
 
 
 ## La place sur le chemin, à [param m] mètres du départ, et [param cote] mètres de côté.
@@ -222,281 +292,345 @@ func _sur_le_chemin(m: float, cote: float) -> Transform3D:
 	m = clampf(m, 0.0, _long - 0.01)
 	var ici := _chemin.sample_baked(m)
 	var devant := _chemin.sample_baked(minf(m + 1.5, _long)) - _chemin.sample_baked(maxf(m - 1.5, 0.0))
-	devant.y = 0.0
-	if devant.length() < 0.1:
+	if devant.slide(Vector3.UP).length() < 0.1:
 		devant = Vector3.FORWARD
+	var etroit: Array = reglages["etroit_z"]
+	var serre := smoothstep(float(etroit[0]) - 5.0, float(etroit[0]), ici.z) * (1.0 - smoothstep(float(etroit[1]), float(etroit[1]) + 5.0, ici.z))
+	var large := cote * lerpf(1.0, float(reglages["de_cote_etroit_m"]) / float(reglages["de_cote_m"]), serre)
 	var base := Basis.looking_at(-devant.normalized())  # les modèles regardent vers +z
-	var a_droite := base.x
-	return Transform3D(base, ici + a_droite * cote)
+	return Transform3D(base, ici + base.x * large)
 
 
-# --- Traverser ---------------------------------------------------------------------------
+# Où va le cheval du héros quand aucune touche n'est tenue.
+func _derriere_le_roi() -> Vector3:
+	if phase == Phase.RASSEMBLEMENT:
+		return nuit.heros().global_position
+	return _sur_le_chemin(_tete - float(reglages["heros_derriere_m"]), 0.0).origin
+
+
+# --- Se ranger -----------------------------------------------------------------------------------
+
+func _rassembler(delta: float) -> void:
+	var arrivee := float(reglages["arrivee_s"])
+	_tete = lerpf(0.0, _rang, 1.0 - pow(1.0 - clampf(_depuis / arrivee, 0.0, 1.0), 2.0))
+	_vitesse = 2.0 * _rang / arrivee * (1.0 - clampf(_depuis / arrivee, 0.0, 1.0))
+	if _depuis < arrivee:
+		return
+	if not _dit.has("arrives"):
+		_dit["arrives"] = _depuis
+		_roi.monter()
+		var c: Array = reglages["cheval_attend"]
+		cheval.attendre(_au_sol(c[0], c[1]), atan2(-9.0, -6.0))
+		nuit.noter("%d cavaliers se rangent devant la grande salle ; un cheval attend le héros" % debout.size())
+	# Le héros en selle, ou l'attente passée : le roi parle, puis part.
+	if not _dit.has("mots") and (cheval.en_selle or _depuis > arrivee + 9.0):
+		_dit["mots"] = _depuis
+		_dire_du_roi("mots")
+	if _dit.has("mots") and _depuis > _dit["mots"] + float(reglages["parole_s"]) and (cheval.en_selle or _depuis > float(reglages["depart_au_plus_s"])):
+		_partir()
+
+
+func _partir() -> void:
+	phase = Phase.TRAVERSE
+	_depuis = 0.0
+	_vitesse = 0.0
+	_prochain_sillon = 0.0
+	_viser("charger" if cheval.en_selle else "rattraper")
+	nuit.son("cri_de_la_charge")
+	nuit.son("galop")
+	_poster_de_vrais_morts()
+	nuit.noter("la dernière charge : %s part à cheval avec %d cavaliers, le héros %s, %.0f m jusqu'au milieu de la cour" % [
+		roi, debout.size(), "en selle derrière lui" if cheval.en_selle else "à pied", _long - _rang])
+	partie.emit()
+
+
+# Ceux qu'on peut frapper en passant : la foule dessinée, elle, tombe sous les chevaux.
+func _poster_de_vrais_morts() -> void:
+	var v: Dictionary = reglages["vrais"]
+	var nombre := int(v["nombre"])
+	for i in nombre:
+		var m := _rang + lerpf(float(v["de_m"]), float(v["a_m"]), float(i) / maxi(nombre - 1, 1))
+		var cote: float = nuit.hasard.randf_range(float(v["cote_m"][0]), float(v["cote_m"][1])) * (1.0 if i % 2 == 0 else -1.0)
+		var ou := _sur_le_chemin(m, cote).origin
+		var mort: CharacterBody3D = nuit.creer_un_soldat(_au_sol(ou.x, ou.z) + Vector3.UP * 0.1, "sur le chemin de la dernière charge")
+		mort.distance_abandon = 0.0
+		_autour.append(mort)
+
+
+# --- Traverser --------------------------------------------------------------------------------------
 
 func _traverser(delta: float) -> void:
-	_depuis += delta
 	var pleine := float(reglages["vitesse_m_s"])
+	var lui: CharacterBody3D = nuit.heros()
+	if cheval.en_selle and lui.global_position.distance_to(_roi.global_position) > float(reglages["attend_le_heros_m"]):
+		pleine = float(reglages["vitesse_d_attente_m_s"])
 	var reste := _long - _tete
-	_vitesse = move_toward(_vitesse, minf(pleine, sqrt(2.0 * 6.0 * maxf(reste, 0.0))), 7.0 * delta)
+	_vitesse = move_toward(_vitesse, minf(pleine, sqrt(2.0 * 6.0 * maxf(reste, 0.0))), 6.0 * delta)
 	_tete = minf(_tete + _vitesse * delta, _long)
-	var milieu := _chemin.sample_baked(maxf(_tete - 4.0, 0.0))
-	nuit.armee.s_ouvrir(milieu, float(reglages["trou_m"]))
 	_renverser()
-	if reste <= 0.3:
+	if reste <= 0.4:
 		_etre_encercles()
 
 
-# Ce qu'ils touchent tombe ; le seigneur des morts, non.
+# Ce qu'ils touchent tombe : la foule dessinée, qui reste à terre, et les vrais morts. Le seigneur, non.
 func _renverser() -> void:
-	if _vitesse < 4.0:
-		return
+	if _vitesse > 4.0 and _tete >= _prochain_sillon:
+		_prochain_sillon = _tete + 3.6
+		var la := _sur_le_chemin(_tete, 0.0).origin
+		if la.z < 45.0:
+			nuit.armee.bousculer(la, float(reglages["de_cote_m"]) + float(reglages["bouscule_m"]) * 0.6)
+			nuit.trembler()
+	var lui: CharacterBody3D = nuit.heros()
+	if cheval.en_selle and cheval.vitesse > 4.0 and lui.global_position.y < 2.0:
+		nuit.armee.bousculer(lui.global_position, float(reglages["bouscule_m"]))
 	var portee := float(reglages["renverse_m"])
-	var places: Array[Vector3] = []
-	for k in debout:
-		places.append(_poses[k]["ou"])
-	if _en_selle:
-		places.append(_joueur.global_position)
 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
 		if ennemi == nuit.suite.seigneur:
 			continue
-		for p: Vector3 in places:
-			if p.distance_to(ennemi.global_position) < portee:
-				Mission.blesser(ennemi, 100000000, "cavaliers", "la dernière charge")
-				break
+		var par := ""
+		if cheval.en_selle and cheval.vitesse > 6.0 and lui.global_position.distance_to(ennemi.global_position) < portee:
+			par = "le cheval du héros"
+		elif _vitesse > 4.0 and (_roi.global_position.distance_to(ennemi.global_position) < portee
+				or debout.any(func(i: int) -> bool: return _places[i].distance_to(ennemi.global_position) < portee)):
+			par = "la dernière charge"
+		if par != "":
+			_renverses += 1
+			Mission.blesser(ennemi, 100000000, "cavaliers", par)
 
 
-# --- Encerclés -----------------------------------------------------------------------------
+# Un coup du héros en selle, quelle que soit son arme, couche aussi la foule dessinée devant lui.
+func _sur_un_coup(capacite: Dictionary) -> void:
+	if not is_instance_valid(cheval) or not cheval.en_selle or phase != Phase.TRAVERSE:
+		return
+	var lui: CharacterBody3D = nuit.heros()
+	if lui.global_position.y > 2.0:
+		return
+	var large := float(reglages["frappe_foule_m"])
+	var portee := float(capacite.get("portee", large))
+	var vers: Vector3 = lui.devant()
+	if portee <= large + 1.0:
+		nuit.armee.bousculer(lui.global_position + vers * large * 0.7, large)
+	else:
+		nuit.armee.bousculer(lui.global_position + vers * minf(portee, BRAS_LOIN) * 0.8, large * 0.7)
+	if not _dit.has("frappe"):
+		_dit["frappe"] = true
+		nuit.noter("le héros frappe de son cheval : %s" % capacite.get("nom", capacite.get("id", "?")))
+
+
+func _sur_monte() -> void:
+	if phase == Phase.TRAVERSE:
+		_viser("charger")
+
+
+func _sur_descendu(_pourquoi: String) -> void:
+	if phase == Phase.TRAVERSE and nuit.en_cours():
+		_viser("rattraper")
+
+
+# --- Encerclés --------------------------------------------------------------------------------------
+
+func centre() -> Vector3:
+	return _chemin.sample_baked(_long)
+
 
 func _etre_encercles() -> void:
 	phase = Phase.ENCERCLES
 	_depuis = 0.0
 	_vitesse = 0.0
-	var e: Dictionary = reglages["encerclement"]
-	_prochaine_chute = nuit.hasard.randf_range(float(e["chute_s"][0]), float(e["chute_s"][1]))
-	_prochain_renfort = 0.0
-	if _en_selle:
-		_joueur.get_node("VolPlane").arreter("son cheval s'abat au milieu de l'armée")
-	if is_instance_valid(_lecteur_cheval) and _lecteur_cheval.has_animation("cheval/mort"):
-		_lecteur_cheval.play("cheval/mort", 0.2)
-	_dire("encercles")
-	nuit.noter("la dernière charge est arrêtée au milieu de l'armée : encerclés, %d cavaliers debout avec %s" % [debout.size() - 1, roi])
+	_prochaine_chute = _entre(reglages["encerclement"]["chute_s"]) + 3.0
+	_prochain_renfort = 1.0
+	_frappe_dans = float(reglages["roi"]["frappe_s"])
+	var en_selle: bool = cheval.en_selle
+	cheval.s_abattre()
+	_viser("tenir" if nuit.heros().global_position.distance_to(centre()) < 25.0 else "rattraper")
+	nuit.noter("la dernière charge est arrêtée au milieu de la cour : encerclés, %d cavaliers debout avec %s, %d vrais morts renversés, le héros %s" % [
+		debout.size(), roi, _renverses, "tombe de cheval" if en_selle else "à pied, à %.0f m" % nuit.heros().global_position.distance_to(centre())])
 	encercles.emit()
 
 
+func _entre(bornes: Array) -> float:
+	return nuit.hasard.randf_range(float(bornes[0]), float(bornes[1]))
+
+
 func _tenir(delta: float) -> void:
-	_depuis += delta
 	var e: Dictionary = reglages["encerclement"]
-	var centre := _chemin.sample_baked(_long)
-	nuit.armee.s_ouvrir(centre, float(reglages["trou_m"]))
-	# D'autres morts viennent, toujours.
 	_autour.assign(_autour.filter(func(x: Node) -> bool: return is_instance_valid(x) and x.est_vivant()))
+	# D'autres morts sortent de la foule, toujours.
 	_prochain_renfort -= delta
-	if _prochain_renfort <= 0.0 and _autour.size() < int(e["autour_max"]) and not nuit.charge.a_choque:
+	if _prochain_renfort <= 0.0 and nuit.en_cours() and nuit.vivants().size() < int(e["autour_max"]) and not nuit.charge.a_choque:
 		_prochain_renfort = float(e["renfort_s"])
 		var angle: float = nuit.hasard.randf() * TAU
-		var ou := centre + Vector3(cos(angle), 0.0, sin(angle)) * float(e["apparait_m"])
-		ou = _au_sol(ou.x, ou.z) + Vector3.UP * 0.3
-		_autour.append(nuit.creer_un_soldat(ou, "autour de la dernière charge"))
+		var ou := centre() + Vector3(cos(angle), 0.0, sin(angle)) * float(e["apparait_m"])
+		var mort: CharacterBody3D = nuit.creer_un_soldat(_au_sol(ou.x, ou.z) + Vector3.UP * 0.1, "autour de la dernière charge")
+		mort.distance_abandon = 0.0
+		mort.distance_detection = 60.0
+		_autour.append(mort)
+	_frapper_avec_le_roi(delta)
 	if phase != Phase.ENCERCLES:
+		if nuit.charge.a_choque:
+			_finir()
 		return
 	# Les cavaliers tombent l'un après l'autre ; le roi tient.
 	_prochaine_chute -= delta
-	if _prochaine_chute <= 0.0 and debout.size() - 1 > int(e["reste"]):
-		_prochaine_chute = nuit.hasard.randf_range(float(e["chute_s"][0]), float(e["chute_s"][1]))
-		var qui: int = debout[1 + nuit.hasard.randi() % (debout.size() - 1)]
+	if _prochaine_chute <= 0.0 and debout.size() > int(e["reste"]):
+		_prochaine_chute = _entre(e["chute_s"])
+		var qui: int = debout[nuit.hasard.randi() % debout.size()]
 		debout.erase(qui)
-		_poses[qui]["a_terre"] = 0.0
-		nuit.son("defenseur_tombe", _poses[qui]["ou"])
-		nuit.noter("un cavalier tombe au milieu de l'armée : %d debout autour de %s, %d morts autour d'eux" % [
-			debout.size() - 1, roi, _autour.size()])
-	if debout.size() - 1 <= int(e["reste"]) or _depuis >= float(e["tenir_s"]):
-		_sonner_le_cor()
+		_a_terre[qui] = 0.0
+		nuit.son("defenseur_tombe", _places[qui])
+		nuit.noter("un cavalier tombe au milieu de la cour : %d debout autour de %s, %d morts autour d'eux" % [debout.size(), roi, _autour.size()])
+	var p: RefCounted = get_node("/root/Joueur").personnage
+	var vie := float(p.obtenir_pv()) / maxf(p.obtenir_pv_max(), 1.0)
+	var pourquoi := ""
+	if debout.size() <= int(e["reste"]):
+		pourquoi = "il ne reste que %d cavaliers" % debout.size()
+	elif _depuis >= float(e["au_moins_s"]) and vie < float(e["vie_basse"]):
+		pourquoi = "le héros n'a plus que %d %% de sa vie" % roundi(vie * 100.0)
+	elif _depuis >= float(e["tenir_s"]):
+		pourquoi = "ils n'en peuvent plus"
+	if pourquoi != "":
+		_sonner_le_cor(pourquoi)
 
 
-func _sonner_le_cor() -> void:
+func _frapper_avec_le_roi(delta: float) -> void:
+	_frappe_dans -= delta
+	if _frappe_dans > 0.0:
+		return
+	for mort in _autour:
+		if is_instance_valid(mort) and mort.est_vivant() and mort.global_position.distance_to(_roi.global_position) < float(reglages["roi"]["frappe_m"]):
+			_frappe_dans = float(reglages["roi"]["frappe_s"])
+			Mission.blesser(mort, 100000000, "le roi", "l'épée de %s" % roi)
+			return
+
+
+func _sonner_le_cor(pourquoi: String) -> void:
 	phase = Phase.COR
-	nuit.noter("la dernière charge a tenu %.0f s au milieu de l'armée, %d cavaliers debout avec %s : la charge de la crête part" % [
-		_depuis, debout.size() - 1, roi])
-	_dire("cor")
-	nuit.charge.commencer()  # son cor sonne au loin, sur la crête (charge.gd, COR)
+	nuit.noter("encerclés depuis %.0f s, %d cavaliers debout avec %s ; %s : le cor sonne" % [_depuis, debout.size(), roi, pourquoi])
+	_depuis = 0.0
+	_objectif = ""
+	# L'aube n'attend plus : elle vient avec la charge de la crête.
+	nuit.suite.aube_repoussee += nuit.heure + float(nuit.reglages["charge"]["complete"]["avant_l_aube_s"]) - nuit.suite.aube_s()
+	nuit.charge.commencer()
 	cor.emit()
 
 
 func _finir() -> void:
-	nuit.noter("la dernière charge finit : %s vivant, %d cavaliers debout%s" % [roi, debout.size() - 1,
-		"" if nuit.acte == Nuit.Acte.AUBE else ", la nuit est perdue"])
+	nuit.noter("la dernière charge finit : %s vivant, %d cavaliers debout%s" % [roi, debout.size(),
+		", la nuit est perdue" if nuit.acte == Nuit.Acte.PERDU else ", les secours ont brisé l'armée"])
 	phase = Phase.FINIE
-	if _en_selle:
-		_joueur.get_node("VolPlane").arreter("la nuit est finie")
+	_objectif = ""
+	cheval.descendre("la nuit est finie")
+	_lacher_le_combat()
+	if nuit.acte != Nuit.Acte.PERDU:
+		nuit.etat_porte.dire("")
 
 
-# --- Le héros en selle (vol_plane.gd) -------------------------------------------------------
-
-## Une image en selle : il suit le roi, et s'écarte de côté avec les touches.
-func conduire(delta: float) -> void:
-	if not _joueur.get_node("CombatJoueur").est_vivant():
-		_joueur.get_node("VolPlane").arreter("le héros est mort")
-		return
-	var place := _sur_le_chemin(_tete - float(reglages["heros_derriere_m"]), 0.0)
-	var voulue: Vector3 = _joueur.direction_demandee()
-	_ecart = clampf(_ecart + voulue.dot(place.basis.x) * float(reglages["tourne_m_s"]) * delta,
-		-float(reglages["ecart_max_m"]), float(reglages["ecart_max_m"]))
-	place = _sur_le_chemin(_tete - float(reglages["heros_derriere_m"]), _ecart)
-	var cheval: Dictionary = reglages["cheval"]
-	var selle: Array = cheval["selle_m"]
-	if is_instance_valid(_cheval):
-		_cheval.global_transform = Transform3D(place.basis.rotated(Vector3.UP, deg_to_rad(float(cheval["cap_degres"]))), place.origin)
-	_joueur.global_position = place.origin + place.basis * Vector3(selle[0], selle[1], selle[2])
-	_joueur.velocity = Vector3.ZERO
-	_joueur.knight.rotation = Vector3(0.0, place.basis.get_euler().y, 0.0)
+func _lacher_le_combat() -> void:
+	if is_instance_valid(_combat) and _combat.capacite_appliquee.is_connected(_sur_un_coup):
+		_combat.capacite_appliquee.disconnect(_sur_un_coup)
+	_combat = null
 
 
-## Appelé par vol_plane.gd quand il descend, quelle qu'en soit la cause.
-func quitter_la_selle(pourquoi: String) -> void:
-	if not _en_selle:
-		return
-	_en_selle = false
-	_asseoir(false)
-	nuit.noter("le héros descend de cheval : %s" % pourquoi)
+# --- Ce qu'on voit -----------------------------------------------------------------------------------
+
+# La foule laisse au héros la place d'un corps s'il est à pied dans la cour ; en selle, elle tombe.
+func _ouvrir_la_foule() -> void:
+	var lui: CharacterBody3D = nuit.heros()
+	if lui != null and phase >= Phase.TRAVERSE:
+		var bas := lui.global_position.y < 2.0
+		var rayon := 1.4 if cheval.en_selle else float(reglages["encerclement"]["heros_a_pied_m"])
+		nuit.armee.s_ouvrir(lui.global_position, rayon if bas else 0.0)
+	if phase >= Phase.ENCERCLES:
+		nuit.armee.encercler(centre(), float(reglages["encerclement"]["cercle_m"]) * smoothstep(0.0, 1.5, _depuis if phase == Phase.ENCERCLES else 2.0))
 
 
-func _asseoir(oui: bool) -> void:
-	var lecteur := _joueur.get_node("AnimationPlayer") as AnimationPlayer
-	if oui:
-		if not lecteur.has_animation("selle/" + ASSIS):
-			AnimationsKayKit.charger(lecteur, _joueur.knight, "selle", [ASSIS], [ASSIS], [SIMULATION])
-		lecteur.play("selle/" + ASSIS, 0.15)
-
-
-func _preparer_le_cheval() -> void:
-	var c: Dictionary = reglages["cheval"]
-	_cheval = (load(c["modele"]) as PackedScene).instantiate()
-	_cheval.name = "ChevalDuHeros"
-	add_child(_cheval)
-	_lecteur_cheval = AnimationPlayer.new()
-	_cheval.add_child(_lecteur_cheval)
-	_lecteur_cheval.root_node = NodePath("..")
-	var gestes := AnimationLibrary.new()
-	for nom: String in c["gestes"]:
-		var scene: Node = (load(c["gestes"][nom]) as PackedScene).instantiate()
-		var lui: AnimationPlayer = scene.find_child("AnimationPlayer", true, false)
-		if lui != null and not lui.get_animation_list().is_empty():
-			var anim := (lui.get_animation(lui.get_animation_list()[0]) as Animation).duplicate() as Animation
-			anim.loop_mode = Animation.LOOP_NONE if nom == "mort" else Animation.LOOP_LINEAR
-			gestes.add_animation(nom, anim)
-		scene.free()
-	_lecteur_cheval.add_animation_library("cheval", gestes)
-	if _lecteur_cheval.has_animation("cheval/course"):
-		_lecteur_cheval.play("cheval/course")
-	else:
-		nuit.noter("le cheval du héros n'a pas son geste de course")
-	_cheval.global_transform = _sur_le_chemin(0.0, 0.0)
-
-
-# --- Les cavaliers, dessinés d'une fois (comme charge.gd) -----------------------------------
-
-func _preparer_les_cavaliers() -> void:
-	_gestes = JSON.parse_string(FileAccess.get_file_as_string(Charge.GESTES))
-	var modele: Node = (load(Charge.PIECES + "pres.glb") as PackedScene).instantiate()
-	var maille: Mesh = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
-	modele.free()
-	var n := int(reglages["cavaliers"]) + 1
-	_tas = MultiMesh.new()
-	_tas.transform_format = MultiMesh.TRANSFORM_3D
-	_tas.use_colors = true
-	_tas.use_custom_data = true
-	_tas.mesh = maille
-	_tas.instance_count = n
-	_tas.custom_aabb = AABB(Vector3(-200, -40, -200), Vector3(400, 120, 400))
-	var fiche: Dictionary = _gestes["pres"]
-	var image := Monde.image(nuit.MONDE, "cavaliers_pres.exr")
-	image.convert(Image.FORMAT_RGBAH)
-	_matiere = ShaderMaterial.new()
-	_matiere.shader = CAVALIER
-	_matiere.set_shader_parameter("gestes", ImageTexture.create_from_image(image))
-	_matiere.set_shader_parameter("lignes", int(fiche["lignes"]))
-	var main := int(fiche["points"])
-	_matiere.set_shader_parameter("la_main", Vector2i(main % int(_gestes["large"]), main / int(_gestes["large"])))
-	var vue := MultiMeshInstance3D.new()
-	vue.name = "Cavaliers"
-	vue.multimesh = _tas
-	vue.material_override = _matiere
-	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(vue)
-	debout.clear()
-	_poses.clear()
-	for i in n:
-		_tas.set_instance_color(i, Color.WHITE)
-		debout.append(i)
-		_poses.append({"ou": Vector3.ZERO, "phase": nuit.hasard.randf(), "image": 0, "quoi": "galop", "depuis": 0,
-			"fondu": 1.0, "a_terre": -1.0})
-
-
-# Le roi devant ; derrière lui, deux par deux, de part et d'autre du héros. Encerclés : en cercle,
-# face au dehors, le roi au milieu.
-func _poser_les_cavaliers(delta: float) -> void:
-	if _tas == null:
-		return
-	var horloge := Time.get_ticks_msec() / 1000.0
-	_matiere.set_shader_parameter("horloge", horloge)
-	_matiere.set_shader_parameter("vent", clampf(_vitesse / float(reglages["vitesse_m_s"]), 0.0, 1.0))
-	var centre := _chemin.sample_baked(_long)
-	var autres := int(reglages["cavaliers"])
-	for i in _poses.size():
-		var pose: Dictionary = _poses[i]
+# Le roi devant ; derrière lui, deux par deux. Encerclés : en rond, face au dehors, le roi au milieu.
+func _placer(delta: float) -> void:
+	var vent := clampf(_vitesse / float(reglages["vitesse_m_s"]), 0.0, 1.0)
+	var au_galop := "galop" if _vitesse > 0.8 else "attente"
+	_troupe.souffler(vent)
+	var en_rond := phase >= Phase.ENCERCLES
+	var place_du_roi := _sur_le_chemin(_tete, 0.0)
+	_roi.chevaucher(place_du_roi, "cabre" if en_rond and phase == Phase.ENCERCLES and _depuis < 2.8 else au_galop, _vitesse, delta, vent)
+	var taille := Vector3.ONE * float(reglages["cavaliers_taille"])
+	for i in _places.size():
 		var t: Transform3D
-		if phase == Phase.TRAVERSE:
-			var rang := (i + 1) / 2
-			var cote := 0.0 if i == 0 else (1.0 if i % 2 == 1 else -1.0) * float(reglages["de_cote_m"])
-			t = _sur_le_chemin(_tete - rang * float(reglages["derriere_m"]), cote)
+		if en_rond:
+			var angle := TAU * float(i) / maxi(_places.size(), 1)
+			var dehors := Vector3(cos(angle), 0.0, sin(angle))
+			var ou := centre() + dehors * float(reglages["encerclement"]["rayon_m"])
+			t = Transform3D(Basis.looking_at(-dehors), _au_sol(ou.x, ou.z))
+			var venu := smoothstep(0.0, 1.6, _depuis) if phase == Phase.ENCERCLES else 1.0
+			if venu < 1.0:  # du rang au cercle
+				t = _dans_le_rang(i).interpolate_with(t, venu)
 		else:
-			var angle := TAU * float(i - 1) / maxf(autres, 1)
-			var ou := centre if i == 0 else centre + Vector3(cos(angle), 0.0, sin(angle)) * float(reglages["encerclement"]["rayon_m"])
-			ou = Vector3(ou.x, _chemin.sample_baked(_long).y, ou.z)
-			var dehors := (ou - centre) if i != 0 else Vector3.FORWARD
-			t = Transform3D(Basis.looking_at(-dehors.normalized() if dehors.length() > 0.1 else Vector3.BACK), ou)
-		pose["ou"] = t.origin
-		var quoi := "galop" if phase == Phase.TRAVERSE and _vitesse > 0.8 else "attente"
-		_poser_un(i, pose, t, quoi, delta)
+			t = _dans_le_rang(i)
+		_places[i] = t.origin
+		if not en_rond and _tete - _recul(i) < 0.0:
+			_troupe.cacher(i)  # pas encore sorti de l'ombre de la salle
+			continue
+		var base := t.basis
+		var origine := t.origin
+		if _a_terre.has(i):  # il bascule avec son cheval, et reste là
+			_a_terre[i] = minf(_a_terre[i] + delta / 0.9, 1.0)
+			base = base.rotated(base.z, _a_terre[i] * 1.45)
+			origine.y += 0.35 * _a_terre[i]
+		_troupe.poser(i, Transform3D(base * Basis.from_scale(taille), origine), au_galop, _vitesse, delta, 1.0 if phase == Phase.RASSEMBLEMENT or en_rond else 0.0)
 
 
-func _poser_un(i: int, pose: Dictionary, t: Transform3D, quoi: String, delta: float) -> void:
-	var fiche: Dictionary = _gestes["gestes"][quoi]
-	if quoi != pose["quoi"]:
-		pose["quoi"] = quoi
-		pose["depuis"] = pose["image"]
-		pose["fondu"] = 0.0
-	pose["phase"] += delta / float(fiche["duree_s"]) * (clampf(_vitesse / 13.0, 0.5, 1.15) if quoi == "galop" else 1.0)
-	var combien := int(fiche["images"])
-	var image := fposmod(pose["phase"], 1.0) * combien
-	var a := int(fiche["debut"]) + int(image) % combien
-	var b := int(fiche["debut"]) + (int(image) + 1) % combien
-	var m := image - int(image)
-	pose["image"] = a
-	if pose["fondu"] < 1.0:
-		pose["fondu"] = minf(pose["fondu"] + delta / FONDU_S, 1.0)
-		b = a
-		a = pose["depuis"]
-		m = pose["fondu"]
-	var taille := TAILLE
-	var base := t.basis
-	if pose["a_terre"] >= 0.0:  # tombé : il bascule et s'enfonce dans la foule
-		pose["a_terre"] = minf(pose["a_terre"] + delta / 0.8, 1.0)
-		base = base.rotated(base.x, pose["a_terre"] * 1.4)
-		taille = TAILLE * (1.0 - pose["a_terre"] * 0.999)
-	_tas.set_instance_transform(i, Transform3D(base.scaled(Vector3.ONE * taille), t.origin))
-	_tas.set_instance_custom_data(i, Color(a, b, m, 0.0 if quoi == "galop" else 1.0))
+func _recul(i: int) -> float:
+	return (i / 2 + 1) * float(reglages["derriere_m"])
 
 
-# --- Dire ----------------------------------------------------------------------------------
+func _dans_le_rang(i: int) -> Transform3D:
+	return _sur_le_chemin(_tete - _recul(i), (1.0 if i % 2 == 0 else -1.0) * float(reglages["de_cote_m"]))
 
-func _dire(cle: String) -> void:
-	var texte := str(reglages["phrases"].get(cle, "")).replace("{roi}", roi)
-	if texte == "":
+
+# Au son du cor, la vue se tourne vers la crête, puis revient. Un bouton de la souris la rend.
+func _tourner_la_vue(delta: float) -> void:
+	if phase != Phase.COR or _vue < -1.5:
 		return
-	nuit.noter("à l'écran : « %s »" % texte)
-	if nuit.etat_porte != null:
-		nuit.etat_porte.dire(texte)
+	var c: Dictionary = reglages["cor"]
+	var avant := _vue
+	_vue = _depuis - float(c["attend_s"])
+	if _vue < 0.0:
+		return
+	var lui: CharacterBody3D = nuit.heros()
+	var bras: Node3D = lui.camera_rig
+	var tourne := float(c["tourne_s"])
+	if bras.en_rotation() or not _le_heros_vit() or _vue > tourne * 2.0 + float(c["regarde_s"]):
+		_vue = -2.0  # fini, ou repris par le joueur
+		return
+	if avant < 0.0:
+		nuit.noter("la vue se tourne vers la crête")
+	var vers := Vector3(c["crete"][0], c["crete"][1], c["crete"][2]) - lui.global_position
+	var voulu: float = atan2(-vers.x, -vers.z) if _vue < tourne + float(c["regarde_s"]) else lui.cap + PI
+	bras.tourner(angle_difference(bras.rotation.y, voulu) * minf(delta * 5.0 / tourne, 1.0), 0.0, false)
 
 
-func _heure(s: float) -> String:
-	return "%d:%02d" % [int(s) / 60, int(s) % 60]
+# --- Dire -----------------------------------------------------------------------------------------------
+
+func _viser(cle: String) -> void:
+	_objectif = str(reglages["objectifs"][cle]).replace("{roi}", roi)
+	_redire = REDIRE_S
+	nuit.etat_porte.dire(_objectif)
+	nuit.noter("à l'écran : « %s »" % _objectif)
+
+
+func _rappeler_l_objectif(delta: float) -> void:
+	_redire -= delta
+	if _objectif != "" and _redire <= 0.0:
+		_redire = REDIRE_S
+		nuit.etat_porte.dire(_objectif)
+
+
+# Ce que dit le roi passe par l'histoire, comme toute parole ; sans elle, par la phrase du siège.
+func _dire_du_roi(cle: String) -> void:
+	var phrases: Array = reglages["phrases"][cle]
+	var histoire := get_node_or_null("/root/Histoire")
+	if histoire != null and histoire.get("deroulement") != null:
+		histoire.deroulement.dire(phrases)
+	else:
+		nuit.etat_porte.dire("\n".join(phrases.map(func(p: Dictionary) -> String: return p["texte"])))
+	for p: Dictionary in phrases:
+		nuit.noter("%s : « %s »" % [roi, p["texte"]])

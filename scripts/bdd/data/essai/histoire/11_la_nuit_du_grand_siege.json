@@ -1,5 +1,5 @@
 {
-	"_etat": "jouable, premier jet (agent histoire-acte2b) : vers_la_gorge.gd passe par le défilé et le gué des reines (trois réfugiés, les portions de Gaspard) ; paroles_du_pays.gd (décor) dit une phrase sur le haut plateau, sans y obliger ; coffre_du_matin.gd attend le coffre de l'aube. Puis partir.gd mène au vrai siège ; nuit_de_la_gorge.gd ajoute à la nuit (scripts/grand_siege, agent siege) ceux qui sont là ou pas, les relevés des mercenaires et de Thibault, Gaspard et la poterne, Roland qui prend le coup ; graver.gd fait graver son nom à l'aube puis ramène le héros. Après la nuit : apres_la_nuit.gd (Isaure vend tout, Thibault entraîne s'il vit). Choix provisoires. Avec le siège en deux temps, partir.gd passe par siege.partir() (l'état du château suit dans la gorge). Rien n'y dépend des feux d'alarme : la charge de l'aube vient toujours (fosse-du-siege).",
+	"_etat": "jouable, premier jet (agent histoire-acte2b) : vers_la_gorge.gd passe par le défilé et le gué des reines (trois réfugiés, les portions de Gaspard) ; paroles_du_pays.gd (décor) dit une phrase sur le haut plateau, sans y obliger ; coffre_du_matin.gd attend le coffre de l'aube. Puis partir.gd mène au vrai siège ; nuit_de_la_gorge.gd ajoute à la nuit (scripts/grand_siege, agent siege) ceux qui sont là ou pas, les relevés des mercenaires et de Thibault, Gaspard et la poterne, Roland qui prend le coup, au plus tard quand le roi va charger (ses paroles à lui : mondes/grand_siege/derniere_charge.json) ; graver.gd fait graver son nom à l'aube puis ramène le héros. Après la nuit : apres_la_nuit.gd (Isaure vend tout, Thibault entraîne s'il vit). Choix provisoires. Avec le siège en deux temps, partir.gd passe par siege.partir() (l'état du château suit dans la gorge). Rien n'y dépend des feux d'alarme : la charge de l'aube vient toujours (fosse-du-siege).",
 	"titre": "La nuit du grand siège",
 	"acte": 2,
 	"lieu": "la gorge",
@@ -327,16 +327,6 @@
 					{
 						"qui": "",
 						"texte": "Le roi se lève.",
-						"voix": ""
-					},
-					{
-						"qui": "osric",
-						"texte": "Mon cheval.",
-						"voix": ""
-					},
-					{
-						"qui": "osric",
-						"texte": "Ceux qui tiennent debout, avec moi.",
 						"voix": ""
 					}
 				]

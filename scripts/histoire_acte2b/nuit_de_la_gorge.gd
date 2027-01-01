@@ -13,8 +13,8 @@ extends "res://scripts/histoire_acte2b/commun.gd"
 ##     l'intérieur. Dehors, devant l'armée, son fils, mort depuis longtemps. Gaspard le prend
 ##     dans ses bras et ne se relève pas.
 ##   - Roland : le mur tombé, quand la vie du héros passe sous « seuil_roland », il prend le
-##     coup à sa place (le héros retrouve « vie_rendue » de sa vie). Jamais pris avant l'aube :
-##     il tombe à l'aube, devant le seigneur draugr.
+##     coup à sa place (le héros retrouve « vie_rendue » de sa vie). Jamais pris avant la dernière
+##     charge : il tombe là, et le roi appelle son cheval (grand_siege/derniere_charge.gd).
 ##   - Le jeu fermé pendant la nuit : la partie se rouvre sur sa carte, pas dans la gorge. Il y
 ##     repart de lui-même « retour_s » plus tard, comme au début de la quête (partir.gd).
 ## La fiche finit l'étape sur « [siege] … la nuit est tenue ».
@@ -88,6 +88,9 @@ func _trouver_la_nuit() -> bool:
 	nuit = trouvee
 	_branches.clear()
 	nuit.acte_change.connect(_sur_acte)
+	var derniere: Node = nuit.get_node_or_null("DerniereCharge")
+	if derniere != null:
+		derniere.appel.connect(_sur_appel.bind(derniere))
 	noter("la nuit de la gorge : l'histoire la suit (%s)" % ("vraie" if nuit.vraie_mort() else "essai"))
 	return true
 
@@ -196,6 +199,14 @@ func _sur_pv(pv: int, pv_max: int) -> void:
 	var rendu := roundi(pv_max * float(reglages.get("vie_rendue", 0.6))) - pv
 	if rendu > 0:
 		get_node("/root/Joueur").personnage.modifier_pv.call_deferred(rendu)
+
+
+# Le roi va appeler son cheval : Roland tombe d'abord, et on laisse le temps de le lire.
+func _sur_appel(derniere: Node) -> void:
+	if _roland_fait:
+		return
+	_roland_prend_le_coup("le dernier coup de la nuit, avant la charge du roi")
+	derniere.laisser_parler((reglages.get("roland", []).size() - 1) * float(reglages.get("entre_deux_phrases_s", 5.5)) + 2.5)
 
 
 func _sur_ligne(ligne: String) -> void:

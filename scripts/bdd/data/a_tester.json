@@ -767,7 +767,7 @@
 					"id": "siege_derniere_charge",
 					"texte": "La dernière charge : derrière le roi, à cheval",
 					"trace": "\\[siege\\] .*la dernière charge : .* part à cheval",
-					"commande": "/derniere_charge"
+					"commande": "/nuit derniere_charge"
 				},
 				{
 					"id": "siege_coffre",

@@ -12,6 +12,8 @@ uniform int lignes = 1;           // lignes de l'image pour un instant
 uniform ivec2 la_main = ivec2(0); // la case de la main : la lance tourne autour d'elle
 uniform float horloge = 0.0;
 uniform float vent = 0.0;         // 0 : arrêté, 1 : au galop
+uniform vec3 robe = vec3(0.0);    // noire : une des quatre robes de la troupe ; sinon, celle-ci
+uniform vec3 couleur_housse = vec3(0.0);  // de même
 
 varying vec3 teinte;
 varying float acier;
@@ -54,7 +56,11 @@ void vertex() {
 	VERTEX = p;
 	NORMAL = normalize(n);
 	teinte = COLOR.rgb;
-	if (sorte > 0.9) {  // quatre robes, toutes sombres
+	if (sorte > 0.9 && robe.r + robe.g + robe.b > 0.0) {
+		teinte *= robe;
+	} else if (sorte > 0.6 && sorte < 0.7 && couleur_housse.r + couleur_housse.g + couleur_housse.b > 0.0) {
+		teinte = couleur_housse;
+	} else if (sorte > 0.9) {  // quatre robes, toutes sombres
 		int k = int(hasard * 4.0);
 		teinte *= k == 0 ? vec3(0.055, 0.034, 0.022) : k == 1 ? vec3(0.022, 0.018, 0.016) : k == 2 ? vec3(0.085, 0.048, 0.026) : vec3(0.075, 0.072, 0.070);
 	} else if (sorte > 0.42 && sorte < 0.7) {

@@ -16,6 +16,11 @@ uniform vec3 colonnes = vec3(0.0);    // 0 : dans la foule, 1 : en file jusqu'à
 uniform vec3 colonnes_x = vec3(-36.0, 0.0, 36.0);
 uniform float recul = 0.0;        // m, l'armée se retire
 uniform vec3 trou = vec3(0.0);        // x, z, rayon : la foule s'ouvre autour du héros
+uniform vec3 cercle = vec3(0.0);      // x, z, rayon : et autour de ceux qui tiennent encerclés
+// Là où un cheval ou un coup du héros est passé (armee.gd, bousculer) : x, z, l'instant, le rayon.
+const int SILLONS = 64;
+uniform vec4 sillon[SILLONS];
+uniform int sillons = 0;
 // La charge des cavaliers (charge.gd) : elle part de choc.xy vers choc.zw et a déjà parcouru choc_m.
 uniform vec4 choc = vec4(0.0, 0.0, -1.0, 0.0);
 uniform float choc_m = -1000.0;
@@ -36,6 +41,26 @@ float hauteur(vec2 p) {
 	return textureLod(relief, (p / cote) + 0.5, 0.0).r;
 }
 
+// Depuis combien de secondes un cheval a bousculé celui qui se tient en [p] ; négatif : debout.
+float bouscule(vec2 p, float hasard) {
+	float depuis = -1.0;
+	for (int i = 0; i < sillons; i++) {
+		vec2 d = p - sillon[i].xy;
+		float r = sillon[i].w * (0.8 + 0.2 * fract(hasard * 61.0));
+		if (dot(d, d) < r * r) {
+			depuis = max(depuis, horloge - sillon[i].z - fract(hasard * 47.0) * 0.18);
+		}
+	}
+	return depuis;
+}
+
+// Il s'écarte du rond [t] (x, z, rayon), jusqu'à son bord.
+vec2 ecarte(vec2 p, vec3 t) {
+	vec2 de = p - t.xy;
+	float loin = length(de) + 0.001;
+	return p + de / loin * max(t.z - loin, 0.0);
+}
+
 // Rend sa place dans le monde ; [vers] : la direction où il regarde.
 vec3 place(vec4 soi, out vec2 vers) {
 	float z = -(front + recul + soi.y * 256.0);
@@ -53,25 +78,31 @@ vec3 place(vec4 soi, out vec2 vers) {
 		vers = normalize(mix(vers, normalize(file - p + vec2(0.0, 0.01)), a * (1.0 - a) * 4.0));
 		p = mix(p, file, a);
 	}
-	if (trou.z > 0.0) {
-		vec2 de = p - trou.xy;
-		float loin = length(de) + 0.001;
-		p += de / loin * max(trou.z - loin, 0.0);
+	if (trou.z + cercle.z > 0.0 && bouscule(p, soi.w) < 0.0) {  // à terre, il reste où il est tombé
+		p = ecarte(ecarte(p, cercle), trou);
 	}
 	return vec3(p.x, hauteur(p), p.y);
 }
 
 // Depuis combien de secondes la charge l'a renversé ; négatif : pas encore.
-float a_terre(vec2 p, float hasard) {
+float la_charge(vec2 p, float hasard) {
 	if (p.y > -75.0) {  // devant le mur et dans la cour : la vague des chevaux
 		return (choc_m - dot(p - choc.xy, choc.zw) - fract(hasard * 91.0) * 3.0) / choc_vitesse;
 	}
 	return (fuite_m - length(p - choc.xy) - fract(hasard * 91.0) * 6.0) / choc_vitesse;
 }
 
-// Vers où il tombe (xy), et de combien il a basculé (z, en radians).
-vec3 chute(float depuis, float hasard) {
+// Depuis combien de secondes il est renversé, par la charge ou par un cheval ; négatif : debout.
+float a_terre(vec2 p, float hasard) {
+	return sillons > 0 ? max(la_charge(p, hasard), bouscule(p, hasard)) : la_charge(p, hasard);
+}
+
+// Vers où il tombe (xy), et de combien il a basculé (z, en radians). Bousculé avant la charge, n'importe où.
+vec3 chute(float depuis, vec2 p, float hasard) {
 	vec2 sens = normalize(choc.zw + (vec2(fract(hasard * 37.0), fract(hasard * 71.0)) - 0.5) * 1.1);
+	if (sillons > 0 && depuis > la_charge(p, hasard) + 0.001) {
+		sens = vec2(cos(hasard * 628.0), sin(hasard * 628.0));
+	}
 	return vec3(sens, min(max(depuis, 0.0) * (3.0 + 3.0 * fract(hasard * 19.0)), 1.52));
 }
 
@@ -88,7 +119,7 @@ vec3 renverse(vec3 v, float depuis, vec2 p, float hasard) {
 		return v;
 	}
 	float elan = p.y > -1.0 ? 1.0 : 0.25;
-	vec3 c = chute(depuis, hasard);
+	vec3 c = chute(depuis, p, hasard);
 	v = bascule(v, c);
 	v.y = max(v.y + 0.16 * sin(c.z), 0.04);  // couché sur le sol, pas à moitié dedans
 	v.xz += c.xy * (3.0 + 5.0 * fract(hasard * 23.0)) * (1.0 - exp(-2.2 * depuis)) * elan;

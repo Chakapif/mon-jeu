@@ -1,26 +1,49 @@
 extends SceneTree
 ## =============================================================================
-## test_derniere_charge.gd — Derrière le roi, à cheval, à travers l'armée ; encerclés ; le cor
+## test_derniere_charge.gd — Le roi appelle son cheval, on charge derrière lui, encerclés, le cor
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_derniere_charge.gd
-## Le bouton d'« À tester » (/derniere_charge) mène à la fin : départ, traversée, encerclement,
-## cavaliers qui tombent, cor, charge de la crête, aube. Puis la vraie nuit : elle part d'elle-même
-## quand le seigneur des morts tombe. Code 1 si échec.
+## Au moment d'essai « derniere_charge » (nuit.json) : l'ordre des moments, le cheval qu'on dirige, la
+## frappe en selle avec chaque sorte d'arme, la chute et la remontée ; puis les cas à part : le
+## seigneur encore debout, un héros qui ne vient jamais, et la nuit qui recommence à chaque moment.
+## Toute erreur d'un script rend l'essai rouge. Code 1 si échec.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const DerniereCharge := preload("res://scripts/grand_siege/derniere_charge.gd")
-const Mission := preload("res://scripts/mission.gd")
+const Tenue := preload("res://scripts/grand_siege/tenue.gd")
+const Butin := preload("res://scripts/butin.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const VolPlane := preload("res://scripts/vol_plane.gd")
-const AU_PLUS_S := 290.0  # un essai court : au-delà, c'est un échec
+const Phase := DerniereCharge.Phase
+const ARMES := ["epee", "lance", "arc", "baton"]
+const ORDRE := ["le roi se prépare", "« Mon cheval. »", "se rangent devant", "le héros monte à cheval", "qu'il nous voie", "part à cheval",
+	"encerclés, ", "un cavalier tombe", "le cor sonne", "un cor, loin", "un cavalier seul paraît", "toute la ligne se dresse",
+	"la charge descend", "la charge brise l'armée", "la nuit est tenue"]
 
 var _echecs := 0
 var _nuit: Node3D
 var _d: Node3D
+var _joueur: Node
 var _lignes: Array[String] = []
+var _erreurs := Erreurs.new()
+
+
+class Erreurs extends Logger:
+	var lues: Array[String] = []
+	var _verrou := Mutex.new()
+
+	func _log_error(fonction: String, fichier: String, ligne: int, code: String, raison: String, _editeur: bool,
+			sorte: int, _traces: Array[ScriptBacktrace]) -> void:
+		if sorte == ERROR_TYPE_WARNING:
+			return
+		_verrou.lock()
+		lues.append("%s:%d %s : %s %s" % [fichier, ligne, fonction, code, raison])
+		_verrou.unlock()
 
 
 func _initialize() -> void:
+	OS.add_logger(_erreurs)
 	_tout.call_deferred()
 
 
@@ -30,111 +53,211 @@ func _verifier(vrai: bool, quoi: String) -> void:
 		_echecs += 1
 
 
-func _images(n: int) -> void:
-	for i in n:
+func _secondes(s: float) -> void:
+	for i in roundi(s * 60.0):
 		await physics_frame
 
 
-func _a_dit(morceau: String) -> bool:
-	return _lignes.any(func(l: String) -> bool: return "[siege]" in l and morceau in l)
+func _jusqu_a(quoi: Callable, au_plus_s: float) -> bool:
+	for i in roundi(au_plus_s * 60.0):
+		if quoi.call():
+			return true
+		await physics_frame
+	return quoi.call()
 
 
-## Secondes avant que le journal le dise, ou -1.
-func _attendre(morceau: String, au_plus_s: float) -> float:
-	for i in roundi(au_plus_s * 6.0):
-		if _a_dit(morceau):
-			return i / 6.0
-		await _images(10)
-	return -1.0
+func _ligne(morceau: String) -> int:
+	for i in _lignes.size():
+		if morceau in _lignes[i]:
+			return i
+	return -1
+
+
+func _dit(morceau: String, au_plus_s: float) -> bool:
+	return await _jusqu_a(func() -> bool: return _ligne(morceau) >= 0, au_plus_s)
+
+
+func _heros() -> CharacterBody3D:
+	return _nuit.heros()
+
+
+func _vol() -> Node:
+	return _heros().get_node("VolPlane")
 
 
 func _tout() -> void:
-	create_timer(AU_PLUS_S).timeout.connect(func() -> void:
-		print("[ECHEC] plus de %.0f s : l'essai s'arrête" % AU_PLUS_S)
-		quit(1))
 	root.get_node("Sauvegarde").actif = false
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void:
-		_lignes.append(l)
-		if "[siege]" in l and ("dernière charge" in l or "cavalier" in l or "cor" in l or "aube" in l or "héros descend" in l):
-			print("   ", l))
+		if "[siege]" in l:
+			_lignes.append(l))
 	Catalogue.choisir_reglages("essai+mondes/grand_siege")
+	_joueur = root.get_node("Joueur")
 	var banc := Banc.new()
 	banc.avec_image = false
 	root.add_child(banc)
 	_nuit = banc.nuit
 	_d = DerniereCharge.new()  # la vraie carte la pose (carte.gd) ; le banc, non
 	_nuit.add_child(_d)
-	for i in 60 * 120:
-		await physics_frame
-		if Navigation.pour(_nuit).est_prete():
-			break
-	root.get_node("Joueur").personnage.immortel = true  # l'essai regarde la charge, pas le combat
-	await _le_bouton()
-	await _la_vraie_nuit()
+	Tenue.donner_au_depart(_joueur, _nuit.reglages["heros"])
+	await _jusqu_a(func() -> bool: return Navigation.pour(_nuit).est_prete(), 120.0)
+	_joueur.personnage.immortel = true  # l'essai regarde la charge, pas le combat
+	await _d_un_bout_a_l_autre()
+	await _frapper_en_selle()
+	await _tomber_de_cheval()
+	await _le_seigneur_debout()
+	await _un_heros_absent()
+	await _la_nuit_recommence()
+	_verifier(_erreurs.lues.is_empty(), "aucune erreur d'un script (%d) %s" % [_erreurs.lues.size(), _erreurs.lues.slice(0, 6)])
 	print("DERNIÈRE CHARGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
 
-func _le_bouton() -> void:
-	print("-- Le bouton « Y aller » --")
-	var lignes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))["listes"]["grand_siege"]["lignes"]
-	var ligne: Array = lignes.filter(func(l: Dictionary) -> bool: return l["id"] == "siege_derniere_charge")
-	_verifier(ligne.size() == 1 and ligne[0]["commande"] == "/derniere_charge", "« À tester » a sa ligne : /derniere_charge")
+func _au_moment() -> void:
+	_lignes.clear()
+	_nuit.aller_au_moment(PackedStringArray(["derniere_charge"]))
+	await _secondes(0.2)
+
+
+# Le héros va au cheval qui l'attend, et le roi part.
+func _en_selle() -> void:
+	await _au_moment()
+	await _dit("se rangent devant", 30.0)
+	_heros().global_position = _d.cheval.global_position + Vector3(1.0, 0.1, 0.0)
+	await _jusqu_a(func() -> bool: return _d.phase == Phase.TRAVERSE, 20.0)
+
+
+# --- D'un bout à l'autre -----------------------------------------------------------------------
+
+func _d_un_bout_a_l_autre() -> void:
+	print("-- D'un bout à l'autre --")
 	_verifier(_d.roi == "Aldebrand", "le roi s'appelle %s" % _d.roi)
+	await _en_selle()
+	_verifier(_vol().etat == VolPlane.Etat.MONTURE and _d.cheval.en_selle, "le héros est en selle")
+	_verifier(not _nuit.horloge.visible, "aucune heure à l'écran")
+	_verifier(_nuit.armee.front < -30.0, "la cour est déjà pleine quand le roi part (premier rang à z = %.0f)" % -_nuit.armee.front)
+	# Il suit le roi tout seul ; une touche, et c'est le joueur qui mène.
+	await _jusqu_a(func() -> bool: return _heros().global_position.z < 30.0, 20.0)
+	_verifier(_heros().global_position.y < 1.0 and _heros().global_position.distance_to(_d._roi.global_position) < 16.0,
+		"sans touche, son cheval descend la rampe derrière le roi (à %.0f m de lui)" % _heros().global_position.distance_to(_d._roi.global_position))
+	_heros().cap = PI * 0.5  # vers +x
+	Input.action_press("avancer")
+	var avant := _heros().global_position
+	await _secondes(1.0)
+	Input.action_release("avancer")
+	var fait := _heros().global_position - avant
+	_verifier(fait.length() > 4.0 and fait.x > 2.0, "une touche, et il va où le joueur veut : %s en une seconde" % fait.snappedf(0.1))
+	_verifier(_nuit.armee.sillons() > 3, "la foule tombe sous les chevaux : %d places" % _nuit.armee.sillons())
+	_verifier(await _dit("encerclés, ", 40.0), "ils sont arrêtés au milieu de la cour")
+	_verifier(_vol().etat == VolPlane.Etat.SOL and not _d.cheval.libre, "son cheval s'abat : il est à pied, et ne remonte pas")
+	_verifier(_heros().knight.position.length() < 0.05, "son corps est revenu au sol")
+	var aube: float = _nuit.suite.aube_s() - _nuit.heure
+	_verifier(aube >= float(_d.reglages["garde_s"]) - 0.5, "l'aube attend (%.0f s)" % aube)
+	_verifier(await _dit("le cor sonne", 70.0), "le cor sonne au pire moment")
+	_verifier(await _dit("la nuit est tenue", 40.0), "la nuit est tenue")
+	var places: Array = ORDRE.map(_ligne)
+	var suivi := places.duplicate()
+	suivi.sort()
+	_verifier(not -1 in places and suivi == places, "les moments dans l'ordre : %s" % [places])
+	_verifier(await _jusqu_a(func() -> bool: return _d.phase == Phase.FINIE, 5.0) and not _nuit.vraie_mort(), "elle finit, et l'essai ne coûte rien")
+
+
+# --- Frapper en selle -------------------------------------------------------------------------------
+
+func _frapper_en_selle() -> void:
+	print("-- Frapper en selle, avec chaque arme --")
+	for id: String in ARMES:
+		await _en_selle()
+		var cle: String = Butin.creer_objet(_joueur, id, "peu_commun")
+		_joueur.inventaire.ajouter(cle, 1)
+		_verifier(_joueur.equiper("arme", cle), "%s en main" % id)
+		await _jusqu_a(func() -> bool: return _heros().global_position.z < 34.0, 20.0)
+		for autre: CharacterBody3D in _nuit.vivants().duplicate():
+			autre.queue_free()
+		await _secondes(0.1)
+		var cible: CharacterBody3D = _nuit.creer_un_soldat(_heros().global_position + _heros().knight.global_basis.z * 3.0 + Vector3.RIGHT * 2.0, "essai")
+		cible.set_physics_process(false)
+		var combat: Node = _heros().get_node("CombatJoueur")
+		var coups := [0, 0]
+		var compter := func(_c: Dictionary) -> void: coups[0] += 1
+		var toucher := func(_e: Node3D, _n: int) -> void: coups[1] += 1
+		combat.capacite_appliquee.connect(compter)
+		combat.coup_porte.connect(toucher)
+		_heros().get_node("Ciblage").choisir(cible)
+		for i in 300:  # la cible reste à portée, comme si on tournait autour d'elle
+			if not is_instance_valid(cible) or not cible.est_vivant() or not _d.cheval.en_selle:
+				break
+			cible.global_position = _heros().global_position + Vector3(1.9, 0.0, 0.6)
+			if i % 20 == 0:
+				combat.lancer_case(0)
+			await physics_frame
+		_verifier(coups[0] > 0 and coups[1] > 0, "%s : %d coups partis, %d portés, en selle" % [id, coups[0], coups[1]])
+		_verifier(_d.cheval.en_selle or _d.phase > Phase.TRAVERSE, "   frapper ne fait pas descendre")
+		combat.capacite_appliquee.disconnect(compter)
+		combat.coup_porte.disconnect(toucher)
+		_verifier(_ligne("frappe de son cheval") >= 0, "   au journal")
+
+
+# --- Tomber, remonter ---------------------------------------------------------------------------------
+
+func _tomber_de_cheval() -> void:
+	print("-- Étourdi, il tombe ; il remonte --")
+	await _en_selle()
+	await _jusqu_a(func() -> bool: return _heros().global_position.z < 38.0, 20.0)
+	_joueur.personnage.immortel = false
+	Etourdissement.appliquer(_heros(), 1.0)
+	await _secondes(0.3)
+	_joueur.personnage.immortel = true
+	_verifier(not _d.cheval.en_selle and _vol().etat == VolPlane.Etat.SOL, "un coup l'étourdit : il est à pied")
+	_verifier(_ligne("descend de cheval") >= 0, "   au journal")
+	await _secondes(3.0)
+	_heros().global_position = _d.cheval.global_position + Vector3(0.5, 0.1, 0.0)
+	_verifier(await _jusqu_a(func() -> bool: return _d.cheval.en_selle, 3.0), "il retourne à son cheval et remonte")
+	_verifier(await _dit("encerclés, ", 40.0), "   la charge ne l'a pas attendu")
+
+
+# --- Le seigneur encore debout ---------------------------------------------------------------------------
+
+func _le_seigneur_debout() -> void:
+	print("-- Le seigneur des morts tient encore à la fin de la nuit --")
 	_lignes.clear()
-	print("  /derniere_charge -> ", _d.aller())
-	var lui: CharacterBody3D = _nuit.heros()
-	var vol: Node = lui.get_node("VolPlane")
-	var mis := await _attendre("part à cheval", 15.0)
-	_verifier(mis >= 0.0, "le roi part %.0f s après le bouton" % mis)
-	_verifier(_nuit.suite.chef_abattu(), "   le duel a eu lieu avant : le seigneur des morts est tombé")
-	await _images(30)
-	_verifier(vol.etat == VolPlane.Etat.MONTURE and vol.monture == _d, "   le héros est en selle, derrière lui")
-	_verifier(not _nuit.horloge.visible, "   aucune heure de l'aube à l'écran")
-	_verifier(not _nuit.charge.commencee, "   la charge de la crête attend")
-	var avant := lui.global_position
-	await _images(60)
-	_verifier(lui.global_position.distance_to(avant) > 4.0, "   à cheval, il avance : %.1f m en une seconde" % lui.global_position.distance_to(avant))
-	mis = await _attendre("encerclés", 25.0)
-	_verifier(mis >= 0.0, "ils traversent l'armée, puis sont arrêtés au milieu (%.0f s)" % mis)
-	_verifier(_a_dit("le héros descend de cheval"), "   son cheval s'abat : le héros est à pied")
-	_verifier(vol.etat == VolPlane.Etat.SOL, "   il ne vole pas, il ne monte plus")
-	await _images(60 * 3)
-	_verifier(lui.global_position.distance_to(_d._chemin.sample_baked(_d._long)) < 12.0, "   il est au milieu de l'armée, pas ailleurs")
-	mis = await _attendre("un cavalier tombe", 15.0)
-	_verifier(mis >= 0.0, "un cavalier tombe au milieu de l'armée")
-	_verifier(_d._autour.size() > 0, "   d'autres morts viennent : %d autour d'eux" % _d._autour.size())
-	mis = await _attendre("la charge de la crête part", 90.0)
-	_verifier(mis >= 0.0, "ils tiennent, puis la charge de la crête part")
-	_verifier(_d.debout.size() - 1 <= int(_d.reglages["encerclement"]["reste"]) + 1, "   au pire moment : %d cavaliers debout" % (_d.debout.size() - 1))
-	_verifier(not _nuit.horloge.visible, "   toujours aucune heure à l'écran")
-	mis = await _attendre("un cor, loin", 25.0)
-	_verifier(mis >= 0.0, "un cor sonne au loin")
-	var fuite := _lignes.size()
-	mis = await _attendre("la charge brise l'armée", 40.0)
-	_verifier(mis >= 0.0, "la charge brise l'armée")
-	_verifier(not _lignes.slice(0, fuite).any(func(l: String) -> bool: return "la charge brise l'armée" in l), "   l'armée ne fuit qu'après le cor")
-	mis = await _attendre("l'aube : la nuit est tenue", 40.0)
-	_verifier(mis >= 0.0, "l'aube, la nuit est tenue")
-	_verifier(_a_dit("la dernière charge finit : Aldebrand vivant"), "   le roi est vivant")
-	_verifier(not _nuit.vraie_mort(), "   le bouton d'essai ne coûte pas la partie")
-
-
-func _la_vraie_nuit() -> void:
-	print("-- La vraie nuit : après le duel --")
 	_nuit.aller_au_moment(PackedStringArray(["porte"]))
-	await _images(30)
-	_verifier(_d.phase == DerniereCharge.Phase.ATTEND and _nuit.horloge.visible, "la nuit repart : la dernière charge attend, l'heure revient")
-	_lignes.clear()
-	var mis := await _attendre("le seigneur des morts entre", 30.0)
-	_verifier(mis >= 0.0, "le seigneur des morts entre")
-	await _images(60 * 3)
-	_verifier(_d.phase == DerniereCharge.Phase.ATTEND, "   tant qu'il est debout, le roi attend")
+	_verifier(await _dit("le seigneur des morts entre", 30.0), "il entre")
+	await _secondes(2.0)
+	_verifier(_d.phase == Phase.ATTEND, "   le roi attend")
 	var seigneur: CharacterBody3D = _nuit.suite.seigneur
-	seigneur.inebranlable = false
-	Mission.blesser(seigneur, 100000000, "heros", "le test")
-	mis = await _attendre("part à cheval", 10.0)
-	_verifier(mis >= 0.0, "le seigneur tombé, le roi part (%.0f s après)" % mis)
-	_nuit.aller_au_moment(PackedStringArray(["attente"]))
-	await _images(30)
-	_verifier(_d.phase == DerniereCharge.Phase.ATTEND and _nuit.heros().get_node("VolPlane").etat == VolPlane.Etat.SOL, "la nuit repart du début : plus personne en selle")
+	seigneur.set_physics_process(false)  # il ne fait rien : la porte tient
+	_nuit.suite.cible_salle.pv_max = 10000000
+	_nuit.suite.cible_salle.pv = 10000000
+	_verifier(await _dit("encore debout, mais l'aube est là", 120.0), "l'aube proche, le roi charge quand même")
+	_verifier(await _dit("la nuit est tenue", 160.0), "la nuit finit, avec lui")
+
+
+# --- Un héros qui ne vient pas ----------------------------------------------------------------------------
+
+func _un_heros_absent() -> void:
+	print("-- Le héros reste sur le mur --")
+	await _au_moment()
+	for i in 220:
+		_heros().global_position = Vector3(-36.0, 9.1, 0.6)
+		await _secondes(1.0)
+		if _ligne("la nuit est tenue") >= 0:
+			break
+	_verifier(_ligne("le héros à pied") >= 0, "le roi part sans lui")
+	_verifier(_ligne("la nuit est tenue") >= 0, "la nuit finit pareil, sans rien attendre de lui")
+
+
+# --- La nuit recommence ------------------------------------------------------------------------------------
+
+func _la_nuit_recommence() -> void:
+	print("-- La nuit recommence, à chaque moment --")
+	for voulue: int in [Phase.RASSEMBLEMENT, Phase.TRAVERSE, Phase.ENCERCLES, Phase.COR, Phase.FINIE]:
+		await _en_selle() if voulue > Phase.RASSEMBLEMENT else await _au_moment()
+		_verifier(await _jusqu_a(func() -> bool: return _d.phase == voulue, 130.0), "phase %d" % voulue)
+		await _secondes(1.0)
+		_nuit.recommencer()
+		await _secondes(0.3)
+		_verifier(_d.phase == Phase.ATTEND and _d.get_child_count() == 0 and _d.cheval == null, "   plus de roi, de cavaliers ni de cheval")
+		_verifier(_vol().etat == VolPlane.Etat.SOL and _heros().knight.position.length() < 0.05 and _vol().monture == null, "   le héros est à pied")
+		_verifier(_nuit.armee.sillons() == 0 and _nuit.horloge.visible and _nuit.suite.aube_repoussee == 0.0 and not _nuit.charge.commencee,
+			"   la foule est debout, l'heure est revenue, la crête est vide")
+		_verifier(_heros().find_children("JambesEnSelle", "", true, false).is_empty(), "   ses jambes sont à lui")

@@ -24,6 +24,8 @@ var cible_barricade: Node3D
 var seigneur: CharacterBody3D
 ## Pour un essai : la part de vie qu'il a encore en arrivant.
 var chef_entame := 1.0
+## L'aube attend la dernière charge (derniere_charge.gd) : tant de secondes plus tard.
+var aube_repoussee := 0.0
 
 var _regles: Dictionary
 var _feux: Array[Node3D] = []       # devant la grande salle : ce qu'il reste à sa porte
@@ -97,7 +99,7 @@ func chute_s() -> float:
 
 
 func aube_s() -> float:
-	return float(_regles["aube_s"]) - (float(nuit.reglages["preparatifs"]["signal"]["aube_plus_tot_s"]) if nuit.preparatifs.fait("signal") else 0.0)
+	return aube_repoussee + float(_regles["aube_s"]) - (float(nuit.reglages["preparatifs"]["signal"]["aube_plus_tot_s"]) if nuit.preparatifs.fait("signal") else 0.0)
 
 
 # --- La mine ---------------------------------------------------------------------------
@@ -312,6 +314,12 @@ func _montrer_la_salle() -> void:
 	nuit.etat_porte.montrer(part)
 	for i in _feux.size():  # ils s'éteignent un à un
 		_feux[i].force = clampf(part * _feux.size() - i, 0.0, 1.0)
+
+
+## Pour un essai : le duel a déjà eu lieu, il est tombé dans la cour.
+func passer_le_seigneur() -> void:
+	_seigneur_venu = true
+	nuit.noter("essai : le seigneur des morts est déjà tombé dans la cour")
 
 
 func chef_abattu() -> bool:

@@ -2,7 +2,7 @@ extends Node3D
 ## =============================================================================
 ## charge.gd — L'aube : les cavaliers passent la crête et brisent l'armée
 ## =============================================================================
-## La pluie s'arrête, un cor, un cavalier seul à contre-jour, puis toute la ligne. Ils dévalent la
+## Un cor, au loin ; la pluie s'arrête ; un cavalier seul à contre-jour, puis toute la ligne. Ils dévalent la
 ## pente taillée dans les falaises devant le premier mur (outils/grand_siege/relief.py), sautent le
 ## ressaut et prennent l'armée de flanc. Ceux du milieu entrent par la brèche et balaient la cour
 ## basse, qu'elle a envahie. La caméra reste au joueur.
@@ -33,12 +33,12 @@ const TOUCHE_M := 2.4         # un ennemi plus près d'un cheval est renversé
 const A_TERRE_S := 6.0        # le chef, quand la charge ne finit pas la bataille
 ## Le déroulé, en secondes depuis le début de la scène.
 const TARIR := 3.0
-const LUEUR := 3.5            # le soleil perce derrière la crête
-const SEUL := 5.0
-const CABRE := 10.0
-const LIGNE := 12.0           # la crête se remplit, de gauche à droite
-const COR := 16.0             # après un temps immobile
-const DEPART := 17.5
+const COR := 0.3              # d'abord le cor : c'est lui qui fait lever la tête
+const LUEUR := 1.5            # le soleil perce derrière la crête
+const SEUL := 2.5
+const CABRE := 7.5
+const LIGNE := 9.5            # la crête se remplit, de gauche à droite
+const DEPART := 14.0          # moins de quinze secondes, du cor au galop
 const LE_LONG := 28.0         # m : le premier longe la crête, de profil devant le soleil
 const JOUR_AVANT := 0.45      # la part du jour levée quand ils touchent l'armée
 
@@ -300,12 +300,14 @@ func _derouler(delta: float) -> void:
 		nuit.ciel.percer(smoothstep(LUEUR, LIGNE, _temps))
 		nuit.ciel.aube(jour())
 		nuit.armee.eclairer(jour())
-	if avant < CABRE and _temps >= CABRE:
-		nuit.noter("un cavalier seul se cabre sur la crête")
-		_se_retourner()
 	if avant < COR and _temps >= COR:
 		nuit.noter("un cor, loin, sur la crête")
 		nuit.son("cor_de_la_charge")
+	if avant < SEUL and _temps >= SEUL:
+		nuit.noter("un cavalier seul paraît sur la crête")
+	if avant < CABRE and _temps >= CABRE:
+		nuit.noter("un cavalier seul se cabre sur la crête")
+		_se_retourner()
 	if avant < LIGNE and _temps >= LIGNE:
 		nuit.noter("toute la ligne se dresse sur la crête")
 	if avant < DEPART and _temps >= DEPART:

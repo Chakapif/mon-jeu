@@ -43,7 +43,7 @@ void vertex() {
 	p.xz = tour * p.xz;
 	NORMAL.xz = tour * NORMAL.xz;
 	float depuis = a_terre(sol.xz, hasard);
-	NORMAL = bascule(NORMAL, chute(depuis, hasard));
+	NORMAL = bascule(NORMAL, chute(depuis, sol.xz, hasard));
 	debout = 1.0 - smoothstep(0.0, 0.5, depuis);
 	VERTEX = renverse(p, depuis, sol.xz, hasard) + sol;  // les instances sont posées à l'origine
 	pres = 1.0 - smoothstep(8.0, 45.0, distance(VERTEX, CAMERA_POSITION_WORLD));

@@ -126,9 +126,10 @@
 		"breche": {"acte": 3, "heure": 392, "voir": "le mur tombe", "ou": [4.0, 0.2, 26]},
 		"herse": {"acte": 3, "heure": 430, "voir": "la brute soulève la herse", "ou": [-9.0, 7.1, 52.5], "herse_baissee": true},
 		"porte": {"acte": 3, "heure": 605, "voir": "le seigneur des morts entre", "ou": [0, 7.1, 66]},
-		"charge": {"acte": 3, "heure": 690, "voir": "la charge descend", "ou": [7.0, 7.1, 50.5], "a_part": true, "armee_m": -38}
+		"derniere_charge": {"acte": 3, "heure": 655, "voir": "le roi appelle son cheval", "ou": [3.0, 7.1, 64.0], "a_part": true, "armee_m": -38, "seigneur_tombe": true},
+		"charge": {"acte": 3, "heure": 690, "voir": "la charge descend", "ou": [7.0, 7.1, 50.5], "a_part": true, "armee_m": -38, "sans_le_roi": true}
 	},
-	"_moments": "Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. a_part : un moment qu'une minute (« /nuit 11 ») ne prend pas pour point de départ. acte : 0 attente, 1 échelles, 2 bélier, 3 mine. Règle : ce qu'il y a à voir (« voir », cherché au journal par test_moments_du_siege.gd) arrive en moins de trente secondes. belier_avance_s : le bélier a déjà monté tant de secondes. chef_part : la vie qui reste au chef. armee_m : l'armée est déjà là. herse_baissee : la herse est tombée, des ennemis sont devant et la brute arrive. « /nuit 11 » : à la onzième minute.",
+	"_moments": "seigneur_tombe : le duel a déjà eu lieu. sans_le_roi : la charge de la crête vient à son heure, sans la dernière charge du roi. Pour essayer : « /nuit belier », ou les boutons de la liste « À tester ». La nuit repart de là, et cette nuit-là ne peut pas faire perdre la partie. a_part : un moment qu'une minute (« /nuit 11 ») ne prend pas pour point de départ. acte : 0 attente, 1 échelles, 2 bélier, 3 mine. Règle : ce qu'il y a à voir (« voir », cherché au journal par test_moments_du_siege.gd) arrive en moins de trente secondes. belier_avance_s : le bélier a déjà monté tant de secondes. chef_part : la vie qui reste au chef. armee_m : l'armée est déjà là. herse_baissee : la herse est tombée, des ennemis sont devant et la brute arrive. « /nuit 11 » : à la onzième minute.",
 	"heure": {
 		"annonces": [
 			{"avant_l_aube_s": 180, "phrase": "Le ciel pâlit.\nEncore trois minutes."},
@@ -138,13 +139,13 @@
 	},
 	"_heure": "Ce que la nuit dit de l'aube, dans l'ordre, une fois chacune (heure_de_la_nuit.gd montre le reste). La dernière : l'aube est là, la charge pas encore (elle n'est pas dite si la nuit est déjà gagnée).",
 	"charge": {
-		"complete": {"cavaliers": 48, "avant_l_aube_s": 23, "finit": true},
+		"complete": {"cavaliers": 48, "avant_l_aube_s": 19, "finit": true},
 		"de_pres": 10, "vitesse_m_s": 14.0,
 		"fuite_m_s": 14.0, "fuite_jusqu_a_m": 240, "fuite_dite_m": [40, 80, 120, 160, 200],
-		"cour_envahie_avant_s": 52, "cour_envahie_m": 38, "envahir_en_s": 45,
+		"cour_envahie_avant_s": 91, "cour_envahie_m": 38, "envahir_en_s": 45,
 		"pente": {"pied": [46.5, -30.0], "sens": [0.900, -0.436], "longue_m": 54.0, "bas_m": -5.0, "large": [-14.0, 4.0], "large_en_haut": [-26.0, 26.0], "ressaut_m": 3.4}
 	},
-	"_charge": "Les cavaliers de l'aube (charge.gd). Choix de jeu du 30/12 : la grande charge (« complete ») vient à chaque aube, sans condition ; plus de feux d'alarme au siège (ceux de la carte d'essai ne sont plus lus). finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. L'armée tient ses rangs jusqu'au choc. Puis elle tombe là où passent les chevaux, et la débandade gagne en rond autour du pied de la pente, à fuite_m_s, jusqu'à fuite_jusqu_a_m ; chaque distance de fuite_dite_m a sa ligne au journal. Le jour n'achève les derniers debout qu'ensuite. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : devant le premier mur, au flanc de l'armée ; les mêmes nombres que outils/grand_siege/relief.py. bas_m : la hauteur de la vallée à son pied.",
+	"_charge": "Les cavaliers de l'aube (charge.gd). Choix de jeu du 30/12 : la grande charge (« complete ») vient à chaque aube, sans condition ; plus de feux d'alarme au siège (ceux de la carte d'essai ne sont plus lus). finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. L'armée tient ses rangs jusqu'au choc. Puis elle tombe là où passent les chevaux, et la débandade gagne en rond autour du pied de la pente, à fuite_m_s, jusqu'à fuite_jusqu_a_m ; chaque distance de fuite_dite_m a sa ligne au journal. Le jour n'achève les derniers debout qu'ensuite. (quand le seigneur arrive : le joueur voit la cour se remplir) cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : devant le premier mur, au flanc de l'armée ; les mêmes nombres que outils/grand_siege/relief.py. bas_m : la hauteur de la vallée à son pied.",
 	"recompense": {
 		"ou": [-1.5, 7.05, 54.0], "apres_s": 14, "choix": 3,
 		"paliers": [

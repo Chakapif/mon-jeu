@@ -50,7 +50,6 @@
 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
 		"stop": {"famille": "combats", "exemple": "/stop"},
 		"nuit": {"famille": "combats", "exemple": "/nuit belier", "groupe": "lieu", "mots": {"nuit": "/nuit {suite}"}, "phrase": "au grand siège : la nuit repart de ce moment"},
-		"derniere_charge": {"famille": "combats", "exemple": "/derniere_charge", "groupe": "technique", "cachee": true, "phrase": "au grand siège : la nuit repart juste avant la dernière charge, derrière le roi"},
 		"histoire": {"famille": "deplacer", "exemple": "/histoire 5", "groupe": "lieu", "mots": {"histoire": "/histoire {suite}"}, "systeme": "histoire", "phrase": "au début d'une quête de l'histoire, avec le niveau et la mémoire du monde qui vont avec"},
 		"cale": {"famille": "deplacer", "exemple": "/cale", "groupe": "technique", "systeme": "histoire", "cachee": true, "phrase": "quête 5 : la scène de la cale, sur le pont du navire à quai, la trappe à ouvrir"},
 		"histoire_choix": {"famille": "reglages", "exemple": "/histoire_choix emmene", "groupe": "technique", "systeme": "histoire", "phrase": "choisit à la place du joueur, à une étape de choix de l'histoire"},

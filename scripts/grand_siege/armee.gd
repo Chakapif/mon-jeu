@@ -18,6 +18,7 @@ const PAR_RANG := 56
 const PAR_COLONNE := 46
 const LEVER_S := 0.42      # les armes montent
 const RABATTRE_S := 0.09   # et frappent
+const SILLONS := 64        # le même nombre que dans armee.gdshaderinc
 
 ## Les pieds de l'armée viennent de frapper le sol.
 signal frappe
@@ -37,6 +38,7 @@ var _colonnes_voulues := Vector3.ZERO
 var _allee := 0.0
 var _allee_voulue := 0.0
 var _trou := Vector3.ZERO
+var _sillons := PackedVector4Array()
 var _hasard := RandomNumberGenerator.new()
 
 
@@ -159,6 +161,35 @@ func trou() -> Vector3:
 	return _trou
 
 
+## Elle s'ouvre aussi autour de ceux qui tiennent, encerclés (derniere_charge.gd).
+func encercler(ou: Vector3, rayon: float) -> void:
+	_regler("cercle", Vector3(ou.x, ou.z, rayon))
+
+
+## Un cheval, ou un coup du héros, passe là : ceux qui s'y tiennent tombent et y restent. Faux si la
+## place est déjà prise, ou s'il n'y a plus de quoi s'en souvenir.
+func bousculer(ou: Vector3, rayon: float) -> bool:
+	if _sillons.size() >= SILLONS:
+		return false
+	for s in _sillons:
+		if Vector2(ou.x - s.x, ou.z - s.y).length() < maxf(s.w, rayon) * 0.75 and s.w >= rayon * 0.8:
+			return false
+	_sillons.append(Vector4(ou.x, ou.z, _horloge, rayon))
+	_donner_les_sillons()
+	return true
+
+
+func sillons() -> int:
+	return _sillons.size()
+
+
+func _donner_les_sillons() -> void:
+	var tous := _sillons.duplicate()
+	tous.resize(SILLONS)
+	_regler("sillon", tous)
+	_regler("sillons", _sillons.size())
+
+
 ## De 0 à 1 : la foule s'écarte devant la porte, pour le bélier.
 func allee() -> float:
 	return _allee
@@ -200,6 +231,9 @@ func remettre() -> void:
 	_allee_voulue = 0.0
 	_coup = -1.0
 	s_ouvrir(Vector3.ZERO, 0.0)
+	encercler(Vector3.ZERO, 0.0)
+	_sillons.clear()
+	_donner_les_sillons()
 	renverser(-1000.0, 0.0)
 
 
