@@ -1,0 +1,186 @@
+extends "res://scripts/test_dragons_a_leur_quete.gd"
+## =============================================================================
+## test_arrivee_des_deux_dragons.gd — Quinze secondes au plus entre Vorndrak et Cethiel
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_arrivee_des_deux_dragons.gd
+## Quête 13, étape « cethiel », le héros au lac : l'histoire appelle les dragons, la scène du
+## sorcier se joue à son allure vraie. On mesure, en secondes de jeu, de l'entrée de Vorndrak
+## (visible et vivant sur la carte) à celle de Cethiel (en place, son combat commence).
+##   - à deux (système « duel_dragons », carte d'essai) : quinze secondes au plus, et la scène
+##     comme la voix gardent leurs secondes : c'est Vorndrak qui entre plus tard ;
+##   - le héros loin du lac, ou qui s'en éloigne avant la scène : Vorndrak vient sans attendre ;
+##   - sans le combat à deux (carte de jeu, Jeanzantest) : rien ne change, Vorndrak d'abord.
+## Mêmes outils que test_dragons_a_leur_quete.gd. Code 1 si échec.
+
+const ECART_MAX_S := 15.0
+const VERIFIEES := 20  # moins : le test s'est arrêté en route
+const DUEL := "res://scripts/bdd/data/duel_dragons.json"
+const EVENEMENTS := "res://scripts/bdd/data/evenements_manche.json"
+## La voix enregistrée : où commence chaque phrase dans la scène, et dans le son (test_voix_coupee.gd).
+const PHRASES := [["portail_sorcier", 2.0, 2.0], ["sortie_sorcier", 8.0, 8.0], ["portail_boss", 14.5, 23.0], ["sortie_boss", 20.5, 29.0]]
+
+var _sans_duel := false
+
+
+func _lancer() -> void:
+	DirAccess.remove_absolute(CHEMIN)
+	_dragons_a_leur_heure = false
+	_la_voix_reste_juste()
+	await _a_deux_au_lac()
+	await _le_heros_loin()
+	await _le_heros_s_eloigne()
+	await _sans_le_combat_a_deux()
+	await _les_autres_cartes_sans_duel()
+	_verifier(_nb >= VERIFIEES, "tout a été vérifié : %d sur %d au moins" % [_nb, VERIFIEES])
+	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	DirAccess.remove_absolute(CHEMIN)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _rouvrir() -> void:
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	if _sans_duel:
+		Catalogue.forcer_systeme("duel_dragons", false)
+	root.get_node("Sauvegarde").chemin = CHEMIN
+	root.get_node("Sauvegarde").demarrer()
+	await _ouvrir()
+
+
+func _fiche() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(EVENEMENTS))["evenements"]["manche_10"]
+
+
+# Aucune seconde de la scène ni de la voix n'a bougé : chaque phrase part encore à son repère.
+func _la_voix_reste_juste() -> void:
+	print("\n-- La voix reste calée sur la scène --")
+	var fiche := _fiche()
+	var coupe: Dictionary = fiche["voix_coupe"]
+	for i in PHRASES.size():
+		var debut := float(fiche["phrases_s"][i][0])
+		var dans_le_son: float = debut + (float(coupe["saut_s"]) if debut > float(coupe["a_s"]) else 0.0)
+		_verifier(is_equal_approx(debut, PHRASES[i][1]) and is_equal_approx(float(fiche["reperes_s"][PHRASES[i][0]]), debut)
+				and is_equal_approx(dans_le_son, PHRASES[i][2]),
+			"phrase %d : elle part à %.1f s, avec « %s », et se lit à %.1f s du son" % [i + 1, debut, PHRASES[i][0], dans_le_son])
+
+
+func _la(acteur: Node3D) -> bool:
+	return acteur != null and acteur.visible and acteur.process_mode != Node.PROCESS_MODE_DISABLED
+
+
+func _dos_au_lac() -> void:
+	var vers := Vector3(100.0 - _corps.global_position.x, 0.0, -105.0 - _corps.global_position.z).normalized()
+	var rig: Node3D = _corps.camera_rig
+	rig.tourner(angle_difference(rig.rotation.y, atan2(vers.x, vers.z)), 0.0, true)
+
+
+## L'histoire à l'étape « cethiel », les dragons appelés et là. Le héros est à [param ou].
+func _appeles(ou: Vector3) -> void:
+	await _neuve(13, "cethiel")
+	_verifier(await _au_lac(), "le héros au lac : l'histoire les appelle")
+	_placer(ou)
+	_avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.LA, 400.0)
+
+
+## Les instants (secondes de jeu depuis leur venue) : « vorndrak » entre, la « scene » commence,
+## Cethiel « sort » du portail, elle est en place (« cethiel »). [param fini] : on s'arrête là.
+func _mesurer(fini: Callable, max_s := 60.0) -> Dictionary:
+	var ev := _evenement()
+	var vus := {}
+	var t := 0.0
+	while t < max_s:
+		for vu: Array in [["vorndrak", _la(ev._acteur("dragon_volant"))], ["scene", ev.scene_a_passer() != ""],
+				["sort", ev._acteur("boss") != null and ev._acteur("boss").visible], ["cethiel", _la(ev._acteur("boss"))]]:
+			if vu[1] and not vus.has(vu[0]):
+				vus[vu[0]] = t
+		if fini.call(vus):
+			break
+		await physics_frame
+		t += 1.0 / 60.0
+	return vus
+
+
+func _les_deux(vus: Dictionary) -> bool:
+	return vus.has("vorndrak") and vus.has("cethiel")
+
+
+func _dit(motif: String) -> bool:
+	return _evenement().journal.any(func(ligne: String) -> bool: return motif in ligne)
+
+
+func _a_deux_au_lac() -> void:
+	print("\n-- À deux, le héros au lac --")
+	await _appeles(LAC)
+	_verifier(get_first_node_in_group("duel_dragons") != null, "le combat à deux est sur la carte d'essai")
+	var vus := await _mesurer(_les_deux)
+	print("  mesure : %s" % vus)
+	_verifier(_les_deux(vus), "Vorndrak et Cethiel sont là tous les deux")
+	if not _les_deux(vus):
+		return
+	var ecart: float = vus["cethiel"] - vus["vorndrak"]
+	_verifier(ecart <= ECART_MAX_S and ecart >= 0.0, "de Vorndrak à Cethiel : %.1f s (%.0f au plus)" % [ecart, ECART_MAX_S])
+	_verifier(vus["vorndrak"] <= vus.get("sort", -1.0), "Vorndrak est dans le ciel avant qu'elle sorte du portail (%.1f s, %.1f s)" % [vus["vorndrak"], vus.get("sort", -1.0)])
+	var scene: float = vus["cethiel"] - vus.get("scene", 0.0)
+	_verifier(scene > 28.5 and scene < 31.5, "la scène garde sa durée : %.1f s du sorcier à Cethiel en place" % scene)
+	var arrivee: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DUEL)).get("arrivee", {})
+	_verifier(arrivee.has("vorndrak_a_s") and absf(vus["vorndrak"] - vus.get("scene", 0.0) - float(arrivee.get("vorndrak_a_s", -100.0))) < 0.5,
+		"il entre au repère des données : %s s après le début de la scène" % arrivee.get("vorndrak_a_s", "?"))
+	_verifier(_dit("attend la scène") and _dit("entre, à son repère"), "journal : il attend la scène, puis entre à son repère")
+	_verifier(_dit("en place %.1f s après" % ecart) or _dit("s après Vorndrak"), "journal : l'écart entre les deux arrivées")
+	await _secondes(2.0)
+	var attaques := get_first_node_in_group("dragon_attaques")
+	_verifier(attaques != null and not attaques.suspendu, "la scène finie, ses attaques reprennent")
+	_verifier(_evenement()._cycle_ouvert(), "le combat est ouvert")
+
+
+func _le_heros_loin() -> void:
+	print("\n-- Le héros loin du lac quand ils viennent --")
+	await _appeles(LOIN)
+	var vus := await _mesurer(func(v: Dictionary) -> bool: return v.has("vorndrak"), 8.0)
+	_verifier(vus.get("vorndrak", 100.0) < 3.0 and not vus.has("scene"), "Vorndrak vient tout de suite, sans scène (%s)" % vus)
+	_verifier(not _dit("attend la scène"), "journal : il n'attend pas")
+
+
+func _le_heros_s_eloigne() -> void:
+	print("\n-- Le héros s'éloigne avant la scène --")
+	await _neuve(13, "cethiel")
+	_verifier(await _au_lac(), "le héros au lac : l'histoire les appelle")
+	_dos_au_lac()  # la scène attend alors deux secondes : le temps de partir
+	_avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.LA, 400.0)
+	for i in 120:
+		if _dit("attend la scène") or _la(_evenement()._acteur("dragon_volant")):
+			break
+		await physics_frame
+	var retenu := _dit("attend la scène")
+	_placer(LOIN)
+	var vus := await _mesurer(func(v: Dictionary) -> bool: return v.has("vorndrak"), 8.0)
+	_verifier(retenu and vus.get("vorndrak", 100.0) < 1.0 and not vus.has("scene"), "retenu pour la scène, il entre dès que le héros s'en va (%s)" % vus)
+	_verifier(_dit("le héros s'éloigne"), "journal : pourquoi il entre")
+
+
+func _sans_le_combat_a_deux() -> void:
+	print("\n-- Sans le combat à deux : comme avant --")
+	_sans_duel = true
+	await _appeles(LAC)
+	_verifier(get_first_node_in_group("duel_dragons") == null, "le combat à deux est éteint")
+	var vus := await _mesurer(_les_deux)
+	print("  mesure : %s" % vus)
+	_sans_duel = false
+	_verifier(_les_deux(vus) and vus["vorndrak"] < vus.get("scene", -1.0), "Vorndrak entre avant la scène (%s)" % vus)
+	if _les_deux(vus):
+		var ecart: float = vus["cethiel"] - vus["vorndrak"]
+		_verifier(ecart > 30.0 and ecart < 35.0, "de Vorndrak à Cethiel : %.1f s, comme avant (de 31 à 33)" % ecart)
+	_verifier(not _dit("attend la scène"), "journal : il n'attend pas")
+	await _quitter()
+
+
+func _les_autres_cartes_sans_duel() -> void:
+	print("\n-- Jeanzantest et la carte de jeu : pas de combat à deux, rien ne change --")
+	for carte in ["jeanzantest", "jeu"]:
+		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		await _ouvrir(carte)
+		var ev := _evenement()
+		_verifier(not Catalogue.systeme_actif("duel_dragons") and get_first_node_in_group("duel_dragons") == null
+				and ev != null and (not ev.has_method("_arrivee_a_deux") or ev._arrivee_a_deux().is_empty()),
+			"%s : pas de combat à deux, Vorndrak y entre comme avant" % carte)
+	await _aller("res://scenes/accueil.tscn")
+	root.get_node("Sauvegarde").fermer_carte()
