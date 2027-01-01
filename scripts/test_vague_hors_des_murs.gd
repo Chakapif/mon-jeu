@@ -73,7 +73,11 @@ func _elle_arrive(frappe := false) -> void:
 	if frappe:  # avant son premier coup, elle garde la porte qu'elle visait ; après, elle va aux étals
 		_avancer_jusqu_a(func() -> bool: return int(_seule._garde["coups"]) > 0, 60.0)
 	await _secondes(0.5)
+	for fiche: Dictionary in _seule._garde["fiches"]:
+		fiche.erase("lieu")  # les éclaireurs gardent la leur : ici, toutes sont à trouver
 	_nes.clear()
+	print("   portes et murs ouverts %s, étals %d, appelée %s, intention %s, coups %d" % [ChateauFrappe.bilan(self),
+		get_first_node_in_group(&"etals_pilles").etals.size(), _horloge.appele("vagues"), _seule.intention(), _seule._garde["coups"]])
 	_verifier(refus == "" and _horloge.etat("vagues") == Horloge.LA and not _seule.presente, "elle est au château, sans le héros « %s »" % refus)
 
 
