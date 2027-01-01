@@ -10,10 +10,18 @@ extends "res://scripts/mondes/monde_visite.gd"
 ##
 ## On arrive en haut d'une terrasse, au sud ; le portail de retour est de l'autre côté,
 ## sur le parvis. Le parvis est dégagé sur quarante mètres : il attend son boss.
+##
+## Le combat de Talos est en chantier : « combat » de talos.json choisit l'ancien (« parvis »)
+## ou le nouveau (« chasse », scripts/mondes/talos/chasse.gd), et /talos passe de l'un à
+## l'autre sur place. Pendant la chasse, le fil est rompu : seules les cases que le combat
+## gèle (ses pièges) gardent leurs murs, et les murs s'écartent aussi de Talos.
 
 const Murs := preload("res://scripts/mondes/labyrinthe/murs.gd")
 const Fil := preload("res://scripts/mondes/labyrinthe/fil.gd")
 const Decor := preload("res://scripts/mondes/labyrinthe/decor.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const TALOS := "res://scripts/bdd/data/mondes/labyrinthe/talos.json"
+const COMBATS := {"parvis": "res://scripts/mondes/talos/talos.gd", "chasse": "res://scripts/mondes/talos/chasse.gd"}
 
 const PREMIER := 5.0          # s après l'arrivée : on le voit d'en haut
 const RONDE := 0.1            # s entre deux regards sur la mer
@@ -22,6 +30,10 @@ const LARGE_DE_LA_MER := 2400.0
 var murs: Murs
 var fil: Fil
 var decor: Decor
+## Le fil s'est rompu (la chasse de Talos) : il ne se déroule plus, et ne retient plus les murs.
+var fil_rompu := false
+## D'un mugissement à l'autre, en secondes ; 0 : ce que dit monde.json.
+var rythme_des_murs := 0.0
 
 var _avant := PREMIER
 var _avant_ronde := 0.0
@@ -45,6 +57,7 @@ func _ready() -> void:
 	murs.batir(_donnees["plan"], _donnees["murs"], Decor.matiere("gres", Color(0.98, 0.90, 0.78)))
 	murs.geler = _cases_du_fil
 	murs.a_menager = _corps
+	murs.marge_de = _marge
 	murs.mugit.connect(_sur_mugissement)
 	murs.bouge.connect(_sur_mouvement)
 	decor = Decor.new()
@@ -65,12 +78,39 @@ func entrer(heros: CharacterBody3D) -> void:
 	super(heros)
 	for buste in decor.bustes:
 		buste.heros = heros
+	Commandes.ajouter("talos", "labyrinthe : choisir le combat de Talos, chasse (le nouveau, en chantier) ou parvis (l'ancien)", _commande_talos)
 
 
 func sortir(qui: CharacterBody3D) -> void:
 	super(qui)
 	for buste in decor.bustes:
 		buste.heros = null
+	Commandes.oublier("talos")
+
+
+# --- Les deux combats de Talos --------------------------------------------------------
+
+func _accueillir_le_boss() -> void:
+	installer_le_combat(str(JSON.parse_string(FileAccess.get_file_as_string(TALOS)).get("combat", "parvis")))
+
+
+## Pose ce combat à la place de celui qui est là : « parvis » ou « chasse ».
+func installer_le_combat(lequel: String) -> void:
+	if combat != null:
+		combat.sortir(_heros)
+		remove_child(combat)
+		combat.queue_free()
+	combat = load(COMBATS[lequel]).new()
+	add_child(combat)
+	combat.callv("installer", [self] + arene())
+	noter("le combat de Talos : %s" % lequel)
+
+
+func _commande_talos(mots: PackedStringArray) -> String:
+	if mots.is_empty() or not COMBATS.has(mots[0]):
+		return "/talos chasse ou /talos parvis"
+	installer_le_combat(mots[0])
+	return "Talos : %s. Il attend sur le parvis." % mots[0]
 
 
 func arene() -> Array:
@@ -84,10 +124,11 @@ func _physics_process(delta: float) -> void:
 		return
 	_avant -= delta
 	if _avant <= 0.0:
-		_avant = float(_donnees["murs"]["toutes_les_s"])
+		_avant = rythme_des_murs if rythme_des_murs > 0.0 else float(_donnees["murs"]["toutes_les_s"])
 		murs.mugir()
 	var ici := to_local(_heros.global_position)
-	_derouler(ici)
+	if not fil_rompu:
+		_derouler(ici)
 	_avant_ronde -= delta
 	if _avant_ronde > 0.0:
 		return
@@ -114,8 +155,19 @@ func _derouler(ici: Vector3) -> void:
 		noter("entre dans « %s »" % salle)
 
 
-# Les cases du fil, et celle du héros s'il ne l'a pas encore.
+## Le fil se rompt : plus rien ne retient les murs, sauf ce que le combat gèle.
+func rompre_le_fil() -> void:
+	if fil_rompu:
+		return
+	fil_rompu = true
+	fil.couper()
+	noter("le fil se rompt : les murs bougent partout")
+
+
+# Les cases du fil, et celle du héros s'il ne l'a pas encore. Le fil rompu : celles du combat.
 func _cases_du_fil() -> Dictionary:
+	if fil_rompu:
+		return combat.cases_gelees() if combat != null and combat.has_method("cases_gelees") else {}
 	var gelees := fil.cases(murs)
 	if _heros != null:
 		var ici := to_local(_heros.global_position)
@@ -125,10 +177,16 @@ func _cases_du_fil() -> Dictionary:
 	return gelees
 
 
-# Le héros d'abord : la poussière se lève près de lui.
+# Le héros d'abord : la poussière se lève près de lui. Le combat ajoute les siens (un géant).
 func _corps() -> Array:
 	var corps := [] if _heros == null else [_heros]
+	if combat != null and combat.has_method("corps_a_menager"):
+		corps += combat.corps_a_menager()
 	return corps + ennemis.filter(func(e: Variant) -> bool: return is_instance_valid(e) and e.est_vivant())
+
+
+func _marge(corps: Node3D) -> float:
+	return float(corps.get_meta("marge_des_murs", Murs.MARGE))
 
 
 func _sur_mugissement() -> void:

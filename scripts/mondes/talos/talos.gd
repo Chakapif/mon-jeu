@@ -112,7 +112,7 @@ var _horloge := 0.0           # secondes de combat, image après image
 func installer(monde: Node3D, anneau: Node3D = null, place: Node3D = null, _pierres: Array = []) -> void:
 	name = "Talos"
 	_monde = monde
-	reglages = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
+	reglages = _lire_les_reglages()
 	tirage.randomize()
 	_centre = _plan(anneau) if anneau != null else Vector2(0.0, -84.0)
 	_place = _plan(place) if place != null else _centre + Vector2(0.0, -10.0)
@@ -202,6 +202,11 @@ func _preparer_les_matieres() -> void:
 		if is_instance_valid(noeud):
 			noeud.queue_free()
 	_noter("%d matières et %d zones du combat préparées d'avance, en %d ms" % [matieres.size(), zones.size() - 1, Time.get_ticks_msec() - debut])
+
+
+## Ce que dit talos.json ; la chasse (chasse.gd) y change ce qui lui est propre.
+func _lire_les_reglages() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
 
 
 ## Le héros repart : il retrouve tout ce qu'il avait.
@@ -577,7 +582,7 @@ func _frapper(delta: float) -> void:
 # Le coup tombe : ce qui est dedans est touché.
 func _coup() -> void:
 	var fiche: Dictionary = reglages["attaques"][attaque]
-	var heros := _plan(_heros)
+	var heros := _heros_sous_le_coup()
 	match attaque:
 		"ecrasement", "paume":
 			if attaque == "ecrasement":
@@ -619,6 +624,11 @@ func _coup() -> void:
 	else:
 		_duree = float(fiche.get("reprise_s", 0.8))
 	_passer(Etat.REPRISE)
+
+
+# Où est le héros quand le coup tombe ; la chasse répond « nulle part » s'il est derrière un mur.
+func _heros_sous_le_coup() -> Vector2:
+	return _plan(_heros)
 
 
 func _reprendre(delta: float) -> void:

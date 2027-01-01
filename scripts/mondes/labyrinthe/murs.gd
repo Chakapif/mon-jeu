@@ -15,7 +15,8 @@ extends Node3D
 ##     murs.mugir()                    la poussière monte, puis les murs bougent
 ##
 ## « geler » et « a_menager » sont donnés par le monde : les cases du fil, et les corps
-## qu'un mur ne doit pas soulever.
+## qu'un mur ne doit pas soulever. « marge_de » : de combien s'écarter de chacun (un géant
+## est plus large qu'un homme).
 
 signal mugit
 signal bouge(combien: int)
@@ -26,6 +27,7 @@ const MODELES := "res://assets/lieux/labyrinthe/mur-%d.glb"
 const SOUS_TERRE := 0.5       # m : ce qui recouvre un mur rentré
 const PASSE := 0.3            # part sortie de terre au-dessous de laquelle un mur ne barre plus
 const MARGE := 0.9            # m : un corps plus près que ça d'un mur l'empêche de se fermer
+const PILIER := 0.6           # m : ce qu'un pilier de croisée dépasse d'un mur, en tout (decor.gd)
 const POUSSIERES := 6         # au pied des murs les plus proches du héros seulement
 const GRAINS := 9             # bouffées par mur : peu, car chacune se dessine par transparence
 const TAILLE_GRAIN := 1.1     # m
@@ -48,6 +50,7 @@ class Passage:
 var passages: Array[Passage] = []
 var geler := func() -> Dictionary: return {}
 var a_menager := func() -> Array: return []
+var marge_de := func(_corps: Node3D) -> float: return MARGE
 var tirage := RandomNumberGenerator.new()
 var tour := 0
 var pierre: Material
@@ -67,6 +70,7 @@ var _navigation: Node
 var _annonce := -1.0
 var _en_route: Array[Passage] = []
 var _poussieres: Array[CPUParticles3D] = []
+var _autour := {}             # case -> ses passages : un trajet ne relit pas tous les murs
 
 
 func batir(plan: Dictionary, reglages: Dictionary, matiere: Material) -> void:
@@ -117,26 +121,34 @@ func salle(case: int) -> String:
 	return _salles.get(case, "")
 
 
-## Les cases où l'on peut aller depuis celle-ci, murs tels qu'ils sont.
-func voisines(case: int) -> Array[int]:
+## Les cases où l'on peut aller depuis celle-ci, murs tels qu'ils sont. [param franchis] :
+## seulement par les passages qu'on franchit déjà ; un mur qui rentre encore sous terre barre.
+func voisines(case: int, franchis := false) -> Array[int]:
 	var trouvees: Array[int] = []
-	for p in passages:
-		if p.ouvert and (p.a == case or p.b == case):
+	for p: Passage in _autour.get(case, []):
+		if p.ouvert and (p.forme.disabled or not franchis):
 			trouvees.append(p.b if p.a == case else p.a)
 	for autre: int in [case - 1, case + 1, case - large, case + large]:
-		if autre != _pleine and salle(case) != "" and salle(case) == salle(autre) \
-				and is_equal_approx(milieu(case).distance_to(milieu(autre)), pas):
+		if _meme_salle(case, autre):
 			trouvees.append(autre)
 	return trouvees
 
 
+# Deux cases voisines d'une même salle : rien ne les sépare.
+func _meme_salle(case: int, autre: int) -> bool:
+	return autre != _pleine and salle(case) != "" and salle(case) == salle(autre) \
+		and is_equal_approx(milieu(case).distance_to(milieu(autre)), pas)
+
+
 ## Le chemin le plus court d'une case à l'autre, murs tels qu'ils sont ; vide s'il n'y en a pas.
-func trajet(de: int, vers: int) -> Array[int]:
+func trajet(de: int, vers: int, franchis := false) -> Array[int]:
 	var venu := {de: -1}
 	var file: Array[int] = [de]
-	while not file.is_empty() and not venu.has(vers):
-		var case: int = file.pop_front()
-		for autre in voisines(case):
+	var lu := 0
+	while lu < file.size() and not venu.has(vers):
+		var case: int = file[lu]
+		lu += 1
+		for autre in voisines(case, franchis):
 			if not venu.has(autre):
 				venu[autre] = case
 				file.append(autre)
@@ -147,6 +159,44 @@ func trajet(de: int, vers: int) -> Array[int]:
 			chemin.push_front(case)
 			case = venu[case]
 	return chemin
+
+
+## Vrai si rien ne barre entre ces deux points : même case, ou deux cases voisines que ne
+## sépare aucun mur sorti de terre. Hors de l'enclos : faux.
+func libre_entre(de: Vector2, vers: Vector2) -> bool:
+	var a := case_de(de.x, de.y)
+	var b := case_de(vers.x, vers.y)
+	if a < 0 or b < 0:
+		return false
+	return a == b or _meme_salle(a, b) or b in voisines(a, true)
+
+
+## Ce point ramené dans sa case, à [param marge] m au moins de ses murs debout et de ses
+## piliers : là où un corps de cette demi-largeur tient sans rien toucher.
+func serrer(point: Vector2, marge: float) -> Vector2:
+	var case := case_de(point.x, point.y)
+	if case < 0:
+		return point
+	var ouvertes := voisines(case, true)
+	var ecart := point - milieu(case)
+	var demi := pas / 2.0
+	var mur := maxf(demi - epais / 2.0 - marge, 0.0)
+	var pilier := maxf(demi - (epais + PILIER) / 2.0 - marge, 0.0)
+	if not case - 1 in ouvertes:
+		ecart.x = maxf(ecart.x, -mur)
+	if not case + 1 in ouvertes:
+		ecart.x = minf(ecart.x, mur)
+	if not case - large in ouvertes:
+		ecart.y = maxf(ecart.y, -mur)
+	if not case + large in ouvertes:
+		ecart.y = minf(ecart.y, mur)
+	# Dans un coin, un pilier : on recule du côté où l'on dépasse le moins.
+	if absf(ecart.x) > pilier and absf(ecart.y) > pilier and salle(case) == "":
+		if absf(ecart.x) - pilier < absf(ecart.y) - pilier:
+			ecart.x = signf(ecart.x) * pilier
+		else:
+			ecart.y = signf(ecart.y) * pilier
+	return milieu(case) + ecart
 
 
 # --- Tirer un nouveau labyrinthe ------------------------------------------------------
@@ -233,7 +283,8 @@ func _occupe(p: Passage) -> bool:
 		var ecart := Vector2(d.x, d.z) - p.ou
 		if not p.travers:
 			ecart = Vector2(ecart.y, ecart.x)
-		if absf(ecart.x) < pas / 2.0 and absf(ecart.y) < epais / 2.0 + MARGE:
+		var marge: float = marge_de.call(corps)
+		if absf(ecart.x) < pas / 2.0 + marge - MARGE and absf(ecart.y) < epais / 2.0 + marge:
 			return true
 	return false
 
@@ -346,6 +397,10 @@ func _ajouter(a: int, b: int, travers: bool) -> void:
 	p.corps.rotation.y = (0.0 if travers else PI / 2.0) + (PI if passages.size() % 2 else 0.0)
 	add_child(p.corps)
 	passages.append(p)
+	for case: int in [a, b]:
+		if not _autour.has(case):
+			_autour[case] = []
+		_autour[case].append(p)
 
 
 static var _maillages := {}
