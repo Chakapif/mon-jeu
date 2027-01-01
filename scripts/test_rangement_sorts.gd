@@ -206,6 +206,7 @@ func _tester_les_talents(arme: String) -> void:
 	print("-- /talents meilleurs, ", arme)
 	var t: RefCounted = _joueur.talents
 	_debutant(arme, 50)
+	BancTalents.savoir(_joueur, ["lancer_poignards"])  # une barre d'avant à retrouver
 	_journal.lignes.clear()
 	_verifier(t.points_restants() == 10 and t.points_mis() == 0, "10 points libres, rien d'appris")
 	_auto.sauvegarder(Vector3.ZERO, _joueur)

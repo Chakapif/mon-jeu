@@ -128,6 +128,7 @@ func _barre_refusee_pendant_un_pret() -> void:
 
 func _la_mort() -> void:
 	print("-- La mort, sans perdre la partie --")
+	BancTalents.savoir(_donnees)
 	var vraie := _barre()
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
@@ -138,6 +139,7 @@ func _la_mort() -> void:
 		await _images(10)
 	combat.tuer(true, "essai")
 	await _images(10)
+	BancTalents.savoir(_donnees)  # la carte a pu se rouvrir, ses données avec elle
 	_verifier(_sorts.barre_a_lui() == vraie, "mort, fusil en main : sa barre reste %s" % [_sorts.barre_a_lui()])
 	await _relire("mort")
 	_verifier(_sorts.barre_a_lui() == vraie, "et relue %s" % [_sorts.barre_a_lui()])
@@ -150,6 +152,7 @@ func _la_mort() -> void:
 # points dans l'onglet Tisseombre, niveau 60.
 func _partie_abimee() -> void:
 	print("-- Une partie déjà abîmée --")
+	BancTalents.savoir(_donnees)
 	_donnees.reinitialiser()
 	_donnees.personnage.gagner_niveaux(59)
 	_carte.get_node("Player/Regeneration").avancer_temps(30.0)  # la mort d'avant : il se croit au combat
