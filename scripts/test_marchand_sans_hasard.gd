@@ -477,8 +477,9 @@ func _tester_ce_qu_il_peut_acheter() -> void:
 			violettes = _combien(etal, "epique", bourse["pieces"])
 			print("          pièces violettes à sa portée, les moins chères d'abord : %d ; avec 30 %% de bourse en plus : %d"
 				% [violettes, _combien(etal, "epique", roundi(bourse["pieces"] * 1.3))])
-		var a_perte := etal.filter(func(cle: String) -> bool: return Marchand.prix_rachat(cle) >= Marchand.prix_achat(cle)
-			or Marchand.prix_rachat(cle) != floori(Butin.prix(cle) * float(Catalogue.reglages_marchand()["multiplicateur_rachat"])))
+		var part_rachat := float(Catalogue.reglages_marchand()["multiplicateur_rachat"])
+		var a_perte := etal.filter(func(cle: String) -> bool:
+			return Marchand.prix_rachat(cle) >= Marchand.prix_achat(cle) or Marchand.prix_rachat(cle) != floori(Butin.prix(cle) * part_rachat))
 		_verifier(a_perte.is_empty(), "réputation %d : rien ne se revend plus cher qu'acheté, et tout se revend au prix d'avant %s" % [reputation, a_perte])
 	_verifier(parts[5][1] >= parts[5][0] and parts[9][1] >= parts[9][0], "avec la même bourse, l'étal d'une réputation plus haute ne protège jamais moins que le vert seul")
 	_verifier(parts[5][1] >= 46.0 and parts[5][1] <= 50.0, "à la réputation 5, entre 46 et 50 %% de coups arrêtés : %.1f %%" % parts[5][1])
