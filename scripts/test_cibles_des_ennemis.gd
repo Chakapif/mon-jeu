@@ -29,12 +29,28 @@ const LONGTEMPS := {"duree_s": 60.0, "rayon_m": 30.0, "lache_m": 60.0}
 const PLACE := Vector3(7.0, 0.0, 8.0)   # de l'allié, le héros est au milieu
 const DEVANT := Vector3(0.0, 0.0, 8.0)  # de l'ennemi
 
+## Le banc flotte à 300 m, hors de la carte des chemins : ici tout est plat, on va tout droit.
+class ToutDroit extends Node:
+	func est_prete() -> bool:
+		return false
+	func chemin(_depart: Vector3, _arrivee: Vector3) -> PackedVector3Array:
+		return PackedVector3Array()
+	func mene_a(_depart: Vector3, _arrivee: Vector3) -> bool:
+		return true
+	func point_praticable(point: Vector3) -> Vector3:
+		return point
+	func au_plus_pres(point: Vector3) -> Vector3:
+		return point
+	func par_un_passage(_chemin: PackedVector3Array) -> bool:
+		return false
+
 class FauxLieu extends Node3D:
 	var heros: Node3D
 
 var _echecs := 0
 var _controles := 0
 var _banc := BancCombat.new()
+var _tout_droit := ToutDroit.new()
 var _lignes: Array[String] = []
 
 
@@ -59,6 +75,7 @@ func lancer() -> void:
 			print("-- %s --" % partie[0])
 			await partie[1].call()
 	print("=== %d contrôle(s), %d échec(s) ===" % [_controles, _echecs])
+	_tout_droit.free()
 	quit(1 if _echecs > 0 else 0)
 
 
@@ -108,8 +125,7 @@ func _venir(id: String, ecart := DEVANT) -> Node3D:
 	_banc.scene.add_child(e)
 	e.reapparition = 0.0
 	e.distance_abandon = 0.0
-	if not id.begins_with("gardien_"):
-		e._navigation = _banc._sans_chemin
+	e._navigation = _tout_droit
 	e.pv_max = 1000000
 	e.personnage.definir_pv_max(1000000)
 	e.personnage.definir_pv(1000000)
