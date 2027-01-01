@@ -22,6 +22,7 @@ extends RefCounted
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+const COMBAT_FINAL := &"punitions_boss_final"  # le même signe que sorts_talents.gd : là seulement
 const SYSTEME := "coups_dores_etourdissent"  # systemes.json, réservé à « essai »
 const DIT := &"parade_expliquee"  # sur le héros : quand l'écran l'a dit
 const RAPPEL_MS := 60000
@@ -86,7 +87,7 @@ static func toucher(joueur: Node, attaque: String, qui: Variant, pare: bool) -> 
 
 
 # Il ne sait pas encore parer (arbre de talents) : l'écran dit pourquoi il est étourdi et où
-# la parade s'apprend, une fois par RAPPEL_MS au plus.
+# la parade s'apprend, une fois par RAPPEL_MS au plus ; jamais pendant le combat final, seul le journal l'écrit.
 static func _dire_la_parade(joueur: Node, debug: Node) -> void:
 	var donnees := joueur.get_node_or_null("/root/Joueur")
 	var ciblage := joueur.get_node_or_null("Ciblage")
@@ -96,6 +97,9 @@ static func _dire_la_parade(joueur: Node, debug: Node) -> void:
 	if joueur.has_meta(DIT) and ici - int(joueur.get_meta(DIT)) < RAPPEL_MS:
 		return
 	joueur.set_meta(DIT, ici)
+	if joueur.get_tree().get_node_count_in_group(COMBAT_FINAL) > 0:
+		_noter(debug, "parade pas apprise : rien de dit à l'écran pendant le combat final")
+		return
 	ciblage.message("Étourdi : un coup doré se pare. La parade s'apprend dans tes talents", 4.0)
 	_noter(debug, "dit à l'écran : la parade s'apprend dans les talents")
 
