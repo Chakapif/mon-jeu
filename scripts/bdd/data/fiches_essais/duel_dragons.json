@@ -25,6 +25,11 @@
 			"cle": "duel_en_vol"
 		},
 		{
+			"nom": "L'arrivée à deux : quand Vorndrak entre dans la scène du sorcier",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "arrivee"
+		},
+		{
 			"nom": "Vorndrak à bout de vie avant Cethiel",
 			"fichier": "scripts/bdd/data/duel_dragons.json",
 			"cle": "retrait"

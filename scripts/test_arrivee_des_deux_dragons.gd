@@ -37,6 +37,13 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# Comme le jeu (cartes.gd) : la carte quittée est rendue tout de suite, et ce qui y attendait
+# l'image suivante (le préchauffage de l'évènement, parti avec les dragons) tombe avec elle.
+func _aller(scene: String) -> void:
+	unload_current_scene()
+	await super(scene)
+
+
 func _rouvrir() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	if _sans_duel:
@@ -180,7 +187,8 @@ func _les_autres_cartes_sans_duel() -> void:
 		await _ouvrir(carte)
 		var ev := _evenement()
 		_verifier(not Catalogue.systeme_actif("duel_dragons") and get_first_node_in_group("duel_dragons") == null
-				and ev != null and (not ev.has_method("_arrivee_a_deux") or ev._arrivee_a_deux().is_empty()),
-			"%s : pas de combat à deux, Vorndrak y entre comme avant" % carte)
+				and (ev == null or ev._arrivee_a_deux().is_empty()),
+			"%s : pas de combat à deux, %s" % [carte, "et pas d'évènement du lac" if ev == null else "Vorndrak y entre comme avant"])
+	_verifier(Cartes.CARTES["jeanzantest"]["scene"] != Cartes.CARTES["essai"]["scene"] and _evenement() == null, "la carte de jeu n'a pas cette scène du tout")
 	await _aller("res://scenes/accueil.tscn")
 	root.get_node("Sauvegarde").fermer_carte()
