@@ -260,6 +260,9 @@ func pourquoi_arretee() -> String:
 	var retour := heros.get_node_or_null("RetourAuSpawn")
 	if retour != null and retour.en_cours() or not get_node("/root/Joueur").personnage.est_vivant():
 		return "héros à terre"
+	var passage := arbre.current_scene.get_node_or_null("PassageMonde") if arbre.current_scene != null else null
+	if passage != null and passage.ailleurs():
+		return "héros dans un autre monde"  # le château n'est pas attaqué sans lui ; une vague déjà là attend
 	if arbre.get_first_node_in_group("essai_en_cours") != null \
 			or arbre.get_nodes_in_group("gestes_boss").any(_en_cours) \
 			or arbre.get_nodes_in_group("vagues").any(func(v: Node) -> bool: return v.en_cours() and not v.seule):
