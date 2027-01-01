@@ -22,7 +22,7 @@
 		"heros/progression": ["butin_a_niveau", "equipement_16", "maitre_d_armes", "mille_pv", "enchantements", "numeros_d_objets"],
 		"heros/objets": ["coffre_personnel", "coffres", "coffres_des_tours", "objets_au_sol", "potions", "potions_en_plus", "une_potion_a_la_fois"],
 		"heros/marchands": ["deux_qualites", "marchand_16", "rachat_marchand", "recompense_maelle", "tout_vendre", "trois_marchands"],
-		"heros/mort": ["mort_animee", "ton_fantome", "tout_perdu"],
+		"heros/mort": ["mort_animee", "quete_refaite", "ton_fantome", "tout_perdu"],
 		"combat/viser": ["ciblage_tab", "cible_libre", "clic_gauche", "dragon_toujours_ciblable"],
 		"combat/armes": ["armes_a_distance", "attaque_1_zone", "auto_attaque", "bouclier", "combats_dynamiques", "controles", "esquive_parfaite", "mise_a_mort", "objets_a_lancer", "plongeon"],
 		"combat/sorts": ["arbre_talents", "frappes_talents", "mana", "portee_sorts", "sorts_talents"],

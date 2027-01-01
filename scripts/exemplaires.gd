@@ -141,7 +141,7 @@ func ouvrir(carte: String) -> void:
 		return
 	if _sur_disque:
 		_lire(_fichier())
-		if _sauvegarde.mort_en_quittant:  # le combat final quitté : perdue à la relecture
+		if _sauvegarde.mort_en_quittant and _sauvegarde.tout_perdu():  # le combat final quitté : perdue à la relecture
 			_tout_perdre()
 	_tout_accorder("à l'ouverture de la carte")
 

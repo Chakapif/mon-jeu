@@ -25,7 +25,7 @@ extends Node
 ## Le temps est celui du jeu. Il s'arrête avec la pause (chat, menu, longue-vue), et tant
 ## que pourquoi_arretee() dit quelque chose. Il s'écrit avec la partie, à la place des lieux
 ## vivants (Sauvegarde.lieux) : quitter ne fait rien éviter, et la mort qui efface la partie
-## l'efface aussi.
+## l'efface aussi. Celle qui fait refaire la quête arrête seulement ce qui est en cours (calmer()).
 ##
 ## Coût : deux pas par seconde, quelques additions.
 
@@ -395,6 +395,30 @@ func _relire() -> void:
 		if not memoire["evenements"].has(id) and _lisible(anciens[id]):
 			memoire["evenements"][id] = anciens[id]
 	lieux[SYSTEME] = {"etape": "", "memoire": memoire}
+
+
+## Après la mort du héros (refaire_la_quete.gd), dans la mémoire [param lue] d'une partie : ce qui est
+## en cours s'en va comme par finir(), et rien ne s'annonce avant le répit. Ce qui est acquis (la
+## victoire sur les dragons, les îles), les rangs et la force ne changent pas.
+static func calmer(lue: Dictionary) -> void:
+	if not _nombre(lue.get("temps_s")) or not lue.get("evenements") is Dictionary:
+		return
+	var tous := Catalogue.reglages_horloge()
+	var calme := float(lue["temps_s"]) + float(tous["repit_s"])
+	lue["repit_s"] = calme
+	for id: String in lue["evenements"]:
+		var fiche: Variant = lue["evenements"][id]
+		if not _lisible(fiche) or fiche["etat"] == ATTENTE or not tous["evenements"].has(id):
+			continue
+		var entre: Array = tous["evenements"][id]["entre_s"]
+		fiche["quand_s"] = maxf(float(fiche["prevu_s"]) if _nombre(fiche.get("prevu_s"))
+			else float(fiche["depuis_s"]) + randf_range(entre[0], entre[1]), calme)
+		fiche.erase("prevu_s")
+		fiche["etat"] = ATTENTE
+		fiche["depuis_s"] = lue["temps_s"]
+		if fiche["garde"].has("manche"):  # le combat des dragons (memoire_evenement.gd, oublier_la_manche())
+			fiche["garde"]["manche"] = 0.0
+			fiche["garde"]["etat"] = {}
 
 
 static func _lisible(fiche: Variant) -> bool:

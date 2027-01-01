@@ -33,8 +33,11 @@ func _ready() -> void:
 		return
 	add_to_group("prechauffage")
 	_prechauffer()
-	# Rechargée derrière l'écran noir de la mort, qui attend la fin de ce tour.
-	if get_tree().get_first_node_in_group("ecran_mort") != null:
+	# Rechargée derrière l'écran noir de la mort, qui attend la fin de ce tour. Sa dernière ligne, s'il
+	# en a une (retour_au_spawn.gd), dit où on en est.
+	var ecran_mort := get_tree().get_first_node_in_group("ecran_mort")
+	if ecran_mort != null:
+		_texte = ecran_mort.get_node_or_null("Voile/Texte/Monde")
 		return
 	layer = 100
 	var fond := ColorRect.new()
@@ -59,7 +62,8 @@ func _dire(texte: String, part: float) -> void:
 	if _texte == null:
 		return
 	_texte.text = texte
-	_barre.avancer(part)
+	if _barre != null:
+		_barre.avancer(part)
 	Mots.noter(get_node("/root/Debug"), "écran de chargement", texte)
 
 

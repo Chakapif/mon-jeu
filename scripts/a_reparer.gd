@@ -153,6 +153,8 @@ func _finir(combien: int) -> void:
 		_dire("Il te faut %s, tu en as %d" % [_prix(combien), sac.compter(quoi["objet"])], COULEUR_REFUS)
 		return
 	sac.retirer(quoi["objet"], combien)
+	if quoi.get("au_chateau", false):  # une mort remet le château comme au début de la quête : ce qu'il y a mis lui revient
+		get_node("/root/Joueur").histoire.prendre(quoi["objet"], combien)
 	quoi["reparer"].call()
 	_dire("Réparé : %s (-%s)" % [quoi["nom"], _prix(combien)])
 	var debug := get_node("/root/Debug")

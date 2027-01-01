@@ -813,7 +813,7 @@ func vers_dictionnaire() -> Dictionary:
 	var combat: Dictionary = lire_le_combat.call() if lire_le_combat.is_valid() else combat_a_reprendre
 	if not combat.is_empty():
 		donnees["combat"] = combat.duplicate(true)
-	if not histoire.faits.is_empty() or not histoire.compteurs.is_empty():
+	if not histoire.est_vide():
 		donnees["histoire"] = histoire.vers_dictionnaire()
 	return donnees
 

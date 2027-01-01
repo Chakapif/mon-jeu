@@ -3,7 +3,8 @@ extends RefCounted
 ## memoire_du_monde.gd — Ce dont le monde se souvient, pour UN héros
 ## =============================================================================
 ## Système « histoire » (carte d'essai et grand siège). Tenue par joueur.gd
-## (Joueur.histoire), écrite avec la partie : elle se perd avec le héros.
+## (Joueur.histoire), écrite avec la partie. À la mort, ce que la quête en cours y a noté
+## s'efface, ce que les quêtes d'avant ont noté reste (refaire_la_quete.gd).
 ## Ce qui survit d'un héros à l'autre (le mur des noms) est dans le compte : voir
 ## histoire_du_compte.gd.
 ##
@@ -23,6 +24,13 @@ signal change(cle: String, valeur: Variant)
 var faits := {}
 ## Compteurs des étapes en cours ("01_trois_tas_d_os/2" -> nombre).
 var compteurs := {}
+## Le monde au début de la quête en cours, pour la refaire après une mort (refaire_la_quete.gd).
+var depart := {}
+## La quête vient d'être remise au début par une mort : il reste à le dire et à la relancer
+## (deroulement.gd, recommencer()).
+var a_refaire := false
+## Ce que la quête refaite avait pris et qui n'est pas encore rendu : {"pieces": 300, "pain": 1}.
+var a_rendre := {}
 
 
 func sait(cle: String) -> bool:
@@ -90,29 +98,71 @@ static func egal(a: Variant, b: Variant) -> bool:
 	return typeof(a) == typeof(b) and a == b
 
 
+## La quête en cours prend au héros [param nombre] de [param cle] (« pieces » : la monnaie) : il
+## les retrouve si une mort la lui fait refaire.
+func prendre(cle: String, nombre: int) -> void:
+	if not depart.is_empty() and nombre > 0:
+		depart["pris"][cle] = int(depart["pris"].get(cle, 0)) + nombre
+
+
+func est_vide() -> bool:
+	return faits.is_empty() and compteurs.is_empty() and depart.is_empty() and a_rendre.is_empty()
+
+
 func appliquer(changements: Dictionary) -> void:
 	for cle: String in changements:
 		noter(cle, changements[cle])
 
 
 func vers_dictionnaire() -> Dictionary:
-	return {"faits": faits.duplicate(true), "compteurs": compteurs.duplicate(true)}
+	var tout := {"faits": faits.duplicate(true), "compteurs": compteurs.duplicate(true)}
+	if not depart.is_empty():
+		tout["depart"] = depart.duplicate(true)
+	if a_refaire:
+		tout["a_refaire"] = true
+	if not a_rendre.is_empty():
+		tout["a_rendre"] = a_rendre.duplicate()
+	return tout
 
 
 ## Une valeur abîmée est oubliée, jamais un plantage.
 func charger_dictionnaire(donnees: Variant) -> void:
 	faits = {}
 	compteurs = {}
+	depart = {}
+	a_refaire = false
+	a_rendre = {}
 	if not donnees is Dictionary:
 		return
-	var lus: Variant = donnees.get("faits")
-	if lus is Dictionary:
-		for cle in lus:
-			if cle is String and ":" in cle:
-				faits[cle] = lus[cle]
-	lus = donnees.get("compteurs")
-	if lus is Dictionary:
-		for cle in lus:
-			if cle is String and (lus[cle] is float or lus[cle] is int):
-				compteurs[cle] = int(lus[cle])
+	faits = _faits_lus(donnees.get("faits"))
+	compteurs = _nombres_lus(donnees.get("compteurs"))
+	depart = _depart_lu(donnees.get("depart"))
+	a_refaire = donnees.get("a_refaire") is bool and donnees["a_refaire"]
+	a_rendre = _nombres_lus(donnees.get("a_rendre"))
 	change.emit("", null)
+
+
+static func _faits_lus(lus: Variant) -> Dictionary:
+	var bons := {}
+	for cle in lus if lus is Dictionary else {}:
+		if cle is String and ":" in cle:
+			bons[cle] = lus[cle]
+	return bons
+
+
+static func _nombres_lus(lus: Variant) -> Dictionary:
+	var bons := {}
+	for cle in lus if lus is Dictionary else {}:
+		if cle is String and (lus[cle] is float or lus[cle] is int):
+			bons[cle] = int(lus[cle])
+	return bons
+
+
+# Un morceau abîmé : pas d'état de départ, il sera refait d'après la fiche.
+static func _depart_lu(lu: Variant) -> Dictionary:
+	if not lu is Dictionary or not lu.get("quete") is String or not lu.get("loup") is bool \
+			or not ["faits", "lieux", "chateau", "dragon", "pris"].all(func(cle: String) -> bool: return lu.get(cle) is Dictionary):
+		return {}
+	return {"quete": lu["quete"], "faits": _faits_lus(lu["faits"]), "lieux": lu["lieux"].duplicate(true),
+		"chateau": lu["chateau"].duplicate(true), "dragon": lu["dragon"].duplicate(true), "loup": lu["loup"],
+		"pris": _nombres_lus(lu["pris"]), "fois": int(lu["fois"]) if lu.get("fois") is float or lu.get("fois") is int else 0}

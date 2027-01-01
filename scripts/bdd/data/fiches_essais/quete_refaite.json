@@ -1,0 +1,20 @@
+{
+	"id": "quete_refaite",
+	"nom": "Mourir ramène au château",
+	"description": "Le héros meurt : il se relève au château, vie et mana pleines. Il garde tout : niveau, équipement, sac, or, talents, coffre, maison, quêtes finies. Seule la quête en cours repart de sa première étape : ce qu'elle a changé dans le monde, ce qu'elle a pris et les boss qu'elle demande reviennent comme à son début. Quitter le combat final ou l'assaut du siège fait pareil.",
+	"ou": "Partout sur la carte d'essai, au grand siège et dans les autres mondes.",
+	"lieu": null,
+	"sans_bouton": "Il suffit de mourir, où que l'on soit.",
+	"comment": "Avancer de quelques étapes dans une quête, puis se laisser battre. Au réveil, l'objectif dit que tout est à refaire, puis montre la première étape.",
+	"trace": "\\[combat\\] .+ : retour au château",
+	"reglages": [
+		{"nom": "où l'on se relève, par carte", "fichier": "mort.json", "cle": "chateau"},
+		{"nom": "ce que dit l'objectif au réveil", "fichier": "mort.json", "cle": "reprise"},
+		{"nom": "combien de temps il le dit (s)", "fichier": "mort.json", "cle": "reprise_s"}
+	],
+	"etat": "jouable",
+	"issue": 7,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « quete_refaite_a_la_mort » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « histoire », et une ligne « jeu » dans « chateau » de mort.json. « tout_perdu_a_la_mort », s'il est allumé, passe avant.",
+	"noeud": "",
+	"systeme": "quete_refaite_a_la_mort"
+}

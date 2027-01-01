@@ -61,6 +61,7 @@ const LIEUX_A_POSER_MAX := 3600
 const FormesGardees := preload("res://scripts/formes_gardees.gd")
 const HistoireDuCompte := preload("res://scripts/histoire/histoire_du_compte.gd")
 const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
+const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
 
 const VOISINE_M := 6.0  # une place enregistrée dans le décor se remplace par une autre, à cette distance au plus
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
@@ -184,6 +185,9 @@ var rechargement := false
 ## Vrai pendant le combat final (combat_final.gd) et l'assaut du grand siège (nuit.gd) : la
 ## partie s'écrit avec une marque. Relue au lancement, même après une coupure, elle compte comme une mort.
 var quitter_tue := false
+## La partie d'après une mort qui fait refaire la quête (revenir_au_chateau()), jusqu'à recommencer() :
+## {"joueur", "lieux", "chateau", "position", "actif"}. Vide le reste du temps.
+var _a_relever := {}
 ## Vrai si la partie relue portait la marque : la mort est payée, il reste à le dire.
 var mort_en_quittant := false
 ## Vrai dès que le joueur ferme la carte ou le jeu lui-même. Sans cela, un arrêt brutal (panne,
@@ -311,11 +315,7 @@ func manche() -> int:
 ## garde ses valeurs : l'écran de fin les montre. [param lieu] : là où il est tombé,
 ## son fantôme y attendra. Tombé dans un autre monde, il attendra là d'où il y est parti.
 func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
-	if not tout_perdu():
-		return false
-	var abri := RetourSur.de(self)
-	if get_tree().get_first_node_in_group("mort_gratuite") != null or abri != null and abri.mort_gratuite():
-		get_node("/root/Debug").noter("sécurité", "mort pendant un essai ou juste après : rien n'est perdu")
+	if not tout_perdu() or _mort_gratuite():
 		return false
 	if en_visite():
 		depart = visite["depart"]
@@ -372,6 +372,94 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	return true
 
 
+func _mort_gratuite() -> bool:
+	var abri := RetourSur.de(self)
+	if get_tree().get_first_node_in_group("mort_gratuite") == null and (abri == null or not abri.mort_gratuite()):
+		return false
+	get_node("/root/Debug").noter("sécurité", "mort pendant un essai ou juste après : rien n'est perdu")
+	return true
+
+
+## --- Refaire la quête après une mort ----------------------------------------
+## Système "quete_refaite_a_la_mort" (histoire/refaire_la_quete.gd, data/mort.json) : le même héros, au
+## château, la quête en cours à sa première étape. « tout_perdu_a_la_mort » passe avant lui.
+
+func quete_refaite() -> bool:
+	return not tout_perdu() and Refaire.actif()
+
+
+## Ce qu'une quête retient du monde quand elle commence (deroulement.gd). Des copies en sont faites.
+func monde_de_la_partie() -> Dictionary:
+	return {"lieux": _de_sa_carte("lieux"), "chateau": _de_sa_carte("chateau")}
+
+
+## À la mort : écrit tout de suite la partie telle qu'elle sera au réveil. Fermer le jeu ensuite n'y
+## change rien, et rien n'est plus écrit jusqu'à recommencer(). Le Joueur en mémoire ne change pas : la
+## carte tourne encore. [param depart] : où il se relève sur une carte sans château.
+func revenir_au_chateau(depart: Vector3) -> bool:
+	if not quete_refaite() or _mort_gratuite():
+		return false
+	garder_une_copie("mort")
+	var joueur: Joueur = get_node("/root/Joueur")
+	var apres := _refaire_la_quete(joueur, "mort")
+	apres["position"] = ou_se_relever(depart)
+	apres["actif"] = actif
+	quitter_tue = false  # il est déjà mort : il ne paie pas deux fois
+	if actif:
+		if not sauvegarder(apres["position"], joueur, {"joueur": apres["joueur"], "lieux": apres["lieux"], "chateau": apres["chateau"]}):
+			push_warning("sauvegarde.gd : la partie d'après la mort n'est pas écrite")
+		actif = false
+		_minuterie.stop()
+	_a_relever = apres
+	return true
+
+
+## Au château de sa carte (data/mort.json), sinon à [param depart].
+func ou_se_relever(depart: Vector3) -> Vector3:
+	var place: Variant = RetourAuSpawn.regles()["chateau"].get(visite.get("de", carte))
+	if place is Array:
+		return Vector3(place[0], place[1], place[2])
+	return visite["depart"] if en_visite() else depart
+
+
+# Pour une partie qu'on relit : null, c'est le point de départ de la carte.
+func _au_chateau_sinon_au_depart() -> Variant:
+	var place := ou_se_relever(Vector3.INF) if quete_refaite() else Vector3.INF
+	return place if place.is_finite() else null
+
+
+# {"joueur", "lieux", "chateau"} : la partie, la quête en cours remise au début. Une ligne au journal.
+func _refaire_la_quete(joueur: Joueur, pourquoi: String) -> Dictionary:
+	var donnees := joueur.vers_dictionnaire()
+	var apres := Refaire.refaire(donnees, _de_sa_carte("lieux"), _de_sa_carte("chateau"))
+	var fiche: Dictionary = apres["fiche"]
+	get_node("/root/Debug").noter("combat", "%s : retour au château, %s" % [pourquoi, "aucune quête en cours" if fiche.is_empty()
+		else "quête %s à refaire du début (%d)" % [Refaire.Recit.dite_de(fiche), apres["fois"]]])
+	return {"joueur": donnees, "lieux": apres["lieux"], "chateau": apres["chateau"]}
+
+
+# La carte se recharge, et il y est relevé : par le fichier s'il se relit, sinon tout de suite en mémoire.
+func _relever() -> void:
+	var apres := _a_relever
+	_a_relever = {}
+	_corps = null
+	if _automatique and apres["actif"]:
+		_recharger(true, true)
+		return
+	_prendre_la_partie(get_node("/root/Joueur"), apres)
+	actif = apres["actif"]
+	_position_relue = apres["position"]
+	_recharger(false, true)
+
+
+func _prendre_la_partie(joueur: Joueur, apres: Dictionary) -> void:
+	joueur.charger_dictionnaire(apres["joueur"])
+	get_node("/root/Debug").annoncer_soin(joueur.personnage, "retour après la mort")
+	joueur.personnage.restaurer_tout()
+	lieux = apres["lieux"]
+	chateau = apres["chateau"]
+
+
 func _vider_le_compte() -> void:
 	var garde := {}
 	for cle: String in COMPTE_GARDE:
@@ -394,11 +482,17 @@ func _remplacer_le_secours() -> void:
 		DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)
 
 
-# La partie relue a été quittée en plein combat final, ou en plein siège : tout est perdu,
-# comme à toute mort sur ces cartes. Le jeu coupé entre-temps, le fichier garde sa marque et rien n'y échappe.
+# La partie relue a été quittée en plein combat final, ou en plein siège : comme à toute mort sur ces
+# cartes, la quête est à refaire, d'avant le combat, ou tout est perdu. Le jeu coupé entre-temps, le
+# fichier garde sa marque et rien n'y échappe.
 func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 	mort_en_quittant = true
 	garder_une_copie("mort")
+	if quete_refaite():
+		_prendre_la_partie(joueur, _refaire_la_quete(joueur, "combat quitté en route"))
+		_position_relue = _au_chateau_sinon_au_depart()
+		sauvegarder(ou_se_relever(lieu), joueur)
+		return
 	get_node("/root/Debug").noter("carte", "combat quitté en route : c'est une mort")
 	Fantomes.retenir(compte, joueur, lieu)
 	HistoireDuCompte.retenir(compte, joueur, manche())  # le mur des noms
@@ -411,8 +505,11 @@ func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 		_remplacer_le_secours()
 
 
-## Une nouvelle manche : joueur neuf, carte rechargée.
+## Une nouvelle manche : joueur neuf, carte rechargée. Ou, la quête à refaire, le même héros au château.
 func recommencer() -> void:
+	if not _a_relever.is_empty():
+		_relever()
+		return
 	var suivante := manche() + 1
 	_noter_au_carnet("manches", suivante)
 	_corps = null
@@ -509,12 +606,14 @@ func demarrer() -> void:
 	var resultat := charger(joueur)
 	joueur.talents.remettre_l_arbre()  # sans partie relue, ses points attendent encore
 	if resultat["reussite"]:
-		# Mort enregistrée : retour au départ.
-		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] or resultat["coupure"] else resultat["position"]
+		# Mort enregistrée : retour au départ, ou au château, où revenir_au_chateau() l'a écrit.
+		_position_relue = null if resultat["mort"] and not quete_refaite() or resultat["quitter_tue"] or resultat["coupure"] else resultat["position"]
 		if resultat["quitter_tue"]:
 			_payer_la_mort(joueur, resultat["position"])
 		elif resultat["coupure"]:
-			get_node("/root/Debug").noter("carte", "le jeu s'est arrêté net pendant le combat : rien n'est perdu, retour au départ")
+			_position_relue = _au_chateau_sinon_au_depart()
+			get_node("/root/Debug").noter("carte", "le jeu s'est arrêté net pendant le combat : rien n'est perdu, retour %s" % (
+				"au départ" if _position_relue == null else "au château, la quête où elle en était"))
 	elif resultat["existe"] and FileAccess.file_exists(chemin):
 		actif = false  # ne surtout pas écraser ce qu'on n'a pas pu déplacer
 		push_warning("sauvegarde.gd : sauvegarde illisible et impossible à déplacer, rien ne sera écrit")
@@ -523,6 +622,10 @@ func demarrer() -> void:
 ## Appelé par main.gd : [param corps] est le nœud Player de la partie.
 func suivre(corps: CharacterBody3D) -> void:
 	if not actif:
+		if _position_relue != null:  # relevé au château, sans partie écrite (un essai)
+			corps.global_position = _position_relue
+			corps.reset_physics_interpolation()
+			_position_relue = null
 		return
 	var abri := RetourSur.de(self)
 	if abri != null:
@@ -811,8 +914,9 @@ func _sauvegarder_apres_retour() -> void:
 	_sauvegarder_partie.call_deferred()
 
 
-## Écrit la partie et le compte.
-func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
+## Écrit la partie et le compte. [param autre] : ce qui prend la place dans la partie (« joueur »,
+## « lieux », « chateau »), pour écrire celle d'après la mort sans toucher au jeu en marche.
+func sauvegarder(position: Vector3, joueur: Joueur, autre := {}) -> bool:
 	var partie := {
 		"position": {"x": position.x, "y": position.y, "z": position.z},
 		"joueur": joueur.vers_dictionnaire(),
@@ -832,6 +936,7 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 	var morceaux := _morceaux_a_ecrire(PARTIE, neuf)
 	if not morceaux.is_empty():
 		partie[MORCEAUX] = morceaux
+	partie.merge(autre, true)
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 

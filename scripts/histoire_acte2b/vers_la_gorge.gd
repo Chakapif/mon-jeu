@@ -112,6 +112,7 @@ func _partager() -> void:
 	for id: String in reglages.get("portions", []):
 		if sac.compter(id) > 0:
 			sac.retirer(id, 1)
+			memoire().prendre(id, 1)
 			laissees.append(id)
 	noter("au gué : portions laissées : %s" % (", ".join(laissees) if not laissees.is_empty() else "aucune, le sac n'en a pas"))
 	memoire().noter("paye:portions" if not laissees.is_empty() else "perdu:portions", maxi(laissees.size(), 1))

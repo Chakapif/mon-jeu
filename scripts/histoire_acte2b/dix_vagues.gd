@@ -258,6 +258,7 @@ func _payer() -> void:
 		_pas_payes("pas assez d'or (%d pièces, il en faut %d)" % [bourse, prix])
 		return
 	memoire().noter("paye:mercenaires", prix)
+	memoire().prendre("pieces", prix)
 	noter("mercenaires payés : %d pièces sur %d" % [prix, bourse])
 
 
@@ -273,6 +274,7 @@ func _payer_le_siege() -> void:
 		_pas_payes("le recruteur refuse (%d dans la bourse, %d demandés, ou une vague est là)" % [bourse, int(compagnie.reglages["prix"])])
 		return
 	memoire().noter("paye:mercenaires", int(compagnie.reglages["prix"]))
+	memoire().prendre("pieces", int(compagnie.reglages["prix"]))
 	noter("mercenaires du siège recrutés par Thibault : %d pièces sur %d" % [int(compagnie.reglages["prix"]), bourse])
 
 
