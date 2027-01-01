@@ -174,7 +174,7 @@
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland vient vers toi, du mur des noms, dans la cour.",
+			"journal": "Roland vient vers toi, du mur des noms, dans la cour. Parle-lui.",
 			"phrases": [
 				{
 					"qui": "roland",

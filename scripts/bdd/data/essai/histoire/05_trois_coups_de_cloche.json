@@ -64,7 +64,7 @@
 			"secours": false,
 			"type": "choisir",
 			"choix": "soeur",
-			"journal": "Au fond de la cale, quelqu'un se relève.",
+			"journal": "Au fond de la cale, quelqu'un se relève. Bats-toi.",
 			"phrases": [
 				{
 					"qui": "",
