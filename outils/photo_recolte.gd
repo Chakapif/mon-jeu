@@ -6,13 +6,14 @@ extends SceneTree
 ## En haut un grand arbre, en bas un rocher : entier, puis tel que le jeu le montre après chaque
 ## coup qui n'est pas le dernier (« coups » et « reste_avant_chute » de bois.json et pierre.json).
 ## Un bonhomme gris de 1,8 m donne l'échelle, là où se tient le héros. Sert à juger de combien ils
-## diminuent. La carte n'est pas chargée : les modèles seuls, sans leurs matières de la carte. Il
-## faut un écran (le PC, ou l'écran virtuel du serveur) ; rien n'est mesuré.
+## diminuent. La carte n'est pas chargée : les modèles seuls, d'une seule couleur (leurs matières
+## sont posées par la carte). Il faut un écran (le PC, ou l'écran virtuel du serveur) ; rien n'est
+## mesuré.
 
 const Bucheron := preload("res://scripts/bucheron.gd")
 const DOSSIER := "res://assets/nature/"
-## Le réglage, le modèle, sa hauteur en mètres une fois posé, et l'écart entre deux.
-const SUJETS := [["bois", "pin_vieux", 12.0, 9.0], ["pierre", "bloc_a", 3.5, 9.0]]
+## Le réglage, le modèle, sa hauteur en mètres une fois posé, l'écart entre deux, sa couleur.
+const SUJETS := [["bois", "pin_vieux", 12.0, 9.0, Color(0.2, 0.3, 0.18)], ["pierre", "bloc_a", 3.5, 9.0, Color(0.55, 0.55, 0.55)]]
 
 
 func _initialize() -> void:
@@ -39,19 +40,21 @@ func _lancer() -> void:
 	camera.make_current()
 	var planche := Image.create(1280, 720 * SUJETS.size(), false, Image.FORMAT_RGB8)
 	for rang in SUJETS.size():
-		var rangee := _ranger(monde, SUJETS[rang], rang * 200.0)
+		var rangee := Node3D.new()
+		monde.add_child(rangee)
+		var tailles := _ranger(rangee, SUJETS[rang])
 		var haut: float = SUJETS[rang][2]
 		var large: float = SUJETS[rang][3] * 4.0
 		camera.fov = 40.0
-		camera.look_at_from_position(Vector3(0.0, haut * 0.55, rang * 200.0 + maxf(large * 0.95, haut * 1.8)),
-			Vector3(0.0, haut * 0.45, rang * 200.0))
+		camera.look_at_from_position(Vector3(0.0, haut * 0.55, maxf(large * 0.95, haut * 1.8)), Vector3(0.0, haut * 0.45, 0.0))
 		for i in 6:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var photo := root.get_texture().get_image()
 		photo.convert(Image.FORMAT_RGB8)
 		planche.blit_rect(photo, Rect2i(0, 0, 1280, 720), Vector2i(0, 720 * rang))
-		print("PHOTO ", SUJETS[rang][1], " : ", rangee)
+		print("PHOTO ", SUJETS[rang][1], " : ", tailles)
+		rangee.visible = false  # le rang suivant se photographie seul
 	planche.save_jpg(sortie, 0.9)
 	print("PLANCHE ", sortie)
 	quit()
@@ -59,7 +62,7 @@ func _lancer() -> void:
 
 # Le modèle posé autant de fois qu'il reçoit de coups avant le dernier, plus une : chaque fois à
 # la taille que le jeu lui donne alors. Rend ces tailles.
-func _ranger(monde: Node3D, sujet: Array, z: float) -> Array:
+func _ranger(monde: Node3D, sujet: Array) -> Array:
 	var reglages: Dictionary = Bucheron.lire_reglages(sujet[0])
 	var coups := int(reglages["coups"])
 	var sol := MeshInstance3D.new()
@@ -68,19 +71,22 @@ func _ranger(monde: Node3D, sujet: Array, z: float) -> Array:
 	var herbe := StandardMaterial3D.new()
 	herbe.albedo_color = Color(0.36, 0.42, 0.27)
 	sol.material_override = herbe
-	sol.position = Vector3(0.0, 0.0, z)
 	monde.add_child(sol)
+	var couleur := StandardMaterial3D.new()
+	couleur.albedo_color = sujet[4]
 	var tailles: Array = []
 	for i in coups:
 		var part := lerpf(1.0, float(reglages["reste_avant_chute"]), float(i) / maxi(coups - 1, 1))
 		tailles.append(snappedf(part, 0.01))
-		var pied := Vector3((i - (coups - 1) / 2.0) * float(sujet[3]), 0.0, z)
+		var pied := Vector3((i - (coups - 1) / 2.0) * float(sujet[3]), 0.0, 0.0)
 		var modele := (load(DOSSIER + sujet[1] + ".glb") as PackedScene).instantiate() as Node3D
 		var socle := Node3D.new()
 		monde.add_child(socle)
 		socle.add_child(modele)
 		# Entier, il mesure ce que dit le sujet, le pied au sol.
 		var boite := _boite(modele)
+		for dessin: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+			dessin.material_override = couleur
 		modele.scale = Vector3.ONE * float(sujet[2]) / boite.size.y
 		modele.position = -Vector3(boite.get_center().x, boite.position.y, boite.get_center().z) * modele.scale.x
 		# Le héros se tient du côté des x qui montent. L'arbre rapetisse autour de son pied, le
