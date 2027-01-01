@@ -12,7 +12,6 @@ extends "res://scripts/test_mort_au_chateau.gd"
 const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
 const AuSiege := preload("res://scripts/grand_siege/relever_au_siege.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
-const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const NUIT := "11_la_nuit_du_grand_siege/nuit"
 const NOIR_MAX_S := 10.0
 const A_L_HEURE := 4.0    # de la nuit, en secondes : quand on photographie
