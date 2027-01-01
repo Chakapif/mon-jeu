@@ -1,0 +1,241 @@
+extends "res://scripts/test_lieux_relies.gd"
+## =============================================================================
+## test_portes_de_l_histoire.gd — Une porte allumée à la fois dans la cour, et le repère dessus
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_portes_de_l_histoire.gd
+## La vraie carte d'essai. Les portes ne suivent que la quête et l'étape en cours : la 14 commencée,
+## celles de la 12 s'éteignent ; la porte du Livre s'allume à son étape, et le repère va sur la porte
+## posée, où qu'elle le soit ; l'histoire finie, toutes reviennent. Partie rouverte et quête
+## recommencée (ce que fait la mort) comprises. La 14 commence au pied de l'escalier des îles.
+## Fabriqué : les étapes passées à la main, le héros posé, les morts de la tombe donnés d'un coup.
+
+const Recit := preload("res://scripts/histoire/recit.gd")
+const COUR := Vector2(66.5, -8.0)
+const AU_LAC := Vector2(40.0, -100.0)
+const DE_LA_12 := ["benkei", "garlon", "talos"]
+const LIVRE := ["naneferkaptah"]
+
+
+func _lancer() -> void:
+	print("=== Les portes de l'histoire ===")
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("meteorites", false)
+	root.get_node("Debug").ligne_notee.connect(func(t: String) -> void: _lignes.append(t))
+	_oublier()
+	await _ouvrir()
+	await _la_12_puis_la_14()
+	await _deux_places()
+	await _de_loin()
+	await _la_tombe()
+	await _quetes_recommencees()
+	await _au_milieu_de_la_longue_vue()
+	await _l_histoire_finie()
+	root.get_node("Sauvegarde").actif = false
+	_oublier()
+	print("Bilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 or _nb == 0 else 0)
+
+
+# --- Ce qu'on voit ---------------------------------------------------------------
+
+func _allumees() -> Array:
+	var ids: Array = _portes().portails.map(func(p: Dictionary) -> String: return str(p["fiche"]["id"])) if _portes() != null else []
+	ids.sort()
+	return ids
+
+
+func _il_y_a(voulues: Array, quand: String) -> void:
+	var ok := await _jusqu_a(func() -> bool: return _allumees() == voulues, 12.0)
+	_verifier(ok, "%s : allumées %s (%s)" % [quand, voulues, _allumees()])
+
+
+func _but() -> Variant:
+	var buts := get_nodes_in_group("but_histoire").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	return (buts[0] as Node3D).global_position if buts.size() == 1 else null
+
+
+func _le_repere_est_sur_la_porte(quand: String) -> void:
+	await _secondes(0.7)
+	var porte := _porte_du_livre()
+	var but: Variant = _but()
+	var ou := porte.global_position if porte != null else Vector3.INF
+	_verifier(porte != null and but is Vector3 and but.distance_to(ou) < 0.5, "%s : le repère est sur la porte (%s, porte en %s)" % [quand, but, ou])
+	_verifier(_au_journal("repère montré : 14_vorndrak/livre, un lieu, x %.0f z %.0f" % [ou.x, ou.z]), "%s : et c'est au journal" % quand)
+
+
+func _recommencer() -> void:
+	var fiche: Dictionary = _d().quete_en_cours()
+	root.get_node("Joueur").quetes.obtenir_quete(_d().id_etat(fiche)).etape_actuelle = 0
+	_d().change.emit()
+
+
+# --- L'essai -----------------------------------------------------------------------
+
+func _la_12_puis_la_14() -> void:
+	print("\n-- La 12, puis la 14 --")
+	await _aller("12", "clairiere")
+	_poser(COUR.x, COUR.y)
+	await _jusqu_a(func() -> bool: return "garlon" in _allumees(), 20.0)
+	_verifier("garlon" in _allumees() and not "naneferkaptah" in _allumees(), "à la 12 : sa porte est là, pas celle du Livre (%s)" % [_allumees()])
+	var places: Array = _portes().portails.map(func(p: Dictionary) -> Vector3: return p["noeud"].global_position)
+	await _aller("14", "vorndrak")
+	await _il_y_a([], "la 14 commencée")
+	await _secondes(2.0)
+	for place: Vector3 in places:
+		_heros().global_position = place + Vector3(3.0, 0.3, 3.0)
+		await _secondes(0.3)
+		_heros().global_position = place + Vector3.UP * 0.3
+		await _secondes(0.5)
+	_verifier(PassageMonde.de(_heros()).nom == "" and not PassageMonde.de(_heros())._en_route, "on passe où elles étaient : rien ne s'ouvre")
+
+
+# La place dépend du sol libre : près du mur ouest, ou dehors devant la porte.
+func _deux_places() -> void:
+	for cas: Array in [[Vector2(56.0, 1.0), Vector2(51.0, 1.0)], [Vector2(67.0, -16.4), Vector2(66.5, -8.0)]]:
+		print("\n-- La porte du Livre vers %s --" % cas[0])
+		await _aller("14", "vorndrak")
+		_poser(COUR.x, COUR.y)
+		await _jusqu_a(func() -> bool: return _portes() != null and _porte_du_livre() == null, 20.0)
+		for fiche: Dictionary in _portes().reglages["portails"]:
+			if fiche["id"] == "naneferkaptah":
+				fiche["place"] = [cas[0].x, cas[0].y]
+		_portes()._depuis = Vector3(cas[1].x, _heros().global_position.y, cas[1].y)
+		_poser(AU_LAC.x, AU_LAC.y)
+		await _secondes(0.5)
+		_lignes.clear()
+		_d().finir_etape("vorndrak")
+		var debut := _nb_images()
+		await _jusqu_a(func() -> bool: return _porte_du_livre() != null, 10.0)
+		var apres := (_nb_images() - debut) / 60.0
+		_verifier(_porte_du_livre() != null and apres <= 1.5, "elle s'ouvre avec son étape : %.1f s après" % apres)
+		await _il_y_a(LIVRE, "à son étape")
+		var ou := _porte_du_livre().global_position if _porte_du_livre() != null else Vector3.INF
+		_verifier(Vector2(ou.x, ou.z).distance_to(cas[0]) < 4.5, "posée près de la place voulue (%s)" % ou.snappedf(0.1))
+		await _le_repere_est_sur_la_porte("dès qu'elle est posée")
+
+
+func _nb_images() -> int:
+	return Engine.get_physics_frames()
+
+
+# La partie rouverte loin de la cour : la porte n'attend pas qu'il s'en approche.
+func _de_loin() -> void:
+	print("\n-- Partie rouverte, loin de la cour --")
+	_lignes.clear()
+	_verifier(root.get_node("Sauvegarde")._sauvegarder_partie(), "la partie s'écrit")
+	root.get_node("Sauvegarde").demarrer()
+	change_scene_to_file("res://scenes/essai.tscn")
+	await _secondes(0.2)
+	await _jusqu_a(func() -> bool: return current_scene != null and _heros() != null, 20.0)
+	_poser(LOIN.x, LOIN.y)  # avant que rien ne se pose
+	await _secondes(3.0)
+	_verifier(_d().cle_de_l_etape() == "14_vorndrak/livre", "la même étape (« %s »)" % _d().cle_de_l_etape())
+	_verifier(Vector2(_heros().global_position.x, _heros().global_position.z).distance_to(COUR) > 40.0, "il est loin de la cour (%s)" % _heros().global_position.round())
+	_verifier(await _jusqu_a(func() -> bool: return _porte_du_livre() != null, 60.0), "sa porte est déjà posée")
+	await _il_y_a(LIVRE, "rouverte")
+	await _le_repere_est_sur_la_porte("de loin")
+	var dedans: bool = _porte_du_livre() != null and _portes().entre_les_murs(_porte_du_livre().global_position)
+	_verifier(dedans, "elle est dans la cour")
+
+
+func _la_tombe() -> void:
+	print("\n-- La tombe du Livre --")
+	_poser(COUR.x, COUR.y)
+	_verifier(await _entrer(), "la porte mène à la tombe")
+	await _secondes(1.0)
+	_lignes.clear()
+	var salle: Node = PassageMonde.de(_heros()).monde
+	for mort: CharacterBody3D in salle.ennemis:
+		var bas: Array = salle._donnees["rayon"]["bas"]
+		for i in 120:
+			mort.global_position = salle.to_global(Vector3(bas[0], 0.1, bas[1]))
+			await physics_frame
+			if mort.epargne == "":
+				break
+		_tuer(mort)
+	await _secondes(1.0)
+	_verifier(_au_journal("dit :  : Il n'y a plus de livre ici. Quelqu'un est passé avant toi."), "les quatre morts tombés, on sait que c'est fini")
+	_verifier(_objectif() == "Le Livre n'y est plus. Reviens dans la cour.", "l'objectif : « %s »" % _objectif())
+	var portail: Node3D = PassageMonde.de(_heros()).portail
+	_verifier(_but() is Vector3 and (_but() as Vector3).distance_to(portail.global_position) < 0.5 and not portail.verrouille, "le repère est sur le portail du retour (%s)" % [_but()])
+	await _rentrer()
+	_verifier(_etape() == "ciel", "revenu : Mélusine (« %s »)" % _etape())
+	_verifier(not _lignes.any(func(l: String) -> bool: return "repère montré : 14_vorndrak/" in l and "x -75 z -203" in l), "en rentrant, le repère ne part pas de l'autre côté de la montagne")
+	await _il_y_a(LIVRE, "après la tombe")
+	_d().finir_etape("ciel")
+	await _il_y_a(LIVRE, "à la 15")
+
+
+func _quetes_recommencees() -> void:
+	print("\n-- Une quête recommencée --")
+	await _aller("14", "livre")
+	_poser(COUR.x, COUR.y)
+	await _il_y_a(LIVRE, "à la 14, étape du Livre")
+	_recommencer()
+	_verifier(_etape() == "vorndrak", "la 14 recommencée : sa première étape (« %s »)" % _etape())
+	await _il_y_a([], "la 14 recommencée")
+	_d().finir_etape("vorndrak")
+	await _il_y_a(LIVRE, "puis son étape revient")
+	await _aller("12", "clairiere")
+	await _jusqu_a(func() -> bool: return "garlon" in _allumees(), 20.0)
+	_recommencer()
+	_verifier(_etape() == "pierres", "la 12 recommencée : sa première étape (« %s »)" % _etape())
+	await _il_y_a([], "la 12 recommencée, comme à son début")
+	_d().finir_etape("pierres")
+	_poser(40.0, 60.0)
+	_d().finir_etape("cour")
+	await _secondes(2.0)
+	_verifier(_allumees() == [], "Morvan pas encore venu : rien n'est allumé (%s)" % [_allumees()])
+	_poser(COUR.x, COUR.y)
+	_verifier(await _jusqu_a(func() -> bool: return _allumees() == DE_LA_12, 90.0), "il revient et ouvre ses trois portes (%s)" % [_allumees()])
+
+
+# Une partie d'avant, gardée au milieu de l'étape retirée.
+func _au_milieu_de_la_longue_vue() -> void:
+	print("\n-- Gardée à la longue-vue, étape retirée --")
+	for abattu: bool in [false, true]:
+		await _aller("14", "")
+		root.get_node("Joueur").quetes.obtenir_quete(_d().id_etat(_d().quete_en_cours())).etape_actuelle = 0
+		if abattu:
+			root.get_node("Joueur").histoire.noter("avance:14_vorndrak/vorndrak")
+		_poser(LOIN.x, LOIN.y)
+		_lignes.clear()
+		await _rouvrir()
+		await _secondes(1.0)
+		var voulue := "14_vorndrak/livre" if abattu else "14_vorndrak/vorndrak"
+		_verifier(_d().cle_de_l_etape() == voulue, "%s : à « %s » (« %s »)" % ["Vorndrak déjà abattu" if abattu else "Vorndrak vivant", voulue, _d().cle_de_l_etape()])
+		if abattu:
+			continue
+		_verifier(_objectif() == "Rejoins-le : au bord du lac, l'escalier monte d'île en île. Tout en haut, le souffle te porte.", "l'objectif dit où et comment : « %s »" % _objectif())
+		var iles: Node3D = get_first_node_in_group("iles_volantes")
+		var bas: Vector3 = iles._calculer_trajets()[0][0]
+		var haut: Vector3 = iles._calculer_trajets()[0][2]
+		var marche := iles.to_global(bas.lerp(haut, -bas.y / (haut.y - bas.y)))  # là où elle sort du sol
+		print("    escalier de %s à %s, îles en %s, pied %s" % [bas, haut, iles.global_position,
+			get_nodes_in_group("pied_escalier_iles").map(func(n: Node3D) -> Vector3: return n.global_position)])
+		_verifier(_but() is Vector3 and Vector2(_but().x - marche.x, _but().z - marche.z).length() < 2.0, "le repère est sur la première marche (%s, marche en %s)" % [_but(), marche.snappedf(0.1)])
+
+
+func _l_histoire_finie() -> void:
+	print("\n-- L'histoire finie --")
+	var quetes = root.get_node("Joueur").quetes
+	for fiche: Dictionary in Recit.quetes(_d().dossier):
+		var etat: EtatQuete = quetes.enregistrer_quete(_d().id_etat(fiche), fiche["etapes"].size())
+		if etat.est_terminee():
+			continue
+		etat.commencer()
+		while not etat.est_terminee():
+			etat.avancer_etape()
+		etat.donner_recompense()
+	root.get_node("Joueur").histoire.noter("vu:depart_de_morvan")
+	_verifier(_d().quete_en_cours().is_empty(), "plus aucune quête")
+	_poser(COUR.x, COUR.y)
+	_d().change.emit()
+	var toutes := DE_LA_12 + LIVRE
+	toutes.sort()
+	await _il_y_a(toutes, "l'histoire finie")
+	await _rouvrir()
+	_poser(COUR.x, COUR.y)
+	await _il_y_a(toutes, "l'histoire finie, partie rouverte")
+	_verifier(await _entrer(), "et on y entre encore")
