@@ -8,8 +8,8 @@ la fin de son nom, .exe). Rien ne s'installe. Windows peut afficher
 « Informations complémentaires », puis « Exécuter quand même ».
 Linux : extraire le .zip, puis double-clic sur @FICHIER@.x86_64 (ou ./@FICHIER@.x86_64
 dans un terminal).
-La première ouverture est longue, une minute ou plus : l'image peut sembler
-arrêtée, c'est normal.
+Le premier chargement est long : l'image peut rester arrêtée une minute ou deux, et
+Windows peut dire que le jeu « ne répond pas ». Il travaille : attends, ne le ferme pas.
 
 TES PARTIES
 Elles sont gardées hors du dossier du jeu, et une nouvelle version les retrouve :
