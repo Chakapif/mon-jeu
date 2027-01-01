@@ -70,12 +70,16 @@ func _tout() -> void:
 func _chaque_moment() -> void:
 	print("-- Du bouton à ce qu'il y a à voir --")
 	var moments: Dictionary = _nuit.reglages["moments"]
+	var derniere: Node3D = load("res://scripts/grand_siege/derniere_charge.gd").new()  # la vraie carte la pose (carte.gd)
+	_nuit.add_child(derniere)
 	for nom: String in moments:
 		_lignes.clear()
 		_nuit.aller_au_moment(PackedStringArray([nom]))
 		var mis := await _attendre(moments[nom]["voir"], AU_PLUS_S)
 		_verifier(mis >= 0.0, "%s : « %s » après %.0f s" % [nom, moments[nom]["voir"], mis])
 		_verifier(not _nuit.vraie_mort(), "   et cet essai ne coûte rien")
+	_nuit.recommencer()
+	derniere.queue_free()
 
 
 func _les_annonces() -> void:
