@@ -64,6 +64,7 @@ func _lancer() -> void:
 	_tester_les_couts()
 	_tester_les_quetes()
 	await _tester_la_coupe("petit")
+	await _tester_la_coupe("moyen")
 	await _tester_la_coupe("grand")
 	auto.actif = false
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -222,7 +223,7 @@ func _tester_les_quetes() -> void:
 
 # Un arbre de cette taille, coupé pour de bon : le sac, le message et le journal disent la quantité.
 func _tester_la_coupe(taille: String) -> void:
-	print("\n-- Couper un %s arbre --" % taille)
+	print("\n-- Couper un arbre : %s --" % taille)
 	var bucheron: Node = _scene.get_node("Bucheron")
 	if not bucheron.has_method("taille_de"):
 		_verifier(false, "le bûcheron ne connaît pas les tailles")
@@ -251,7 +252,8 @@ func _tester_la_coupe(taille: String) -> void:
 		_verifier(_lignes.any(func(ligne: String) -> bool:
 			return ligne.begins_with("[butin] coupé : buche") and ligne.ends_with("×%d" % voulu)), "et le bois reçu")
 		var a_l_ecran: Array = _scene.get_node("ButinJoueur")._messages.get_children().map(func(n: Node) -> String: return n.text)
-		_verifier(a_l_ecran.any(func(texte: String) -> bool: return texte.begins_with("+%d bûche(s) : %s arbre" % [voulu, taille])),
+		var dit := "arbre moyen" if taille == "moyen" else taille + " arbre"
+		_verifier(a_l_ecran.any(func(texte: String) -> bool: return texte.begins_with("+%d bûche(s) : %s" % [voulu, dit])),
 			"l'écran dit d'où vient la quantité : %s" % [a_l_ecran])
 		return
 	_verifier(false, "aucun %s arbre ne s'est laissé couper" % taille)

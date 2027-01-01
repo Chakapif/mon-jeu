@@ -42,7 +42,7 @@ var ressource := BUCHE
 var debut_du_nom := Arbres.ARBRE  # ce qu'il sait travailler
 var nom_en_main := "HacheBucheron"
 var recolte := "bûche(s)"
-var chose := "arbre"  # à l'écran : « +20 bûche(s) : grand arbre »
+var chose := "arbre"  # à l'écran : « +20 bûche(s) : grand arbre », « +10 bûche(s) : arbre moyen »
 var verbe := "coupé"  # dans le fichier de partie
 var origine := "arbre coupé"  # au journal des objets
 var bruits := {"coup": "coupe_bois", "fin": "arbre_tombe"}
@@ -394,7 +394,12 @@ func _au_sol(arbre: StaticBody3D, buches: int) -> void:
 	_son(bruits["coup"], arbre.global_position)
 	if buches > 0:
 		var grandeur := str(_coupes.get(arbre, {}).get("grandeur", ""))
-		_donner(buches, "" if grandeur == "" else "%s %s" % [grandeur, chose])
+		var d_ou := ""  # « grand arbre », « petit arbre », mais « arbre moyen »
+		if grandeur == "moyen":
+			d_ou = chose + " moyen"
+		elif grandeur != "":
+			d_ou = "%s %s" % [grandeur, chose]
+		_donner(buches, d_ou)
 
 
 ## Un choc couche cet arbre vers [param vers], sans hache et sans donner de bois ; il
