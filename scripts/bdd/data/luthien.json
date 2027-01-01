@@ -14,10 +14,6 @@
 			"{nombre}, {route}, dont un énorme. Fonce-lui dedans, je n'ai jamais vu personne s'aplatir.",
 			"{nombre}, {route}. Le gros ne bouge pas quand on le pousse. Un peu comme Gaspard à table."
 		],
-		"4": [
-			"{nombre}, {route}, aux os ensorcelés. Il faudra taper deux fois. Compte avec moi : un, deux.",
-			"{nombre}, {route}. Leurs os sont ensorcelés. Les tiens, non. J'ai vérifié."
-		],
 		"5": [
 			"{nombre}, {route}, et beaucoup de rapides. J'ai sorti une chaise. Fais durer, il fait beau.",
 			"{nombre}, {route}. Si tu ne reviens pas, je garde ton or. Si tu reviens, on en parle."
@@ -53,7 +49,7 @@
 			"{nombre}, {route}. Reviens. Gaspard pleure mal, et c'est moi qui devrais l'écouter."
 		],
 		"10": [
-			"Au lac, un dragon se tue en trois vols, par le tremplin. Reviens en un seul morceau. C'est un ordre."
+			"Un dragon au lac, un autre tout en haut des îles. Reviens en un seul morceau. C'est un ordre."
 		]
 	},
 	"introduction": [
@@ -68,7 +64,7 @@
 		"On n'entre pas chez moi comme ça, à pied, en marchant. Va le leur expliquer."
 	],
 	"pendant_10": [
-		"Trois vols, trois Cethiel. Je sais compter, moi. Et toi, tu en es où ?",
+		"Un dragon en bas, un dragon en haut. Je sais compter, moi. Et toi, tu en es où ?",
 		"Le lac est au nord. C'est la grande flaque avec un dragon dedans.",
 		"Au nord, le lac. Si tu me rapportes une écaille, je ne dirai pas merci."
 	],
@@ -121,6 +117,9 @@
 		"J'ai fait reboucher les trous. Le château est à {vie} %.",
 		"Château à {vie} %. Les maçons te détestent, au fait.",
 		"Un peu de mortier, beaucoup de mépris. Château à {vie} %."
+	],
+	"cadeaux_gardes": [
+		"Tu filais si vite que je t'ai gardé tes cadeaux. Oui, tous. J'ai hésité."
 	],
 	"trop_tard": [
 		"J'ai fini dans la cave, avec un balai. Devine qui n'a pas de cadeau.",
@@ -292,6 +291,10 @@
 		],
 		"mur": [
 			"Un mur, ça se contourne. Un mur de feu aussi."
+		],
+		"saut": [
+			"Il s'arrête, il crie, il saute. Touche 3 au cri : ni avant, ni après.",
+			"Il a crié avant de sauter. Ce n'était pas bonjour, c'était : touche 3."
 		],
 		"mini_boss": [
 			"Il était gros, lent, et annoncé. Il fallait vraiment le vouloir.",

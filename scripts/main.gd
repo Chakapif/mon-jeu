@@ -27,6 +27,7 @@ const HorlogeDuMonde := preload("res://scripts/horloge_du_monde.gd")
 const GestesBoss := preload("res://scripts/gestes_boss.gd")
 const VaguesChateau := preload("res://scripts/vagues_chateau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
+const ActionsEssai := preload("res://scripts/actions_essai.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
@@ -54,6 +55,8 @@ const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 const Paysage := preload("res://scripts/lieux/paysage.gd")
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const Gare := preload("res://scripts/gare.gd")
+const Offrandes := preload("res://scripts/offrandes.gd")
+const Reveil := preload("res://scripts/reveil.gd")
 
 ## Façons de jouer (facons_de_jouer.gd) : le système, et le nœud qui s'y ajoute.
 const FACONS := {
@@ -236,7 +239,7 @@ func _ready() -> void:
 		add_child(load("res://scripts/monde/pays_voisin.gd").new())
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"), carte)
-	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
+	get_node("/root/Debug").regler_porte(ActionsEssai.actif())
 	if Catalogue.systeme_actif(HorlogeDuMonde.SYSTEME):  # avant ceux qui l'écoutent
 		add_child(HorlogeDuMonde.new())
 	if Catalogue.systeme_actif("vagues"):
@@ -326,6 +329,13 @@ func _raccorder_les_styles() -> void:
 	add_child(RecompenseQuete.new())
 	add_child(CommandesStyles.new(combat))
 	add_child(AnnonceSort.new($Hud, combat))
+	if Catalogue.systeme_actif(Assaut.REVEIL) or Catalogue.systeme_actif("epreuves"):
+		add_child(Offrandes.new())
+	if Catalogue.systeme_actif(Assaut.REVEIL):
+		var reveil := Reveil.new()
+		add_child(reveil)
+		if Assaut.actif() and has_node("Vagues"):
+			reveil.change.connect($Vagues.change.emit)
 	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
 		$Hud.faire_briller(0, prete))
 	combat.recharge_avancee.connect($Hud.eclairer_la_case)

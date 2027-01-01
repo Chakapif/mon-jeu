@@ -7,6 +7,9 @@ extends Node
 ## l'or, une amélioration, ou un bisou. Chiffres dans styles.json (« maelle »).
 ## La question reste due (joueur.gd, sauvegardé) jusqu'à la réponse : le jeu fermé
 ## entre-temps, elle revient à l'ouverture de la carte. L'arme, elle, est déjà donnée.
+##
+## Une vague partie sans Luthien laisse un cadeau en attente (assaut.gd, « cadeaux_dus ») :
+## elle le donne avec celui de la prochaine quête rendue.
 
 const Butin := preload("res://scripts/butin.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
@@ -34,14 +37,21 @@ func _reposer_les_questions() -> void:
 
 
 func _sur_quete_rendue(id_quete: String, _nombre: int) -> void:
-	if not Catalogue.obtenir_quete(id_quete).get("recompense", {}).get("surprise", false):
+	var recompense: Dictionary = Catalogue.obtenir_quete(id_quete).get("recompense", {})
+	if not recompense.get("surprise", false):
 		return
 	if id_quete == Assaut.QUETE and _joueur.assaut.atteinte:
-		# Les squelettes l'ont atteinte : rien pour cette vague.
+		# Les squelettes l'ont atteinte : rien pour cette vague. Les anciens cadeaux attendent.
 		_joueur.assaut.atteinte = false
 		return
-	_joueur.recompenses_dues += 1
-	proposer(donner_une_arme())
+	var cadeaux := 1
+	if id_quete == Assaut.QUETE:
+		_joueur.personnage.ajouter_experience(_joueur.assaut.cadeaux_dus * int(recompense["experience"]))
+		cadeaux += _joueur.assaut.cadeaux_dus
+		_joueur.assaut.cadeaux_dus = 0
+	_joueur.recompenses_dues += cadeaux
+	for i in cadeaux:
+		proposer(donner_une_arme())
 
 
 # Maëlle sur la carte d'essai, Luthien sur Jeanzantest.

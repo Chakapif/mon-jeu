@@ -19,6 +19,9 @@
    "par_partie": {"type": "integer"},
    "poids": {"type": "number"},
    "rarete_fixe": {"type": "string", "x-reference": "raretes"},
+   "systeme": {"type": "string"},
+   "si_systeme": {"type": "object"},
+   "seulement_eveillee": {"type": "boolean"},
    "chance": {"type": ["number", "string"]},
    "style": {"type": "string", "enum": ["guerrier", "elfe", "mage"]},
    "sorts": {"type": "array", "items": {"type": "string", "x-reference": "capacites"}}

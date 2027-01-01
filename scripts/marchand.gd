@@ -414,20 +414,10 @@ static func a_vendre(inventaire: Inventaire, arme := "") -> Array:
 	return ventes
 
 
-## L'équipement blanc de a_vendre(), une ligne par objet. Reste aussi un exemplaire de
-## chaque clé de [param gardes].
-static func blancs_a_vendre(inventaire: Inventaire, gardes: Array) -> Array:
-	var restent := gardes.duplicate()
-	var ventes: Array = []
-	for vente: Dictionary in a_vendre(inventaire):
-		var cle: String = vente["cle"]
-		if not _s_equipe(cle) or Catalogue.obtenir_objet(cle)["rarete"] != Butin.RARETE_COMMUNE:
-			continue
-		if cle in restent:
-			restent.erase(cle)
-		else:
-			ventes.append(vente)
-	return ventes
+## L'équipement blanc de a_vendre(), une ligne par objet.
+static func blancs_a_vendre(inventaire: Inventaire) -> Array:
+	return a_vendre(inventaire).filter(func(vente: Dictionary) -> bool:
+		return _s_equipe(vente["cle"]) and Catalogue.obtenir_objet(vente["cle"])["rarete"] == Butin.RARETE_COMMUNE)
 
 
 ## Vend d'un coup tout ce que donne a_vendre(), et le renvoie ([] : rien à vendre).

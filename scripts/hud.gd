@@ -53,6 +53,7 @@ const GrilleSac := preload("res://scripts/grille_sac.gd")
 const Sacs := preload("res://scripts/sacs.gd")
 const BarreObjets := preload("res://scripts/barre_objets.gd")
 const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
+const FenetreEquipement := preload("res://scripts/fenetre_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const ListeCaracteristiques := preload("res://scripts/liste_caracteristiques.gd")
 const PanneauTalents := preload("res://scripts/panneau_talents.gd")
@@ -135,6 +136,8 @@ var _equipement_montre = null  # celui des lignes du profil, null : pas encore f
 
 ## Les 16 emplacements du profil, ou null sur une carte qui n'en a que quatre.
 var panneau_equipement: HBoxContainer = null
+## Le héros en 3D et ses quatre objets à la place du profil, ou null (système « fenetre_equipement »).
+var fenetre_equipement: FenetreEquipement = null
 var _caracteristiques: ListeCaracteristiques = null
 
 ## Panneau actuellement ouvert, ou null si aucun.
@@ -181,6 +184,8 @@ func _ready() -> void:
 	_ajouter_barre_objets()
 	if Catalogue.systeme_actif("equipement_16"):
 		_passer_a_16_emplacements()
+	elif Catalogue.systeme_actif(FenetreEquipement.SYSTEME):
+		fenetre_equipement = FenetreEquipement.new(panneau_profil)
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
 
@@ -459,6 +464,9 @@ func _peupler_sac() -> void:
 ## Vue "personnage" : identité + stats vitales + équipement, rassemblées
 ## dans un seul panneau (demande explicite : pas un panneau équipement isolé).
 func _peupler_profil() -> void:
+	if fenetre_equipement != null:
+		fenetre_equipement.afficher(fournisseur_donnees)
+		return
 	var identite := fournisseur_donnees.obtenir_identite()
 	etiquette_identite_profil.text = "%s — Niveau %d" % [
 		identite.get("nom", "?"), int(identite.get("niveau", 1))
@@ -713,6 +721,12 @@ func eclairer_la_case(index: int) -> void:
 func faire_briller(index: int, oui: bool, motif := "pret", teinte := EmplacementSort.LISERE) -> void:
 	if index >= 0 and index < emplacements_sorts.size():
 		emplacements_sorts[index].briller(oui, motif, teinte)
+
+
+## Le temps qu'il reste à la case [param index] allumée, de 1 à 0. 0 : éteinte.
+func montrer_le_temps(index: int, part: float) -> void:
+	if index >= 0 and index < emplacements_sorts.size():
+		emplacements_sorts[index].montrer_le_temps(part)
 
 
 func _sur_sort_declenche(emplacement: EmplacementSort) -> void:

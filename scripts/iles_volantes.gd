@@ -26,6 +26,7 @@ signal surgies
 var presentes := false
 var _lance := false
 var _modeles := {}  # nom -> maillage
+var _sommet_nu := false  # ni arbre ni rocher sur la dernière île
 
 ## Faux : les îles n'apparaissent qu'à l'appel de faire_surgir().
 @export var au_chargement := true
@@ -82,6 +83,7 @@ func _ready() -> void:
 	_matiere.roughness = 0.9
 	# Sur la carte d'essai, l'ambiance leur donne la pierre du décor (ambiance.gd).
 	get_tree().call_group(&"pierre_des_iles", "adoucir_les_iles", self)
+	_agrandir_le_sommet()
 	# Les modèles sont lus tout de suite, pour ne rien charger à l'apparition.
 	for nom: String in ARBRES + ROCHERS + BUISSONS:
 		_modeles[nom] = _lire_mesh(nom)
@@ -92,6 +94,17 @@ func _ready() -> void:
 		_construire(false)
 	else:
 		_prechauffer()
+
+
+# Une carte peut se battre au sommet (« ile_du_sommet_rayon_m ») : plus large, et nu. Sur
+# une copie : la scène et ses valeurs servent aux autres cartes.
+func _agrandir_le_sommet() -> void:
+	var rayon := Catalogue.reglage("ile_du_sommet_rayon_m")
+	if rayon <= 0.0 or positions.is_empty():
+		return
+	positions = positions.duplicate()
+	positions[-1].w = rayon
+	_sommet_nu = true
 
 
 ## Affiche un instant des témoins minuscules près du départ : leurs matériaux
@@ -546,7 +559,7 @@ func _placer_vegetation(par_etapes: bool) -> void:
 	for i in positions.size():
 		var rayon: float = positions[i].w
 		var poses: Array = []
-		var voulus := int(rayon * 0.8)
+		var voulus := 0 if _sommet_nu and i == positions.size() - 1 else int(rayon * 0.8)
 		# Au sommet, le milieu reste nu : on y atterrit en planant.
 		var debut := 0.65 if i == positions.size() - 1 else 0.3
 		for essai in 200:

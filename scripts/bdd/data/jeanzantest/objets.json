@@ -13,7 +13,7 @@
 	},
 	{
 		"id": "arc",
-		"description": "Il tire tout seul sur ta cible."
+		"description": "Garde la touche 1 enfoncée : il tire sans arrêt."
 	},
 	{
 		"id": "bouclier_rond",

@@ -562,8 +562,8 @@ func fouiller(corps: Node3D) -> bool:
 			JournalObjets.noter({cle: quantite}, provenance)
 			var rarete := Catalogue.obtenir_rarete(objet["rarete"])
 			message("Trouvé : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
-		# Une tenue vient avec son arme : elle entre même dans un sac plein. Gardée,
-		# elle garde son arme ; changée en or, l'arme se juge à son tour.
+		# Une tenue vient avec une arme ou une coiffe : elles entrent même dans un sac
+		# plein. La tenue changée en or, l'autre objet se juge à son tour.
 		for simple in trouve.get("avec", []):
 			if en_or and _changer_en_or(simple, 1, provenance, source):
 				continue

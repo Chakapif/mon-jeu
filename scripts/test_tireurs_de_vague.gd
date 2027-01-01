@@ -163,7 +163,7 @@ func _meles() -> void:
 # Le héros sort de la foule, se retourne, et saute dedans avec les sorts de sa classe.
 func _les_sorts_les_touchent() -> void:
 	print("\n-- Sauter dedans : ce que touchent les sorts de chaque classe --")
-	for cas in [["guerrier", 6.0, ["charge"]], ["elfe", 0.0, ["bond", "tir_multiple"]], ["mage", 10.0, ["teleportation", "baiser_dragon"]]]:
+	for cas in [["guerrier", 6.0, ["charge"]], ["elfe", 0.0, ["bond", "pique"]], ["mage", 10.0, ["teleportation", "baiser_dragon"]]]:
 		await _habiller(cas[0])
 		var foule := await _poser(QUINZE, 14.0)
 		await _tenir(480)

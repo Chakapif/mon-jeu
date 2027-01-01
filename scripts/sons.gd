@@ -41,6 +41,7 @@ const BUS := {
 }
 ## Lecteurs réutilisés : leur nombre ne change jamais.
 const NB_LECTEURS := 12
+const AVERTISSEMENTS := &"Avertissements"  # le bus de donner_une_voix()
 const BOUCLES := ["musique_exploration", "musique_combat", "ambiance_foret", "ambiance_eau"]
 const SILENCE_DB := -60.0
 ## Écart de volume (dB) en dessous duquel on ne réécrit rien.
@@ -321,6 +322,9 @@ func obtenir_volume(nom: String) -> float:
 func _appliquer_volume(nom: String) -> void:
 	AudioServer.set_bus_volume_db(
 		AudioServer.get_bus_index(BUS[nom]), _decibels(obtenir_volume(nom)))
+	var avertissements := AudioServer.get_bus_index(AVERTISSEMENTS)
+	if nom == "bruitages" and avertissements >= 0:
+		AudioServer.set_bus_volume_db(avertissements, _decibels(obtenir_volume(nom)))
 
 
 func basculer_muet() -> void:
@@ -411,17 +415,10 @@ func _trop_dans_cette_image() -> bool:
 
 ## Fait suivre à [param noeud] un son situé, en boucle, qui disparaît avec lui.
 func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
-	var fiche := _fiche(evenement)
-	var flux := _choisir_flux(evenement, fiche)
-	if flux == null:
+	var lecteur := _lecteur_a_part(evenement)
+	if lecteur == null:
 		return null
-	var lecteur := AudioStreamPlayer3D.new()
-	lecteur.stream = _en_boucle(flux)
-	lecteur.bus = fiche.get("bus", "Bruitages")
-	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
-	lecteur.pitch_scale = float(fiche.get("ton", 1.0))
-	lecteur.max_distance = float(fiche.get("portee", 30.0))
-	lecteur.unit_size = lecteur.max_distance / 4.0
+	lecteur.stream = _en_boucle(lecteur.stream)
 	lecteur.set_meta("evenement", evenement)
 	lecteur.add_to_group(ATTACHES)
 	noeud.add_child(lecteur)
@@ -437,6 +434,61 @@ func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
 		if is_instance_valid(debug):
 			debug.noter("sons", "boucle %s : finie, sur %s, après %.1f s (%s)" % [
 				evenement, sur, (Time.get_ticks_msec() - debut) / 1000.0, qui]))
+	return lecteur
+
+
+## Donne à [param noeud] une voix à lui, qui attend play() et disparaît avec lui. Les autres
+## sons ne la coupent jamais, et « sons_par_image » ne la compte pas : pour un avertissement.
+## Elle passe au-dessus d'eux : un limiteur la pousse sans saturer, et les bruitages baissent
+## tant qu'elle sonne.
+func donner_une_voix(evenement: String, noeud: Node) -> AudioStreamPlayer3D:
+	var lecteur := _lecteur_a_part(evenement)
+	if lecteur == null:
+		return null
+	var hauteur := float(evenements[evenement].get("hauteur", 0.0))
+	lecteur.pitch_scale *= 1.0 + randf_range(-hauteur, hauteur)
+	lecteur.bus = _bus_des_avertissements()
+	noeud.add_child(lecteur)
+	return lecteur
+
+
+# Créé par la première voix : sans elle, les bus restent comme avant. Chiffres : sons.json.
+func _bus_des_avertissements() -> StringName:
+	if AudioServer.get_bus_index(AVERTISSEMENTS) >= 0:
+		return AVERTISSEMENTS
+	var fiche: Dictionary = reglages.get("avertissements", {})
+	AudioServer.add_bus()
+	var bus := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(bus, AVERTISSEMENTS)
+	AudioServer.set_bus_send(bus, "Master")
+	var limiteur := AudioEffectHardLimiter.new()
+	limiteur.pre_gain_db = float(fiche.get("pousse_db", 0.0))
+	limiteur.ceiling_db = float(fiche.get("plafond_db", -1.0))
+	AudioServer.add_bus_effect(bus, limiteur)
+	var baisse := AudioEffectCompressor.new()
+	baisse.sidechain = AVERTISSEMENTS
+	baisse.threshold = float(fiche.get("baisse_des_db", 0.0))
+	baisse.ratio = float(fiche.get("baisse_taux", 1.0))
+	baisse.release_ms = float(fiche.get("retour_ms", 250.0))
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Bruitages"), baisse)
+	_appliquer_volume("bruitages")
+	return AVERTISSEMENTS
+
+
+# « max_db » : jamais plus fort, même tout près. Celui de Godot sinon, 3.
+func _lecteur_a_part(evenement: String) -> AudioStreamPlayer3D:
+	var fiche := _fiche(evenement)
+	var flux := _choisir_flux(evenement, fiche)
+	if flux == null:
+		return null
+	var lecteur := AudioStreamPlayer3D.new()
+	lecteur.stream = flux
+	lecteur.bus = fiche.get("bus", "Bruitages")
+	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
+	lecteur.max_db = float(fiche.get("max_db", 3.0))
+	lecteur.pitch_scale = float(fiche.get("ton", 1.0))
+	lecteur.max_distance = float(fiche.get("portee", 30.0))
+	lecteur.unit_size = lecteur.max_distance / 4.0
 	return lecteur
 
 

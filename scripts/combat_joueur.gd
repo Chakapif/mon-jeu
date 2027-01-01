@@ -26,6 +26,7 @@ extends Node
 ##   portee_auto    (projectile, eclair) portée sans cible désignée : la visée
 ##                  automatique ne va pas réveiller un ennemi lointain
 ##   delai_impact   secondes entre le lancement et l'effet
+##   facteur_vitesse  son allure pendant la préparation, avec les styles (1 sinon)
 ##   incantation_s  temps de préparation avant que la capacité parte (0 par
 ##                  défaut) : barre à l'écran ; mana et recharge ne sont pris
 ##                  que si elle part ; cible morte ou trop loin, étourdissement
@@ -38,18 +39,31 @@ extends Node
 ##   distance, duree (dash)
 ##   vitesse_projectile, modele (projectile)
 ##   rayon_explosion, degats_explosion (projectile qui explose, facultatifs)
+##   meche_s        (projectile) il se plante et n'explose qu'après (fleche_explosive.gd)
+##   touches_max    (avec meche_s ou traverse) l'explosion, ou la flèche qui traverse,
+##                  ne blesse pas plus d'ennemis
 ##   effet_visuel   scène d'effet (projectile, eclair), facultative
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
+##   recul_par_couleur  {"rare": 0.8, ...} : à la place de « recul », selon la couleur de
+##                  l'arme (pouvoirs.gd)
 ##   traverse       (projectile) blesse tous ceux à tant de mètres de sa ligne, un
 ##                  mur l'arrête
 ##   rapproche, rapproche_s
-##                  (projectile) chaque ennemi touché enlève ces secondes d'attente
-##                  à ce sort
+##                  (projectile) un tir qui touche enlève ces secondes d'attente à ce
+##                  sort, une seule fois même s'il traverse dix ennemis
 ##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   rythme_fixe    (frappe) le même coup avec toutes les armes, sans balayage
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
+##   brule_part, brule_s, brule_pas_s
+##                  (souffle) la part du coup que le feu prend encore, en combien de
+##                  secondes et tous les combien (brulure.gd)
+##   allumee        les champs qui changent quand sa touche est allumée (quatre_coups.gd)
+##   explication_allumee  ce que l'info-bulle dit d'elle dans ce cas
+##   si_systeme     {"nom": {...}} : les champs qui changent si ce système est allumé
+##   compte         ce que vaut ce coup de la touche 1 s'il touche, 1 sinon (quatre_coups.gd)
+##   tant_que_tenue (projectile) la touche gardée enfoncée le relance (tir_tenu.gd)
 ##
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans
 ## pouvoirs.gd, posé ici quand le système « styles » est allumé. Il adapte aussi
@@ -110,6 +124,7 @@ const MiseAMort := preload("res://scripts/mise_a_mort.gd")
 const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
+const TirTenu := preload("res://scripts/tir_tenu.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
@@ -119,10 +134,14 @@ const SortsTalents := preload("res://scripts/sorts_talents.gd")
 const ECART_GUIDE := 0.06
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "traversee", "teleportation", "bond", "volte"]
+const DEPLACEMENTS := ["dash", "charge", "traversee", "teleportation", "bond", "volte", "pique"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
-## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
-const URGENTS := ["charge", "traversee", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
+## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle. Une touche
+## allumée (quatre_coups.gd) part de la même façon, quel que soit son effet.
+const URGENTS := ["charge", "teleportation", "bond", "pique", "esquive", "bulle", "tourbillon", "souffle", "rocher"]
+## Avec ce système, bouclier levé ou arme en travers, la touche 1 frappe encore ; une autre
+## attaque attend qu'il baisse sa garde.
+const COUPS_EN_GARDE := "coups_en_garde"
 ## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
 ## si c'est un sort de survie (« survie » dans capacites.json).
 const CASE_DE_SURVIE := 4
@@ -171,6 +190,7 @@ var _cible_designee := false  # _cible vient de ciblage.gd
 var _cible_retenue := false   # la capacité est partie sur un ennemi, même libéré depuis
 var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requises"
 var _appui_garde := ""  # sort urgent qui attend que le coup en cours ait porté
+var _apres_la_garde := ""  # sort pressé bouclier levé, qui attend qu'il le baisse
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 var sans_recharge := false  # panneau d'essai
@@ -187,6 +207,7 @@ var _blocage := {}         # la capacité qui l'a levé
 var parade_payee := false  # combat final : une garde levée ne coûte qu'une fois (punitions.gd)
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
 var _touches: Node         # touches_retenues.gd (système « combats_dynamiques »)
+var _tir_tenu: Node        # tir_tenu.gd (système « styles »)
 var _esquive_parfaite: Node  # esquive_parfaite.gd, null si le système est éteint
 var _mise_a_mort: Node       # mise_a_mort.gd, de même
 var _bouclier_au_dos: BoneAttachment3D  # le sien, caché tant qu'il est devant
@@ -233,6 +254,9 @@ func _ready() -> void:
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
 		add_child(pouvoirs)
+		_tir_tenu = TirTenu.new()
+		_tir_tenu.name = "TirTenu"
+		add_child(_tir_tenu)
 	elif SortsTalents.actifs():
 		sorts_talents = SortsTalents.new()
 		sorts_talents.name = "SortsTalents"
@@ -266,9 +290,10 @@ func _preparer_animation() -> void:
 		return
 	var clips: Array = []
 	for capacite in Catalogue.lister_capacites():
-		var clip: String = capacite.get("animation", "")
-		if clip != "" and not clip in clips:
-			clips.append(clip)
+		for fiche: Dictionary in [capacite, capacite.get("allumee", {})]:
+			var clip: String = fiche.get("animation", "")
+			if clip != "" and not clip in clips:
+				clips.append(clip)
 	for clip in Catalogue.clips_des_armes():
 		if not clip in clips:
 			clips.append(clip)
@@ -298,6 +323,8 @@ func lancer_case(index: int) -> bool:
 	if index < 0 or index >= barre.size():
 		return false
 	var id: String = barre[index] if _mise_a_mort == null else _mise_a_mort.a_la_place_de(barre[index])
+	if _tir_tenu != null and Catalogue.obtenir_capacite(id).get("tant_que_tenue", false):
+		return _tir_tenu.presser(index, id)
 	return lancer(id) if _touches == null else _touches.presser(id)
 
 
@@ -324,7 +351,8 @@ func lancer(id: String) -> bool:
 			return false
 		_annuler_incantation("dash", true)
 		return true
-	if sorts_talents != null and sorts_talents.frappes.fait_sauter(id):
+	var frappes := _frappes()
+	if frappes != null and not _est_allumee(id) and frappes.fait_sauter(id):
 		return true
 	if sorts_talents != null and sorts_talents.frappes.tourne():
 		return _refuser(capacite, "tourbillon en cours")
@@ -339,10 +367,15 @@ func lancer(id: String) -> bool:
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
-	var urgent: bool = pouvoirs != null and capacite.get("effet", "") in URGENTS \
+	# Rappuyer sur le sort qu'il prépare ne le recommence pas, sauf si sa touche vient de s'allumer.
+	var deja: bool = incante() and _incantation["id"] == capacite["id"] and not capacite.has("fois")
+	var urgent: bool = pouvoirs != null and not deja and (capacite.get("effet", "") in URGENTS or capacite.has("fois")) \
+		or suit_un_tir_tenu() or _coupe_un_tir_tenu(id, capacite) \
 		or sorts_talents != null and sorts_talents.urgent(capacite)
-	if bouclier_leve() and not deplace:
-		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
+	if bouclier_leve() and not deplace and not permis_en_garde(id):  # on se déplace, on n'attaque pas
+		if _coups_en_garde() and recharge_restante(id) <= _bouclier and pouvoirs.refus(capacite) == "":
+			_apres_la_garde = id
+		return _refuser(capacite, "bouclier levé")
 	if urgent and en_action() and recharge_restante(id) == 0.0 and stats.mana_courante < capacite["cout_mana"]:
 		mana_insuffisant.emit(capacite)  # la préparation en cours continue
 		return _refuser(capacite, "mana")
@@ -353,10 +386,11 @@ func lancer(id: String) -> bool:
 		_couper_l_attaque()
 	# La charge du chevalier coupe le coup simple : en martelant 1, un appui sur deux
 	# serait perdu. Un autre coup, déjà payé, porte d'abord : le sort part juste après.
-	if urgent and recharge_restante(id) == 0.0 and _effet_dans >= 0.0 \
-			and not (capacite["effet"] == "charge" and _en_cours.get("id", "") == "coup_simple"):
-		_appui_garde = id
-		return true
+	if urgent and recharge_restante(id) == 0.0 and _effet_dans >= 0.0:
+		if capacite["effet"] != "charge" or _en_cours.get("id", "") != "coup_simple":
+			_appui_garde = id
+			return true
+		_appui_garde = ""  # un sort attendait la fin de ce coup : la charge prend sa place
 	if en_action() and not urgent or recharge_restante(id) > 0.0:
 		if recharge_restante(id) > 0.0:
 			capacite_refusee.emit(capacite)
@@ -427,6 +461,18 @@ func _payer(capacite: Dictionary) -> bool:
 	return ManaDesSorts.assez(capacite, stats.mana_courante) and stats.consommer_mana(capacite["cout_mana"])
 
 
+# Qui suit la flèche à mèche et la fait sauter : l'arbre de talents, ou les styles.
+func _frappes() -> Node:
+	if sorts_talents != null:
+		return sorts_talents.frappes
+	return pouvoirs.frappes if pouvoirs != null else null
+
+
+# Une touche allumée tire toujours : la vieille flèche plantée saute seule, à la fin de sa mèche.
+func _est_allumee(id: String) -> bool:
+	return pouvoirs != null and pouvoirs.quatre_coups != null and pouvoirs.quatre_coups.est_allumee(id)
+
+
 func _part_meme_etourdi(id: String) -> bool:
 	return Catalogue.systeme_actif("touche_5_etourdi") and _barre().find(id) == CASE_DE_SURVIE \
 		and Catalogue.obtenir_capacite(id).get("survie", false)
@@ -456,13 +502,20 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	if not _payer(capacite):
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
-	_annuler_incantation("bouclier", true)
+	# La boule de feu de la touche 1 finit de se préparer derrière lui.
+	var preparee := _incantation if permis_en_garde(_incantation.get("id", "")) else {}
+	if preparee.is_empty():
+		_annuler_incantation("bouclier", true)
+	_incantation = {}
 	Etourdissement.lever(_joueur)
 	# Avec les styles, le coup déjà payé (charges, mana) porte quand même, derrière lui.
 	var coup_paye := _effet_dans if pouvoirs != null else -1.0
 	var suspendu := _sort_suspendu
+	var appui := _appui_garde if _coups_en_garde() else ""  # il suivra ce coup, ou la garde
 	interrompre()
 	_sort_suspendu = suspendu
+	_incantation = preparee
+	_appui_garde = appui
 	_effet_dans = coup_paye
 	_blocage = capacite
 	parade_payee = false
@@ -497,6 +550,30 @@ func bouclier_leve() -> bool:
 ## en tient lieu pour sa façon de jouer (Dispersion du Tisseombre). Paré, l'ennemi s'ouvre.
 func pare() -> bool:
 	return bouclier_leve() or bool(_demander(&"pare", [], false))
+
+
+func _coups_en_garde() -> bool:
+	return pouvoirs != null and Catalogue.systeme_actif(COUPS_EN_GARDE)
+
+
+## Vrai si ce sort part même bouclier levé : le coup de la touche 1.
+func permis_en_garde(id: String) -> bool:
+	return id != "" and _coups_en_garde() and Styles.est_un_coup_de_base(id)
+
+
+## Le sort que la garde retient, "" : aucun.
+func retenu_par_la_garde() -> String:
+	return _apres_la_garde
+
+
+# Une touche allumée n'attend pas la fin du geste : lancer() la fait suivre le coup en cours.
+func _lancer_apres_la_garde() -> void:
+	if _apres_la_garde == "" or bouclier_leve() or en_action() and not _est_allumee(_apres_la_garde):
+		return
+	var id := _apres_la_garde
+	_apres_la_garde = ""
+	if id in _barre():
+		lancer(id)
 
 
 ## Vrai quand rien ne l'atteint : la bulle du magicien, l'esquive de l'elfe, Dispersion.
@@ -570,6 +647,8 @@ func _tenir_le_bouclier(delta: float) -> void:
 		_baisser_le_bouclier()
 		return
 	_signaler_case(_blocage["id"], _bouclier)
+	if en_action() and permis_en_garde((_incantation if incante() else _en_cours).get("id", "")):
+		return  # son coup d'abord
 	# player.gd relance sa marche dès qu'on bouge : la garde reprend la main.
 	if _lecteur != null and _lecteur.current_animation != "combat/" + _blocage.get("animation", ""):
 		_jouer(_blocage.get("animation", ""))
@@ -642,6 +721,8 @@ func _partir(capacite: Dictionary, case := "") -> void:
 	if int(capacite.get("charges_requises", 0)) > 0:
 		_charges = 0
 	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
+	if pouvoirs != null and pouvoirs.quatre_coups != null:
+		pouvoirs.quatre_coups.noter_le_depart(id, capacite)
 	_occupe = capacite.get("duree_action", 0.0)
 	_en_cours = RegleDegats.touche_1(capacite) if _barre().find(id) == 0 else capacite
 	_signaler_recharge(id)
@@ -771,10 +852,11 @@ func incantation() -> Dictionary:
 
 
 ## Vrai pendant le geste d'une attaque qui vise un ennemi : le chevalier le
-## regarde, puis player.gd le ramène dans le cap du héros.
+## regarde, puis player.gd le ramène dans le cap du héros. Entre deux flèches d'un tir tenu
+## aussi : il ne se retourne pas à chaque fois.
 func vise_un_ennemi() -> bool:
 	return regard_tenu != Vector3.ZERO \
-		or (_occupe > 0.0 or incante()) and (is_instance_valid(_cible) or _regard != Vector3.ZERO) \
+		or (_occupe > 0.0 or incante() or _tir_tenu != null and _tir_tenu.en_cours()) and (is_instance_valid(_cible) or _regard != Vector3.ZERO) \
 			and not _court_dos_a_sa_cible()
 
 
@@ -790,9 +872,10 @@ func reste_de_l_attaque() -> float:
 	return 0.0 if incante() else maxf(_occupe, _effet_dans)
 
 
-## Secondes avant que le geste, l'incantation ou le bouclier en cours finisse.
-func reste_du_geste() -> float:
-	var reste := maxf(maxf(_occupe, _effet_dans), _bouclier)
+## Secondes avant que le geste, l'incantation ou le bouclier en cours finisse, pour lancer
+## ensuite [param id] : la garde ne retient pas le coup de la touche 1.
+func reste_du_geste(id := "") -> float:
+	var reste := maxf(maxf(_occupe, _effet_dans), 0.0 if permis_en_garde(id) else _bouclier)
 	if incante():
 		var apres := CombatsDynamiques.presser(_incantation, get_tree())
 		reste = maxf(reste, _incantation["incantation_s"] - _incante
@@ -804,27 +887,45 @@ func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
 
 
+## Ce sort attend maintenant [param secondes].
+func changer_la_recharge(id: String, secondes: float) -> void:
+	_recharges[id] = secondes
+	_signaler_recharge(id)
+
+
 ## Les sorts en recharge qu'une potion rend : ni la protection de la touche 5, ni le
 ## coup ultime.
 func sorts_a_rendre() -> Array:
-	return _recharges.keys().filter(func(id: String) -> bool:
+	return _ceux_qui_attendent().filter(func(id: String) -> bool:
 		var fiche := Catalogue.obtenir_capacite(id)
-		return _recharges[id] > 0.0 and not fiche.get("survie", false) and not fiche.get("ultime", false))
+		return not fiche.get("survie", false) and not fiche.get("ultime", false))
 
 
 func rendre_les_sorts() -> void:
 	for id: String in sorts_a_rendre():
-		_recharges[id] = 0.0
-		_signaler_recharge(id)
+		_rendre(id)
 
 
 ## Tous, coup ultime et protection compris (commande d'essai). Renvoie ceux qui attendaient.
 func rendre_tous_les_sorts() -> Array:
-	var rendus := _recharges.keys().filter(func(id: String) -> bool: return _recharges[id] > 0.0)
+	var rendus := _ceux_qui_attendent()
 	for id: String in rendus:
-		_recharges[id] = 0.0
-		_signaler_recharge(id)
+		_rendre(id)
 	return rendus
+
+
+func _ceux_qui_attendent() -> Array:
+	return _recharges.keys().filter(func(id: String) -> bool: return _recharges[id] > 0.0 or _de_cote().get(id, 0.0) > 0.0)
+
+
+func _rendre(id: String) -> void:
+	_de_cote().erase(id)
+	changer_la_recharge(id, 0.0)
+
+
+# L'attente des touches allumées, qui reviendra quand elles s'éteindront.
+func _de_cote() -> Dictionary:
+	return pouvoirs.quatre_coups.de_cote() if pouvoirs != null and pouvoirs.quatre_coups != null else {}
 
 
 ## Ce qui se recharge, ou va le faire à la fin du geste en cours, mettra [param fois]
@@ -841,6 +942,9 @@ func etirer_chaque_recharge(fois_de: Callable) -> void:
 	for id: String in _recharges:
 		_recharges[id] *= fois_de.call(id)
 		_signaler_recharge(id)
+	var de_cote := _de_cote()
+	for id: String in de_cote:
+		de_cote[id] *= fois_de.call(id)
 	for geste: Dictionary in [_blocage, _incantation]:
 		if geste.has("delai_recharge"):
 			geste["delai_recharge"] *= fois_de.call(geste["id"])
@@ -850,6 +954,7 @@ func etirer_chaque_recharge(fois_de: Callable) -> void:
 ## finie : sa recharge ne part qu'après.
 func recharges_en_cours() -> Dictionary:
 	var restes := _recharges.duplicate()
+	restes.merge(_de_cote(), true)
 	if bouclier_leve() and not sans_recharge:
 		for id: String in Styles.meme_recharge(_blocage["id"]):
 			restes[id] = _blocage["delai_recharge"]
@@ -895,16 +1000,17 @@ func interrompre() -> void:
 	_occupe = 0.0
 	_dash_restant = 0.0
 	_appui_garde = ""
+	_apres_la_garde = ""
 	if pouvoirs != null:
 		pouvoirs.finir_la_charge()
-		pouvoirs.ranger_la_dague()
+		pouvoirs.pique.arreter()
 	if sorts_talents != null:
 		sorts_talents.interrompre()
 
 
-## Vrai pendant le bond de géant : il n'est pas perché, il va retomber.
+## Vrai pendant le bond de géant ou le piqué : il n'est pas perché, il va retomber.
 func en_bond() -> bool:
-	return pouvoirs != null and pouvoirs.en_bond()
+	return pouvoirs != null and (pouvoirs.en_bond() or pouvoirs.pique.en_cours())
 
 
 ## Vrai pendant la mise à mort : ni pas ni saut, seule une esquive en sort (player.gd).
@@ -946,6 +1052,19 @@ func tuer(imparable := false, attaque := "") -> void:
 ## Vrai tant que le geste de la dernière capacité n'est pas fini.
 func en_action() -> bool:
 	return _occupe > 0.0 or _effet_dans >= 0.0 or incante()
+
+
+## Vrai pendant le geste d'un tir « tant_que_tenue » : il ne retient aucun autre sort. Dès
+## que sa flèche est partie, le suivant peut partir.
+func suit_un_tir_tenu() -> bool:
+	return en_action() and not incante() and _en_cours.get("tant_que_tenue", false)
+
+
+# Un tir « tant_que_tenue » qui se prépare (la boule de feu) ne retient pas non plus un autre
+# sort : la touche gardée le recommence juste après.
+func _coupe_un_tir_tenu(id: String, capacite: Dictionary) -> bool:
+	return pouvoirs != null and _incantation.get("tant_que_tenue", false) and _incantation["id"] != id \
+		and pouvoirs.refus(capacite) == ""
 
 
 ## Vrai si le héros peut lancer un objet : même en courant ou en incantant.
@@ -1034,6 +1153,7 @@ func _physics_process(delta: float) -> void:
 	_occupe = maxf(_occupe - delta, 0.0)
 	if bouclier_leve():
 		_tenir_le_bouclier(delta)
+	_lancer_apres_la_garde()
 	if not _sort_suspendu.is_empty() and not bouclier_leve() and not en_action():
 		_reprendre_le_sort()
 	if vise_un_ennemi():
@@ -1199,11 +1319,17 @@ func _tirer(ecart := 0.0) -> void:
 	projectile.acharnement = _en_cours.get("acharnement", 0.0)
 	if _en_cours.get("charge", false):
 		projectile.touche_ennemi.connect(func() -> void: _charges += 1, CONNECT_ONE_SHOT)
+	var quatre_coups: Node = pouvoirs.quatre_coups if pouvoirs != null else null
+	if quatre_coups != null:  # une boule qui ne blesse que par son explosion compte aussi
+		var serie: int = quatre_coups.serie()
+		var tir := _en_cours
+		projectile.coup_porte.connect(func(_touche: Node3D, _degats: int) -> void: quatre_coups.compter(tir, serie), CONNECT_ONE_SHOT)
 	if _en_cours.has("rapproche"):
-		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]))
+		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]), CONNECT_ONE_SHOT)
 	if pouvoirs != null:
 		projectile.traverse = _en_cours.get("traverse", 0.0)
 		projectile.atteignables = pouvoirs.ennemis_atteignables
+	projectile.touches_max = _en_cours.get("touches_max", 0)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
 	if a_la_camera and not _cible_designee:
@@ -1226,8 +1352,8 @@ func _tirer(ecart := 0.0) -> void:
 		projectile.meche = _en_cours["meche_s"]
 		projectile.recul = _en_cours.get("recul", 0.0)
 		projectile.met_a_terre = _en_cours.get("met_a_terre", false) and Controles.MiseATerre.actif()
-		if sorts_talents != null:
-			sorts_talents.frappes.suivre(projectile)
+		if _frappes() != null:
+			_frappes().suivre(projectile)
 	if sorts_talents != null:
 		sorts_talents.arc.armer(projectile, _en_cours)
 		sorts_talents.communs.armer(projectile, _en_cours)
@@ -1324,6 +1450,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_occupe = 0.0
 	_dash_restant = 0.0
 	_appui_garde = ""
+	_apres_la_garde = ""
 	_cible = null
 	if pouvoirs != null:
 		pouvoirs.tout_arreter()

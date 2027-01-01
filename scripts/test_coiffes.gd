@@ -19,12 +19,12 @@ const ARMES := ["dague_rouillee", "dague", "epee", "hache", "arc", "arbalete", "
 const COURSE := 10.0  # m/s, sans rien
 const COUR_DU_CHATEAU := Vector3(90.0, 0.0, 0.0)  # ses murs sont à 30 m tout autour
 const TENUES := ["", "cuirasse", "cape_elfe", "robe_magicien"]
-## Tenue, arme, sorts qui blessent (le bond et le tourbillon ne font que déplacer).
+## Tenue, arme, sorts qui blessent (le bond ne fait que déplacer).
 const COUPS := [
 	["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"]],
-	["cape_elfe", "arc", ["tir_puissant", "tir_multiple", "coup_dague", "pluie_fleches"]],
+	["cape_elfe", "arc", ["tir_puissant", "fleche_explosive", "pique", "pluie_fleches"]],
 	["cape_elfe", "arbalete", ["tir_rapide"]],
-	["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "pluie_meteores"]]]
+	["robe_magicien", "baton", ["boule_de_feu", "baiser_dragon", "rocher_de_feu", "pluie_meteores"]]]
 
 var _portes := []  # [cible, sort, voulu, pris, critique]
 
@@ -43,7 +43,6 @@ func _lancer() -> void:
 	await _contre_les_murs()
 	await _les_pieds_et_les_distances()
 	await _chaque_sort()
-	await _le_coup_automatique()
 	await _une_chance_par_ennemi()
 	await _la_fleche_doree()
 	await _a_l_ecran()
@@ -342,19 +341,6 @@ func _chaque_sort() -> void:
 			_verifier(not sans.is_empty() and not avec.is_empty() and not sans.any(func(c: Array) -> bool: return c[4])
 				and avec.all(func(c: Array) -> bool: return c[4] and c[3] == c[2] and forces.has(c[2])),
 				"%s : %d coups, %s ; critiques : %d, %s" % [sort, sans.size(), forces.keys().map(func(f: int) -> int: return f / 2), avec.size(), avec.slice(0, 2).map(func(c: Array) -> int: return c[2])])
-
-
-func _le_coup_automatique() -> void:
-	print("\n-- L'arc qui tire tout seul --")
-	await _style("cape_elfe", "arc")
-	await _preparer()
-	var cible := await _poser(Vector3(0.0, 0.0, 8.0), 900000)
-	_joueur.get_node("Ciblage").choisir(cible)
-	_pouvoirs._fleches.clear()
-	_donnees.personnage.definir_critique(1.0)
-	_portes.clear()
-	await _temps(3.0)
-	_verifier(not _portes.is_empty() and _portes.all(func(c: Array) -> bool: return c[4]), "ses flèches aussi (%d) %s" % [_portes.size(), _portes.slice(0, 2).map(func(c: Array) -> Array: return c.slice(1))])
 
 
 func _une_chance_par_ennemi() -> void:

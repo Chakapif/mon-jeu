@@ -157,6 +157,11 @@
 	"alerte_de_vie": ["jeanzantest"],
 	"herse": ["jeanzantest"],
 	"commande_restart": ["jeanzantest"],
+	"fenetre_equipement": ["jeanzantest"],
+	"reveil_blanc": ["jeanzantest"],
+	"epreuves": ["jeanzantest"],
+	"quatre_coups": ["jeanzantest"],
+	"coups_en_garde": ["jeanzantest"],
 	"coup_mortel_entier": ["essai"],
 	"murs_arretent_les_coups": ["essai"],
 	"corps_au_sol": ["essai"],
@@ -180,5 +185,6 @@
 	"sacs_a_vendre": ["essai"],
 	"flammes_legeres": ["essai"],
 	"coffre_onglets": ["essai"],
-	"remplacements": ["essai"]
+	"remplacements": ["essai"],
+	"dragon_sur_l_ile": ["jeanzantest"]
 }

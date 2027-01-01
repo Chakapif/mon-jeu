@@ -1,6 +1,6 @@
 {
-	"nom": "Luthien, sa première quête et ses cadeaux",
-	"description": "Luthien tient ici la place de Maëlle. Elle attend dans la cour du château et ne rejoint pas le héros. Sa première quête demande {quetes.json:quete_premiers_os.objectif.quantite} squelettes, puis elle propose de tenir le château contre les vagues. À chaque quête rendue, elle donne une arme au hasard, bonne ou mauvaise, et parfois une tenue. On choisit ensuite entre une bourse de pièces, une amélioration (trois cartes, tout de suite) et un bisou, qui augmente la vie jusqu'à la mort. Quand la partie repart de zéro, elle redemande sa première quête.",
+	"nom": "Luthien et ses cadeaux",
+	"description": "Luthien tient ici la place de Maëlle. Elle attend dans la cour du château et ne rejoint pas le héros. Dès le début de la partie, elle propose de tenir le château contre les vagues. À chaque vague repoussée, elle donne une arme au hasard, bonne ou mauvaise, et parfois une tenue. On choisit ensuite entre une bourse de pièces, une amélioration (trois cartes, tout de suite) et un bisou, qui augmente la vie jusqu'à la mort.",
 	"ou": "Dans la cour du château.",
-	"comment": "Accepter la quête de Luthien, abattre {quetes.json:quete_premiers_os.objectif.quantite} squelettes, retourner la voir, puis clic droit sur elle et « Rendre la quête »."
+	"comment": "Accepter la vague de Luthien, la repousser, retourner la voir, puis clic droit sur elle et « Rendre la quête »."
 }

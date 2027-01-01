@@ -1,6 +1,6 @@
 {
 	"_lisez_moi": "Les trois styles du game designer (#239), système « styles ». Tous les chiffres sont provisoires.",
-	"_cartes": "Provisoire. par_vague : les chances de blanc, vert, bleu, violet et orange, une ligne par vague, la dernière au-delà. part_deux_personnage : deux cartes de personnage et une de classe, sinon l'inverse. prix_relance_cuivre : doublé à chaque relance du même choix. battre_apres_s : quand le compteur se met à battre.",
+	"_cartes": "Provisoire. par_vague : les chances de blanc, vert, bleu, violet et orange, une ligne par vague, la dernière au-delà. part_deux_personnage : deux cartes de personnage et une de classe, sinon l'inverse. prix_relance_cuivre : en cuivre (10000 = 1 or), doublé à chaque relance du même choix. battre_apres_s : quand le compteur se met à battre.",
 	"cartes": {
 		"battre_apres_s": 20,
 		"couleurs_des_sortes": {
@@ -10,7 +10,7 @@
 			"mage": "#b48cf5"
 		},
 		"part_deux_personnage": 0.65,
-		"prix_relance_cuivre": 500,
+		"prix_relance_cuivre": 20000,
 		"par_vague": [
 			[25, 25, 20, 15, 15],
 			[24, 24, 20, 16, 16],
@@ -33,23 +33,44 @@
 		"elfe": "Elfe",
 		"mage": "Magicien"
 	},
-	"_sorts": "D'où vient chaque sort : l'arme donne ceux des niveaux 1, 2 et 10 (le coup ultime), la tenue ceux des niveaux 4, 6 et 8. Trois et trois : toute arme avec toute tenue fait six sorts. cases : la touche de chacun, à partir de 0. Une arme qui a sa propre liste passe avant sa famille. sources : avec quoi une carte se réveille.",
+	"_sorts": "D'où vient chaque sort : trois pour l'arme, coup ultime compris, et trois pour la tenue : toute arme avec toute tenue fait six sorts. niveaux : celui où chacun arrive, sur une carte sans réveil. Avec le réveil (« reveil_blanc »), c'est niveaux_au_reveil, plus bas. cases : la touche de chacun, à partir de 0. Une arme qui a sa propre liste passe avant sa famille. sources : avec quoi une carte se réveille.",
 	"sorts": {
 		"arme": {
 			"niveaux": [1, 2, 10],
 			"cases": [0, 1, 5],
 			"melee": ["coup_simple", "coup_brutal", "geant"],
-			"arc": ["tir_puissant", "tir_multiple", "pluie_fleches"],
-			"arbalete": ["tir_rapide", "tir_multiple", "pluie_fleches"],
+			"arc": ["tir_puissant", "fleche_explosive", "pluie_fleches"],
+			"arbalete": ["tir_rapide", "fleche_explosive", "pluie_fleches"],
 			"magie": ["boule_de_feu", "baiser_dragon", "pluie_meteores"]
 		},
 		"tenue": {
 			"niveaux": [4, 6, 8],
 			"cases": [2, 3, 4],
 			"guerrier": ["charge", "lancer_hache", "blocage"],
-			"elfe": ["bond", "coup_dague", "esquive"],
+			"elfe": ["bond", "pique", "esquive"],
 			"mage": ["teleportation", "tourbillon", "bouclier_magique"]
 		}
+	},
+	"_niveaux_au_reveil": "Avec le système « reveil_blanc » : cinq sorts dès le niveau 1, le coup ultime au niveau 10. À part de « sorts », où toute autre clé est une liste de sorts.",
+	"niveaux_au_reveil": {"arme": [1, 1, 10], "tenue": [1, 1, 1]},
+	"_quatre_coups": "Système « quatre_coups » : tant de « coups » de la touche 1 qui touchent allument les touches de « cases » (à partir de 0) pendant duree_s. degats_en_plus : 1 double les dégâts ; un autre bonus s'y ajouterait. part_d_etourdissement : ce qu'il reste de l'étourdissement d'une touche allumée. explication_allumee : la phrase de l'info-bulle, pour un sort qui n'a pas la sienne dans capacites.json. boucliers : ceux dont l'armure est multipliée par part_d_armure et qui, une touche allumée lancée, ont reste_allumee (selon leur couleur) chances que l'autre le reste. compte_instantanee : ce que vaut la boule de feu instantanée de la robe ; ailleurs, c'est « compte » dans capacites.json, 1 sinon.",
+	"quatre_coups": {
+		"cases": [1, 3],
+		"coups": 4,
+		"duree_s": 6.0,
+		"degats_en_plus": 1.0,
+		"explication_allumee": "deux fois plus de dégâts.",
+		"_a_la_place": "sur une carte où les quatre coups sont allumés, ce sort en remplace un autre dans la liste « sorts »",
+		"a_la_place": {"tourbillon": "rocher_de_feu"},
+		"ses_sorts": " Téléportation, Rocher de feu et bouclier magique : {n} % d'attente en moins.",
+		"part_d_etourdissement": 0.5,
+		"compte_instantanee": 2,
+		"boucliers": ["ecu", "bouclier_rond"],
+		"part_d_armure": 0.5,
+		"_soin_max_par_lancer": "part de la vie, « Soin » et « Soif de sang » ensemble, pour une touche allumée",
+		"soin_max_par_lancer": 0.15,
+		"reste_allumee": {"commun": 0.25, "peu_commun": 0.29, "rare": 0.33, "epique": 0.36, "legendaire": 0.4},
+		"precision_du_bouclier": "Touche 2 ou 4 allumée, puis lancée :\n{reste} % de chances que l'autre reste allumée"
 	},
 	"_sans_bouclier": "Sans vrai bouclier en main gauche, un sort devient celui-ci : même touche, même niveau, et une seule recharge pour les deux.",
 	"sans_bouclier": {
@@ -83,6 +104,22 @@
 		"elfe": "anneau_elfique",
 		"mage": "livre_magicien"
 	},
+	"_avec_la_tenue": "L'objet blanc qui vient avec une tenue tirée parmi les trois, sur un corps ou dans un coffre. La cape et la robe viennent une fois sur deux avec une coiffe : ainsi une arme sur deux est au corps à corps, et chaque classe garde son tiers. Une tenue choisie d'un autre style que le sien (la première, celle de Luthien) vient toujours avec son arme, arme_du_style.",
+	"avec_la_tenue": {
+		"guerrier": [
+			{"objet": "epee", "poids": 1},
+			{"objet": "hache", "poids": 1}
+		],
+		"elfe": [
+			{"objet": "arc", "poids": 1},
+			{"objet": "arbalete", "poids": 1},
+			{"objet": "couronne_elfe", "poids": 2}
+		],
+		"mage": [
+			{"objet": "baton", "poids": 1},
+			{"objet": "chapeau_magicien", "poids": 1}
+		]
+	},
 	"arme_de_depart": "dague_rouillee",
 	"_armes": "Une arme vaut ses dégâts divisés par force_de_reference : 10 = x1. rythme : multiplie l'attente entre deux coups.",
 	"force_de_reference": 10,
@@ -100,9 +137,8 @@
 	"sons_des_tirs": {
 		"arbalete": "tir_lourd"
 	},
-	"armes_automatiques": [
-		"arc"
-	],
+	"_armes_automatiques": "Les armes qui frappent sans appuyer. Aucune : l'arc et l'arbalète tirent tant qu'on garde la touche 1 (« tant_que_tenue », jeanzantest/capacites.json).",
+	"armes_automatiques": [],
 	"_bonus": "Ce que donne un objet porté, dans toutes les couleurs : [multiplie, ajoute].",
 	"bonus": {
 		"cape_elfe": {
@@ -169,7 +205,7 @@
 			"sans": "Avec une {tenue}, tu aurais aussi +{n} % de dégâts avec toute arme."
 		}
 	},
-	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. bonus : ce que ce même pour cent change ; temps_recharge vaut pour toutes les touches et le tir automatique, incantation pour la préparation de la boule de feu. sens : 1 ajoute, -1 retire.",
+	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. bonus : ce que ce même pour cent change ; temps_recharge vaut pour toutes les touches, incantation pour la préparation de la boule de feu. sens : 1 ajoute, -1 retire.",
 	"accessoires": {
 		"pour_cent": {
 			"commun": 15,
@@ -228,14 +264,16 @@
 			"repit_s": 1.5
 		}
 	},
-	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus de cette tenue contre les dragons, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier, {retour} : celles entre deux levées avec ce bouclier, {ordinaire} : avec un bouclier ordinaire.",
+	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus de cette tenue contre les dragons, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier, {retour} : celles entre deux levées avec ce bouclier, {ordinaire} : avec un bouclier ordinaire, {sauf_aux_coins} : la ligne de ce nom, plus bas.",
 	"precisions": {
-		"cuirasse": "+{contre} % de dégâts contre les dragons et les gardiens, avec toute arme\nAvec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)",
+		"cuirasse": "+{contre} % de dégâts contre les dragons et les gardiens, avec toute arme{sauf_aux_coins}\nAvec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)",
 		"cape_elfe": "+{contre} % de dégâts contre les dragons, avec toute arme",
 		"robe_magicien": "+{contre} % de dégâts contre les dragons, avec toute arme",
 		"bouclier_rond": "Chevalier, niveau {niveau} : la touche {touche_5} protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s au lieu de {ordinaire} s avec un écu",
 		"ecu": "Deux fois plus solide qu'un bouclier rond\nChevalier, niveau {niveau} : la touche {touche_5} protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s"
 	},
+	"_sauf_aux_coins": "Avec le système « epreuves » seulement : les gardiens des quatre coins ne craignent aucune tenue (« sans_contre », gardien_d_epreuve.gd).",
+	"sauf_aux_coins": "\n(sauf les gardiens des quatre coins)",
 	"_suites": "Ce que {suite} devient dans l'explication d'un sort, selon la tenue portée.",
 	"suites": {
 		"guerrier": ", puis charge",
@@ -253,7 +291,7 @@
 		"epique": 7,
 		"legendaire": 6
 	},
-	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Chaque sort a son compte, le tir automatique de l'arc aussi. Le tir multiple et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
+	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Chaque sort a son compte. La flèche explosive et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
 	"fleche_doree": {
 		"toutes_les": {
 			"commun": 5,
@@ -265,7 +303,7 @@
 		"aussi": ["boule_de_feu"],
 		"facteur": 2.0
 	},
-	"_dagues": "Ce qui sert au coup de dague de l'elfe : la meilleure du sac, sinon arme_de_depart.",
+	"_dagues": "Les armes qui sont des dagues, pour lueur_dague.",
 	"dagues": [
 		"dague",
 		"dague_rouillee"
@@ -353,9 +391,9 @@
 		"coffre": 3.0,
 		"maelle": 3.0
 	},
-	"_maelle": "or : en cuivre (10000 = 1 or).",
+	"_maelle": "or : en cuivre (10000 = 1 or). Un objet vert de Gaspard coûte autant.",
 	"maelle": {
-		"or": 2500,
+		"or": 10000,
 		"armes": [
 			"epee",
 			"hache",

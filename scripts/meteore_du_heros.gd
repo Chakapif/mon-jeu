@@ -14,7 +14,6 @@ const Controles := preload("res://scripts/controles_ennemi.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const VUE_REELLE := "res://scripts/sorts_heros/meteore_vue.gd"  # là où beaux_sorts.gd est en place
-const SON := "boule_de_feu_impact"
 
 ## La capacité, telle que le héros l'a lancée, et ses dégâts.
 var fiche := {}
@@ -23,6 +22,10 @@ var force := 0.0
 var part_de := Callable()
 ## Combien chaque ennemi en a déjà pris (identifiant -> nombre) : partagé par la pluie.
 var pris := {}
+## Le bruit de son choc.
+var son := "boule_de_feu_impact"
+## Qui il peut toucher ; sans elle, tous les ennemis.
+var cibles := Callable()
 ## Ambre, pas le rouge des dangers (lu par meteorite_vue.gd).
 var teinte := Color(0.96, 0.70, 0.36, 0.4)
 
@@ -36,21 +39,25 @@ func _init() -> void:
 func _ready() -> void:
 	reglages = Catalogue.reglages_meteorites().merged({"annonce_s": fiche["annonce_s"],
 		"rayon_m": fiche["rayon_explosion"], "cratere_s": fiche["cratere_s"]}, true)
-	add_child((load(VUE_REELLE) if EffetsSorts.beaux_sorts(self) != null else Vue).new())
+	add_child(_vue().new())
 	# Pas une menace : rien ne doit croire que cette zone vise le héros.
 	for marque in find_children("*", "MeshInstance3D", true, false):
 		if marque.is_in_group("annonce_sol"):
 			marque.remove_from_group("annonce_sol")
 
 
+func _vue() -> GDScript:
+	return load(VUE_REELLE) if EffetsSorts.beaux_sorts(self) != null else Vue
+
+
 func _frapper() -> void:
 	# Avant les blessures : leurs bruits prendraient toute la place (« sons_par_image »).
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
-		sons.jouer(SON, global_position)
-	get_node("/root/Debug").annoncer_coup(fiche["id"])
+		sons.jouer(son, global_position)
+	get_node("/root/Debug").annoncer_coup(fiche["id"], fiche.get("lancer", {}))
 	var touches: Array = []
-	for cible: Node3D in get_tree().get_nodes_in_group("ennemis"):
+	for cible: Node3D in cibles.call() if cibles.is_valid() else get_tree().get_nodes_in_group("ennemis"):
 		var ecart := Explosion.distance_au_corps(global_position + Vector3.UP, cible)
 		var deja: int = pris.get(cible.get_instance_id(), 0)
 		if ecart > float(reglages["rayon_m"]) or deja >= int(fiche["max_par_ennemi"]) or not _a_decouvert(cible):

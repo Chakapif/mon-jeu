@@ -10,6 +10,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const ID := "elephant_guerre"
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const COUP_PUISSANT := {"recul": 5.0, "etourdit_s": 2.0, "interrompt": true}
@@ -76,6 +77,7 @@ func _tout_tester() -> void:
 	await _tester_colle_au_mur()
 	await _tester_bord()
 	await _tester_ennemis_bouscules()
+	await _tester_bouscule_disparu()
 	await _tester_lenteur()
 	await _tester_coups()
 	await _tester_dans_le_corps()
@@ -324,6 +326,35 @@ func _tester_ennemis_bouscules() -> void:
 	_verifier(plus_pres > 2.5 and _fins[0][0] == "vide", "écartés de son chemin, à %.1f m au moins, sans l'arrêter" % plus_pres)
 	for squelette in gardes:
 		squelette.free()
+
+
+# Un squelette bousculé peut disparaître avant la fin de la course.
+func _tester_bouscule_disparu() -> void:
+	print("-- Un squelette bousculé, disparu avant que le héros soit touché --")
+	await _neuf(Vector3(0, 0, 18))
+	var squelette := Apparition.creer("squelette_guerrier")
+	squelette.position = DALLE + Vector3(0.8, 0.05, 10)
+	squelette.set_meta("poste_bulle", true)
+	current_scene.add_child(squelette)
+	squelette.distance_detection = 0.0
+	squelette._navigation = _sans_chemin
+	var bouscule := await _attendre(func() -> bool: return squelette in _elephant._touches, 8.0)
+	var pv := _personnage.obtenir_pv()
+	squelette.free()
+	# Une esquive partie juste avant le choc, sans quitter le couloir.
+	var evite := CoupEvite.de(_joueur)
+	var evites: Array = []
+	var noter := func(_par: Node, attaque: String, _sort: String) -> void: evites.append(attaque)
+	evite.evite.connect(noter)
+	var au_contact := await _attendre(func() -> bool:
+		return _joueur.global_position.z - _elephant.global_position.z < _elephant._museau() + 0.5, 5.0)
+	_verifier(bouscule >= 0.0 and au_contact >= 0.0 and _personnage.obtenir_pv() == pv,
+		"le squelette a disparu avant que le héros soit touché")
+	evite._sur_capacite({"effet": "dash", "id": "dash"})
+	await _attendre(_phase(_elephant.Charge.SONNE), 5.0)
+	evite.evite.disconnect(noter)
+	_verifier(_personnage.obtenir_pv() < pv and _fins == [["heros", null]], "il sait qu'il a touché le héros : %s" % [_fins])
+	_verifier(evites.is_empty(), "un coup reçu n'est pas un coup évité : %s" % [evites])
 
 
 func _tester_lenteur() -> void:

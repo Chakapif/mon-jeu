@@ -99,7 +99,7 @@ func _la_dague_rouillee() -> void:
 		_partie_neuve(DAGUE_ROUILLEE)
 		for id in _tirage():
 			vues[id] = true
-	_verifier(vues.size() == 13, "les treize cartes du personnage sortent toutes %s" % [vues.keys()])
+	_verifier(vues.size() == 14, "les quatorze cartes du personnage sortent toutes %s" % [vues.keys()])
 	_verifier(_comptes(DAGUE_ROUILLEE, {"vie": 1, "vitesse": 1}) == [3], "les choix suivants aussi, tant qu'il la tient")
 	_verifier(_comptes(DAGUE_ROUILLEE, _sauf(["vie", "vitesse"]), 10) == [2], "il n'en reste que deux : une carte de classe complète")
 	_verifier(_comptes(DAGUE_ROUILLEE, _sauf([]), 10) == [0], "il n'en reste aucune : trois cartes de classe")

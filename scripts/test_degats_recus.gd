@@ -62,8 +62,9 @@ func _lancer() -> void:
 	journal.lignes = _lignes
 	root.add_child(journal)
 	root.get_node("Debug")._modules["log"] = journal
-	# Chakapif : « avec les mêmes durées et les mêmes couleurs » (#316).
-	for carte in ["essai", "jeu"]:
+	# Chakapif : « avec les mêmes durées et les mêmes couleurs » (#316), « oui, pareil partout ».
+	# La carte de jeu en dernier : changer de carte rallume un système éteint à la main.
+	for carte in ["jeanzantest", "essai", "jeu"]:
 		print("== Carte : %s ==" % carte)
 		await _ouvrir(carte)
 		_verifier(_gris != null, "posé sur la barre de vie")
@@ -72,6 +73,8 @@ func _lancer() -> void:
 			await _tester_plusieurs_coups()
 			await _tester_ce_qui_ne_compte_pas()
 			await _tester_la_lecture()
+			if carte == "jeanzantest":
+				await _tester_avec_l_alerte_de_vie()
 	Catalogue.forcer_systeme("degats_recus", false)
 	await _ouvrir("jeu")
 	_combat.recevoir_degats(10)
@@ -178,4 +181,33 @@ func _tester_la_lecture() -> void:
 	var grand: Rect2 = _gris.place_du_nombre()
 	_verifier(not grand.intersects(_gris._place_des_points_de_vie()) and grand.end.x <= _barre.size.x,
 		"avec 11 000 points de vie aussi : %s" % _gris.texte())
+	await _vider()
+
+
+## Jeanzantest : le bord rouge de la vie basse et les nombres des ennemis restent à leur place.
+func _tester_avec_l_alerte_de_vie() -> void:
+	print("-- Avec la vie basse et les nombres de dégâts --")
+	var bord: CanvasLayer = current_scene.get_node("Vagues/BordDeVieBasse")
+	var nombres: CanvasLayer = current_scene.find_children("*", "CanvasLayer", true, false).filter(
+		func(n: Node) -> bool: return n.get_script() == preload("res://scripts/chiffres_degats.gd"))[0]
+	_vie(4000, 10000)
+	await _images(60)
+	var pris := _recevoir(1500)
+	await _images(2)
+	_verifier(bord.visible and bord.eclat > 0.0 and _gris.texte() == "−%d" % pris and _gris.reste() == 1.0,
+		"à 25 %% de vie, un coup : le bord rouge s'allume et la barre garde %s en gris" % _gris.texte())
+	_verifier(bord.layer < current_scene.get_node("Hud").layer, "le bord rouge passe sous la barre de vie")
+	_verifier(nombres._actifs.is_empty(), "un coup reçu n'écrit rien au-dessus des ennemis")
+	await _vider()
+	_verifier(bord.visible and bord.bord > 0.0 and _gris.total == 0, "le gris parti, l'alerte reste tant que la vie est basse")
+	# La foule d'une vague : cinq coups par seconde, pendant quatre secondes.
+	_vie(10000, 10000)
+	await _images(60)
+	pris = 0
+	for coup in 20:
+		pris += _recevoir(300)
+		await _images(12)
+	var gris: Rect2 = _gris.partie_grise()
+	_verifier(_gris.total == pris and absf(gris.end.x - _barre.size.x) < 0.5 and absf(gris.position.x - _barre.size.x * _barre.ratio) < 0.5,
+		"une foule : un seul total, %s, sur toute la vie perdue" % _gris.texte())
 	await _vider()

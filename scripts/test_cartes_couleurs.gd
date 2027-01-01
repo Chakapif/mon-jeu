@@ -174,7 +174,7 @@ func _l_armure() -> void:
 		_joueur.personnage.equipement.equiper_objet("casque", "casque:" + couleur)
 		_joueur.personnage.equipement.equiper_objet("bouclier", "ecu:" + couleur)
 		recus.append(_coup_recu())
-	_verifier(recus == [330, 300, 270, 250, 250], "équipement complet et cartes pleines, du blanc à l'orange : jamais plus de 75 %% arrêtés %s" % [recus])
+	_verifier(recus == [357, 330, 303, 276, 250], "équipement complet et cartes pleines, du blanc à l'orange : jamais plus de 75 %% arrêtés %s" % [recus])
 	_joueur.reinitialiser()
 
 
@@ -268,7 +268,7 @@ func _le_tirage() -> void:
 	_neuf()
 	_porter("dague_rouillee", "")
 	var lu := _compter(4000, 1)
-	_verifier(lu["classes"].is_empty() and lu["ids"].size() == 13, "à la dague rouillée, trois cartes de personnage parmi treize %s" % [lu["ids"].keys()])
+	_verifier(lu["classes"].is_empty() and lu["ids"].size() == 14, "à la dague rouillée, trois cartes de personnage parmi quatorze %s" % [lu["ids"].keys()])
 	_verifier(absf(lu["ids"].get("double_saut", 0) / 40.0 - 20.0) < _ecart(20.0, 4000), "double saut : %.1f %% des premiers choix" % (lu["ids"].get("double_saut", 0) / 40.0))
 	_porter("epee", "")
 	lu = _compter(500, 1)
@@ -373,7 +373,7 @@ func _la_relance() -> void:
 	print("\n-- D'autres cartes, contre de l'or --")
 	_neuf()
 	_porter("epee", "cuirasse")
-	_joueur.inventaire.pieces = 3999
+	_joueur.inventaire.pieces = 159999
 	_joueur.personnage.gagner_niveaux(2)
 	var prix := []
 	var pareilles := 0
@@ -382,17 +382,17 @@ func _la_relance() -> void:
 		prix.append(_cartes.prix_relance())
 		_cartes.relancer()
 		pareilles += _noms(_cartes.tirage_en_cours(3)).filter(func(nom: String) -> bool: return nom.get_slice(":", 0) in avant.map(func(a: String) -> String: return a.get_slice(":", 0))).size()
-	_verifier(prix == [500, 1000, 2000] and _joueur.inventaire.pieces == 499, "5, 10, 20 argent %s, reste %d" % [prix, _joueur.inventaire.pieces])
+	_verifier(prix == [20000, 40000, 80000] and _joueur.inventaire.pieces == 19999, "2, 4, 8 or %s, reste %d" % [prix, _joueur.inventaire.pieces])
 	_verifier(pareilles == 0, "trois cartes différentes à chaque fois")
 	var tirage := _noms(_cartes.tirage_en_cours(3))
-	_verifier(_cartes.prix_relance() == 4000 and not _cartes.relancer() and _joueur.inventaire.pieces == 499 and _noms(_cartes.tirage_en_cours(3)) == tirage,
+	_verifier(_cartes.prix_relance() == 160000 and not _cartes.relancer() and _joueur.inventaire.pieces == 19999 and _noms(_cartes.tirage_en_cours(3)) == tirage,
 		"trop cher : rien ne change, rien n'est pris")
 	var ecrit: Dictionary = JSON.parse_string(JSON.stringify(_joueur.vers_dictionnaire()))
 	_joueur.reinitialiser()
 	_joueur.charger_dictionnaire(ecrit)
-	_verifier(_cartes.prix_relance() == 4000 and _noms(_cartes.tirage_en_cours(3)) == tirage, "jeu fermé puis rouvert : même prix, mêmes cartes")
+	_verifier(_cartes.prix_relance() == 160000 and _noms(_cartes.tirage_en_cours(3)) == tirage, "jeu fermé puis rouvert : même prix, mêmes cartes")
 	_cartes.choisir(tirage[0].get_slice(":", 0), tirage[0].get_slice(":", 1))
-	_verifier(_cartes.choix_dus() == 1 and _cartes.prix_relance() == 500, "au choix suivant, le prix repart à 5 argent")
+	_verifier(_cartes.choix_dus() == 1 and _cartes.prix_relance() == 20000, "au choix suivant, le prix repart à 2 or")
 
 
 func _la_commande() -> void:

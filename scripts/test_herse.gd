@@ -314,7 +314,7 @@ func _ses_archers(elephant: CharacterBody3D) -> void:
 	var vie: float = _vagues._assaut.vie
 	var coups := [0]
 	_herse.frappee.connect(func() -> void: coups[0] += 1)
-	for i in 10:  # un gros coup ne suffit pas toujours (assauts.json, « os_ensorceles »)
+	for i in 10:
 		_tuer(elephant)
 		await _secondes(0.02)
 	_verifier(not elephant.est_vivant() and _vagues.restants() == 2, "lui mort, la vague les compte")

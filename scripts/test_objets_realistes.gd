@@ -27,7 +27,7 @@ const TAILLES := {"potion_vie": [0.37, 0.89], "grande_potion_vie": [0.37, 0.89],
 const LARGE_AU_PLUS := 0.65
 ## Les outils se tiennent au même endroit : la même longueur au-dessus et au-dessous de la main.
 const OUTILS := {"hache_bucheron": [-0.27, 0.97], "pioche": [-0.32, 1.40]}
-const TIRS_DU_HEROS := ["tir_rapide", "tir_puissant", "tir_multiple", "pluie_fleches", "fleche_explosive", "tir_en_eventail"]
+const TIRS_DU_HEROS := ["tir_rapide", "tir_puissant", "pluie_fleches", "fleche_explosive", "tir_en_eventail"]
 
 var _echecs := 0
 var _joueur: CharacterBody3D

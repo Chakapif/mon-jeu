@@ -912,6 +912,15 @@ monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui rest
 hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se
 compte depuis le plus haut des deux points du tronçon : elle est donc un minimum.
 
+`ile_du_sommet_rayon_m` (`reglages.json`) : rayon de la dernière île volante, qui est alors
+sans arbre ni rocher. À 0, elle garde sa taille d'origine (14 m). 22 m sur la seule Jeanzantest.
+
+Système `dragon_sur_l_ile` (la seule Jeanzantest) : le dragon vert se pose sur cette île au
+lieu de se combattre en vol. Durées, forme à frapper, couleurs, recul de la caméra et
+attaques une fois posé (`combat`) : `dragon_ile.json`. Vie : `dragon_ile`,
+dans `combat_final` d'`assauts.json`. Mesurer un combat entier au robot, pour les trois
+styles : `outils/mesurer_dragon_sol.gd`.
+
 ## Le corps des gardiens des îles (système `gardiens_realistes`)
 
 La seule carte d'essai. `gardiens_realistes.json` remplace les monstres de `gardiens_iles.json` :
@@ -1073,6 +1082,33 @@ l'arme au dos, le bouclier au bras (`butin_joueur.gd`) ; le chevalier ne bouge r
 `explication` (`capacites.json`) : la phrase de l'info-bulle, montrée avec le système
 `styles` seulement. `{distance}`, `{duree}` ou un autre champ y est remplacé par la
 valeur de la capacité.
+
+## Une fiche de sort qui change (système `quatre_coups`)
+
+`si_systeme` (`capacites.json`) : `{"nom_du_systeme": {"champ": valeur}}`, les champs qui
+remplacent ceux de la fiche quand ce système est allumé ; `null` efface un champ. Pour une
+carte qui prend les fiches d'une autre sans allumer ce système : elle garde les siennes.
+
+`allumee` : les champs qui remplacent ceux de la fiche quand quatre coups de la touche 1 ont
+allumé le sort. Les dégâts doublés et l'étourdissement réduit viennent en plus, de
+`quatre_coups` dans `styles.json`. `explication_allumee` : la fin de la ligne « Allumée » de
+l'info-bulle, avec les mêmes `{champ}` que `explication`. `compte` : ce que vaut un coup de
+la touche 1 qui touche, 1 s'il manque.
+
+`recul_par_couleur` : `{"commun": 0.0, ..., "legendaire": 1.5}`, en mètres. Il prend la place de
+`recul` pour les coups de mêlée des styles, selon la couleur de l'arme en main.
+
+Une fiche allumée porte `lancer`, le compte de cet appui : la vie déjà rendue, et à qui. Un
+sort qui blesse le donne à `Debug.annoncer_coup(sort, lancer)` juste avant de frapper, sinon
+les cartes « Soin » et « Soif de sang » ne reconnaissent pas ses coups. Ce qui vole le garde
+avec lui : deux haches peuvent être en l'air à la fois.
+
+`a_la_place` (`quatre_coups` dans `styles.json`) : `{"ancien": "nouveau"}`, un sort des styles
+qui en remplace un autre quand le système est allumé. Le nouveau prend sa touche, son niveau et
+ce que la tenue lui donne.
+
+`systeme` (`ameliorations.json`) : la carte n'est proposée que si ce système est allumé.
+`si_systeme` marche aussi pour une carte. `{max}` dans son `effet` : `soin_max_par_lancer`.
 
 ## Un numéro par objet (système `numeros_d_objets`)
 
@@ -1466,6 +1502,8 @@ Une ligne par carte. `agit_sur` dit ce qu'elle change (les noms sont en tête de
 - `rarete_fixe` : toujours cette couleur, avec l'effet de base. `poids` : 1 par défaut.
 - `chance` : sa propre chance de sortir, un nombre ou `"orange"`.
 - `style` et `sorts` : sa classe, et les sorts sans lesquels elle dort.
+- `seulement_eveillee` : jamais tirée tant qu'elle dort. Déjà dans un choix en attente,
+  elle y reste, comme les autres.
 
 Les chances de couleur et le prix de la relance sont dans `styles.json` (`cartes`).
 

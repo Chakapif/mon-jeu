@@ -99,7 +99,7 @@ func _jusqu_au_chateau(paire: Array, routes: Array) -> void:
 			_vagues._assaut._graine = graine
 			break
 	# Avant : la garde abattue fait monter le héros de niveau.
-	var attendue: int = _joueur.personnage.degats_au_niveau(20790)
+	var attendue: int = _joueur.personnage.degats_au_niveau(41580)
 	var eux := await _lancer_avec(paire, true)
 	_verifier(eux.size() == 2, "deux gardiens au sol")
 	if eux.size() != 2:
@@ -121,7 +121,9 @@ func _jusqu_au_chateau(paire: Array, routes: Array) -> void:
 		secondes += 1.0 / 60.0
 		for gardien: CharacterBody3D in eux:
 			var ici := gardien.global_position
-			plus_bas = minf(plus_bas, ici.y - _vagues._au_sol(ici).y)
+			var sol: float = _vagues._au_sol(ici).y
+			if sol - ici.y < 5.0:  # plus haut, c'est le toit du donjon, qui dépasse de ses murs
+				plus_bas = minf(plus_bas, ici.y - sol)
 			if avant.has(gardien) and ici.distance_to(avant[gardien]) > 1.0:
 				sauts += 1
 			avant[gardien] = ici

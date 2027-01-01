@@ -1,0 +1,20 @@
+{
+	"_lisez_moi": "Le dragon vert posé sur la dernière île (système dragon_sur_l_ile, Jeanzantest). PROVISOIRE : à régler en jouant. Sa vie : « dragon_ile » dans assauts.json. 'corps' : ce qui se frappe, un long corps couché dans le sens de sa tête, mesuré depuis son milieu. 'couleurs' : le corps (DarkGreen) et les ailes (Green), en vol comme au sol ; 'lueur' : la part de sa couleur qu'il garde à l'ombre. 'camera', pendant ce combat : la longueur du bras, de combien la vue se lève, et en combien de temps. 'combat', une fois posé : 'premiere_s' avant sa première attaque, et quand le héros revient sur l'île ; 'repos_s' entre sa fatigue et l'attaque suivante, le temps où il se tourne ('tourne_deg_s') ; 'part_max' : la plus grande part de sa vie qu'un coup prend au héros, même aux vagues 30, 50 et 70. 'attaques' : toujours dans cet ordre, en passant celles qui n'atteindraient pas le héros. Un éventail part à 'depuis_m' du milieu de son corps, de 'rayon_m', ouvert de 'demi_angle' degrés de chaque côté ; avec 'dure_s', c'est du feu qui brûle ce temps. Avec 'nombre', ce sont des ronds de 'rayon_m', le premier sous le héros, les autres à 'ecart_max_m' de lui au plus (un peu plus au ras du vide), tous séparés d'au moins 'ecart_min_m' d'un milieu à l'autre ; une boule de feu y tombe toutes les 'entre_s', la première à la fin de l'annonce. 'geste' : celui du dragon (dragon.gd) ; 'part_de_vie' que perd le héros, armure ou pas, et 'part_max' au plus pour toute l'attaque ; 'fatigue_s' après le coup, sans rien faire. L'annonce doit durer au moins 0,5 s plus le temps de sortir de la zone en courant : test_dragon_machoire.gd échoue sinon.",
+	"couleurs": {"DarkGreen": "#1c6b2c", "Green": "#6cc24a"},
+	"lueur": 0.15,
+	"camera": {"longueur_m": 14.0, "regard_deg": 11.0, "duree_s": 1.5},
+	"arrivee_s": 3.0,
+	"descente_m": 12.0,
+	"corps": {"avant_m": 6.0, "arriere_m": -10.0, "rayon_m": 2.0, "hauteur_m": 4.0},
+	"combat": {
+		"premiere_s": 2.0,
+		"repos_s": 1.5,
+		"tourne_deg_s": 50.0,
+		"part_max": 0.45,
+		"attaques": {
+			"machoire": {"nom": "mâchoire", "geste": "mord", "depuis_m": 8.0, "rayon_m": 4.0, "demi_angle": 45.0, "annonce_s": 1.1, "part_de_vie": 0.35, "fatigue_s": 2.2},
+			"souffle": {"nom": "souffle", "geste": "inspire", "depuis_m": 8.0, "rayon_m": 14.0, "demi_angle": 45.0, "annonce_s": 1.8, "dure_s": 1.0, "part_de_vie": 0.45, "fatigue_s": 2.2},
+			"boules": {"nom": "boule de feu", "geste": "crache", "nombre": 5, "rayon_m": 3.0, "ecart_min_m": 4.5, "ecart_max_m": 9.0, "annonce_s": 2.5, "entre_s": 0.5, "part_de_vie": 0.3, "fatigue_s": 2.2}
+		}
+	}
+}

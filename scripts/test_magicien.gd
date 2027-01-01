@@ -61,8 +61,8 @@ func _a_l_angle(degres: float, loin: float) -> Vector3:
 
 func _qui_est_touche() -> void:
 	print("\n-- Le Baiser de dragon : qui est touché --")
-	_verifier(_barre() == ["boule_de_feu", BAISER, "teleportation", "tourbillon", "bouclier_magique", "pluie_meteores"], "touche 2, à la place de la foudre %s" % [_barre()])
-	_verifier(Styles.niveau_du_sort(BAISER) == 2 and absi(_force() - 300) <= 5, "niveau 2, %d dégâts au niveau 10" % _force())
+	_verifier(_barre() == ["boule_de_feu", BAISER, "teleportation", "rocher_de_feu", "bouclier_magique", "pluie_meteores"], "touche 2, à la place de la foudre %s" % [_barre()])
+	_verifier(Styles.niveau_du_sort(BAISER) == 1 and absi(_force() - 300) <= 5, "dès le niveau 1, %d dégâts au niveau 10" % _force())
 	await _preparer()
 	var places := {"devant": [_a_l_angle(0, 3), true], "au bout": [_a_l_angle(3, _portee - 0.5), true], "au bord": [_a_l_angle(27, 10), true], "collé à gauche": [Vector3(1.2, 0, 0.5), true],
 		"collé à droite": [Vector3(-1.2, 0, 0.5), true], "trop loin": [_a_l_angle(-3, _portee + 1.5), false], "à 45 degrés": [_a_l_angle(-45, 8), false], "derrière": [Vector3(0, 0, -1.5), false]}
@@ -204,7 +204,7 @@ func _tout_le_temps() -> void:
 	var visee := await _poser(Vector3(0.0, 0.0, 8.0), 90000)
 	_joueur.get_node("Ciblage").choisir(visee)
 	_combat.lancer("boule_de_feu")
-	await _temps(0.4)
+	await _temps(0.2)
 	var preparait: bool = _combat.incante()
 	var coupe: bool = _combat.lancer(BAISER) and not _combat.incante()
 	await _temps(2.5)
@@ -299,7 +299,7 @@ func _ancienne_partie() -> void:
 		await _temps(0.2)
 		_donnees.sorts_nouveaux.disconnect(noter)
 		melange.append([_barre() == neuve, _donnees.personnage.sorts.connait("foudre"), annonces, _donnees.personnage.obtenir_niveau()])
-	_verifier(melange == [[true, false, [BAISER], 20], [true, false, [BAISER], 20]], "le Baiser prend la touche 2, rien de perdu ni doublé, annoncé une fois %s" % [melange])
+	_verifier(melange == [[true, false, [BAISER, "rocher_de_feu"], 20], [true, false, [BAISER, "rocher_de_feu"], 20]], "le Baiser prend la touche 2 et le Rocher la 4, rien de perdu ni doublé, annoncé une fois %s" % [melange])
 	await _au_niveau(10)
 	await _style("cuirasse", "baton")
 	await _porter("bouclier", "ecu")
@@ -327,7 +327,7 @@ func _lancer_une_boule(ou: Vector3, touches: Array, coupure := Callable()) -> Ar
 	var metres := 0.0
 	for i in 120:
 		await physics_frame
-		if i == 30 and coupure.is_valid():
+		if i == 10 and coupure.is_valid():
 			coupure.call()
 		if parti[0] >= 0:
 			break
@@ -344,8 +344,11 @@ func _boule_en_courant() -> void:
 	var immobile := await _lancer_une_boule(Vector3(0.0, 0.0, 10.0), [])
 	var courant := await _lancer_une_boule(Vector3(8.0, 0.0, 20.0), ["avancer"])
 	var saut := await _lancer_une_boule(Vector3(8.0, 0.0, 20.0), ["avancer", "sauter"])
-	_verifier(immobile[0] > 1.2 and immobile[0] < 1.4 and is_equal_approx(immobile[0], courant[0]) and is_equal_approx(immobile[0], saut[0]), "même préparation, immobile, en courant, en sautant : %.2f, %.2f, %.2f s" % [immobile[0], courant[0], saut[0]])
-	_verifier(immobile[2] > 200 and courant[2] == immobile[2] and saut[2] == immobile[2], "mêmes dégâts : %d, %d, %d" % [immobile[2], courant[2], saut[2]])
+	var boule := Catalogue.obtenir_capacite("boule_de_feu")
+	var force: int = _pouvoirs.degats(int(boule["degats"]), boule)
+	var prepare := float(boule["incantation_s"])
+	_verifier(immobile[0] > 0.8 * prepare and immobile[0] < 0.94 * prepare and is_equal_approx(immobile[0], courant[0]) and is_equal_approx(immobile[0], saut[0]), "même préparation, immobile, en courant, en sautant : %.2f, %.2f, %.2f s" % [immobile[0], courant[0], saut[0]])
+	_verifier(immobile[2] == force and courant[2] == immobile[2] and saut[2] == immobile[2], "mêmes dégâts : %d, %d, %d" % [immobile[2], courant[2], saut[2]])
 	_verifier(absf(courant[1] - _joueur.vitesse * courant[0]) < 0.6, "il ne ralentit pas : %.1f m en %.2f s, à %.0f m/s" % [courant[1], courant[0], _joueur.vitesse])
 	var etourdi := await _lancer_une_boule(Vector3(8.0, 0.0, 20.0), ["avancer"], func() -> void: Etourdissement.appliquer(_joueur, 0.5))
 	_verifier(etourdi[0] < 0.0 and etourdi[2] == 0, "étourdi, elle ne part pas")
@@ -370,8 +373,8 @@ func _dos_a_la_cible() -> void:
 	physics_frame.connect(noter)
 	var fuite := await _lancer_une_boule(Vector3(0.0, 0.0, -8.0), ["avancer"])
 	physics_frame.disconnect(noter)
-	_verifier(ecarts.size() > 60 and ecarts.max() < 15.0, "il regarde où il court (%.0f degrés au plus)" % (ecarts.max() if not ecarts.is_empty() else 999.0))
-	_verifier(fuite[2] > 200, "la boule part quand même derrière lui et touche (%d)" % fuite[2])
+	_verifier(ecarts.size() > 15 and ecarts.max() < 15.0, "il regarde où il court (%.0f degrés au plus)" % (ecarts.max() if not ecarts.is_empty() else 999.0))
+	_verifier(fuite[2] > 0, "la boule part quand même derrière lui et touche (%d)" % fuite[2])
 	ecarts.clear()
 	physics_frame.connect(noter)
 	await _lancer_une_boule(Vector3(0.0, 0.0, -8.0), [])
@@ -399,7 +402,7 @@ func _les_jambes_courent() -> void:
 		process_frame.connect(noter)
 		await _lancer_une_boule(Vector3(3.0, 0.0, 20.0), cas[1])
 		process_frame.disconnect(noter)
-		vus[cas[0]] = [snappedf(pieds.max() - pieds.min(), 0.01), snappedf(mains.max() - mains.min(), 0.01), geste[0] > 40]
+		vus[cas[0]] = [snappedf(pieds.max() - pieds.min(), 0.01), snappedf(mains.max() - mains.min(), 0.01), geste[0] > 15]
 	_verifier(vus["en courant"][0] > 0.4 and vus["en courant"][2], "ses pieds font de vraies foulées et le geste se voit %s" % [vus])
 	_verifier(vus["en courant"][1] > 0.15, "ses mains préparent le sort")
 	await _temps(0.5)

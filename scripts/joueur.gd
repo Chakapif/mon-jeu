@@ -217,6 +217,7 @@ func donner_le_depart() -> void:
 			var arme: String = Styles.reglages()["arme_de_depart"]
 			personnage.equipement.equiper_objet("arme", arme)
 			JournalObjets.noter({arme: 1}, "arme de départ")
+		assaut.attendre_le_reveil()
 	actualiser_le_style()
 
 

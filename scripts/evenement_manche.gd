@@ -41,6 +41,7 @@ const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd"
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
 const PROTECTION_MAX_S := 60.0
+const PART_ENTRE_DEUX := 0.05  # de la vie du dragon posé, entre deux écritures de la partie
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
 const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
 
@@ -87,6 +88,7 @@ var _incante := false
 var _victoire := false # gagné au moins une fois dans cette partie
 var _joueur_mort := false  # jusqu'à la remise à neuf qui suit
 var _vie_reprise := false  # le dragon volant a retrouvé sa vie de la manche
+var _part_ecrite := 1.0    # posé au sommet, la part de sa vie qui est dans le fichier
 var _vol_refuse := false   # le dernier vol est parti sans que le boss soit vaincu
 var _prechauffage: PrechauffageEvenement
 var _horloge: Node          # null : la manche vient des vagues
@@ -106,6 +108,8 @@ func _ready() -> void:
 		reprise_imposee = true
 	add_to_group("evenement_manche")
 	PasserLaScene.proposer(self)
+	if Catalogue.systeme_actif("dragon_sur_l_ile"):
+		get_node("/root/Sauvegarde").bientot_fermee.connect(_ecrire_sa_part)
 	var table = Monde.donnees(CHEMIN_DONNEES)
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
@@ -1272,6 +1276,20 @@ func _cycle_ouvert() -> bool:
 			and int(memoire.etat.get("etape", 0)) == 2 and not memoire.etat.get("cycle_fini", false)
 
 
+## Le combat du dragon volant (dragon_combat.gd), ou null.
+func _combat_du_dragon() -> Node:
+	var acteur := _acteur(_cycle().get("dragon", "dragon_volant"))
+	var combat := acteur.get_node_or_null("Combat") if acteur != null else null
+	return combat if combat != null and combat.has_method("vie_gardee") else null
+
+
+## Système « dragon_sur_l_ile » : Cethiel ne se relève pas, et le dragon vert se bat à
+## pied, posé au sommet. Plus aucun vol ne compte.
+func _dragon_au_sol() -> bool:
+	var combat := _combat_du_dragon()
+	return combat != null and combat.ile != null
+
+
 func _est_mort(nom: String) -> bool:
 	return nom in memoire.etat.get("morts", [])
 
@@ -1292,8 +1310,14 @@ func _reprendre_le_cycle() -> void:
 		_preparer_le_tremplin(false)
 	if not _cycle_ouvert():
 		return
+	var boss: String = _cycle().get("boss", "boss")
+	if _dragon_au_sol() and int(memoire.etat.get("releves", 0)) > 0 and not _est_mort(boss):
+		# Partie d'avant : il a déjà été vaincu une fois, cela suffit.
+		memoire.etat["morts"] = memoire.etat.get("morts", []) + [boss]
+		memoire.etat["phase"] = "montee"
+		_cacher(boss)
 	# Partie quittée pendant qu'il se relevait : il est debout, le combat reprend.
-	if memoire.etat.get("phase", "combat") == "montee" and not _est_mort(_cycle().get("boss", "boss")):
+	if memoire.etat.get("phase", "combat") == "montee" and not _est_mort(boss):
 		memoire.etat["phase"] = "combat"
 	_preparer_le_tremplin(true)
 	if memoire.etat.get("phase", "combat") == "montee":
@@ -1321,25 +1345,34 @@ func _avancer_le_cycle() -> void:
 		_fermer_le_chemin()
 	# Dragon volant mort, le sorcier ne relèvera plus le boss (_sur_atterrissage).
 	# À deux, elle ne se relève jamais : un seul long combat (duel_dragons.gd).
-	if _duel() != null or _est_mort(_cycle().get("dragon", "dragon_volant")) \
+	if _duel() != null or _dragon_au_sol() or _est_mort(_cycle().get("dragon", "dragon_volant")) \
 			and Catalogue.systeme_actif("vie_selon_niveau"):
 		_achever_le_boss()
+	if _dragon_au_sol() and _est_mort(boss) and _est_mort(_cycle().get("dragon", "dragon_volant")):
+		if not _combat_du_dragon().tombe():  # la victoire attend qu'il soit par terre
+			_gagner()
+		return
 	if memoire.etat.get("phase", "combat") != "combat" or not _est_mort(boss):
 		return
 	if _est_mort(_cycle().get("dragon", "dragon_volant")):
-		memoire.etat["cycle_fini"] = true
-		_victoire = true
-		# Les dragons reviennent à leur heure et effacent « etat ». La victoire, elle, reste avec la
-		# partie, jusqu'à la mort : le portail noir ne se referme pas sur qui n'y est pas encore entré.
-		memoire.acquis[VICTOIRE] = true
-		_noter("victoire")
-		_achever_le_boss()
-		_oublier_la_barriere()
-		_preparer_le_tremplin(false)
-	else:
-		memoire.etat["phase"] = "montee"
-		_noter("barrière ouverte")
-		_ouvrir_le_chemin(false)
+		_gagner()
+		return
+	memoire.etat["phase"] = "montee"
+	_noter("barrière ouverte")
+	_ouvrir_le_chemin(false)
+	memoire.enregistrer()
+
+
+func _gagner() -> void:
+	memoire.etat["cycle_fini"] = true
+	_victoire = true
+	# Les dragons reviennent à leur heure et effacent « etat ». La victoire, elle, reste avec la
+	# partie, jusqu'à la mort : le portail noir ne se referme pas sur qui n'y est pas encore entré.
+	memoire.acquis[VICTOIRE] = true
+	_noter("victoire")
+	_achever_le_boss()
+	_oublier_la_barriere()
+	_preparer_le_tremplin(false)
 	memoire.enregistrer()
 
 
@@ -1477,9 +1510,8 @@ func _suivre_la_vie_du_boss(delta: float) -> void:
 ## La vie du dragon volant tient toute la manche : pas de soin, et elle est
 ## gardée avec la partie. Une mort du joueur la rend entière.
 func _suivre_le_dragon() -> void:
-	var acteur := _acteur(_cycle().get("dragon", "dragon_volant"))
-	var combat := acteur.get_node_or_null("Combat") if acteur != null else null
-	if combat == null or not combat.has_method("vie_gardee"):
+	var combat := _combat_du_dragon()
+	if combat == null:
 		return
 	var tenue: bool = est_la_manche() and not memoire.etat.get("cycle_fini", false)
 	combat.sans_soin = tenue
@@ -1490,6 +1522,10 @@ func _suivre_le_dragon() -> void:
 		return
 	var actuelle: Array = combat.vie_gardee()
 	if actuelle.is_empty():
+		return
+	if _dragon_au_sol():
+		combat.ile.attendu = _boss_vaincu()
+		_garder_sa_part(combat)
 		return
 	var gardee: Array = memoire.etat.get("vie_dragon", [])
 	if not _vie_reprise:
@@ -1513,6 +1549,27 @@ func _renfort_gardee(sinon: float) -> float:
 	if not _a_son_heure or Assaut.actif():
 		return sinon
 	return Vagues.renfort("vie_par_vague", memoire.manche, int(_fiche.get("premiere_manche", 10)))
+
+
+# Posé, c'est la part de sa vie qui se garde, sous un autre nom que « vie_dragon » : les
+# points d'une partie d'avant, comptés pour trois vols, en feraient un mourant. Écrite de
+# loin en loin, et en quittant : une arme rapide le touche plusieurs fois par seconde.
+func _garder_sa_part(combat: Node) -> void:
+	if not _vie_reprise:
+		_vie_reprise = true
+		_part_ecrite = float(memoire.etat.get("dragon_part", 1.0))
+		combat.reprendre_part(_part_ecrite)
+		return
+	memoire.etat["dragon_part"] = combat.part_de_vie()
+	if absf(_part_ecrite - combat.part_de_vie()) >= PART_ENTRE_DEUX:
+		_ecrire_sa_part()
+
+
+func _ecrire_sa_part() -> void:
+	if memoire == null or not memoire.etat.has("dragon_part") or is_equal_approx(memoire.etat["dragon_part"], _part_ecrite):
+		return
+	_part_ecrite = memoire.etat["dragon_part"]
+	memoire.enregistrer()
 
 
 ## Le sorcier n'appelle de monstres sur les îles que tant qu'il faut y monter :
@@ -1543,16 +1600,18 @@ func _garder_les_iles_gagnees(gardiens: Node) -> void:
 
 
 ## Le tremplin des îles donne le vol de combat pendant l'évènement seulement, et
-## s'éteint alors tant que le boss n'est pas vaincu.
+## s'éteint alors tant que le boss n'est pas vaincu. Dragon au sol : éteint jusqu'à la
+## victoire, il ne sert plus qu'à redescendre.
 func _preparer_le_tremplin(combat: bool) -> void:
+	var au_sol := _dragon_au_sol()
 	var iles := _acteur(_cycle().get("iles", "iles"))
 	if iles != null:
 		for noeud in iles.get_children():
 			if "vol_de_combat" in noeud:
-				noeud.vol_de_combat = combat
+				noeud.vol_de_combat = combat and not au_sol
 				if _duel() != null:
 					noeud.reglages_propres["duree_combat"] = _duel().vol.reglage("duree_s")
-				noeud.eteint = combat and not _boss_vaincu()
+				noeud.eteint = combat and (au_sol or not _boss_vaincu())
 				if not noeud.refuse.is_connected(_dire_pourquoi):
 					noeud.refuse.connect(_dire_pourquoi)
 	var joueur := get_tree().get_first_node_in_group("joueur")
@@ -1564,7 +1623,7 @@ func _preparer_le_tremplin(combat: bool) -> void:
 		vol.vol_change.connect(_sur_vol)
 	# Fouillé, son corps a pu partir : il ne reste alors que le nœud qui le portait.
 	var corps := _corps_du_boss()
-	vol.definir_point_de_chute(corps if combat and corps != null
+	vol.definir_point_de_chute(corps if combat and not au_sol and corps != null
 			and corps.has_method("est_vivant") else null)
 
 
@@ -1572,7 +1631,7 @@ func _preparer_le_tremplin(combat: bool) -> void:
 func _dire_pourquoi(corps: Node3D) -> void:
 	var ciblage := corps.get_node_or_null("Ciblage")
 	if ciblage != null:
-		ciblage.message(_cycle().get("tremplin_eteint", ""), float(_cycle().get("tremplin_eteint_s", 4.0)))
+		ciblage.message(_cycle().get("tremplin_eteint_au_sol" if _dragon_au_sol() else "tremplin_eteint", ""), float(_cycle().get("tremplin_eteint_s", 4.0)))
 
 
 ## Tout se décide au décollage, d'où qu'il vienne : parti sans que le boss soit
@@ -1641,7 +1700,7 @@ func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 	# Tuée par /kill, elle ne se relève pas : il ne reste que le dragon volant.
 	if memoire.etat.get("tues_d_office", false) and not _est_mort(_cycle().get("dragon", "dragon_volant")):
 		return
-	if _vol_refuse or not _boss_vaincu():
+	if _vol_refuse or not _boss_vaincu() or _dragon_au_sol():
 		return
 	if _duel() != null:
 		if _est_mort(_cycle().get("dragon", "dragon_volant")):
@@ -1701,6 +1760,14 @@ func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 		_faire(["viser", "pied_escalier_iles", 15.0], false)
 		_faire(["attaques", "reprendre"], false)
 	PasserLaScene.fin(self)
+
+
+## Pour essayer (/dragon) : le sorcier est passé, Cethiel est vaincu, on monte.
+func passer_au_dragon() -> void:
+	memoire.acquis[_cycle().get("iles", "iles")] = true
+	memoire.etat = {"etape": 2, "phase": "montee", "morts": [_cycle().get("boss", "boss")]}
+	memoire.enregistrer()
+	_commencer()
 
 
 func _relever_le_boss(lieu: Vector3) -> void:

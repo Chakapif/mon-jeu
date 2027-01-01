@@ -63,11 +63,13 @@ func _preparer() -> void:
 		if is_instance_valid(ennemi):
 			ennemi.free()
 	_ennemis = []
+	for tir in get_nodes_in_group("projectiles_joueur"):  # une flèche explosive attend, plantée
+		tir.free()
 	_joueur.get_node("Ciblage").choisir(null)
 	_combat.interrompre()
-	_combat._recharges.clear()
 	_combat._charges = 0
 	_pouvoirs.tout_arreter()
+	_combat._recharges.clear()  # après : une touche qui s'éteint reprend son attente
 	_joueur.global_position = PLAINE
 	_joueur.velocity = Vector3.ZERO
 	_joueur.cap = 0.0
@@ -134,6 +136,10 @@ func _conclure() -> void:
 
 
 func _lancer() -> void:
+	# Les météores contre un dragon en vol : celui de Jeanzantest se pose, on ne le touche qu'à
+	# terre (test_dragon_ile.gd).
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
+	Catalogue.forcer_systeme("dragon_sur_l_ile", false)
 	await _ouvrir()
 	await _coups_de_melee()
 	await _combat_sans_mana()
@@ -175,20 +181,15 @@ func _coups_de_melee() -> void:
 	await _temps(0.6)
 	_verifier(_perdu(devant) == 65 and _perdu(a_cote) == 65 and _perdu(derriere) == 0,
 		"il touche tous ceux de devant, pas derrière (%d, %d, %d)" % [_perdu(devant), _perdu(a_cote), _perdu(derriere)])
-	_verifier(devant.global_position.distance_to(avant) > 1.0, "il les repousse (%.1f m)" % devant.global_position.distance_to(avant))
-	_verifier(not _combat.lancer("coup_brutal"), "coup brutal pas encore chargé")
-	for i in 3:
-		devant.global_position = avant
-		_combat._recharges.clear()
-		_combat.lancer("coup_simple")
-		await _temps(0.6)
+	_verifier(devant.global_position.distance_to(avant) < 0.05, "une épée blanche ne les repousse pas (%.1f m) ; les autres couleurs sont dans test_quatre_coups.gd" % devant.global_position.distance_to(avant))
 	devant.global_position = avant
 	a_cote.global_position = _joueur.global_position + Vector3(2.0, 0.0, 3.0)
 	var coups := _perdu(devant)
-	_verifier(_combat.lancer("coup_brutal"), "chargé par 4 coups qui touchent")
+	_verifier(_combat.lancer("coup_brutal"), "le coup brutal part sans rien charger ; allumé, il est dans test_quatre_coups.gd")
 	await _temps(0.6)
 	_verifier(_perdu(devant) - coups == 240, "énorme frappe (%d)" % (_perdu(devant) - coups))
 	_verifier(devant.etat == devant.Etat.TOUCHE and devant._reaction > 0.5, "l'ennemi est sonné")
+	_verifier(not _combat.lancer("coup_brutal") and _combat.recharge_restante("coup_brutal") > 5.0, "puis il attend 6 s (%.1f s encore)" % _combat.recharge_restante("coup_brutal"))
 
 	await _preparer()
 	var vivant := await _poser(Vector3(0.0, 0.0, 1.2), 5000, false)
@@ -229,18 +230,14 @@ func _combat_sans_mana() -> void:
 
 
 func _attaque_automatique() -> void:
-	print("\n-- Rien ne frappe tout seul, sauf l'arc --")
+	print("\n-- Rien ne frappe tout seul --")
 	for cas in [["epee", 2.0], ["hache", 2.0], ["dague", 2.0], ["baton", 2.0], ["arbalete", 8.0], ["arc", 8.0]]:
 		await _preparer()
 		await _porter("arme", cas[0])
 		var cible := await _poser(Vector3(0.0, 0.0, cas[1]))
 		_joueur.get_node("Ciblage").choisir(cible)
 		await _temps(3.0)
-		_verifier((_perdu(cible) > 0) == (cas[0] == "arc"), "%s : %d dégâts sans appuyer" % [cas[0], _perdu(cible)])
-	await _preparer()
-	var seule := await _poser(Vector3(0.0, 0.0, 8.0))
-	await _temps(3.0)
-	_verifier(_perdu(seule) == 0, "l'arc ne tire pas sans cible choisie")
+		_verifier(_perdu(cible) == 0, "%s : %d dégâts sans appuyer" % [cas[0], _perdu(cible)])
 	# Cethiel endormi : le choisir ne l'attaque pas, il faut le vouloir (clic droit).
 	await _preparer()
 	var boss: Node3D = get_first_node_in_group("boss")
@@ -251,16 +248,18 @@ func _attaque_automatique() -> void:
 	_verifier(automatique._voulue(), "le clic droit, si")
 	_joueur.get_node("Ciblage").choisir(null)
 	# Bug #238 : après la mort de l'ennemi visé, les flèches ne partaient plus.
-	seule = await _poser(Vector3(0.0, 0.0, 8.0))
+	var seule := await _poser(Vector3(0.0, 0.0, 8.0))
 	var premiere := await _poser(Vector3(1.0, 0.0, 6.0), 100)
 	_joueur.get_node("Ciblage").choisir(premiere)
-	_combat.lancer("coup_puissant")
-	await _temps(0.5)
+	_combat.lancer_case(0)
+	await _temps(1.1)
 	premiere.free()
 	_ennemis.erase(premiere)
 	_joueur.get_node("Ciblage").choisir(seule)
-	await _temps(3.0)
-	_verifier(_perdu(seule) > 0, "les flèches repartent quand l'ennemi visé a disparu (#238)")
+	var avant := _perdu(seule)
+	_combat.lancer_case(0)
+	await _temps(1.0)
+	_verifier(_perdu(seule) > avant, "les flèches repartent quand l'ennemi visé a disparu (#238)")
 
 
 func _charge() -> void:
@@ -497,7 +496,7 @@ func _magicien() -> void:
 	_combat._recharges.clear()
 	_combat.lancer("boule_de_feu")
 	_verifier(_combat.incante(), "la suivante se prépare")
-	_verifier(is_equal_approx(_combat._incantation["incantation_s"], 1.5 * 0.85), "15 %% plus vite (%.2f s)" % _combat._incantation["incantation_s"])
+	_verifier(is_equal_approx(_combat._incantation["incantation_s"], float(Catalogue.obtenir_capacite("boule_de_feu")["incantation_s"]) * 0.85), "15 %% plus vite (%.2f s)" % _combat._incantation["incantation_s"])
 	_combat.interrompre()
 	await _temps(8.6)
 	_verifier(_pouvoirs.instantanee_prete(), "de nouveau instantanée après 10 s")

@@ -23,6 +23,7 @@ static var _table := {}
 ## porte, depuis le lancement du jeu. Ce qui veut savoir si une commande a servi pendant un
 ## moment (temoin_du_combat.gd) compare deux relevés.
 static var lancees := 0
+static var _refusee := false  # voir refuser()
 
 
 static func ajouter(nom: String, description: String, fonction: Callable, fiche := {}) -> void:
@@ -33,6 +34,13 @@ static func ajouter(nom: String, description: String, fonction: Callable, fiche 
 ## qui n'a pas l'écran sous les yeux.
 static func reponse(ok: bool, texte: String, donnees := {}) -> Dictionary:
 	return {"ok": ok, "texte": texte, "donnees": donnees}
+
+
+## Pour une commande sans fiche qui n'a rien fait : elle renvoie sa phrase à travers cette
+## fonction, et l'assistant sait que c'est un refus. Au terminal, rien ne change.
+static func refuser(texte: String) -> String:
+	_refusee = true
+	return texte
 
 
 static func lister() -> Array:
@@ -146,7 +154,9 @@ static func appeler(nom: String, recus: Dictionary) -> Dictionary:
 	_compter(nom)
 	if not _table[nom]["fiche"].is_empty():
 		return await fonction.call(recus)
-	return reponse(true, str(fonction.call(recus["mots"].split(" ", false))))
+	_refusee = false
+	var texte := str(fonction.call(recus["mots"].split(" ", false)))
+	return reponse(not _refusee, texte)
 
 
 # Une commande sans fiche, vue de l'assistant : tout ce qu'on taperait à la suite.

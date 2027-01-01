@@ -166,29 +166,29 @@ func _rien_ne_deborde() -> void:
 func _la_relance() -> void:
 	print("\n-- Le bouton « D'autres cartes » --")
 	await _neuf()
-	_joueur.inventaire.pieces = 1700
+	_joueur.inventaire.pieces = 68000
 	_cartes.offrir_choix()
 	await _images(3)
 	var bouton: Button = _ecran._relance
-	_verifier(bouton.is_visible_in_tree() and bouton.text.begins_with("D'autres cartes : 5 argent") and not bouton.disabled, "« %s »" % bouton.text)
+	_verifier(bouton.is_visible_in_tree() and bouton.text.begins_with("D'autres cartes : 2 or") and not bouton.disabled, "« %s »" % bouton.text)
 	var avant: Array = _ecran.cartes_affichees().map(func(c: Dictionary) -> String: return c["nom"])
 	await _cliquer(bouton.get_global_rect().get_center())
-	_verifier(_joueur.inventaire.pieces == 1700, "un clic trop tôt ne prend rien")
+	_verifier(_joueur.inventaire.pieces == 68000, "un clic trop tôt ne prend rien")
 	await _images(70)
 	await _cliquer(bouton.get_global_rect().get_center())
 	await _cliquer(bouton.get_global_rect().get_center())
 	var apres: Array = _ecran.cartes_affichees().map(func(c: Dictionary) -> String: return c["nom"])
-	_verifier(_joueur.inventaire.pieces == 1200 and apres.all(func(nom: String) -> bool: return not nom in avant) and paused,
-		"double clic : une seule relance, 5 argent, trois autres cartes, toujours en pause")
-	_verifier(bouton.text.begins_with("D'autres cartes : 10 argent"), "puis « %s »" % bouton.text)
+	_verifier(_joueur.inventaire.pieces == 48000 and apres.all(func(nom: String) -> bool: return not nom in avant) and paused,
+		"double clic : une seule relance, 2 or, trois autres cartes, toujours en pause")
+	_verifier(bouton.text.begins_with("D'autres cartes : 4 or"), "puis « %s »" % bouton.text)
 	_ecran.choisir(0)
 	_verifier(_ecran.est_ouvert() and _cartes.acquises().is_empty(), "l'attente repart : la carte ne se prend pas aussitôt")
 	await _images(70)
 	await _cliquer(bouton.get_global_rect().get_center())
-	_verifier(_joueur.inventaire.pieces == 200 and bouton.disabled, "20 argent, il en reste 2 : bouton gris")
+	_verifier(_joueur.inventaire.pieces == 8000 and bouton.disabled, "4 or, il reste 80 argent : bouton gris")
 	await _images(70)
 	await _cliquer(bouton.get_global_rect().get_center())
-	_verifier(_joueur.inventaire.pieces == 200, "gris, il ne fait rien")
+	_verifier(_joueur.inventaire.pieces == 8000, "gris, il ne fait rien")
 	_ecran.choisir(0)
 	_verifier(not _ecran.est_ouvert() and not paused and _cartes.acquises().size() == 1, "une carte prise, le jeu reprend")
 	current_scene.get_node("RecompenseQuete").proposer()

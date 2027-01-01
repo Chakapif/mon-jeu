@@ -17,8 +17,13 @@ extends Node
 ## Système "dragon_toujours_ciblable" : il se cible tout le temps et les sorts à
 ## portée le blessent même haut dans le ciel, avec les mêmes paliers hors vol de
 ## combat. Personne ne le blesse pendant la scène du sorcier.
+##
+## Système "dragon_sur_l_ile" : rien de tout cela. Ni vol de combat, ni palier : il se
+## pose sur la dernière île (dragon_ile.gd) et se bat au sol.
 
 const Cible := preload("res://scripts/dragon_cible.gd")
+const CibleLongue := preload("res://scripts/dragon_cible_longue.gd")
+const Ile := preload("res://scripts/dragon_ile.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
@@ -36,13 +41,15 @@ const Metiers := preload("res://scripts/metiers.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
 signal revenu
-## En plein duel : il annonce une « morsure » ou un « crachat ».
+## Il annonce une « morsure » ou un « crachat » en plein duel, une « mâchoire » au sol.
 signal geste_commence(genre: String)
 signal coup_porte(genre: String, degats: int)
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_combat.json"
 const MESSAGE_AU_SOL := "Il faut l'attaquer en vol"
 const VieSuitLesSorts := preload("res://scripts/vie_suit_les_sorts.gd")
+const MESSAGE_EN_VOL := "Il se posera sur la dernière île"
+const MESSAGE_HORS_DE_L_ILE := "Remonte sur l'île pour le toucher"
 
 enum Situation { VIVANT, CHUTE, CADAVRE, DISPARU }
 
@@ -50,6 +57,8 @@ var reglages: Dictionary
 var situation := Situation.VIVANT
 var cible: CharacterBody3D
 var tirage := RandomNumberGenerator.new()
+## Son combat au sol (dragon_ile.gd) ; null : il se combat en vol.
+var ile: Ile
 
 var _dragon: Path3D
 var _attaques: Node
@@ -93,6 +102,7 @@ var _volait := false
 var _depart_chute := Transform3D.IDENTITY
 ## Pour dire qui a tué : « piqué du dragon vert », ou son nom.
 var de_lui := "du dragon vert"
+var _effondre_s := 0.0  # posé sur l'île : le temps de s'effondrer
 ## Tenu par un évènement : ni soin, ni retour après sa mort.
 var sans_soin := false
 ## Mort dans l'évènement, qui l'aurait retiré : son corps reste à fouiller, puis il ne revient pas seul.
@@ -117,10 +127,15 @@ func _ready() -> void:
 	tirage.randomize()
 	_dragon = get_parent() as Path3D
 	_attaques = _dragon.get_node("Attaques")
+	if Catalogue.systeme_actif("dragon_sur_l_ile"):
+		ile = Ile.new(_dragon, _attaques)
+		add_child(ile)
 	set_physics_process(false)
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return  # la carte s'est refermée aussitôt
+	if ile != null:
+		_dragon.teindre(ile.reglages["couleurs"], ile.reglages["lueur"])
 	_joueur = get_tree().get_first_node_in_group(_dragon.GROUPE_JOUEUR) as CharacterBody3D
 	if _joueur == null:
 		return
@@ -145,9 +160,9 @@ func _ready() -> void:
 
 
 func _creer_la_cible() -> void:
-	cible = Cible.new(reglages)
+	cible = Cible.new(reglages) if ile == null else CibleLongue.new(reglages, ile.reglages["corps"])
 	cible.set_meta("origine", "en vol")  # fichier de partie
-	cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
+	cible.toujours_ciblable = ile == null and Catalogue.systeme_actif("dragon_toujours_ciblable")
 	cible.mort.connect(_mourir)
 	cible.coup_dans_le_vide.connect(_dire_qu_il_faut_voler)
 	cible.blesse.connect(func(degats: int) -> void:
@@ -176,7 +191,7 @@ func _vol() -> Node:
 ## jusqu'à ce qu'il touche le sol.
 func en_vol_de_combat() -> bool:
 	var vol := _vol()
-	if vol == null or not vol_compte:
+	if vol == null or not vol_compte or ile != null:
 		return false
 	if vol.has_method("attaques_permises"):
 		return vol.attaques_permises()
@@ -194,15 +209,28 @@ func _physics_process(delta: float) -> void:
 
 
 func _combattre(delta: float) -> void:
+	if ile == null:
+		_combattre_en_vol(delta)
+	else:
+		ile.avancer(_joueur, delta)
+		cible.au_sol = ile.pose()
+		_rendre_touchable(ile.se_frappe())
+	_suivre_le_corps()
+	_suivre_la_vie(delta)
+
+
+func _rendre_touchable(oui: bool) -> void:
+	cible.touchable = oui
+	if oui and not _touchable_avant:
+		_regler_la_vie()
+	_touchable_avant = oui
+
+
+func _combattre_en_vol(delta: float) -> void:
 	var en_vol := en_vol_de_combat()
 	cible.au_sol = _attaques.est_au_sol()
-	if cible.toujours_ciblable:
-		cible.touchable = not _scene_en_cours() and not Coulisses.y_est(_dragon)
-	else:
-		cible.touchable = en_vol or _attaques.est_au_sol()
-	if cible.touchable and not _touchable_avant:
-		_regler_la_vie()
-	_touchable_avant = cible.touchable
+	_rendre_touchable(not _scene_en_cours() and not Coulisses.y_est(_dragon) if cible.toujours_ciblable
+			else en_vol or _attaques.est_au_sol())
 	if _volait != en_vol:
 		_noter("début du vol" if en_vol else "fin du vol")
 	if _volait and not en_vol:
@@ -227,7 +255,9 @@ func _combattre(delta: float) -> void:
 	_affronter(en_vol or vol_compte and vol != null and vol.has_method("en_l_air_pour_combattre")
 			and vol.en_l_air_pour_combattre(), delta)
 	_attaquer(delta)
-	_suivre_le_corps()
+
+
+func _suivre_la_vie(delta: float) -> void:
 	var pv: int = cible.personnage.obtenir_pv()
 	if pv < _pv_vus:
 		_sans_coup = 0.0
@@ -242,8 +272,11 @@ func _combattre(delta: float) -> void:
 		_pv_vus = pv_max
 		pv = pv_max
 	_barre.actualiser(pv)
+	if ile != null:
+		_barre.visible = ile.pose()
+		return
 	var ciblage := _joueur.get_node_or_null("Ciblage")
-	_barre.visible = cible.touchable if not cible.toujours_ciblable else en_vol \
+	_barre.visible = cible.touchable if not cible.toujours_ciblable else en_vol_de_combat() \
 			or _attaques.est_au_sol() or ciblage != null and ciblage.cible_actuelle() == cible
 
 
@@ -253,6 +286,17 @@ func vie_gardee() -> Array:
 	if situation != Situation.VIVANT or not is_instance_valid(cible):
 		return []
 	return [cible.personnage.obtenir_pv(), _vols]
+
+
+## La part de sa vie qui lui reste (1 : intact), et la lui rendre. Une part ne se fausse
+## pas quand le niveau du héros, et donc sa vie, a changé entre-temps.
+func part_de_vie() -> float:
+	return float(cible.personnage.obtenir_pv()) / cible.personnage.obtenir_pv_max()
+
+
+func reprendre_part(part: float) -> void:
+	reprendre_vie()  # sa vie entière pour ce niveau, d'abord
+	reprendre_vie(roundi(cible.personnage.obtenir_pv_max() * clampf(part, 0.0, 1.0)))
 
 
 ## Lui rend la vie gardée ; [param pv] négatif : toute sa vie.
@@ -576,6 +620,10 @@ func _suivre_le_corps() -> void:
 		tete -= _decalage_recul
 		cible.global_position = corps.lerp(tete, smoothstep(0.0, 1.0, _transit)) + Vector3.DOWN
 		return
+	if ile != null:
+		cible.rotation.y = ile.cap()
+		cible.global_position = ile.sol() if ile.pose() else corps + Vector3.DOWN
+		return
 	var sol: Vector3 = _attaques._sol(corps)
 	var y: float = corps.y - 1.0
 	if corps.y - sol.y < float(_dragon.hauteur_posee()) + 3.0:
@@ -600,7 +648,7 @@ func _regler_la_vie() -> void:
 	var base := VieSelonNiveau.vie_dragon(_joueur, _reference()) if Catalogue.systeme_actif("vie_selon_niveau") \
 			else int(reglages["points_de_vie"])
 	base = roundi(base * VieSuitLesSorts.facteur_du_heros(get_node("/root/Joueur")))
-	var du_final := VieSelonNiveau.vie_du_final(_joueur, "dragon")
+	var du_final := VieSelonNiveau.vie_du_final(_joueur, "dragon" if ile == null else "dragon_ile")
 	var voulue := du_final if du_final > 0 else roundi(base * renfort_vie * (duel.part_de_vie_de_vorndrak() if duel != null else 1.0))
 	var ancienne: int = cible.personnage.obtenir_pv_max()
 	if voulue == ancienne:
@@ -650,6 +698,10 @@ func _capacite_qui_frappe() -> String:
 
 
 func _dire_qu_il_faut_voler() -> void:
+	if ile != null:
+		if ile.etat != Ile.Etat.ARRIVE:
+			_joueur.get_node("Ciblage").message(MESSAGE_HORS_DE_L_ILE if ile.pose() else MESSAGE_EN_VOL)
+		return
 	# En vol, rien à dire : c'est le palier qui arrête le coup. À deux, on le blesse aussi du sol.
 	if en_vol_de_combat() or duel != null:
 		return
@@ -673,6 +725,8 @@ func _mourir() -> void:
 	_duel = false
 	_recul = 0.0
 	_arreter_les_attaques()
+	if ile != null:
+		ile.coups.effacer()
 	_barre.visible = false
 	_attaques.arreter()   # tout le feu s'éteint
 	_attaques._journal("mort du dragon volant en %s" % _attaques._lieu(_dragon.corps().global_position))
@@ -681,11 +735,15 @@ func _mourir() -> void:
 	_depart_chute = _dragon.corps().global_transform
 	_dragon.mourir(float(reglages["chute_s"]))
 	_sol_chute = _point_de_chute(_depart_chute.origin)
+	if _meurt_sur_l_ile():
+		_effondre_s = _dragon.s_effondrer()
 
 
 ## Où son corps s'écrase : par terre, à ciel ouvert (système « chute_au_sol »). Sans lui,
 ## un endroit accessible à pied sous le dragon, jamais au fond du lac.
 func _point_de_chute(depuis: Vector3) -> Vector3:
+	if _meurt_sur_l_ile():
+		return ile.sol()
 	if Catalogue.systeme_actif("chute_au_sol"):
 		var libre := _terrain_libre(depuis)
 		if libre.is_finite():
@@ -740,8 +798,21 @@ func _degage(point: Vector3, rayon: float, denivele: float) -> bool:
 	return true
 
 
+## Vrai pendant qu'il tombe, mort : son corps n'est pas encore par terre.
+func tombe() -> bool:
+	return situation == Situation.CHUTE
+
+
+func _meurt_sur_l_ile() -> bool:
+	return ile != null and ile.pose()
+
+
 func _chuter(delta: float) -> void:
 	_temps += delta
+	if _meurt_sur_l_ile():  # déjà au sol : son geste suffit
+		if _temps >= _effondre_s:
+			_s_ecraser()
+		return
 	var part := minf(_temps / float(reglages["chute_s"]), 1.0)
 	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_couchee()
 	var ou := _depart_chute.origin.lerp(bas, part * part)
@@ -772,6 +843,8 @@ func finir_la_chute() -> void:
 func _s_ecraser() -> void:
 	situation = Situation.CADAVRE
 	_temps = 0.0
+	if ile != null:
+		ile.ecarter_la_camera(false)
 	_dragon.set_process(false)
 	_dragon.gesir()
 	_ancre.global_position = _sol_chute

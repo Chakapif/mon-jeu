@@ -13,17 +13,16 @@ const TENUES := ["cuirasse", "cape_elfe", "robe_magicien"]
 const GAUCHES := ["bouclier_rond", "ecu", "anneau_elfique", "livre_magicien", ""]
 const COIFFES := ["casque", "couronne_elfe", "chapeau_magicien", ""]
 const MELEE := ["coup_simple", "coup_brutal", "geant"]
-## Niveaux 1, 2 et 10 : touches 1, 2 et 6.
+## Deux au niveau 1 et le coup ultime au niveau 10 : touches 1, 2 et 6.
 const DE_L_ARME := {"dague_rouillee": MELEE, "dague": MELEE, "epee": MELEE, "hache": MELEE,
-	"arc": ["tir_puissant", "tir_multiple", "pluie_fleches"], "arbalete": ["tir_rapide", "tir_multiple", "pluie_fleches"],
+	"arc": ["tir_puissant", "fleche_explosive", "pluie_fleches"], "arbalete": ["tir_rapide", "fleche_explosive", "pluie_fleches"],
 	"baton": ["boule_de_feu", "baiser_dragon", "pluie_meteores"]}
-## Niveaux 4, 6 et 8 : touches 3, 4 et 5.
-const DE_LA_TENUE := {"cuirasse": ["charge", "lancer_hache", "blocage"], "cape_elfe": ["bond", "coup_dague", "esquive"],
-	"robe_magicien": ["teleportation", "tourbillon", "bouclier_magique"]}
+## Trois au niveau 1 : touches 3, 4 et 5.
+const DE_LA_TENUE := {"cuirasse": ["charge", "lancer_hache", "blocage"], "cape_elfe": ["bond", "pique", "esquive"],
+	"robe_magicien": ["teleportation", "rocher_de_feu", "bouclier_magique"]}
 const BOUCLIERS := ["bouclier_rond", "ecu"]
 const PARADE := "parade"
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
-const NIVEAUX := [1, 2, 4, 6, 8, 10]
 
 var _lances := []
 var _appliques := []
@@ -132,24 +131,33 @@ func _toutes_les_combinaisons() -> void:
 
 
 func _a_chaque_niveau() -> void:
-	print("\n-- Un sort de plus aux niveaux 2, 4, 6, 8 et 10 --")
+	print("\n-- Cinq sorts dès le niveau 1, le coup ultime au niveau 10 --")
 	var fautes := []
 	for niveau in range(1, 11):
 		await _au_niveau(niveau)
-		var voulus := NIVEAUX.filter(func(n: int) -> bool: return n <= niveau).size()
+		var voulus := 6 if niveau == 10 else 5
 		for arme in ARMES:
 			for tenue in TENUES:
 				for gauche in ["ecu", ""]:
 					_s_equiper({"arme": arme, "torse": tenue, "bouclier": gauche})
 					var appris := _barre().filter(func(id: String) -> bool: return id != "").size()
-					if appris != voulus:
+					if appris != voulus or (_barre()[5] != "") != (niveau == 10):
 						fautes.append("niveau %d, %s, %s, %s : %d" % [niveau, arme, tenue, gauche, appris])
 	_verifier(fautes.is_empty(), "autant de sorts pour tous, à chaque niveau %s" % [fautes.slice(0, 4)])
 	var niveaux := {}
-	for id in ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", PARADE, "geant", "pluie_fleches", "pluie_meteores", "coup_dague", "tourbillon"]:
+	for id in ["coup_simple", "coup_brutal", "charge", "lancer_hache", "blocage", PARADE, "geant", "pluie_fleches", "pluie_meteores", "pique", "rocher_de_feu"]:
 		niveaux[id] = Styles.niveau_du_sort(id)
-	_verifier(niveaux == {"coup_simple": 1, "coup_brutal": 2, "charge": 4, "lancer_hache": 6, "blocage": 8, PARADE: 8, "geant": 10,
-		"pluie_fleches": 10, "pluie_meteores": 10, "coup_dague": 6, "tourbillon": 6}, "le niveau de chacun %s" % [niveaux])
+	_verifier(niveaux == {"coup_simple": 1, "coup_brutal": 1, "charge": 1, "lancer_hache": 1, "blocage": 1, PARADE: 1, "geant": 10,
+		"pluie_fleches": 10, "pluie_meteores": 10, "pique": 1, "rocher_de_feu": 1}, "le niveau de chacun %s" % [niveaux])
+	await _au_niveau(1)
+	_donnees.ameliorations.reinitialiser()
+	_donnees.personnage.gagner_niveaux(3)
+	_verifier(_donnees.ameliorations.choix_dus() == 3, "du niveau 1 au niveau 4 : trois cartes (%d)" % _donnees.ameliorations.choix_dus())
+	Catalogue.forcer_systeme("reveil_blanc", false)
+	var d_avant := ["coup_brutal", "charge", "lancer_hache", "blocage", "geant"].map(Styles.niveau_du_sort)
+	_verifier(d_avant == [2, 4, 6, 8, 10] and Styles.sorts_de("epee", "guerrier", 1) == ["coup_simple", "", "", "", "", ""],
+		"sans le réveil, une carte qui reprend ces réglages garde un sort de plus aux niveaux 2, 4, 6, 8 et 10 %s" % [d_avant])
+	Catalogue.forcer_systeme("reveil_blanc", true)
 
 
 func _sans_tenue_ou_mains_vides() -> void:
@@ -159,10 +167,10 @@ func _sans_tenue_ou_mains_vides() -> void:
 	for arme in ["epee", "arc", "baton"]:
 		_s_equiper({"arme": arme, "torse": "", "bouclier": ""})
 		barres.append(_barre())
-	_verifier(barres == [["coup_simple", "coup_brutal", "", "", "", "geant"], ["tir_puissant", "tir_multiple", "", "", "", "pluie_fleches"],
+	_verifier(barres == [["coup_simple", "coup_brutal", "", "", "", "geant"], ["tir_puissant", "fleche_explosive", "", "", "", "pluie_fleches"],
 		["boule_de_feu", "baiser_dragon", "", "", "", "pluie_meteores"]], "sans tenue, les trois sorts de l'arme %s" % [barres])
 	_s_equiper({"arme": "", "torse": "cape_elfe"})
-	_verifier(_barre() == ["coup_simple", "coup_brutal", "bond", "coup_dague", "esquive", "geant"], "les mains vides frappent comme une arme de mêlée %s" % [_barre()])
+	_verifier(_barre() == ["coup_simple", "coup_brutal", "bond", "pique", "esquive", "geant"], "les mains vides frappent comme une arme de mêlée %s" % [_barre()])
 
 
 # --- Chacun part vraiment --------------------------------------------------------
@@ -203,7 +211,7 @@ func _essayer(case: int) -> String:
 	var depart := _joueur.global_position
 	if not _combat.lancer_case(case):
 		return "%s refusé" % id
-	for i in 150:
+	for i in 200:  # le Rocher de feu se prépare trois secondes
 		if id in _appliques or _combat.bouclier_leve():
 			break
 		await physics_frame
@@ -220,14 +228,11 @@ func _essayer(case: int) -> String:
 			fait = _joueur.global_position.distance_to(depart) > 5.0
 		"esquive", "bulle":
 			fait = _pouvoirs.protege()
-		"tourbillon":
-			await _temps(1.5)
-			fait = cibles[1].global_position.distance_to(_joueur.global_position) < 4.0
 		"geant":
 			await _temps(0.6)
 			fait = _joueur.get_node("Knight").scale.x > 1.7
 		_:
-			for i in 180:
+			for i in 240:  # la mèche de la flèche explosive dure 3 s
 				if cibles.any(func(e: Node) -> bool: return _perdu(e) > 0):
 					break
 				await physics_frame
@@ -392,8 +397,8 @@ func _la_parade_a_l_ecran() -> void:
 	var ecu: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("ecu")))
 	_verifier("touche 5" in ecu and "4 s" in ecu and "2 s" in ecu, "le bouclier dit ce qu'il apporte de plus : %s" % ecu.replace("\n", " / "))
 	var cuirasse := Styles.ses_sorts(Catalogue.obtenir_objet("cuirasse"))
-	_verifier(cuirasse == "Niveau 4 : Charge. Niveau 6 : Lancer de hache. Niveau 8 : Lever de bouclier (Parade sans bouclier).", "la cuirasse : %s" % cuirasse)
-	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("baton")) == "Niveau 1 : Boule de feu. Niveau 2 : Baiser de dragon. Niveau 10 : Pluie de météores.", "le bâton : %s" % Styles.ses_sorts(Catalogue.obtenir_objet("baton")))
+	_verifier(cuirasse == "Niveau 1 : Charge, Lancer de hache, Lever de bouclier (Parade sans bouclier).", "la cuirasse : %s" % cuirasse)
+	_verifier(Styles.ses_sorts(Catalogue.obtenir_objet("baton")) == "Niveau 1 : Boule de feu, Baiser de dragon. Niveau 10 : Pluie de météores.", "le bâton : %s" % Styles.ses_sorts(Catalogue.obtenir_objet("baton")))
 
 	# La pose se voit pendant la garde, et pas après.
 	var arbre: Node = _joueur.get_node("ArbreAnimation")
@@ -409,7 +414,7 @@ func _la_parade_a_l_ecran() -> void:
 	_verifier(String(arbre.tree_root.get_node("clip_garde").animation) == "vie/Blocking" and _garde_montree() == false, "avec un bouclier, celle d'avant")
 
 
-# L'arc tire tout seul pendant l'ulti : la garde tient quand même.
+# Les flèches de l'ulti partent toutes seules : la garde tient quand même.
 func _la_parade_sous_les_fleches() -> void:
 	print("\n-- Parer pendant la pluie de flèches --")
 	await _se_mettre_en_garde("arc")
@@ -605,13 +610,13 @@ func _seul_face_a_un_dragon() -> void:
 			print("    %s : %s" % [tenue if tenue != "" else "sans tenue", ", ".join(lus)])
 	_verifier(jamais.is_empty(), "les 28 couples d'arme et de tenue ; jamais : %s" % [jamais])
 	# Classes complètes, avec tous leurs sorts : chevalier, elfe à l'arc, à l'arbalète, magicien.
-	# « ile » : le dragon vert posé sur l'île aura 60 000 points de vie au niveau 1.
-	# « dragon » : l'elfe met 1 à 3 s de plus depuis que son coup de dague traverse la foule et
-	# attend 6 s. C'est voulu.
+	# « ile » : le dragon vert posé sur l'île a 120 000 points de vie au niveau 1.
+	# Avec les quatre coups, les touches allumées remplissent plus vite : contre Cethiel, l'elfe
+	# est maintenant tenu par « secondes_min ».
 	var orange := "anneau_elfique:legendaire"
-	for cas in [["cethiel", "commun", "", [31.0, 62.0, 58.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
-			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 18.0, 17.5, 16.5]]]:
-		var vie: int = _donnees.personnage.degats_au_niveau(60000) if cas[0] == "ile" else VieSelonNiveau.vie_du_final(_joueur, cas[0])
+	for cas in [["cethiel", "commun", "", [31.0, 55.0, 55.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
+			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 20.0, 15.0, 24.5]]]:
+		var vie: int = _donnees.personnage.degats_au_niveau(120000) if cas[0] == "ile" else VieSelonNiveau.vie_du_final(_joueur, cas[0])
 		boss.pv_max = vie
 		boss.personnage.definir_pv_max(vie)
 		var lus := []
@@ -696,5 +701,5 @@ func _une_partie_d_avant() -> void:
 		_donnees.sorts_nouveaux.disconnect(noter)
 		resultats[gauche] = [_barre() == _voulue("arc", "cuirasse", gauche), annonces, _donnees.ameliorations.nombre("duree_geant"),
 			_donnees.personnage.obtenir_niveau(), _donnees.personnage.equipement.obtenir("arme")]
-	_verifier(resultats == {"ecu": [true, ["lancer_hache", "pluie_fleches"], 1, 10, "arc"], "": [true, ["lancer_hache", PARADE, "pluie_fleches"], 1, 10, "arc"]},
+	_verifier(resultats == {"ecu": [true, ["fleche_explosive", "lancer_hache", "pluie_fleches"], 1, 10, "arc"], "": [true, ["fleche_explosive", "lancer_hache", PARADE, "pluie_fleches"], 1, 10, "arc"]},
 		"les nouveaux sorts sont là, annoncés une fois, la carte du Géant gardée %s" % [resultats])

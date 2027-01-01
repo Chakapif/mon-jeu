@@ -4,9 +4,9 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_couleur_des_armes.gd
 ## Jeanzantest, par le calcul : ce que vaut par seconde le premier sort de chaque arme,
-## tenu sur un seul ennemi, tirs automatiques de l'arc compris. Avec chaque tenue, chaque
-## coiffe et l'anneau, contre chaque sorte d'ennemi, toute arme bat toutes celles de la
-## couleur en dessous. Les cartes de niveau n'en font pas partie.
+## tenu sur un seul ennemi. Avec chaque tenue, chaque coiffe et l'anneau, contre chaque
+## sorte d'ennemi, toute arme bat toutes celles de la couleur en dessous. Les cartes de
+## niveau n'en font pas partie.
 
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
@@ -57,29 +57,13 @@ func _par_seconde() -> float:
 	var attente := Styles.recharge(_joueur, sort)
 	var coup := Styles.degats(_joueur, int(sort["degats"]), sort)
 	var total := coup / attente
-	if Styles.frappe_seule(arme):
-		total = (coup + _tirs_seuls(sort, attente) * _tir_seul()) / attente
-	elif sort.has("incantation_s"):
+	if sort.has("incantation_s"):
 		total = coup * _boules_par_seconde(Styles.valeur(_joueur, "incantation", sort["incantation_s"]), attente,
 			Styles.boule_instantanee_s(tenue) if Styles.style_de_la_tenue(tenue) == "mage" else 0.0)
 	var une_sur := Styles.un_tir_dore_sur(_joueur, sort)
 	var dores := 1.0 / une_sur if une_sur > 0 else 0.0
 	var critique := 1.0 + Styles.valeur(_joueur, "critique", 0.0) * (float(Caracteristiques.reglage("critique_multiplie")) - 1.0)
 	return total * ((1.0 - dores) * critique + dores * float(Styles.reglages()["fleche_doree"]["facteur"]))
-
-
-# Entre deux touches 1, dès que son geste est fini, l'arc tire seul.
-func _tirs_seuls(sort: Dictionary, attente: float) -> int:
-	return ceili((attente - float(sort["duree_action"])) / Styles.recharge(_joueur, _fiche_du_tir_seul()) - 0.001)
-
-
-func _tir_seul() -> float:
-	return Styles.degats(_joueur, int(Catalogue.reglage("auto_attaque_degats_distance")), _fiche_du_tir_seul())
-
-
-func _fiche_du_tir_seul() -> Dictionary:
-	return Catalogue.obtenir_capacite("tir_rapide").merged({"id": "auto_attaque",
-		"delai_recharge": Catalogue.reglage("auto_attaque_intervalle_distance_s")}, true)
 
 
 # La recharge ne part qu'après la préparation. Une boule instantanée, puis autant de

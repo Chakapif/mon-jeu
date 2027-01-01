@@ -208,6 +208,7 @@
 	"alerte_de_vie": false,
 	"herse": false,
 	"commande_restart": false,
+	"fenetre_equipement": false,
 	"planeur": false,
 	"vol_combat_vif": false,
 	"chute_au_sol": false,
@@ -232,5 +233,10 @@
 	"sacs_a_vendre": false,
 	"flammes_legeres": false,
 	"coffre_onglets": false,
-	"remplacements": false
+	"remplacements": false,
+	"dragon_sur_l_ile": false,
+	"reveil_blanc": false,
+	"epreuves": false,
+	"quatre_coups": false,
+	"coups_en_garde": false
 }

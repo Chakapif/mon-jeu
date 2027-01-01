@@ -1,0 +1,55 @@
+{
+	"_lisez_moi": "Les phrases courtes de la fenêtre d'équipement (scripts/fenetre_equipement.gd), une ligne par effet. Les nombres entre accolades viennent des règles (styles.json, capacites.json) : {arrete} coups arrêtés, {n} ce que l'objet donne en ce moment, {sien} ce qu'il donnerait avec la tenue qui lui va, {fleche} {boule} {ses_sorts} {contre} d'une tenue, {sauf_aux_coins} la ligne de ce nom, plus bas, avec le système « epreuves », {avec} {sans} {retour} les secondes de la touche 5, {reste} les chances qu'une touche allumée le reste quand on lance l'autre. Avec le système « quatre_coups », « objets_quatre_coups » passe devant « objets ». La place du bouclier n'a que trois lignes. Une ligne dont le nombre vaut 0 ne s'écrit pas. Un objet absent d'ici garde le texte de son info-bulle.",
+	"places": {
+		"casque": {"nom": "Casque", "vide": "Rien sur la tête", "icone": "res://assets/icones/objets/casque.svg"},
+		"arme": {"nom": "Arme", "vide": "Tu te bats à mains nues", "icone": "res://assets/icones/objets/epee.svg"},
+		"torse": {"nom": "Torse", "vide": "Aucune tenue", "icone": "res://assets/icones/objets/cuirasse.svg"},
+		"bouclier": {"nom": "Main gauche", "vide": "Rien dans cette main", "icone": "res://assets/icones/objets/bouclier.svg"}
+	},
+	"objets": {
+		"casque": ["Arrête {arrete} % des coups"],
+		"couronne_elfe": ["+{n} % de vitesse"],
+		"chapeau_magicien": ["{n} % de chance de faire le double de dégâts"],
+		"cuirasse": [
+			"Arrête {arrete} % des coups",
+			"+{contre} % de dégâts aux dragons et aux gardiens{sauf_aux_coins}",
+			"Épée, hache ou dague, vie à plus de la moitié : tu survis à une grosse attaque de dragon (sauf mur de feu)"
+		],
+		"cape_elfe": [
+			"+{n} % de vitesse, double saut",
+			"1 flèche ou boule de feu sur {fleche} est dorée : dégâts ×2 (sauf l'explosion)",
+			"+{contre} % de dégâts contre les dragons"
+		],
+		"robe_magicien": [
+			"1 boule de feu instantanée toutes les {boule} s, les autres {n} % plus vite",
+			"+{n} % de mana",
+			"Téléportation, tourbillon, bouclier magique : {ses_sorts} % d'attente en moins",
+			"+{contre} % de dégâts contre les dragons"
+		],
+		"bouclier_rond": ["Arrête {arrete} % des coups", "Touche 5 du chevalier : protège {avec} s au lieu de {sans} s, toutes les {retour} s"],
+		"ecu": ["Arrête {arrete} % des coups", "Touche 5 du chevalier : protège {avec} s au lieu de {sans} s, toutes les {retour} s"],
+		"livre_magicien": ["+{n} % d'expérience"],
+		"anneau_elfique": ["Touches et coup ultime : {n} % d'attente en moins", "Boule de feu préparée plus vite"]
+	},
+	"objets_quatre_coups": {
+		"robe_magicien": [
+			"1 boule de feu instantanée toutes les {boule} s, les autres {n} % plus vite",
+			"+{n} % de mana",
+			"Téléportation, Rocher de feu, bouclier magique : {ses_sorts} % d'attente en moins",
+			"+{contre} % de dégâts contre les dragons"
+		],
+		"bouclier_rond": ["Arrête {arrete} % des coups", "Touche 5 : {avec} s, toutes les {retour} s", "2 ou 4 part, l'autre reste : {reste} %"],
+		"ecu": ["Arrête {arrete} % des coups", "Touche 5 : {avec} s, toutes les {retour} s", "2 ou 4 part, l'autre reste : {reste} %"]
+	},
+	"sauf_aux_coins": " (sauf aux 4 coins)",
+	"avec_sa_tenue": {
+		"couronne_elfe": "+{n} % de dégâts avec ta cape d'elfe",
+		"chapeau_magicien": "+{n} % de dégâts avec ta robe de magicien"
+	},
+	"sans_sa_tenue": {
+		"couronne_elfe": "Avec une cape d'elfe : +{n} % de dégâts",
+		"chapeau_magicien": "Avec une robe de magicien : +{n} % de dégâts",
+		"livre_magicien": "Avec une robe de magicien : +{sien} %",
+		"anneau_elfique": "Avec une cape d'elfe : {sien} %"
+	}
+}

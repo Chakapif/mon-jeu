@@ -185,7 +185,7 @@ func _sur_jeanzantest() -> void:
 		str(Catalogue.obtenir_rarete(objet["rarete"])["nom"]).to_lower()]), "le cadeau de Luthien : %s" % [lignes])
 	_oreille.lignes.clear()
 	maelle._choisir(0)
-	_attendre_lignes(["objet : Pièces, 25 argent, cadeau de Luthien"], "son or")
+	_attendre_lignes(["objet : Pièces, 1 or, cadeau de Luthien"], "son or")
 
 	_joueur.reinitialiser()
 	_joueur.donner_le_depart()

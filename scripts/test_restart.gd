@@ -16,7 +16,7 @@ const MEMOIRE := "user://test_restart_jeanzantest_evenements.json"
 const QUETE := "quete_vagues"
 const IMAGES_PAR_S := 60
 ## Un combat contre Cethiel bien entamé, comme dans test_cethiel_au_reveil.gd.
-const COMBAT := '{"acquis":{"iles":true},"etat":{"etape":2.0,"lieu_boss":[62.7087783813477,20.2459125518799,-66.1883926391602],"morts":[],"phase":"combat","releves":1.0,"vie_dragon":[7100,1]},"manche":10}'
+const COMBAT := '{"acquis":{"iles":true},"etat":{"etape":2.0,"lieu_boss":[62.7087783813477,20.2459125518799,-66.1883926391602],"morts":[],"phase":"combat","releves":0.0,"vie_dragon":[7100,1]},"manche":10}'
 
 var _echecs := 0
 var _messages := OS.get_cache_dir().path_join("test_restart_%d" % OS.get_process_id())  # le chat du test
@@ -157,7 +157,6 @@ func _enrichir(vague: int) -> void:
 	_joueur.marchand.stock = {"hache:legendaire": 1}
 	_joueur.bisous = 2
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"vie": 2}, "paliers_choisis": 2})
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.assaut.prochaine = vague + 1
 	_joueur.assaut.tues = 40 * vague
 	_joueur.assaut.temps_s = 300.0
@@ -309,7 +308,6 @@ func _en_pleine_vague() -> void:
 	await _attendre_la_carte(current_scene.get_instance_id())
 	await _neuve_et_calme("en pleine vague")
 	_verifier(int(_auto.compte["record_vagues"]["vague"]) == 4, "le record d'avant, meilleur, reste")
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.quetes.accepter(QUETE)
 	await _images(30)
 	_verifier(_vagues().numero == 1, "Luthien lance ensuite la vague 1")

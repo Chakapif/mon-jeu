@@ -7,7 +7,8 @@ extends RefCounted
 ## « force_du_heros » : ce que cartes et bisous ont déjà donné à un héros moyen à cette
 ## vague ; qui en prend plus tient plus longtemps.
 ##
-## Jamais d'un seul coup : « coup_max » est une part de sa vie maximale à lui.
+## Jamais d'un seul coup : « coup_max » est une part de sa vie maximale à lui. Très loin, elle
+## monte aussi, de « coup_max_par_vague » après la vague « coup_max_apres ».
 
 const Assaut := preload("res://scripts/assaut.gd")
 const CADENCE := 1.6           # secondes entre deux coups d'un guerrier (pnjs.json)
@@ -25,7 +26,8 @@ static func coup(numero: int, niveau: int, base: int) -> float:
 	var i := clampi(numero, 1, secondes.size()) - 1
 	var part := float(fiche["force_du_heros"][i]) / (float(secondes[i]) * float(fiche["attaquants"]) / CADENCE)
 	var suite: Dictionary = Assaut.reglages()["sans_fin"]
-	var monte := pow(float(suite["degats_par_vague"]), maxi(numero - int(suite["des"]), 0))
+	var sauts := Assaut.sauts_calcules(numero)
+	var monte := pow(float(suite["degats_par_vague"]), maxi(numero - int(suite["des"]) - sauts, 0)) * pow(float(suite.get("degats_au_saut", 1.0)), sauts)
 	return _vie_du_niveau(niveau) * part * monte * base / DEGATS_DU_GUERRIER
 
 
@@ -37,7 +39,7 @@ static func _vie_du_niveau(niveau: int) -> float:
 ## Combien peuvent frapper en même temps.
 static func attaquants(numero: int) -> int:
 	var fiche := reglages()
-	var de_plus := maxi(numero - int(fiche["secondes"].size()), 0) / int(fiche["un_de_plus_toutes_les"])
+	var de_plus := maxi(numero - Assaut.ecrites(), 0) / int(fiche["un_de_plus_toutes_les"])
 	return mini(int(fiche["attaquants"]) + de_plus, int(fiche["attaquants_max"]))
 
 
@@ -48,6 +50,8 @@ static func tirs_a_la_fois() -> int:
 
 ## Les dégâts à annoncer au héros, dont l'armure ([param reduction]) s'applique ensuite :
 ## il ne perdra jamais plus que « coup_max » de sa vie.
-static func coup_recu(brut: float, reduction: float, vie_max: int, special: bool) -> int:
-	var part_max := float(reglages()["coup_max_special" if special else "coup_max"])
+static func coup_recu(brut: float, reduction: float, vie_max: int, special: bool, numero := 0) -> int:
+	var fiche := reglages()
+	var part_max := float(fiche["coup_max_special" if special else "coup_max"]) \
+		+ maxi(numero - int(fiche.get("coup_max_apres", 0)), 0) * float(fiche.get("coup_max_par_vague", 0.0))
 	return maxi(roundi(minf(brut, vie_max * part_max / maxf(1.0 - reduction, 0.01))), 1)

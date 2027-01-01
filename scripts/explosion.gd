@@ -38,17 +38,36 @@ static func blesser_autour(monde: Node3D, centre: Vector3, rayon: float, degats:
 		if cible == epargne:
 			continue
 		var ecart := distance_au_corps(centre, cible)
-		var pieds: Vector3 = cible.global_position
-		if ecart <= rayon and (voit(monde, centre, pieds + HAUTEUR_CORPS, cible)
-				or voit(monde, centre, pieds + HAUTEUR_TETE, cible)):
+		if ecart <= rayon and _exposee(monde, centre, cible):
 			blesses.append([cible, ecart, blesser(cible, force_contre(cible, degats, contre), true, "", true)])
 	return blesses
+
+
+## La même pour ces [param cibles]-là, [param nombre] au plus : les plus proches du centre
+## d'abord. Une cible à l'abri ne prend la place de personne.
+static func blesser_les_plus_proches(monde: Node3D, centre: Vector3, rayon: float, degats: int,
+		cibles: Array, nombre: int, contre := {}) -> Array:
+	var ecarts := {}
+	for cible: Node3D in cibles:
+		var ecart := distance_au_corps(centre, cible)
+		if ecart <= rayon and _exposee(monde, centre, cible):
+			ecarts[cible] = ecart
+	var proches := ecarts.keys()
+	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return ecarts[a] < ecarts[b])
+	return proches.slice(0, nombre).map(func(cible: Node3D) -> Array:
+		return [cible, ecarts[cible], blesser(cible, force_contre(cible, degats, contre), true, "", true)])
+
+
+# Aucun mur ne la cache, au moins par la tête.
+static func _exposee(monde: Node3D, centre: Vector3, cible: Node3D) -> bool:
+	var pieds := cible.global_position
+	return voit(monde, centre, pieds + HAUTEUR_CORPS, cible) or voit(monde, centre, pieds + HAUTEUR_TETE, cible)
 
 
 ## [param degats] contre cette cible-là. [param contre] : ce que le lanceur fait de plus
 ## à chaque famille d'ennemis, {} pour rien (Styles.contre).
 static func force_contre(cible: Node, degats: int, contre: Dictionary) -> int:
-	if contre.is_empty() or cible.get("donnees") == null:
+	if contre.is_empty() or cible.get("donnees") == null or cible.get("sans_contre") == true:
 		return degats
 	return roundi(degats * float(contre.get(cible.donnees.get("famille", ""), 1.0)))
 

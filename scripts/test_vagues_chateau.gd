@@ -77,11 +77,12 @@ func _lancer() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _luthien_dans_la_cour()
-	await _l_introduction()
+	await _sa_premiere_phrase()
 	await _la_vue_de_cote()
 	for numero in [1, 2, 3]:
 		await _une_vague(numero)
 	await _les_paquets()
+	await _un_coup_sans_limite()
 	await _le_butin()
 	await _le_chateau()
 	await _luthien_atteinte()
@@ -141,27 +142,18 @@ func _luthien_dans_la_cour() -> void:
 	_verifier(_vagues.get_script().resource_path.ends_with("vagues_chateau.gd"), "les vagues du château, à la place des autres")
 	_verifier(Vector2(_luthien.global_position.x - 92.0, _luthien.global_position.z + 4.0).length() < 1.0, "elle est dans la cour %s" % _luthien.global_position.round())
 	_verifier(_luthien.donnees["nom"] == "Luthien" and "luthien" in _luthien.chemin_modele, "c'est Luthien, avec son allure")
+	_joueur.assaut.reveil = Assaut.FAIT  # le choix de l'équipement est dans test_reveil.gd
+	current_scene.get_node("Reveil").reposer()
 	_verifier("Va voir Luthien, dans la cour du château" in _suivi(), "le suivi dit d'aller la voir")
 
 
-func _l_introduction() -> void:
-	print("\n-- Les trois premiers squelettes --")
+func _sa_premiere_phrase() -> void:
+	print("\n-- Sa première phrase --")
 	await _parler()
-	_verifier(_dialogue.est_ouvert() and _dialogue.nom.text == "Luthien" and "carotte" in _dialogue.texte.text
-		and _dialogue.bouton_accepter.text == "Accepter", "elle demande d'abord trois squelettes")
-	_dialogue.bouton_accepter.pressed.emit()
-	await process_frame
-	_verifier(not _vagues.en_cours(), "aucune vague ne part")
-	for i in 3:
-		_joueur.quetes.noter_mort("squelette")
-	_dialogue._afficher()
-	var armes: int = _joueur.inventaire.cases().size()
-	await _rendre(0)
-	_verifier(_choix.est_ouvert() and str(_choix._question["titre"]).begins_with("Luthien") and _joueur.inventaire.cases().size() > armes,
-		"une arme, puis « %s »" % _choix._question["titre"])
-	await _choisir(0)
-	_verifier(_dialogue.est_ouvert() and "rente-six" in _dialogue.texte.text and "de partout" in _dialogue.texte.text and _dialogue.bouton_accepter.text == "Qu'ils viennent"
-		and _dialogue.bouton_refuser.text == "Plus tard", "dans la même fenêtre, la vague 1 : « %s »" % _dialogue.texte.text)
+	_verifier(_dialogue.est_ouvert() and _dialogue.nom.text == "Luthien" and "rente-six" in _dialogue.texte.text and "de partout" in _dialogue.texte.text
+		and _dialogue.bouton_accepter.text == "Qu'ils viennent" and _dialogue.bouton_refuser.text == "Plus tard",
+		"elle propose tout de suite la vague 1 : « %s »" % _dialogue.texte.text)
+	_verifier(not _vagues.en_cours(), "aucune vague ne part avant sa réponse")
 
 
 func _la_vue_de_cote() -> void:
@@ -226,6 +218,7 @@ func _une_vague(numero: int) -> void:
 		"repoussée, la suivante sera la %d" % _joueur.assaut.prochaine)
 	_verifier(_joueur.assaut.tues - tues >= TOTAUX[numero - 1] and _joueur.assaut.vie == vie, "%d tués de plus, château intact" % (_joueur.assaut.tues - tues))
 	_verifier("Va voir Luthien" in _suivi(), "le suivi renvoie à Luthien")
+	_verifier(("La Rivière, au nord-est" in _suivi() and "La vague 2 part dans" in _suivi()) == (numero == 1), "un coin s'ouvre après la vague 1, pas après les autres")
 	await _secondes(4.0)
 	_verifier(not _vagues.en_cours(), "la suivante ne part pas toute seule")
 	await _parler()
@@ -272,6 +265,25 @@ func _les_paquets() -> void:
 		_vagues.commande(PackedStringArray(["stop"]))
 		await _secondes(0.2)
 		_verifier(_vagues.ennemis_vivants().is_empty() and _joueur.quetes.situation("quete_vagues") == "a_donner", "/vague stop : plus personne, elle la repropose")
+
+
+func _un_coup_sans_limite() -> void:
+	print("\n-- Un gros coup enlève tout ce qu'il vaut --")
+	_poser(LOIN)
+	await _lancer_la(6)
+	await _secondes(4.0)
+	var ordinaires: Array = _vagues.ennemis_vivants().filter(func(e: Node) -> bool:
+		return not e.get_meta("special") and str(e.get_meta("sorte")) != "elephant_guerre")
+	for ennemi in ordinaires.slice(0, 5):
+		ennemi.subir_degats(ennemi.personnage.obtenir_pv())
+	_verifier(ordinaires.size() >= 5 and ordinaires.slice(0, 5).all(func(e: Node) -> bool: return not e.est_vivant()), "vague 6, un coup de toute sa vie : chacun des cinq tombe")
+	_vagues.commande(PackedStringArray(["stop"]))
+	await _secondes(0.2)
+	var prochaine: int = _vagues._assaut.prochaine
+	_vagues._assaut.prochaine = 4
+	var dite: String = _vagues.phrase_pour("a_donner")
+	_vagues._assaut.prochaine = prochaine
+	_verifier(dite.length() > 20 and not "ensorcel" in dite, "avant la vague 4, Luthien ne parle plus d'os ensorcelés : « %s »" % dite)
 
 
 func _le_butin() -> void:
@@ -375,16 +387,16 @@ func _commandes() -> void:
 	_verifier(_vagues._commande_chateau(PackedStringArray(["10"])) == "Château à 10 %" and is_equal_approx(_joueur.assaut.vie, 0.1), "/chateau 10")
 	_vagues.commande(PackedStringArray(["stop"]))
 	var record_avant := str(root.get_node("Sauvegarde").compte)
-	for genre in ["foule", "seul", "dragon", "mur", "gardien", "chute", "chateau", "record", "victoire"]:
+	for genre in ["foule", "seul", "dragon", "mur", "gardien", "mini_boss", "chute", "chateau", "record", "victoire"]:
 		_vagues._commande_fin(PackedStringArray([genre]))
 		await process_frame
 		var ecrit: String = _vagues._ecran.texte() if _vagues._ecran != null else ""
 		await _fermer_l_ecran()
 		_verifier(ecrit.length() > 60 and _vagues._ecran == null and not paused and _joueur.personnage.est_vivant(), "/fin %s : %s" % [genre, ecrit.get_slice("\n", 1)])
 	_verifier(str(root.get_node("Sauvegarde").compte) == record_avant, "rien n'est gardé de ces exemples")
-	_joueur.quetes.abandonner("quete_premiers_os")
+	_joueur.quetes.abandonner("quete_vagues")
 	await _lancer_la(3)
-	_verifier(_joueur.quetes.situation("quete_premiers_os") == "terminee" and _vagues.numero == 3, "/vague 3 sur une partie neuve : l'introduction est sautée")
+	_verifier(_joueur.quetes.situation("quete_vagues") == "en_cours" and _vagues.numero == 3, "/vague 3 sans avoir parlé à Luthien : elle part quand même")
 
 
 # Une partie sans aucune commande d'essai, à la vague voulue, prête à être acceptée.
@@ -392,7 +404,6 @@ func _partie_neuve(vague: int) -> void:
 	_vagues.arreter()
 	_joueur.assaut.nouvelle_partie()
 	_joueur.assaut.prochaine = vague
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.quetes.abandonner("quete_vagues")
 	_dialogue.fermer()
 	await _secondes(0.2)
@@ -468,7 +479,7 @@ func _mourir_dans_la_foule() -> void:
 		and not _vagues.en_cours() and _vagues.ennemis_vivants().is_empty(), "niveau 1, vague 1, château plein, plus un squelette de vague")
 	_verifier(_joueur.inventaire.pieces == bourse and root.get_node("Sauvegarde").coffre.possede("epee:rare")
 		and _joueur.quetes.total_rendues() == reputation, "sans « tout perdu » : or, coffre et réputation gardés (test_partie_neuve.gd pour la vraie règle)")
-	_verifier(_joueur.quetes.situation("quete_premiers_os") == "a_donner" and "Va voir Luthien" in _suivi(), "elle redemande trois squelettes")
+	_verifier(_joueur.quetes.situation("quete_vagues") == "a_donner" and "Choisis ton équipement" in _suivi(), "elle propose de nouveau la vague 1, après le choix de l'équipement")
 	_verifier(int(_record()["vague"]) == 2 and int(_record()["tues"]) == 31, "record gardé : vague 2")
 	await _secondes(1.0)
 	var du_monde: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
@@ -529,5 +540,5 @@ func _gagner() -> void:
 	_dialogue.bouton_accepter.pressed.emit()
 	await _secondes(1.0)
 	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.assaut.prochaine == 1 and not _joueur.assaut.gagnee
-		and not _vagues.en_cours() and _joueur.quetes.situation("quete_premiers_os") == "a_donner", "acceptée : une nouvelle partie, sans mourir")
+		and not _vagues.en_cours() and _joueur.quetes.situation("quete_vagues") == "a_donner", "acceptée : une nouvelle partie, sans mourir")
 	Assaut.reglages()["derniere_vague"] = 0

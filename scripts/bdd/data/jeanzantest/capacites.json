@@ -7,7 +7,9 @@
 		"degats": 280,
 		"degats_explosion": 120,
 		"delai_recharge": 2.0,
-		"cout_mana": 20
+		"cout_mana": 20,
+		"_tenue": "une boule par seconde au lieu d'une toutes les 3,5 s : dégâts et mana divisés par 3,5, la force par seconde ne change pas",
+		"si_systeme": {"quatre_coups": {"tant_que_tenue": true, "incantation_s": 0.4, "delai_recharge": 0.6, "degats": 80, "degats_explosion": 35, "cout_mana": 6, "explication": "Garde la touche enfoncée pour en lancer une par seconde, là où tu regardes. Elle explose et touche aussi les ennemis autour. Se prépare même en fuyant."}}
 	},
 	{
 		"id": "foudre",
@@ -32,32 +34,102 @@
 		"_recharge": "elle part quand le bouclier se baisse : 4 + 36 = 40 s entre deux levées",
 		"id": "blocage",
 		"duree_blocage": 4.0,
-		"delai_recharge": 36.0
+		"delai_recharge": 36.0,
+		"si_systeme": {"coups_en_garde": {"explication": "Lève ton bouclier : aucun dégât pendant {duree_blocage} s. La touche 1 et la charge frappent toujours derrière lui. Une autre attaque part quand il se baisse."}}
 	},
 	{
-		"_arbalete": "lente et lourde : autant de dégâts par seconde qu'avec 90 toutes les 1,2 s. Son bruit : sons_des_tirs dans styles.json",
+		"id": "parade",
+		"si_systeme": {"coups_en_garde": {"explication": "Pare avec ton arme : aucun dégât pendant {duree_blocage} s. La touche 1 et la charge frappent toujours. Une autre attaque part à la fin."}}
+	},
+	{
+		"_recul": "en mètres, selon la couleur de l'arme en main : du blanc, qui ne repousse pas, à l'orange. À part, pour les cartes qui prennent ces fiches sans les quatre coups.",
+		"id": "coup_simple",
+		"si_systeme": {"quatre_coups": {"recul_par_couleur": {"commun": 0.0, "peu_commun": 0.4, "rare": 0.8, "epique": 1.1, "legendaire": 1.5}}}
+	},
+	{
+		"_attente": "éteint, il revient toutes les 6 s à l'épée, l'arme change ce temps ; les quatre coups l'allument (quatre_coups.gd). À part, pour les cartes qui prennent ces fiches sans ce système.",
+		"id": "coup_brutal",
+		"si_systeme": {"quatre_coups": {"charges_requises": 0, "delai_recharge": 6.0, "explication": "Un coup énorme devant toi, qui repousse et étourdit."}},
+		"allumee": {"demi_angle": 180.0, "animation": "2H_Melee_Attack_Spin"},
+		"explication_allumee": "frappe tout autour de toi, à {portee} m, deux fois plus fort."
+	},
+	{
+		"_degats": "65 : allumée, elle passe trois fois sur le même. À 80, elle valait mieux que le Coup brutal même au milieu de la foule",
+		"id": "lancer_hache",
+		"si_systeme": {"quatre_coups": {"degats": 65}},
+		"allumee": {"rebonds": 10, "portee_rebond_m": 8.0, "passages": 3},
+		"explication_allumee": "rebondit {rebonds} fois d'un ennemi à l'autre, puis revient. Elle blesse aussi ceux qu'elle traverse, {passages} fois au plus chacun, et deux fois plus fort."
+	},
+	{
+		"_allumee": "brule_part : la brûlure prend cette part du coup en plus, en brule_s secondes, un peu toutes les brule_pas_s",
+		"_degats": "105 : il prend toute la foule à 17 m. À 158, il la tuait seul, allumé, et le Rocher ne servait jamais",
+		"id": "baiser_dragon",
+		"si_systeme": {"quatre_coups": {"degats": 105}},
+		"allumee": {"demi_angle": 60.0, "largeur_pres": 3.0, "brule_part": 0.5, "brule_s": 3.0, "brule_pas_s": 0.5},
+		"explication_allumee": "deux fois plus large et deux fois plus fort. Il enflamme ceux qu'il touche pendant {brule_s} s."
+	},
+	{
+		"_allumee": "aspiration : seulement avec la carte « Rocher aspirant ». Il tombe à la fin de duree",
+		"id": "rocher_de_feu",
+		"allumee": {"incantation_s": 0.0, "aspiration": {"duree": 1.0, "rayon": 10.0, "rayon_tas": 2.0, "aspiration_m_s": 8.0, "etourdit_apres_s": 0.5}},
+		"explication_allumee": "tombe tout de suite, même en courant, deux fois plus fort."
+	},
+	{
+		"_arbalete": "lente et lourde : 85 dégâts par seconde en blanc, comme l'arc. Son bruit : sons_des_tirs dans styles.json",
 		"id": "tir_rapide",
+		"compte": 2,
 		"nom": "Tir lourd",
-		"explication": "Un carreau énorme qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente au tir multiple.",
+		"explication": "Garde la touche enfoncée pour tirer sans arrêt. Un carreau énorme qui traverse {touches_max} ennemis. Chaque tir qui touche enlève {rapproche_s} s d'attente à la flèche explosive.",
 		"traverse": 1.2,
-		"rapproche": "tir_multiple",
-		"rapproche_s": 1.0,
+		"touches_max": 3,
+		"rapproche": "fleche_explosive",
+		"rapproche_s": 0.5,
+		"si_systeme": {"quatre_coups": {"rapproche": null, "rapproche_s": null, "explication": "Garde la touche enfoncée pour tirer sans arrêt. Un carreau énorme qui traverse {touches_max} ennemis."}},
 		"degats": 122,
+		"tant_que_tenue": true,
 		"delai_recharge": 2.0,
 		"cout_mana": 0,
 		"icone": "res://assets/icones/objets/arbalete.svg"
 	},
 	{
+		"_rythme": "un tir d'entretien : une flèche par seconde, 85 dégâts en blanc. En dessous de 84, un bâton vert bat un arc bleu avec la robe orange. Ses gros coups dans la foule : fleche_explosive et pique",
 		"id": "tir_puissant",
-		"explication": "Une flèche qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente au tir multiple.",
+		"explication": "Garde la touche enfoncée pour tirer sans arrêt. Une flèche qui traverse {touches_max} ennemis. Chaque tir qui touche enlève {rapproche_s} s d'attente à la flèche explosive.",
 		"traverse": 1.2,
-		"rapproche": "tir_multiple",
-		"rapproche_s": 1.0,
-		"degats": 110,
-		"delai_recharge": 2.5,
-		"cout_mana": 10,
+		"touches_max": 4,
+		"rapproche": "fleche_explosive",
+		"rapproche_s": 0.4,
+		"si_systeme": {"quatre_coups": {"rapproche": null, "rapproche_s": null, "explication": "Garde la touche enfoncée pour tirer sans arrêt. Une flèche qui traverse {touches_max} ennemis."}},
+		"degats": 85,
+		"tant_que_tenue": true,
+		"duree_action": 0.5,
+		"delai_recharge": 1.0,
+		"cout_mana": 4,
 		"recul": 0.0,
 		"interrompt": false,
 		"icone": "res://assets/icones/capacites/lancer_poignards.svg"
+	},
+	{
+		"_mesure": "60 ennemis serrés de la vague 8, niveau 10, tenue complète, quatre coups puis la meilleure touche allumée : 90 % de la foule tombe en 3,9, 4,0 et 3,7 s à l'arc, 3,7, 3,0 et 3,0 s à l'arbalète, en blanc, bleu et violet. Avant les quatre coups, la foule entière : 5,6, 3,8 et 2,8 s, et 5,1, 3,6 et 3,0 s.",
+		"id": "fleche_explosive",
+		"systeme": "styles",
+		"explication": "Se plante, puis explose après {meche_s} s et touche {touches_max} ennemis au plus à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite.",
+		"degats": 200,
+		"degats_explosion": 200,
+		"touches_max": 50,
+		"delai_recharge": 15.0,
+		"cout_mana": 0,
+		"recul": 0.0,
+		"met_a_terre": false,
+		"si_systeme": {"quatre_coups": {"degats": 250, "degats_explosion": 250, "touches_max": 60}},
+		"_allumee": "15 degrés : à 15 m, les trois explosions sont à 4 m l'une de l'autre. À 5 m de rayon, elles prennent une foule serrée entière",
+		"allumee": {"nombre": 3, "ecart_degres": 15.0, "rayon_explosion": 5.0},
+		"explication_allumee": "{nombre} flèches en éventail, deux fois plus fortes. Un ennemi pris dans plusieurs explosions n'en subit qu'une seule."
+	},
+	{
+		"_allumee": "comme_de_m : la hauteur du bond de géant (« hauteur » de sa fiche). Tombé de plus haut, il frappe plus fort encore. plongeons : la carte « Trois plongeons » en ajoute deux, qui font part_des_suivants des dégâts du premier",
+		"id": "pique",
+		"allumee": {"comme_de_m": 10.0, "plongeons": 1, "part_des_suivants": 0.5},
+		"explication_allumee": "frappe comme du haut du bond de géant, même depuis le sol, et deux fois plus fort."
 	}
 ]

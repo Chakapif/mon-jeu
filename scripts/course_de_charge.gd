@@ -43,9 +43,8 @@ func partir(capacite: Dictionary, vers: Vector3) -> void:
 
 
 ## [param heurter] (ennemi, sens) est appelé une fois par ennemi de [param ennemis] qu'il
-## rencontre. Ce que rien n'ébranle (dragon, gardien) l'arrête, sauf si [param bute]
-## (ennemi) en décide autrement. Faux : elle est finie.
-func avancer(delta: float, ennemis: Array, heurter: Callable, bute := inebranlable) -> bool:
+## rencontre. Ce que rien n'ébranle (dragon, gardien) l'arrête. Faux : elle est finie.
+func avancer(delta: float, ennemis: Array, heurter: Callable) -> bool:
 	var ici := _joueur.global_position
 	var pas := Vector2(ici.x - _ici.x, ici.z - _ici.z).length()
 	_ici = ici
@@ -56,7 +55,7 @@ func avancer(delta: float, ennemis: Array, heurter: Callable, bute := inebranlab
 			continue
 		_touches[ennemi.get_instance_id()] = true
 		heurter.call(ennemi, (_vers(ennemi) + direction).normalized())
-		if bute.call(ennemi):
+		if not (ennemi.has_method("repoussable") and ennemi.repoussable()):
 			_combat._dash_restant = 0.0
 			arretee = true
 	# Une montée ralentit le héros : la charge dure alors un peu plus, pour faire sa
@@ -66,10 +65,6 @@ func avancer(delta: float, ennemis: Array, heurter: Callable, bute := inebranlab
 	if _combat._dash_restant <= 0.0 and not arretee and manque > 0.05 and pas > 0.5 * vitesse * delta:
 		_combat._dash_restant = minf(manque / vitesse, delta)
 	return _combat._dash_restant > 0.0
-
-
-static func inebranlable(ennemi: Node3D) -> bool:
-	return not (ennemi.has_method("repoussable") and ennemi.repoussable())
 
 
 func finir() -> void:

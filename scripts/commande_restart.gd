@@ -38,13 +38,13 @@ func _exit_tree() -> void:
 func executer(arguments: PackedStringArray) -> String:
 	if not arguments.is_empty():
 		_confirmation.stop()
-		return "Annulé : /restart n'a rien effacé. Pour une partie neuve, tape /restart tout seul."
+		return Commandes.refuser("Annulé : /restart n'a rien effacé. Pour une partie neuve, tape /restart tout seul.")
 	if get_node("../../Player/RetourAuSpawn").en_cours():
-		return "Cette partie est déjà finie : la suivante arrive."
+		return Commandes.refuser("Cette partie est déjà finie : la suivante arrive.")
 	if _confirmation.is_stopped():
 		_confirmation.start(DELAI_S)
-		return "Tu vas perdre toute ta partie : niveau, cartes, équipement, sac, or et coffre, tout sauf ton record de vagues. " \
-			+ "Pour confirmer, retape /restart dans les %d secondes." % DELAI_S
+		return Commandes.refuser("Tu vas perdre toute ta partie : niveau, cartes, équipement, sac, or et coffre, tout sauf ton record de vagues. " \
+			+ "Pour confirmer, retape /restart dans les %d secondes." % DELAI_S)
 	_confirmation.stop()
 	return "Voilà une partie neuve." if _vagues.recommencer() else _sans_partie_neuve()
 
