@@ -137,7 +137,8 @@ func a_un_nid() -> bool:
 	return nid != null and nid.pret
 
 
-# Ni œuf ni dragon : l'œuf est dans son nid. Un œuf déjà posé ailleurs (une partie d'avant) y reste.
+# Ni œuf ni dragon : l'œuf est dans son nid. Un œuf à prendre ailleurs y reste ; un œuf que rien ne
+# permet plus de prendre laisse la place à celui du nid.
 func _tenir_le_nid() -> void:
 	if not a_un_nid():
 		return
@@ -148,7 +149,7 @@ func _tenir_le_nid() -> void:
 		_au_nid = false
 		return
 	var ouvert := _le_nid_est_ouvert()
-	if is_instance_valid(oeuf) and (not _au_nid or ouvert == _nid_ouvert):
+	if is_instance_valid(oeuf) and is_instance_valid(_prise) and (not _au_nid or ouvert == _nid_ouvert):
 		if _au_nid:
 			oeuf.global_position = nid.oeuf_ou()  # les îles ont pu monter depuis
 		return
