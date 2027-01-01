@@ -16,17 +16,22 @@ extends Node
 ## Et jamais une place qu'il ne voit pas d'où il est (pieds, taille, tête) : une porte ou une
 ## herse refermée derrière lui reste fermée. Il n'agit que si le héros ne peut aller dans aucun
 ## des huit sens : adossé à un mur ou le poussant exprès, rien. En combat (un coup donné ou reçu
-## il y a peu, un ennemi à moins de « ennemi_m »), rien.
+## il y a peu, un ennemi vivant à moins de « ennemi_m »), rien.
+## Même en combat, s'il pousse depuis « malgre_ennemi_s » sans avoir bougé et que le décor seul le tient
+## des huit côtés, il est remis : pris ainsi, il ne peut plus esquiver. Des ennemis qui l'encerclent
+## ne sont pas du décor ; étourdi, cloué par son propre geste ou en selle, il ne pousse pas.
 ## Enfoncé dans le sol (vu une fois devant Talos à genoux, 31/12, cause pas prouvée), il est remonté
 ## dessus, touche tenue ou non, en combat ou non : de là, il ne pourrait plus rien faire.
 ## Au journal, « [heros] » : coincé, où, contre quelles formes, et où il est remis.
 
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const REGLAGES := "res://scripts/bdd/data/decoincer.json"
 const LEVES_M := [0.25, 0.05]  # remis un peu au-dessus de sa place : il retombe dessus ; moins haut sous un plafond bas
 const HAUTEURS_M := [0.3, 0.9, 1.6]  # les rayons vers la place : pieds, taille, tête
 const SENS := 8
 const ESSAI_M := 0.05  # le pas tenté dans chacun des huit sens
 const SOUS_LE_SOL_S := 0.4  # suspendu sans tomber, le sol au-dessus de ses pieds, depuis ce temps
+const ENCORE_S := 0.5  # entre deux regards, une fois « malgre_ennemi_s » passé
 const PERSONNAGES := 2  # couche « personnages » : un ennemi n'est pas un mur
 
 var reglages: Dictionary
@@ -35,6 +40,8 @@ var _chemin: Array[Vector3] = []   # ses places libres, de la plus vieille à la
 var _depuis_la_derniere := 0.0
 var _ancre := Vector3.INF
 var _immobile := 0.0
+var _pousse := 0.0                 # tout le temps où il l'a demandé sans quitter _ancre_du_combat
+var _ancre_du_combat := Vector3.INF
 var _avant := Vector3.INF
 var _suspendu := 0.0               # ni au sol, ni en train de tomber ou de monter
 var _gene := ""                    # ce qui occupait la dernière place essayée
@@ -53,6 +60,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _heros == null or not _heros.is_inside_tree():
 		return
+	if not _heros.is_physics_processing():  # en selle, assis, dans une scène : un autre script le mène
+		_immobile = 0.0
+		_pousse = 0.0
+		return
 	var ici := _heros.global_position
 	var demande: bool = _heros.get("en_deplacement") == true and _heros.has_method("direction_demandee") \
 		and _heros.direction_demandee() != Vector3.ZERO
@@ -60,8 +71,14 @@ func _physics_process(delta: float) -> void:
 	if _ancre == Vector3.INF or ici.distance_to(_ancre) >= float(reglages["bouge_m"]) or vol != null and vol.actif():
 		_immobile = 0.0
 		_ancre = ici
-	elif demande:
+	elif demande and _libre_de_ses_gestes():
 		_immobile += delta
+	# Sous une forme trop basse, il glisse d'un rien en poussant : ce n'est pas avoir bougé.
+	if _ancre_du_combat == Vector3.INF or ici.distance_to(_ancre_du_combat) >= float(reglages["malgre_ennemi_m"]) or vol != null and vol.actif():
+		_pousse = 0.0
+		_ancre_du_combat = ici
+	elif demande and _libre_de_ses_gestes():
+		_pousse += delta
 	_retenir(ici, delta)
 	_suspendu = _suspendu + delta if not _heros.is_on_floor() and ici.distance_to(_avant) < 0.02 and (vol == null or not vol.actif()) else 0.0
 	_avant = ici
@@ -74,6 +91,11 @@ func _physics_process(delta: float) -> void:
 		_immobile = 0.0
 		if not _en_combat() and _pris_de_tous_cotes():
 			_remettre(ici)
+			return
+	if _pousse >= float(reglages["malgre_ennemi_s"]):
+		_pousse -= ENCORE_S
+		if _pris_par_le_decor():
+			_remettre(ici, ", malgré le combat" if _en_combat() else "")
 
 
 # Le sol du monde (« Sol » : terrain des cartes et des mondes) au-dessus de ses pieds : il est dedans.
@@ -97,6 +119,8 @@ func _en_combat() -> bool:
 		return true
 	var loin := float(reglages["ennemi_m"])
 	for ennemi in _heros.get_tree().get_nodes_in_group("ennemis"):
+		if ennemi.has_method("est_vivant") and not ennemi.est_vivant():
+			continue  # son corps reste là un moment : il ne se bat plus
 		if ennemi is Node3D and (ennemi as Node3D).global_position.distance_to(_heros.global_position) < loin:
 			return true
 	return false
@@ -113,6 +137,42 @@ func _pris_de_tous_cotes() -> bool:
 	return true
 
 
+# Le même petit pas, les corps des ennemis et des personnages ôtés : ce qui reste est le décor. Une forme
+# d'ennemi rangée avec le décor compte encore comme un corps.
+func _pris_par_le_decor() -> bool:
+	var masque := _heros.collision_mask
+	_heros.collision_mask = masque & ~(1 << (PERSONNAGES - 1))
+	var pris := true
+	var depart := _heros.global_transform.translated(Vector3.UP * 0.02)
+	for i in SENS:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / SENS) * ESSAI_M
+		if not _bute_sur_le_decor(depart, sens) and not _bute_sur_le_decor(_heros.global_transform, sens):
+			pris = false
+			break
+	_heros.collision_mask = masque
+	return pris
+
+
+func _bute_sur_le_decor(depart: Transform3D, sens: Vector3) -> bool:
+	var choc := KinematicCollision3D.new()
+	if not _heros.test_move(depart, sens, choc):
+		return false
+	for k in choc.get_collision_count():
+		var noeud := choc.get_collider(k) as Node
+		while noeud != null:
+			if noeud.is_in_group("ennemis") or noeud.is_in_group("pnj_amicaux"):
+				return false
+			noeud = noeud.get_parent()
+	return true
+
+
+# Faux s'il est étourdi, ou si son propre geste le cloue sur place : la touche ne dit alors rien.
+func _libre_de_ses_gestes() -> bool:
+	var combat := _heros.get_node_or_null("CombatJoueur")
+	return not Etourdissement.est_etourdi(_heros) \
+		and (combat == null or not combat.has_method("facteur_vitesse") or float(combat.facteur_vitesse()) > 0.0)
+
+
 # Une place tous les « pas_s », au sol et libre, au bout de son chemin.
 func _retenir(ici: Vector3, delta: float) -> void:
 	_depuis_la_derniere += delta
@@ -126,8 +186,9 @@ func _retenir(ici: Vector3, delta: float) -> void:
 		_chemin.pop_front()
 
 
-func _remettre(ici: Vector3) -> void:
+func _remettre(ici: Vector3, en_plus := "") -> void:
 	var formes := _formes_touchees()
+	var depuis := _pousse
 	var essayees := 0
 	_gene = ""
 	for leve: float in LEVES_M:  # d'abord une place où il tient à l'aise, même un peu plus loin
@@ -144,8 +205,8 @@ func _remettre(ici: Vector3) -> void:
 				continue
 			_poser(place, leve)
 			_chemin.resize(i + 1)
-			_noter("coincé %.0f s en %s, contre %s : remis %.1f m en arrière, en %s" % [
-				float(reglages["coince_s"]), _ou(ici), formes, loin, _ou(place)])
+			_noter("coincé %.0f s en %s, contre %s%s : remis %.1f m en arrière, en %s" % [
+				depuis, _ou(ici), formes, en_plus, loin, _ou(place)])
 			return
 	if essayees == 0:  # aucun pas à lui par ici : il n'y est pas venu à pied
 		var place := _place_a_cote(ici)
@@ -160,6 +221,7 @@ func _remettre(ici: Vector3) -> void:
 
 
 func _poser(place: Vector3, leve: float) -> void:
+	_pousse = 0.0  # remis : il a de nouveau bougé
 	_heros.velocity = Vector3.ZERO
 	_heros.global_position = place + Vector3.UP * leve
 	_heros.reset_physics_interpolation()
