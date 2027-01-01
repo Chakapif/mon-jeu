@@ -621,6 +621,14 @@ class PosteCasse extends Node:
 		pass
 
 
+# Un ordinateur lent : une seule image très longue pendant la remise en place. Ce n'est pas un silence.
+func _une_longue_image() -> void:
+	while _heros() == null or not _heros().get_node("RetourAuSpawn")._en_travaux:
+		await process_frame
+	OS.delay_msec(4000)
+	print("        une image de 4 secondes, pendant la remise en place")
+
+
 func _la_panne_s_en_va(ligne: String, casse: Variant) -> void:
 	if "la carte se recharge" in ligne and is_instance_valid(casse):
 		casse.queue_free()
@@ -629,7 +637,7 @@ func _la_panne_s_en_va(ligne: String, casse: Variant) -> void:
 # La remise en place casse, ou ne répond plus : la carte se recharge, et l'écran ne reste pas noir.
 func _une_panne() -> void:
 	var sur_place: Object = SurPlace
-	for comment: String in ["une erreur", "aucune réponse"]:
+	for comment: String in ["une erreur", "aucune réponse", "une image de 4 secondes"]:
 		print("\n-- La remise en place casse : %s --" % comment)
 		await _amener("3", "tables")
 		await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0)
@@ -640,8 +648,10 @@ func _une_panne() -> void:
 		root.add_child(casse)
 		if comment == "une erreur":
 			casse.add_to_group("postes_ennemis")
-		else:
+		elif comment == "aucune réponse":
 			sur_place.set("muette", true)
+		else:
+			_une_longue_image()
 		_lignes.clear()
 		var debug := root.get_node("Debug")
 		var ecoute := _la_panne_s_en_va.bind(casse)
@@ -649,14 +659,13 @@ func _une_panne() -> void:
 		await _mourir()
 		debug.ligne_notee.disconnect(ecoute)
 		sur_place.set("muette", false)
-		if comment == "une erreur" and OS.has_feature("template") and not OS.is_debug_build():
-			_verifier(_joueur.personnage.est_vivant(), "le programme livré saute la ligne en faute et continue : il est debout")
-			if is_instance_valid(casse):
-				casse.free()
-			await _finir_la_quete(id)
-			continue
-		_verifier(carte != current_scene, "la carte s'est rechargée")
-		_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[mort] ") and "la carte se recharge" in l), "c'est au journal : %s" % _ligne("la carte se recharge"))
+		if is_instance_valid(casse) and not casse.is_queued_for_deletion():
+			casse.free()
+		# Le programme livré n'arrête pas une fonction en faute : il saute la ligne et continue. Comme pour la
+		# longue image, la carte reste ; ce qui compte est le résultat, jugé pareil dans tous les cas.
+		var reste := comment == "une image de 4 secondes" or comment == "une erreur" and OS.has_feature("template") and not OS.is_debug_build()
+		_verifier((carte == current_scene) == reste, "la carte %s" % ("est restée" if reste else "s'est rechargée"))
+		_verifier(reste or _lignes.any(func(l: String) -> bool: return l.begins_with("[mort] ") and "la carte se recharge" in l), "c'est au journal : %s" % _ligne("la carte se recharge"))
 		_au_chateau()
 		_comparer(avant, "après la panne")
 		_premiere_etape(id)
