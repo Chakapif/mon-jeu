@@ -67,6 +67,7 @@ var _lecteur: AnimationPlayer
 var _arbre: StaticBody3D  # l'arbre en cours de coupe
 var _taille := 0.0  # sa hauteur et son bois, lus avant de cacher son dessin
 var _buches := 0
+var _grandeur := ""  # « petit », « moyen » ou « grand »
 var _pivot: Node3D  # sa copie, secouée puis couchée
 var _caches: Array = []
 var _hache: Node3D  # la hache montrée dans la main
@@ -121,10 +122,17 @@ func revient_dans(zone: Rect2) -> bool:
 			Vector2(arbre.global_position.x, arbre.global_position.z)))
 
 
+## « petit », « moyen » ou « grand » : la taille de cet arbre debout, selon sa hauteur.
+func taille_de(arbre: StaticBody3D) -> String:
+	var hauteur := Arbres.hauteur(arbre)
+	if hauteur >= float(reglages["grand_des_m"]):
+		return "grand"
+	return "moyen" if hauteur >= float(reglages["moyen_des_m"]) else "petit"
+
+
 ## Nombre de bûches que donne cet arbre debout, selon sa taille.
 func buches_de(arbre: StaticBody3D) -> int:
-	return clampi(roundi(Arbres.hauteur(arbre) * float(reglages[ressource + "s_par_metre"])),
-		int(reglages[ressource + "s_min"]), int(reglages[ressource + "s_max"]))
+	return int(reglages["%ss_%s" % [ressource, taille_de(arbre)]])
 
 
 # Un ennemi vivant, puis un corps à fouiller, passent avant l'arbre. Avec le système
@@ -181,6 +189,7 @@ func couper(arbre: StaticBody3D) -> bool:
 	_arbre = arbre
 	_taille = Arbres.hauteur(arbre)
 	_buches = buches_de(arbre)
+	_grandeur = taille_de(arbre)
 	_depart = _joueur.global_position
 	_pv = _donnees.personnage.obtenir_pv()
 	_coups = 0
@@ -367,9 +376,10 @@ func _abattre(vers: Vector3) -> void:
 	var buches := _buches
 	var rayon := Arbres.rayon_tronc(arbre)
 	var taille := _taille
-	get_node("/root/Debug").noter("metier", "%s %s : %s (%s), %d coups en %.1f s" % [verbe,
+	get_node("/root/Debug").noter("metier", "%s %s : %s (%s), %d coups en %.1f s, %s : %d %s" % [verbe,
 		get_node("/root/Debug").id_et_lieu(arbre), _outil,
-		Catalogue.obtenir_rarete(Catalogue.obtenir_objet(_outil)["rarete"])["nom"], _coups, _duree])
+		Catalogue.obtenir_rarete(Catalogue.obtenir_objet(_outil)["rarete"])["nom"], _coups, _duree,
+		_grandeur, buches, recolte])
 	Arbres.activer_collision(arbre, false)
 	_coupes[arbre] = {"reste": float(reglages["repousse"]), "pivot": pivot,
 		"caches": _caches, "souche": _souche(arbre)}
