@@ -16,9 +16,11 @@ const QUETES := "res://scripts/bdd/data/essai/histoire/"
 const LOIN_M := 150.0
 const PAR_ETAPE := 260     # images après être arrivé à une étape
 const TOUTES_LES := 65     # images entre deux regards
-const APRES := ["/garm", "/benkei", "/garlon", "/talos", "/phase 1", "/phase 2", "/phase 3", "/phase 4", "/phase 5", "/phase 6",
-	"/phase 0", "/lieu chateau", "/vague 1", "/vague 5", "/vague 10", "/vague stop", "/infernal", "/geant elephant", "/meteorite", "/etoile",
-	"/necromancien", "/voleur", "/fantome", "/dragons 1", "/vague stop", "/navire", "/oeuf", "/loup"]
+const APRES := ["/monde labyrinthe", "/monde clairiere", "/monde tombe_du_livre", "/monde gnipa", "/garm", "/benkei", "/garlon",
+	"/phase 1", "/phase 2", "/phase 3", "/phase 4", "/phase 5", "/phase 6", "/phase 0", "/lieu chateau", "/vague 1", "/vague 5", "/vague 10",
+	"/vague stop", "/infernal", "/geant elephant", "/meteorite", "/etoile", "/necromancien", "/voleur", "/dragons 1", "/vague stop", "/navire",
+	"/oeuf", "/loup"]
+const ARMES := ["epee", "arc", "baton"]  # un sort change d'allure avec l'arme
 ## La liste est publique : les mots de cette variable (séparés par « | ») n'y paraissent pas. Vide : rien n'est retiré.
 const A_TAIRE := "MATIERES_A_TAIRE"
 
@@ -69,43 +71,59 @@ func _lancer() -> void:
 
 
 func _les_sorts() -> void:
-	await _commande("/lieu depart")
-	var heros := get_first_node_in_group("joueur") as Node3D
-	if heros == null:
-		return
-	var combat := heros.get_node("CombatJoueur")
-	combat.sans_recharge = true
+	await _commande("/lieu chateau")
+	await _commande("/heros niveau=60")
 	await _commande("/talents meilleurs")
-	await _commande("/ennemis_appeler squelette_guerrier 3")
-	await _images(60)
 	var forces: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/force_des_sorts.json"))
-	var lances := 0
-	for groupe: Variant in forces.values():
-		if groupe is Dictionary:
-			for id: String in groupe:
-				if not is_instance_valid(combat):
-					return
-				var joueur := root.get_node("Joueur")
-				joueur.personnage.set("mana", joueur.personnage.get("mana_max"))
-				if not joueur.capacite(id).is_empty() and combat.lancer(id):
-					lances += 1
-					for i in 6:
-						await _images(8)
-						_voir()
-	print("RELEVE sorts lancés : %d" % lances)
+	var joueur := root.get_node("Joueur")
+	for arme: String in ARMES:
+		await _commande("/objet_donner " + arme)
+		joueur.equiper("arme", arme)
+		await _commande("/ennemis_appeler squelette_guerrier 3")
+		await _images(60)
+		var heros := get_first_node_in_group("joueur") as Node3D
+		if heros == null:
+			return
+		var combat := heros.get_node("CombatJoueur")
+		combat.sans_recharge = true
+		var lances := []
+		for id: String in forces:
+			if id.begins_with("_") or id == "attaque" or not is_instance_valid(combat):
+				continue
+			joueur.personnage.restaurer_tout()
+			combat._recharges.clear()
+			combat._occupe = 0.0
+			if not joueur.capacite(id).is_empty() and combat.lancer(id):
+				lances.append(id)
+				for i in 8:
+					await _images(8)
+					_voir()
+		print("RELEVE %s en main (%s), sorts lancés : %s ; en tout %d et %d" % [arme, joueur.personnage.equipement.obtenir("arme"), lances, _releve.fiches.size(), _releve.ordre.size()])
 
 
 func _immortel() -> void:
 	root.get_node("Joueur").personnage.immortel = true
 
 
+# Une commande que cette carte n'a pas : on revient à la grande carte, et on la redemande.
 func _commande(ligne: String) -> void:
-	print("RELEVE %s : %s" % [ligne, Commandes.executer(ligne).replace("\n", " ").left(140)])
+	for essai in 2:
+		var reponse := Commandes.executer(ligne).replace("\n", " ").left(140)
+		print("RELEVE %s : %s" % [ligne, reponse])
+		await _attendre_la_carte()
+		if essai == 1 or not ("indisponible" in reponse or "inconnue" in reponse):
+			return
+		Commandes.executer("/lieu chateau")
+		await _attendre_la_carte()
+		await _images(200)
+
+
+func _attendre_la_carte() -> void:
 	paused = false
 	await _images(10)
-	# Un changement de carte : la nouvelle s'installe.
 	while current_scene == null or not current_scene.is_node_ready():
 		await process_frame
+	paused = false
 	_immortel()
 
 
