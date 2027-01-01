@@ -245,6 +245,9 @@ func _a_neuf() -> void:
 		await _cliquer(bottes)
 	_verifier(violettes != "" and _joueur.inventaire.possede(violettes), "les bottes violettes s'achètent (%s)" % violettes)
 	await _photo("thibault_acheter_reputation_9")
+	if _images_dans != "":
+		_boutique.fermer()
+		return  # les images sont prises : la suite est la même sans rendu
 	var legendaires := 0
 	var lignes := 0
 	for voulue in 11:
