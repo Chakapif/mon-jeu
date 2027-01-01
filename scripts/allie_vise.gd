@@ -138,20 +138,25 @@ func _physics_process(delta: float) -> void:
 	if _depuis < ENTRE_DEUX_REGARDS:
 		return
 	for numero: int in _tenus.keys():
-		_suivre(numero, _depuis)
+		if _tenus.has(numero):  # qui écoute a_lache a pu en libérer d'autres
+			_suivre(numero, _depuis)
 	_depuis = 0.0
 	set_physics_process(not _tenus.is_empty())
 
 
 func _suivre(numero: int, ecoule: float) -> void:
 	var fiche: Dictionary = _tenus[numero]
-	if not is_instance_valid(fiche["ennemi"]) or not fiche["ennemi"].est_vivant():
+	if not is_instance_valid(fiche["ennemi"]):
 		_tenus.erase(numero)
 		return
 	var ennemi: Node3D = fiche["ennemi"]
+	if not ennemi.est_vivant():
+		_lacher(ennemi, "il est mort", false)
+		return
 	fiche["reste"] -= ecoule
-	if fiche["tient"] and ennemi.attire_par != self:  # un autre allié l'a pris
+	if fiche["tient"] and ennemi.attire_par != self:
 		_tenus.erase(numero)
+		a_lache.emit(ennemi, "un autre allié l'a pris")
 		return
 	var fin := ""
 	if fiche["reste"] <= 0.0:
@@ -185,7 +190,7 @@ func _lacher(ennemi: Node3D, pourquoi: String, aussitot: bool) -> void:
 	if ennemi.attire_par != self:
 		return
 	ennemi.revenir_au_heros(aussitot)
-	if ennemi.is_inside_tree():
+	if ennemi.is_inside_tree() and ennemi.est_vivant():
 		_noter("%s revient au héros : %s" % [_debug().id_et_lieu(ennemi), pourquoi])
 	a_lache.emit(ennemi, pourquoi)
 
