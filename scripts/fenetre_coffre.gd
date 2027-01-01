@@ -396,7 +396,7 @@ func _construire() -> void:
 	titre.theme_type_variation = &"Titre"
 	titre.tooltip_text = "Ce qui est ici reste à toi jusqu'à la fin de la partie." \
 		if Catalogue.systeme_actif("coffre_perdu_a_la_mort") else "Ce qui est ici reste à toi, même après la mort." \
-		if get_node("/root/Sauvegarde").tout_perdu() else "Ce qui est ici ne se perd jamais."
+		if Catalogue.systeme_actif("tout_perdu_a_la_mort") else "Ce qui est ici ne se perd jamais."
 	titre.mouse_filter = Control.MOUSE_FILTER_PASS
 	titre.add_theme_font_size_override("font_size", 20)
 	entete.add_child(titre)
