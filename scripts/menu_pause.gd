@@ -42,6 +42,7 @@ func _init(carte := "jeu") -> void:
 
 
 func _ready() -> void:
+	add_to_group(&"moments_calmes")
 	var nom := Label.new()
 	nom.name = "NomCarte"
 	nom.text = Cartes.CARTES[_carte]["nom"]
@@ -244,6 +245,11 @@ func montrer_les_touches(oui: bool) -> void:
 
 func est_ouvert() -> bool:
 	return _fond != null and _fond.visible
+
+
+## Le jeu est arrêté derrière : c'est un bon moment pour préparer les matières (matieres/preparation.gd).
+func est_calme() -> bool:
+	return est_ouvert() and Catalogue.systeme_actif("effets_prepares")
 
 
 func ouvrir() -> void:

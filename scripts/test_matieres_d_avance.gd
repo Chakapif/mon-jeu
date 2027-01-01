@@ -9,6 +9,7 @@ const Fiche := preload("res://scripts/matieres/fiche_matiere.gd")
 const Ambiance := preload("res://scripts/matieres/ambiance_matiere.gd")
 const Releve := preload("res://scripts/matieres/releve_des_matieres.gd")
 const Preparation := preload("res://scripts/matieres/preparation.gd")
+const ReserveAllegee := preload("res://scripts/matieres/reserve_allegee.gd")
 const EnJeu := preload("res://scripts/matieres/matieres_en_jeu.gd")
 const ESSAI := "user://essai_matieres.json"
 
@@ -30,7 +31,7 @@ class EnErreur extends "res://scripts/prechauffage.gd":
 		process_mode = Node.PROCESS_MODE_ALWAYS
 
 	func _lancer_les_matieres() -> void:
-		get_tree().root.add_child(Matieres._vue())
+		Matieres.atelier(get_tree()).occupe = true
 		await get_tree().process_frame
 		_matieres_pretes = true
 
@@ -67,6 +68,7 @@ func _lancer() -> void:
 	_la_vraie_liste()
 	await _preparer()
 	await _tenir_le_temps()
+	_la_reserve()
 	await _la_pause()
 	await _compter_en_jeu()
 	print("\n=== %d échec(s) ===" % _echecs)
@@ -166,8 +168,17 @@ func _ecrire_une_liste(combien: int) -> void:
 	Preparation.chemin_liste = ESSAI
 
 
+# Comme à un lancement neuf : l'atelier relit sa liste.
+func _rouvrir(combien: int) -> Node:
+	var ici := root.get_node_or_null(Preparation.NOM)
+	if ici != null:
+		ici.free()
+	_ecrire_une_liste(combien)
+	return Preparation.atelier(self)
+
+
 func _preparer() -> void:
-	_ecrire_une_liste(40)
+	_rouvrir(40)
 	var parts := []
 	var bilan: Dictionary = await Preparation.preparer(self, func(_t: String, part: float) -> void: parts.append(part))
 	var monte := parts.size() >= 2
@@ -175,35 +186,93 @@ func _preparer() -> void:
 		monte = monte and parts[i] >= parts[i - 1]
 	_verifier(bilan["faits"] == 40 and bilan["restent"] == 0 and monte, "quarante préparées, la barre avance sans reculer : %s" % bilan)
 	await process_frame
-	_verifier(not root.has_node(Preparation.NOM), "la vue à part est partie")
+	_verifier(root.find_children("*", "SubViewport", true, false).is_empty(), "la vue à part est partie")
 	bilan = await Preparation.preparer(self)
 	_verifier(bilan["faits"] == 0 and bilan["repris"] == 0, "la carte rouverte ne refait rien")
-	Preparation._dessines.clear()  # comme au lancement suivant
+	Preparation._dessines.clear()
+	_rouvrir(40)
 	bilan = await Preparation.preparer(self)
 	_verifier(bilan["faits"] == 0 and bilan["repris"] == 40, "au lancement suivant, elles se reprennent de la réserve : %s" % bilan)
 
 
-# Une machine lente : chaque image dure 30 ms, et il y a bien plus de matières que de temps.
+# Une machine lente : chaque image dure 120 ms, et il y a bien plus de matières que de temps.
 func _tenir_le_temps() -> void:
-	_ecrire_une_liste(900)
+	_rouvrir(900)
+	_verifier(Preparation.chargement_ms <= 15000, "l'écran de chargement dure quinze secondes de plus, au pire (%d ms)" % Preparation.chargement_ms)
 	var lent := func() -> void: OS.delay_msec(120)
 	process_frame.connect(lent)
-	Preparation.fabriquer_ms = 1200
+	Preparation.chargement_ms = 1200
 	var debut := Time.get_ticks_msec()
 	var bilan: Dictionary = await Preparation.preparer(self)
 	var duree := Time.get_ticks_msec() - debut
 	process_frame.disconnect(lent)
-	Preparation.fabriquer_ms = 60000
-	_verifier(duree <= 1500 and bilan["restent"] > 0, "le temps est tenu sur une machine lente : %d ms pour 1200, il en reste %d" % [duree, bilan["restent"]])
-	bilan = await Preparation.preparer(self)
-	_verifier(bilan["restent"] == 0 and bilan["faits"] > 0, "la fois d'après finit le reste : %s" % bilan)
+	Preparation.chargement_ms = 15000
+	_verifier(duree <= 1400 and bilan["restent"] > 0, "le temps est tenu sur une machine lente : %d ms pour 1200, il en reste %d" % [duree, bilan["restent"]])
+	await _au_calme(bilan["restent"])
+
+
+# Un menu ouvert, et un joueur qui n'y touche pas.
+class Menu extends Node:
+	var calme := true
+
+	func est_calme() -> bool:
+		return calme
+
+
+func _au_calme(restaient: int) -> void:
+	var atelier := Preparation.atelier(self)
+	atelier.set_process(true)
+	atelier._dernier_geste = -10000
+	await _images(20)
+	_verifier(atelier.reste() == restaient, "en jeu, rien ne se prépare")
+	var menu := Menu.new()
+	menu.add_to_group(Preparation.CALME)
+	root.add_child(menu)
+	ReserveAllegee._prete = true
+	await _images(20)
+	var apres: int = atelier.reste()
+	_verifier(apres < restaient and apres >= restaient - 21, "dans un menu, une par image (%d en 20 images)" % (restaient - apres))
+	Input.parse_input_event(InputEventMouseMotion.new())
+	await _images(3)
+	apres = atelier.reste()
+	await _images(20)
+	_verifier(atelier.reste() == apres, "la souris bouge : plus rien, les boutons répondent")
+	atelier._dernier_geste = -10000
+	menu.calme = false
+	await _images(20)
+	_verifier(atelier.reste() == apres and atelier._vue == null, "le menu se ferme : plus rien non plus")
+	menu.free()
+	atelier.set_process(false)
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _la_reserve() -> void:
+	ReserveAllegee.dossier = "user://essai_reserve"
+	DirAccess.make_dir_recursive_absolute("user://essai_reserve/une_carte")
+	FileAccess.open("user://essai_reserve/une_carte/aaa.cache", FileAccess.WRITE).store_string("déjà fabriquée")
+	var etat := ReserveAllegee.poser(["aaa", "bbb"])
+	_verifier(etat == {"la": 1, "posees": 1} and FileAccess.get_file_as_string("user://essai_reserve/une_carte/aaa.cache") == "déjà fabriquée", "une matière déjà fabriquée n'est pas touchée")
+	var f := FileAccess.open("user://essai_reserve/une_carte/bbb.cache", FileAccess.READ)
+	_verifier(f.get_length() == 28 and f.get_buffer(4).get_string_from_ascii() == "GLSC" and f.get_32() == 3 and f.get_32() == 4 and f.get_32() == 0, "l'autre a sa fiche vide, au format de Godot")
+	f.close()
+	_verifier(ReserveAllegee.poser(["aaa", "bbb"])["posees"] == 0, "au lancement suivant, rien à refaire")
+	for nom in ["aaa", "bbb"]:
+		DirAccess.remove_absolute("user://essai_reserve/une_carte/%s.cache" % nom)
+	var lu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ReserveAllegee.LISTE))
+	_verifier(lu["empreintes"].size() > 200 and lu["empreintes"].all(func(e: String) -> bool: return e.length() == 40), "la vraie liste : %d empreintes" % lu["empreintes"].size())
+	_verifier(lu["godot"] == Engine.get_version_info()["string"], "relevée avec le Godot d'aujourd'hui (%s)" % lu["godot"])
 
 
 func _la_pause() -> void:
 	var vivant := Vivant.new()
 	root.add_child(vivant)
 	for avant: bool in [false, true]:
-		_ecrire_une_liste(1000 + int(avant) * 100)
+		Preparation._dessines.clear()
+		_rouvrir(50 + int(avant) * 10)
 		paused = avant
 		var ecran := Entier.new()
 		root.add_child(ecran)

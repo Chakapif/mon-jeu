@@ -25,6 +25,9 @@ const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
 const Passage := preload("res://scripts/passage_de_carte.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
+const Matieres := preload("res://scripts/matieres/preparation.gd")
+const ReserveAllegee := preload("res://scripts/matieres/reserve_allegee.gd")
 ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
 const FORCER_D_AVANCE := "--ouverture-d-avance"
 ## Un test sans fenêtre l'allume aussi.
@@ -80,6 +83,10 @@ func _ready() -> void:
 			OuvertureDAvance.demander(probable, Cartes.CARTES[probable]["scene"], get_node("/root/Debug"))
 	else:
 		set_process(false)
+	if DisplayServer.get_name() != "headless":
+		ReserveAllegee.alleger()
+		add_to_group(Matieres.CALME)  # le joueur lit l'accueil : les matières avancent (est_calme)
+		Matieres.atelier.call_deferred(get_tree())
 	if not _saut_fait:
 		RelanceRendu.noter_le_depart(get_node("/root/Debug"))
 	if OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
@@ -91,6 +98,12 @@ func _ready() -> void:
 	elif demandee != "" and not _saut_fait:
 		_saut_fait = true
 		choisir.call_deferred(demandee)
+
+
+## Rien ne se charge, et c'est pour une de nos cartes : celles du game designer ne préparent rien.
+func est_calme() -> bool:
+	var reglages := String(Cartes.CARTES[dernier_choix()].get("reglages", ""))
+	return not chargement.visible and (reglages == "essai" or reglages.begins_with("essai+" + Monde.PREFIXE))
 
 
 # Rien d'autre ne se lit ici : la carte se lit en tâche de fond sans risque (ouverture_d_avance.gd).
@@ -250,6 +263,7 @@ func _ouvrir(carte: String) -> void:
 		get_tree().change_scene_to_file(chemin)
 		return
 	await _attendre_la_lecture(carte)
+	ReserveAllegee.attendre(get_node("/root/Debug"))  # avant la première matière de la carte
 	# La carte s'installe d'un coup : l'image va s'arrêter, l'écran le dit avant.
 	chargement.text = Mots.dire("installation")
 	Mots.noter(get_node("/root/Debug"), "accueil, %s" % carte, chargement.text)

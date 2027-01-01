@@ -121,12 +121,13 @@ func _preparer_les_matieres() -> void:
 		_silence += 1
 		await get_tree().process_frame
 	get_tree().paused = en_pause
-	# Une erreur de script rend la main comme si tout allait bien : c'est ce qui reste qui le dit.
-	var vue := get_tree().root.get_node_or_null(Matieres.NOM)
-	if vue != null and not vue.is_queued_for_deletion():
+	# Une erreur de script rend la main comme si tout allait bien : l'atelier, resté occupé, le dit.
+	var atelier := get_tree().root.get_node_or_null(Matieres.NOM)
+	if not _matieres_pretes or atelier != null and atelier.occupe:
 		get_node("/root/Debug").noter("matieres", "PRÉPARATION ABANDONNÉE (%s) : le jeu s'ouvre quand même" % (
 			"erreur en route" if _matieres_pretes else "plus de nouvelle depuis %d images" % SANS_NOUVELLE))
-		vue.queue_free()
+		if atelier != null:
+			atelier.queue_free()
 
 
 func _lancer_les_matieres() -> void:
