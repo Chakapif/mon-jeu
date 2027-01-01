@@ -73,19 +73,33 @@ func _vivre(delta: float) -> void:
 
 ## À redéfinir : deux fois par seconde, tant que l'étape est à faire et possible.
 func _suivre() -> void:
-	pass
+	if str(_regle.get("deja", "")) == "talents":
+		_attendre_son_premier_point()
+
+
+# Arrivé avant son premier point de talent : l'objectif dit comment le gagner (« sans_point » des
+# « consignes »), puis redevient le sien.
+func _attendre_son_premier_point() -> void:
+	var talents: RefCounted = get_node("/root/Joueur").talents
+	if talents.points_gagnes() == 0:
+		consigne("sans_point")
+	elif _consigne == "sans_point":
+		_rendre_la_fiche()
+		noter("étape %s : son premier point est là, l'objectif dit « %s »" % [id_etape, etape["journal"]])
+		deroulement.change.emit()
 
 
 ## Vrai si [param quoi] est vraiment fait : l'étape n'a plus rien à demander.
 ##   "loup"    un compagnon est déjà avec le héros ;
-##   "talents" aucun point de talent à placer.
+##   "talents" des points mis, et aucun à placer ; avant son premier point, rien n'est fait.
 func deja(quoi: String) -> bool:
 	var joueur := get_node("/root/Joueur")
 	match quoi:
 		"loup":
 			return not joueur.compagnon.is_empty()
 		"talents":
-			return joueur.talents == null or joueur.talents.points_restants() <= 0
+			return joueur.talents == null or not joueur.talents.actif() \
+				or joueur.talents.points_gagnes() > 0 and joueur.talents.points_restants() <= 0
 	return false
 
 
@@ -117,7 +131,9 @@ func consigne(temps: String) -> void:
 	_garder_la_fiche()
 	var dite: Dictionary = _regle.get("consignes", {}).get(temps, _fiche_d_avant)
 	for champ: String in ["journal", "ou"]:
-		etape[champ] = dite.get(champ, _fiche_d_avant[champ])
+		etape[champ] = str(dite.get(champ, _fiche_d_avant[champ])).replace("{premier_point}", str(Catalogue.arbre_talents().get("niveaux_par_point", 1)))
+	if dite.has("repere"):
+		montrer(vecteur(dite["repere"]))
 	noter("étape %s : l'objectif dit « %s »" % [id_etape, etape["journal"]])
 	deroulement.change.emit()
 

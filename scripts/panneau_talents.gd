@@ -555,7 +555,8 @@ func _sans_case() -> HFlowContainer:
 
 func _mode_d_emploi() -> Label:
 	var texte := Label.new()
-	texte.text = "Un point tous les %d niveaux, %d au plus par branche.\n" % [int(Catalogue.arbre_talents()["niveaux_par_point"]), int(Catalogue.arbre_talents()["au_plus_par_branche"])] \
+	texte.text = "Ton arme frappe seule ; chaque sort s'apprend ici, parade et esquive comprises.\n" \
+		+ "Un point tous les %d niveaux, %d au plus par branche.\n" % [int(Catalogue.arbre_talents()["niveaux_par_point"]), int(Catalogue.arbre_talents()["au_plus_par_branche"])] \
 		+ "Un clic prend, un second clic rend le point.\n" \
 		+ "Change d'avis quand tu veux, hors combat : clique l'autre option.\n" \
 		+ "Mélange les branches : tout ce que tu prends agit.\n" \

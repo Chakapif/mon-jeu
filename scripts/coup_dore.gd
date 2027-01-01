@@ -23,6 +23,8 @@ extends RefCounted
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const SYSTEME := "coups_dores_etourdissent"  # systemes.json, réservé à « essai »
+const DIT := &"parade_expliquee"  # sur le héros : quand l'écran l'a dit
+const RAPPEL_MS := 60000
 const SON := "choc"   # un bruit sourd de pierre, choix provisoire (data/sons.json)
 
 
@@ -72,6 +74,7 @@ static func toucher(joueur: Node, attaque: String, qui: Variant, pare: bool) -> 
 		_noter(debug, "« %s » de %s, à %s : non paré, mais l'étourdissement n'a pas pris" % [attaque, de, ou])
 		return false
 	_noter(debug, "« %s » de %s, à %s : non paré, étourdi %.1f s" % [attaque, de, ou, secondes])
+	_dire_la_parade(joueur, debug)
 	var sons := joueur.get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer(SON, (joueur as Node3D).global_position if joueur is Node3D else null)
@@ -80,6 +83,21 @@ static func toucher(joueur: Node, attaque: String, qui: Variant, pare: bool) -> 
 			_noter(debug, "fin de l'étourdissement par « %s » de %s : %d de vie perdue pendant" % [
 				attaque, de, maxi(vie_avant - _vie(joueur), 0)]))
 	return true
+
+
+# Il ne sait pas encore parer (arbre de talents) : l'écran dit pourquoi il est étourdi et où
+# la parade s'apprend, une fois par RAPPEL_MS au plus.
+static func _dire_la_parade(joueur: Node, debug: Node) -> void:
+	var donnees := joueur.get_node_or_null("/root/Joueur")
+	var ciblage := joueur.get_node_or_null("Ciblage")
+	if donnees == null or ciblage == null or not Catalogue.systeme_actif("arbre_talents") or donnees.talents.sait_parer():
+		return
+	var ici := Time.get_ticks_msec()
+	if joueur.has_meta(DIT) and ici - int(joueur.get_meta(DIT)) < RAPPEL_MS:
+		return
+	joueur.set_meta(DIT, ici)
+	ciblage.message("Étourdi : un coup doré se pare. La parade s'apprend dans tes talents", 4.0)
+	_noter(debug, "dit à l'écran : la parade s'apprend dans les talents")
 
 
 ## Une zone au geste « parer » qui frappe (effet_zone.gd) : chaque héros dedans, debout

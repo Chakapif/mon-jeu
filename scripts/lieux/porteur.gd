@@ -6,7 +6,7 @@ extends Node
 ##     var porteur := Porteur.de(heros)      le crée au premier besoin
 ##     porteur.prendre(objet)                clic droit sur l'objet, ou F
 ##     porteur.poser(point, cap)             F : à ses pieds, ou sur le support à portée
-##     porteur.lancer(but)                   la touche du bouclier
+##     porteur.lancer(but)                   la touche de la parade (case_qui_lance())
 ##     porteur.lacher(vers)                  arraché par un ennemi, ou mort du héros
 ##
 ## Tant qu'il porte, le bouclier ne se lève plus : sa touche lance. Appui bref, droit
@@ -35,6 +35,7 @@ const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
+const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
 const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const NOM := "Porteur"
 const SUPPORTS := &"supports_a_porter"
@@ -159,6 +160,39 @@ func sur_la_touche_du_bouclier(id: String) -> bool:
 	var rang: int = get_node("/root/Joueur").personnage.sorts.obtenir_barre().find(id)
 	if rang >= 0 and rang < 9 and Input.is_action_pressed("sort_%d" % (rang + 1)):
 		_touche = "sort_%d" % (rang + 1)
+		_depuis = 0.0
+		return true
+	return lancer(_droit_devant())
+
+
+# La case d'un sort qui lève la garde ; -1 : aucune.
+func _case_de_la_parade() -> int:
+	var barre: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
+	for i in barre.size():
+		if barre[i] != "" and Catalogue.obtenir_capacite(barre[i]).get("effet", "") == "blocage":
+			return i
+	return -1
+
+
+## Vrai quand la parade n'est pas dans la barre : avec l'arbre de talents, elle s'apprend, et
+## ce qu'il porte doit pouvoir partir sans elle.
+func une_autre_case_lance() -> bool:
+	return Catalogue.systeme_actif("arbre_talents") and _case_de_la_parade() < 0
+
+
+## La case de la barre qui lance ce qu'il porte : celle de la parade ; sans elle, la première
+## case vide ; la barre pleine, la dernière.
+func case_qui_lance() -> int:
+	if not une_autre_case_lance():
+		return _case_de_la_parade()
+	var barre: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
+	return barre.find("") if "" in barre else barre.size() - 1
+
+
+## La touche de cette autre case.
+func sur_la_case(index: int) -> bool:
+	if Input.is_action_pressed("sort_%d" % (index + 1)):
+		_touche = "sort_%d" % (index + 1)
 		_depuis = 0.0
 		return true
 	return lancer(_droit_devant())
@@ -403,7 +437,8 @@ func _expliquer() -> void:
 	if _explique:
 		return
 	_explique = true
-	_heros.get_node("Ciblage").message("Main prise : la touche du bouclier lance, %s pose" % preload("res://scripts/noms_de_touches.gd").des_actions(["fouiller"]), 4.0)
+	_heros.get_node("Ciblage").message("Main prise : %s lance, %s pose" % [NomsDeTouches.de_la_case(case_qui_lance()) if une_autre_case_lance() else "la touche du bouclier",
+		NomsDeTouches.des_actions(["fouiller"])], 4.0)
 
 
 # « F : la planter près du gardien », tant qu'il la porte. La touche est lue dans les réglages.

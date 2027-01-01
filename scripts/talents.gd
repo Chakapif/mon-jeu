@@ -5,7 +5,8 @@ extends RefCounted
 ## Porté par joueur.gd, sauvegardé avec la partie. Tout ce qui se règle est dans
 ## data/talents.json ; l'écran est panneau_talents.gd.
 ##
-## Un point tous les trois niveaux, et chacun change la façon de jouer : un sort, une
+## Au niveau 1, il ne sait rien : son arme frappe seule. Un point tous les « niveaux_par_point »
+## niveaux, communs à toutes les branches, et chacun change la façon de jouer : un sort, une
 ## transformation d'un sort (« demande »), ou une règle. « demande » : un talent, ou un « choix »
 ## (une de ses options suffit) ; une liste : l'un d'eux suffit. Des talents de même « choix »
 ## s'excluent : en prendre un autre remplace le premier. Les branches se mélangent, tous les
@@ -196,7 +197,8 @@ func talents_perdus() -> Array:
 ## Vrai tant que le joueur n'a pas lu que l'arbre a changé et que ses points sont à replacer
 ## (annonce_talents.gd). « dit » reste avec les arbres d'avant, dans le compte.
 func changement_a_dire() -> bool:
-	return actif() and (_rendus or not _anciens.is_empty() and not bool(_anciens.get("dit", false))) and points_restants() > 0
+	return actif() and (_rendus or not _anciens.is_empty() and not bool(_anciens.get("dit", false))) \
+		and (points_restants() > 0 or points_gagnes() == 0)
 
 
 func changement_dit() -> void:
@@ -219,6 +221,35 @@ func points_mis(id_branche := "") -> int:
 
 func points_restants() -> int:
 	return maxi(points_gagnes() - points_mis(), 0) if actif() else 0
+
+
+## Le niveau où vient le prochain point ; 0 : il les a tous.
+func niveau_du_prochain_point() -> int:
+	var tous_les := int(Catalogue.arbre_talents().get("niveaux_par_point", 1))
+	var niveau := (points_gagnes() + 1) * tous_les
+	return niveau if niveau <= Catalogue.niveau_max() else 0
+
+
+## Vrai tant qu'il a un point et n'en a encore mis aucun : l'écran lui dit où apprendre.
+func premier_point_a_mettre() -> bool:
+	return points_restants() > 0 and points_mis() == 0
+
+
+## Ce que dit une case vide de la barre : où un sort s'apprend, et quand. [param touche] : celle de l'arbre.
+func ou_apprendre(touche: String) -> String:
+	if points_restants() > 0:
+		return "Rien ici. Un sort s'apprend dans tes talents, touche %s : %d point%s à placer" % [
+			touche, points_restants(), "s" if points_restants() > 1 else ""]
+	var niveau := niveau_du_prochain_point()
+	if points_gagnes() == 0:
+		return "Rien ici : ton arme frappe seule. Premier sort au niveau %d, dans tes talents" % niveau
+	return "Rien ici. Prochain point de talent au niveau %d" % niveau if niveau > 0 else "Rien ici : tous tes points sont placés"
+
+
+## Vrai si, parmi les sorts qu'il sait, l'un arrête un coup doré (bouclier, Détourner, Dispersion).
+func sait_parer() -> bool:
+	return _personnage.sorts.obtenir_sorts_connus().any(func(sort: Sort) -> bool:
+		return Catalogue.obtenir_capacite(sort.id).get("effet", "") in ["blocage", "dispersion"])
 
 
 ## Pourquoi [param id] ne peut pas être pris ; "" s'il peut. Une autre option du même choix
@@ -391,7 +422,10 @@ func relire_les_arbres(lu: Dictionary) -> void:
 	if _anciens.has("version"):
 		_anciens["version"] = int(_anciens["version"])  # relu d'un fichier, un nombre a une virgule
 	if not lu.is_empty() and int(lu.get("version", 1)) != _version():
+		var avant_eux := _anciens
 		_anciens = {"version": int(lu.get("version", 1)), "arbres": lu.get("arbres", [])}
+		if not avant_eux.is_empty():
+			_anciens["anciens"] = avant_eux
 		lu = {}
 	var lus = lu.get("arbres")
 	arbres = []
@@ -602,6 +636,9 @@ func charger_dictionnaire(donnees: Dictionary, sus: Array = []) -> void:
 			_places[String(id)] = int(places[id])
 	# Une partie d'avant : un talent qui transforme un sort qu'elle n'a pas rend son point.
 	_rendus = not _sans_ce_qui_manque(_rangs).is_empty()
+	# Écrite avec un autre arbre : même sans un point à replacer, ses sorts d'avant n'y sont plus.
+	if int(donnees.get("version", 1)) != _version() and not sus.is_empty():
+		_rendus = true
 	if not _tient(_rangs):
 		_rangs = {}
 	var deja = donnees.get("perdus")
