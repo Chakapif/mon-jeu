@@ -41,7 +41,7 @@
 			"id": "aldric",
 			"type": "parler",
 			"qui": "aldric",
-			"journal": "Aldric se met en travers du chemin, à l'entrée de l'arène.",
+			"journal": "Aldric se met en travers du chemin, à l'entrée de l'arène. Parle-lui.",
 			"phrases": [
 				{
 					"qui": "aldric",

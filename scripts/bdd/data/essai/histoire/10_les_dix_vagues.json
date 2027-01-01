@@ -21,7 +21,7 @@
 			"id": "mur",
 			"type": "parler",
 			"qui": "roland",
-			"journal": "Roland attend dans la cour, à ses mannequins, près du mur des noms.",
+			"journal": "Roland attend dans la cour, à ses mannequins, près du mur des noms. Parle-lui.",
 			"phrases": [
 				{
 					"qui": "roland",
@@ -73,7 +73,7 @@
 		{
 			"id": "cavalier",
 			"type": "aller",
-			"journal": "Un homme selle son cheval, au pied de la statue du cavalier.",
+			"journal": "Un homme selle son cheval, au pied de la statue du cavalier. Va le voir.",
 			"lieu": [
 				88,
 				0,
