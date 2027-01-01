@@ -7,7 +7,7 @@ Les questions de game design sont dans les [issues](https://github.com/Chakapif/
 Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai sauf mention, liste du 31/12, version e.
 
 - [ ] Vie maximale : une partie de la version c (niveau 60, 20 talents) rouverte sur la carte d'essai passe de 7 200 à 8 280 (essai 038185) ; pas reproduit avec une partie écrite par main (test_talents_rouverts, toutes les cartes, avec et sans bisou). Pistes : la part d'un bisou écrite dans points_de_vie_max, ou 900 points de vie d'équipement (8 280 / 1,2 − 7 200 / 1,2) comptés seulement à la réouverture
-- [ ] Quête 5 : le navire fantôme glisse sur l'herbe et traverse six arbres et un rocher ; il lui manque une mer
+- [ ] Quête 5 : le navire fantôme glisse sur l'herbe, à l'ouest des arbres ; il lui manque une mer
 - [ ] Changer de carte arrête l'image plusieurs secondes, jusqu'à 18 au retour du grand siège
 - [ ] Une vague ou les dragons peuvent arriver au milieu d'une scène de l'histoire (quêtes 4, 6, 7 et 13)
 - [ ] Quête 13 : le combat contre Cethiel peut durer dix minutes, cinq sont voulues

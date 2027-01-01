@@ -67,6 +67,7 @@ func _lancer() -> void:
 	_la_route()
 	await _pendant_une_scene()
 	await _pres_de_la_coque()
+	await _par_dessus_bord()
 	Horloge.imposee = 0
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
@@ -194,3 +195,31 @@ func _pres_de_la_coque() -> void:
 		var fait := Vector2(_heros.global_position.x - de.x, _heros.global_position.z - de.z).length()
 		_verifier(_heros.is_on_floor() and absf(_heros.global_position.y) < 2.0 and fait > 5.0,
 			"%s : au passage en %s ; lui parti, debout en %s, %.0f m à pied" % [place[0], ou.snappedf(0.1), _heros.global_position.snappedf(0.1), fait])
+
+
+# Le navire en marche, un saut par-dessus le flanc, d'un côté puis de l'autre : il tombe à terre et marche.
+func _par_dessus_bord() -> void:
+	print("-- Par-dessus bord --")
+	for cote: float in [1.0, -1.0]:
+		await _le_faire_venir()
+		_heros.velocity = Vector3.ZERO
+		_heros.global_position = _navire.pont.to_global(Vector3(2.6 * cote, 3.2, 1.0))
+		_heros.reset_physics_interpolation()
+		await _secondes(0.8)
+		_verifier(_navire.a_bord and _heros.is_on_floor(), "debout contre le flanc, en %s" % _navire.pont.to_local(_heros.global_position).snappedf(0.1))
+		_heros.tourner(angle_difference(_heros.cap, cote * PI / 2.0))
+		Input.action_press("avancer")
+		for essai in 3:
+			Input.action_press("sauter")
+			await _secondes(0.1)
+			Input.action_release("sauter")
+			await _secondes(1.4)
+			if not _navire.a_bord:
+				break
+		await _secondes(1.0)
+		Input.action_release("avancer")
+		await _secondes(0.5)
+		_verifier(not _navire.a_bord and _heros.is_on_floor() and absf(_heros.global_position.y) < 2.0,
+			"sauté, debout à terre en %s, à %.0f m du navire" % [_heros.global_position.snappedf(0.1), absf(_navire.pont.to_local(_heros.global_position).x)])
+		_horloge.finir("navire")
+		await _secondes(0.5)

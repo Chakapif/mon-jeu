@@ -660,12 +660,20 @@ func _tester_le_navire(cale: Node3D) -> void:
 		cale.soeur.subir_degats(999999)
 	_verifier(_a_dit("[histoire] cale : la sœur d'Isaure se relève"), "au journal : elle se relève")
 	_verifier(await _attendre(func() -> bool: return _a_dit("[histoire] cale : la scène finie (elle à terre)"), 3.0), "elle à terre, le navire peut repartir")
-	# Il redescend comme il est monté, à pied, pendant que le navire avance ; puis il marche à terre.
-	_verifier(await _marcher(pont, [Vector3(2.9, 0.0, -4.5), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, 1.8), Vector3(3.0, 0.0, 3.0),
-		Vector3(9.5, 0.0, 3.0), Vector3(14.5, 0.0, 3.0)], "de la trappe à la terre, par le mât", 0.8, 40.0), "à pied, de la trappe jusqu'à terre")
+	# Il redescend pendant que le navire avance : à pied jusqu'au flanc, puis d'un saut par-dessus bord, comme
+	# les captifs (du pont, le mât brisé est trop haut pour s'y remettre à pied). Puis il marche à terre.
+	_verifier(await _marcher(pont, [Vector3(2.9, 0.0, -4.5), Vector3(2.9, 0.0, -1.6), Vector3(2.9, 0.0, 1.0)], "de la trappe au flanc", 0.5, 40.0),
+		"à pied, de la trappe au flanc")
+	_joueur.tourner(angle_difference(_joueur.cap, PI / 2.0))
+	Input.action_press("avancer")
+	Input.action_press("sauter")
+	await _images(6)
+	Input.action_release("sauter")
+	await _images(60)
+	Input.action_release("avancer")
 	await _images(30)
 	_verifier(not navire.a_bord and _joueur.is_on_floor() and _joueur.global_position.y < 2.0, "il est à terre, debout, en %s" % _joueur.global_position.snappedf(0.1))
-	_verifier(await _marcher(null, [_joueur.global_position + Vector3(20.0, 0.0, 0.0)], "en s'éloignant", 1.0, 15.0), "et il s'en va à pied, rien ne le retient")
+	_verifier(await _par_les_chemins(navire.greve(), "du navire à la grève", 30.0), "et il s'en va à pied, rien ne le retient")
 	_joueur.get_node("CombatJoueur").intouchable = false
 	_verifier(await _attendre(func() -> bool: return _combien("[navire] reparti au large") > partis, float(navire.reglages["cloche"]["sursis_s"]) + 3.0),
 		"puis il repart, après son sursis")
