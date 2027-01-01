@@ -6,12 +6,14 @@ extends SceneTree
 ## Sur la carte d'essai, au vrai contrôleur (la touche « avancer » tenue) : le héros marche, et
 ## un enclos de lisses serré, posé pour l'essai, le prend de tous côtés ; il doit revenir, 2 m au plus, en
 ## arrière sur son chemin, avec sa ligne au journal. Pris de même avec une porte refermée
-## derrière lui : il reste de son côté. Pris avec un ennemi au contact : rien. Poussant un mur
+## derrière lui : il reste de son côté. Pris avec un ennemi au contact : remis après 4 s. Encerclé
+## d'ennemis, dos à un mur ou dans un coin, étourdi, ou mené par autre chose : jamais. Poussant un mur
 ## de face, exprès, ou le longeant de biais : rien. Entré sous une forme en pente trop basse (la rampe
 ## du phare, 31/12), touche tenue ou tapotée : il en ressort. Partie rouverte déjà coincé, sans
 ## chemin gardé : remis à côté, jamais de l'autre côté d'une herse.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 var _joueur: CharacterBody3D
 var _lignes: Array[String] = []
@@ -48,16 +50,21 @@ func _lancer() -> void:
 		if ennemi is Node3D and ennemi.global_position.distance_to(_joueur.global_position) < 60.0:
 			ennemi.global_position += Vector3(0.0, 80.0, 0.0)  # au-dessus des essais : un ennemi proche l'éteint
 	_verifier(_joueur.has_node("Decoincer"), "le filet est sur le héros")
+	var depart: Vector3 = _joueur.global_position
 	await _pris()
 	await _pris_porte_fermee()
 	await _pris_ennemi_au_contact()
-	await _pris_un_mort_a_cote()
 	await _mur_pousse_expres()
 	await _le_mur_de_biais()
 	await _sous_une_forme_basse(false)
 	await _sous_une_forme_basse(true)
 	for barrage in ["", "herse tout autour", "herse derrière", "porte derrière"]:
 		await _rouvert_deja_coince(barrage)
+	_joueur.global_position = depart
+	await _pris_un_mort_a_cote()
+	await _encercle(false)
+	await _encercle(true)
+	await _pris_sans_pouvoir_pousser()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -109,8 +116,10 @@ func _marcher_puis_prendre(decale: Vector3, avec: Callable) -> Dictionary:
 	var blocs := _prendre(pris_en)
 	var autres: Array = avec.call(pris_en)
 	var ligne := ""
-	for i in 60 * 5:
+	var images := 0
+	for i in 60 * 7:
 		await physics_frame
+		images += 1
 		for l in _lignes:
 			if "[heros] coincé" in l:
 				ligne = l
@@ -124,7 +133,7 @@ func _marcher_puis_prendre(decale: Vector3, avec: Callable) -> Dictionary:
 		if corps is StaticBody3D:
 			corps.queue_free()
 	await _images(5)
-	return {"ligne": ligne, "pris_en": pris_en, "apres": apres}
+	return {"ligne": ligne, "pris_en": pris_en, "apres": apres, "secondes": images / 60.0}
 
 
 func _pris() -> void:
@@ -165,8 +174,9 @@ func _pris_ennemi_au_contact() -> void:
 		return
 	if is_instance_valid(pris[0]):
 		pris[0].global_position = pris[1]
-	_verifier(fin["ligne"] == "", "en combat, rien ne se passe")
-	_verifier(fin["apres"].distance_to(fin["pris_en"]) < 0.5, "il n'a pas été déplacé")
+	_verifier("remis" in fin["ligne"] and "malgré le combat" in fin["ligne"], "pris par le décor, un ennemi vivant à un mètre : remis quand même, et le journal le dit")
+	_verifier(fin["secondes"] > 3.8 and fin["secondes"] < 4.6, "pas avant d'avoir poussé quatre secondes (%.1f s)" % fin["secondes"])
+	_verifier(fin["apres"].distance_to(fin["pris_en"]) < 2.2, "à %.1f m de là, pas plus" % fin["apres"].distance_to(fin["pris_en"]))
 
 
 # Abattu, il reste dans le groupe tant que son corps est là : il ne retient plus le filet.
@@ -187,6 +197,86 @@ func _pris_un_mort_a_cote() -> void:
 	if is_instance_valid(mort):
 		mort.queue_free()
 	await _images(5)
+
+
+# Un ennemi qui bloque n'est pas un décor qui bloque : douze secondes à pousser, le filet ne fait rien.
+func _encercle(dans_un_coin: bool) -> void:
+	var nom := "dans un coin" if dans_un_coin else "dos à un mur"
+	print("-- encerclé d'ennemis, %s --" % nom)
+	await _poser(_joueur.global_position + Vector3(-6.0, 0.0, 0.0))
+	var c: Vector3 = _joueur.global_position
+	# Devant lui (-z) les ennemis ; derrière (+z) le mur, et un second à +x dans le coin.
+	var murs: Array = [_mur(c + Vector3(0.0, 1.5, 0.36 + 0.15), Vector3(6.0, 3.0, 0.3))]
+	if dans_un_coin:
+		murs.append(_mur(c + Vector3(0.36 + 0.15, 1.5, 0.0), Vector3(0.3, 3.0, 6.0)))
+	var autour: Array[Node3D] = []
+	for i in 9:
+		var angle := PI * i / 8.0
+		var place := c + Vector3(cos(angle), 0.0, -sin(angle)) * 0.77  # corps à corps : 0,35 m de rayon pour lui, 0,40 pour eux
+		if dans_un_coin and place.x > c.x + 0.2:
+			continue
+		# Un vrai squelette, sans ses gestes ni ses pas ; son corps est posé à part, pour qu'il soit tout de suite là.
+		var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+		ennemi.id_pnj = "squelette_guerrier"
+		ennemi.position = place
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+		current_scene.add_child(ennemi)
+		var corps := StaticBody3D.new()
+		corps.collision_layer = 2
+		var forme := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.4
+		capsule.height = 1.7
+		forme.shape = capsule
+		forme.position.y = 0.85
+		corps.add_child(forme)
+		corps.process_mode = Node.PROCESS_MODE_ALWAYS
+		ennemi.add_child(corps)
+		autour.append(ennemi)
+	_joueur.global_position = c
+	await _images(2)
+	_lignes.clear()
+	var filet: Node = _joueur.get_node("Decoincer")
+	var pris: bool = filet._pris_de_tous_cotes()
+	var decor: bool = filet._pris_par_le_decor()
+	var saut := 0.0
+	for touche: String in ["avancer", "reculer", "pas_droite"]:
+		Input.action_press(touche)
+		for i in 60 * 4 + 30:
+			var avant: Vector3 = _joueur.global_position
+			await physics_frame
+			saut = maxf(saut, _joueur.global_position.distance_to(avant))
+		Input.action_release(touche)
+	print("        bloqué de tous côtés : %s, par le décor seul : %s ; %d ennemis autour" % [pris, decor, autour.size()])
+	_verifier(pris and not decor, "%s : bloqué de tous côtés, mais pas par le décor" % nom)
+	_verifier(not _lignes.any(func(l: String) -> bool: return "[heros] coincé" in l) and saut < 0.3, "le filet ne l'a jamais déplacé (%.2f m au plus en une image)" % saut)
+	for n: Node in murs + autour:
+		n.queue_free()
+	await _images(5)
+
+
+# Dans l'enclos : étourdi, ou mené par un autre script, il ne pousse pas vraiment.
+func _pris_sans_pouvoir_pousser() -> void:
+	for cas: String in ["étourdi", "mené par autre chose (assis, une scène)"]:
+		print("-- pris, %s --" % cas)
+		await _poser(_joueur.global_position + Vector3(-6.0, 0.0, 0.0))
+		Input.action_press("avancer")
+		await _images(60)
+		var la: Vector3 = _joueur.global_position
+		var blocs := _prendre(la)
+		_lignes.clear()
+		if cas != "étourdi":
+			_joueur.set_physics_process(false)
+		for i in 60 * 8:
+			if cas == "étourdi" and i % 30 == 0:
+				Etourdissement.appliquer(_joueur, 2.0)
+			await physics_frame
+		_verifier(_joueur.global_position.distance_to(la) < 0.15 and not _lignes.any(func(l: String) -> bool: return "[heros] coincé" in l), "%s : rien" % cas)
+		_joueur.set_physics_process(true)
+		Input.action_release("avancer")
+		for b: Node in blocs:
+			b.queue_free()
+		await _images(200)
 
 
 func _mur_pousse_expres() -> void:
@@ -255,7 +345,8 @@ func _sous_une_forme_basse(tapote: bool) -> void:
 			fond = _joueur.global_position
 	Input.action_release("avancer")
 	await _images(5)
-	print("        ", ligne if ligne != "" else "(rien au journal)", " ; le plus loin : %.2f m" % (ici.z - fond.z))
+	var pres := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e is Node3D and e.global_position.distance_to(fond) < 6.0)
+	print("        ", ligne if ligne != "" else "(rien au journal)", " ; le plus loin : %.2f m ; %d ennemi(s) à moins de 6 m" % [ici.z - fond.z, pres.size()])
 	_verifier(ici.z - fond.z > 1.8, "il est entré dessous")
 	_verifier("remis" in ligne and "PlafondDEssai" in ligne, "remis, le journal nomme la forme")
 	_verifier(_joueur.global_position.z > fond.z + 0.2, "en arrière sur son chemin (%.2f m)" % (_joueur.global_position.z - fond.z))
