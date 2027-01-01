@@ -1,0 +1,31 @@
+{
+	"_lisez_moi": "Les visites d'un joueur curieux (pilote_curieux.gd, curieux=1), faites avant la quête « avant ». « utile_a » : la dernière quête que la visite peut gêner ; le jeu rouvert en route, les visites d'avant encore utiles sont refaites d'abord. « ou », « rayon_m » : pour « lieu », jusqu'où il approche (hors de ce qui réveille un boss).",
+	"visites": [
+		{"avant": "02", "utile_a": "09", "quoi": "trone", "nom": "la grande salle, devant le trône"},
+		{"avant": "02", "utile_a": "03", "quoi": "coffre", "nom": "le coffre personnel"},
+		{"avant": "02", "utile_a": "10", "quoi": "gens", "nom": "ceux de la forteresse"},
+		{"avant": "02", "utile_a": "08", "quoi": "boutiques", "nom": "les étals du marché"},
+		{"avant": "02", "utile_a": "12", "quoi": "forge", "nom": "l'enclume de la forge"},
+		{"avant": "02", "utile_a": "10", "quoi": "mannequin", "nom": "les mannequins de Roland"},
+		{"avant": "02", "utile_a": "18", "quoi": "lieu", "nom": "le mur des noms", "ou": [81, 0, 9], "rayon_m": 3},
+		{"avant": "02", "utile_a": "14", "quoi": "longue_vue", "nom": "la longue-vue"},
+		{"avant": "02", "utile_a": "02", "quoi": "portes", "nom": "les portes de la forteresse"},
+		{"avant": "03", "utile_a": "13", "quoi": "lieu", "nom": "l'entrée de l'arène", "ou": [128, 0, 108], "rayon_m": 8},
+		{"avant": "03", "utile_a": "09", "quoi": "toit", "nom": "le toit du donjon et son souffle"},
+		{"avant": "04", "utile_a": "15", "quoi": "tour", "nom": "la tour du dôme", "ou": [0, 0, 172]},
+		{"avant": "04", "utile_a": "04", "quoi": "canon", "nom": "le canon de la tour de guet"},
+		{"avant": "06", "utile_a": "08", "quoi": "lieu", "nom": "l'allée du géant, jusqu'à ses pieds", "ou": [-160, 0, 160], "rayon_m": 7},
+		{"avant": "06", "utile_a": "09", "quoi": "trone", "nom": "le trône, une fois encore"},
+		{"avant": "06", "utile_a": "07", "quoi": "lieu", "nom": "le nuage des orages, de loin", "ou": [-108, 0, 75], "rayon_m": 50},
+		{"avant": "07", "utile_a": "08", "quoi": "lieu", "nom": "les ruines sous la neige, de loin", "ou": [-152, 0, -6], "rayon_m": 32},
+		{"avant": "07", "utile_a": "09", "quoi": "lieu", "nom": "le tumulus, de loin", "ou": [-108, 0, -80], "rayon_m": 36},
+		{"avant": "08", "utile_a": "16", "quoi": "lieu", "nom": "la rive du lac", "ou": [67, 0, -100], "rayon_m": 12},
+		{"avant": "09", "utile_a": "10", "quoi": "mannequin", "nom": "les mannequins de Roland"},
+		{"avant": "09", "utile_a": "12", "quoi": "forge", "nom": "l'enclume de la forge"},
+		{"avant": "10", "utile_a": "12", "quoi": "trone", "nom": "la grande salle"},
+		{"avant": "10", "utile_a": "12", "quoi": "gens", "nom": "ceux de la forteresse"},
+		{"avant": "12", "utile_a": "14", "quoi": "longue_vue", "nom": "la longue-vue"},
+		{"avant": "13", "utile_a": "15", "quoi": "lieu", "nom": "le feu de la forteresse", "ou": [80, 0, 9], "rayon_m": 4},
+		{"avant": "15", "utile_a": "15", "quoi": "gens", "nom": "ceux de la forteresse"}
+	]
+}

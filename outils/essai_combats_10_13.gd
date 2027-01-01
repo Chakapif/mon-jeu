@@ -1,0 +1,481 @@
+extends SceneTree
+## =============================================================================
+## essai_combats_10_13.gd — Essai ciblé d'un pilote de combat des quêtes 10 à 13
+## =============================================================================
+##   godot --headless --path . -s res://outils/essai_combats_10_13.gd -- quete=13 (ou 10b) [acc=4]
+##     [journal=res://essai_pilote_q13.txt] [commit=abc1234]
+##   … -- charger : seulement compiler les scripts du dossier et créer les modules (dix secondes)
+## Il trouve des pannes ; il ne prouve jamais que la quête marche.
+##
+## CE QUI EST FABRIQUÉ, et pourquoi (dit aussi en tête de la sortie) :
+##   - une partie neuve dans son propre fichier (user://essai_pilote_combats.json) ;
+##   - l'arbalète commune de niveau 1 en main (la façon « arbalète d'abord » ; choix provisoire :
+##     la partie neuve donne la dague rouillée, l'arbalète vient d'un marchand ou d'un coffre) ;
+##   - les pièces des quêtes d'avant, une par quête (« donne » des fiches), fabriquées par le jeu
+##     (pieces_des_quetes.gd) au niveau de début de leur quête, jamais plus haut, et mises :
+##     c'est ce qu'un joueur a, sans hasard ; les armes suivent l'arbalète tenue ;
+##   - les points de talent placés par l'écran des talents (N, clic sur la case), comme le pilote
+##     de l'alpha (branches « tous » et « elfe » pour l'arbalète) ;
+##   - LA BOURSE ET LE SAC : la bourse vide (0 pièce) et, dans le sac, seulement ce que les
+##     fiches d'avant donnent (« donne » : pièces d'équipement, et les portions de la quête 10
+##     pour les quêtes d'après). Pas plus : ce qu'un joueur ramasse en route n'est pas fabriqué,
+##     le pilote le gagne ici en fouillant les corps (F), l'achète chez Gaspard avec ces pièces-là,
+##     et porte ce qu'il trouve de mieux. Moins fort qu'un vrai joueur : un combat perdu ici
+##     n'est pas une panne.
+## LE MODULE est joué comme par le pilote de l'alpha : debut(essai, etape), image() à chaque
+## image, fin() ; l'essai a les mains du pilote recopiées (_touche, _appuyer, _souris, _clic,
+## _noter, _attendre, _temps, _joueur, _histoire). Une étape que debut() ne prend pas passe
+## par /histoire_passer.
+## LES COMMANDES, et pourquoi :
+##   - /histoire N : les quêtes d'avant faites, la mémoire du monde, le niveau de la fiche ;
+##   - /histoire_passer pour les étapes « parler » et « aller » d'avant le combat : le pilote
+##     de l'alpha les sait, ce n'est pas ce qu'on essaie ici.
+## OÙ IL S'ARRÊTE : l'étape de combat finie, le héros mort (la partie est perdue pour un joueur),
+## ou le temps du module passé. Puis une ligne « TABLEAU | … ».
+## Le journal (journal=) a chaque geste du pilote et chaque ligne du jeu (Debug.ligne_notee),
+## avec l'heure de jeu et la place du héros. Une erreur de script arrête l'essai, en rouge.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Butin := preload("res://scripts/butin.gd")
+const Recit := preload("res://scripts/histoire/recit.gd")
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
+const PARTIE := "user://essai_pilote_combats.json"
+## Les étapes de combat de chaque quête (le reste est passé par /histoire_passer).
+## Par quête : son identifiant, son module, et l'étape où l'essai s'arrête gagné ("" : la quête
+## finie). Les étapes que le module ne sait pas (debut() rend faux) passent par /histoire_passer.
+## Par quête (son identifiant) : l'étape où l'essai s'arrête gagné ("" : la quête finie). Le
+## module est res://outils/pilote_combats/<identifiant>.gd, comme pour le pilote de l'alpha.
+const ESSAIS := {
+	"10_les_dix_vagues": "10_les_dix_vagues/noms",
+	"10b_les_sept_feux": "",
+	"11_la_nuit_du_grand_siege": "",
+	"12_le_visiteur": "",
+	"13_la_dame_du_lac": "",
+}
+const ESSAI_MAX_S := 4000.0
+const MODULE_MAX_S := 1500.0   # le pilote : 900 ; la nuit du siège en demande plus
+
+var _acc := 4
+var _quete := "13"          # comme on la dit : « 10 », « 10b »
+var _fiche := {}
+var _chemin_journal := ""
+var _journal: FileAccess
+var _oreille := Oreille.new()
+var _temps := 0.0           # secondes de jeu (le module y ajoute les siennes)
+var _heros: CharacterBody3D
+var _erreurs := 0
+var _commit := ""
+var _charger_seulement := false
+var _tenues := {}           # touches enfoncées par _touche
+var _joueur: CharacterBody3D:
+	get: return get_first_node_in_group("joueur") as CharacterBody3D
+var _histoire: Node:
+	get: return root.get_node_or_null("Histoire")
+
+
+class Oreille extends Logger:
+	var _verrou := Mutex.new()
+	var _vues: Array[String] = []
+
+	func _log_error(_fonction: String, fichier: String, ligne: int, code: String, raison: String,
+			_editeur: bool, genre: int, _piles: Array[ScriptBacktrace]) -> void:
+		if genre == ERROR_TYPE_WARNING:
+			return
+		_verrou.lock()
+		_vues.append("%s (%s:%d)" % [raison if raison != "" else code, fichier, ligne])
+		_verrou.unlock()
+
+	func prendre() -> Array[String]:
+		_verrou.lock()
+		var vues := _vues
+		_vues = []
+		_verrou.unlock()
+		return vues
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	for mot: String in OS.get_cmdline_user_args():
+		if mot.begins_with("quete="):
+			_quete = mot.substr(6)
+		elif mot.begins_with("acc="):
+			_acc = maxi(1, int(mot.substr(4)))
+		elif mot == "charger":
+			_charger_seulement = true
+		elif mot.begins_with("commit="):
+			_commit = mot.substr(7)
+		elif mot.begins_with("journal="):
+			_chemin_journal = mot.substr(8)
+	if _chemin_journal == "":
+		_chemin_journal = "res://essai_pilote_q%s.txt" % _quete
+	_journal = FileAccess.open(_chemin_journal, FileAccess.WRITE)
+	OS.add_logger(_oreille)
+	root.get_node("Debug").ligne_notee.connect(func(texte: String) -> void: _ecrire("jeu", texte))
+	if _charger_seulement:
+		_charger()
+		return
+	_fiche = Recit.trouver(_quete)
+	var id := str(_fiche.get("id", ""))
+	if not ESSAIS.has(id):
+		_finir("PILOTE", "aucun module pour la quête « %s » (connues : %s)" % [_quete, ESSAIS.keys()])
+		return
+	var essai := {"quete": id, "module": "res://outils/pilote_combats/%s.gd" % id, "fin": ESSAIS[id]}
+	_dire("=== Essai ciblé, quête %s : %s, joué par %s ===" % [_quete, essai["quete"], essai["module"]])
+	_dire("FABRIQUÉ : partie neuve à part (%s) ; arbalète commune niveau 1 en main ; pièces des quêtes d'avant (rang plus petit), au niveau de début de chacune, mises ; talents placés par l'écran N ; bourse vide, au sac seulement les dons des fiches d'avant" % PARTIE)
+	_dire("COMMANDES : /histoire %s (quêtes d'avant, mémoire, niveau de la fiche) ; /histoire_passer pour chaque étape que le module ne joue pas (parler, aller, choisir : celles du pilote de l'alpha)" % _quete)
+	_dire("ARRÊT : %s, héros mort, une étape que le module laisse telle quelle, ou %d s de jeu" % [
+		"l'étape " + essai["fin"] if essai["fin"] != "" else "la quête finie", roundi(ESSAI_MAX_S)])
+	Engine.physics_ticks_per_second = 60 * _acc
+	Engine.max_physics_steps_per_frame = 8 * _acc
+	Engine.time_scale = _acc
+	var sauvegarde := root.get_node("Sauvegarde")
+	for suffixe in ["", ".precedent", ".tmp"]:
+		if FileAccess.file_exists(PARTIE + suffixe):
+			DirAccess.remove_absolute(PARTIE + suffixe)
+	sauvegarde.chemin_carnet = "user://essai_pilote_combats_manches.cfg"
+	sauvegarde._automatique = true
+	sauvegarde._autre_chemin = PARTIE
+	sauvegarde.chemin = PARTIE
+	if ResourceLoader.exists("res://scripts/horloge_du_monde.gd"):
+		load("res://scripts/horloge_du_monde.gd").imposee = 1  # elle tourne, comme pour un joueur
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	for i in 3000:
+		await process_frame
+		if current_scene != null and current_scene.is_node_ready() and current_scene.has_node("Player") and i > 10:
+			break
+	await _attendre(1.0)
+	_heros = current_scene.get_node("Player")
+	var histoire := root.get_node_or_null("Histoire")
+	if histoire == null or histoire.get("deroulement") == null:
+		_finir("JEU", "pas de système histoire sur la carte d'essai")
+		return
+	_fabriquer(histoire.deroulement)
+	_dire("commande : %s" % Commandes.executer("/histoire %s" % _quete))
+	await _attendre(2.0)
+	await _carte_prete()
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	_dire("départ : niveau %d, vie %d, équipement : %s" % [personnage.obtenir_niveau(),
+		_heros.get_node("StatsVitales").pv_max, _equipement()])
+	var inventaire = root.get_node("Joueur").inventaire
+	_dire("départ : bourse %d pièce(s) ; sac : %s" % [int(inventaire.pieces), JSON.stringify(inventaire.vers_dictionnaire())])
+	await _placer_les_points()
+	var module = load(essai["module"]).new()
+	_surveiller()
+	var der = histoire.deroulement
+	var debut := _temps
+	var passees := 0
+	var jouees := 0
+	var etat := ""
+	var mort := false
+	while _temps - debut < ESSAI_MAX_S:
+		var cle: String = der.cle_de_l_etape()
+		if not cle.begins_with(essai["quete"] + "/") or cle == essai["fin"]:
+			etat = "gagné (étape %s)" % (cle if cle != "" else "aucune")
+			break
+		var etape: Dictionary = der.etape_en_cours()
+		var dit := await _jouer_le_module(module, der, etape, cle)
+		if _erreurs > 0:
+			return
+		if dit == "":
+			passees += 1
+			if passees > 20:
+				etat = "bloqué : plus de 20 étapes passées, en cours %s" % cle
+				break
+			_dire("étape %s : pas au module, /histoire_passer → %s" % [cle, Commandes.executer("/histoire_passer")])
+			await _attendre(1.5)
+			await _placer_les_points()
+			continue
+		jouees += 1
+		var bilan: Dictionary = module.get("bilan") if module.get("bilan") is Dictionary else {}
+		_dire(dit)
+		_dire("bilan : %s" % JSON.stringify(bilan))
+		if bilan.get("mort", false) or not _heros_vivant():
+			mort = true
+			etat = "perdu : héros mort à l'étape %s" % cle
+			break
+		if der.cle_de_l_etape() == cle:
+			etat = "bloqué à l'étape %s : %s" % [cle, str(bilan.get("echec", "le module l'a rendue")).left(160)]
+			break
+		await _placer_les_points()
+	if etat == "":
+		etat = "bloqué : %d s de jeu passés, étape %s" % [roundi(ESSAI_MAX_S), der.cle_de_l_etape()]
+	_dire("%d étapes jouées par le module, %d passées par commande" % [jouees, passees])
+	_tableau(etat, _temps - debut, 1 if mort else 0)
+	await _attendre(2.0)
+	_dire("après : étape en cours %s" % der.cle_de_l_etape())
+	_finir("", "")
+
+
+## Comme _jouer_le_module du pilote de l'alpha (outils/pilote_alpha.gd) : debut, image à chaque
+## image tant qu'elle rend vrai, que l'étape dure et que le héros vit, puis fin. Une différence :
+## ici _temps avance d'une image à chaque image (le pilote ne l'avance pas dans cette boucle).
+func _jouer_le_module(module, der, etape: Dictionary, cle: String) -> String:
+	if not bool(await module.debut(self, etape)):
+		return ""
+	var t0 := _temps
+	var images := 0
+	while _heros_vivant() and der.cle_de_l_etape() == cle and _temps - t0 < MODULE_MAX_S:
+		if not bool(module.image(self, etape)):
+			break
+		images += 1
+		await physics_frame
+		_temps += 1.0 / 60.0
+		if _erreurs > 0:
+			return "erreur"
+	await module.fin(self, etape)
+	for code: Key in _tenues.keys():
+		_touche(code, false)
+	return "module, étape %s : %d s, %d images, étape %s" % [cle, roundi(_temps - t0), images,
+		"passée" if der.cle_de_l_etape() != cle else "pas passée"]
+
+
+# --- Les mains du pilote de l'alpha, recopiées (outils/pilote_alpha.gd) ------------------------
+
+func _touche(code: Key, enfoncee: bool) -> void:
+	if enfoncee:
+		_tenues[code] = true
+	else:
+		_tenues.erase(code)
+	var evenement := InputEventKey.new()
+	evenement.physical_keycode = code
+	evenement.keycode = code
+	evenement.pressed = enfoncee
+	Input.parse_input_event(evenement)
+
+
+func _appuyer(code: Key) -> void:
+	_touche(code, true)
+	await process_frame
+	_touche(code, false)
+	await process_frame
+	await process_frame
+
+
+func _souris(ou: Vector2, bouton := MOUSE_BUTTON_NONE, enfonce := false) -> void:
+	if bouton == MOUSE_BUTTON_NONE:
+		var mouvement := InputEventMouseMotion.new()
+		mouvement.position = ou
+		root.push_input(mouvement, true)
+		return
+	var clic := InputEventMouseButton.new()
+	clic.button_index = bouton
+	clic.position = ou
+	clic.pressed = enfonce
+	root.push_input(clic, true)
+
+
+func _clic(ou: Vector2, bouton: MouseButton) -> void:
+	_souris(ou)
+	await process_frame
+	await process_frame
+	_souris(ou, bouton, true)
+	await process_frame
+	_souris(ou, bouton, false)
+	await process_frame
+	await process_frame
+
+
+func _noter(texte: String) -> void:
+	_ecrire("pilote", texte)
+
+
+## Comme _placer_les_points du pilote : N, un clic gauche sur la case du talent, N. Les
+## branches « tous » et « elfe » (celles du pilote pour l'arbalète), un talent qui débloque d'abord.
+func _placer_les_points() -> void:
+	var talents = root.get_node("Joueur").get("talents")
+	if talents == null or talents.points_restants() <= 0:
+		return
+	await _carte_prete()
+	var hud: Node = null
+	for n: Node in current_scene.find_children("*", "", true, false):
+		if n.get("grille_objets") != null:
+			hud = n
+			break
+	var panneau: Control = hud.get("panneau_talents") if hud != null else null
+	if panneau == null:
+		_dire("talents : %d points, pas de panneau des talents à l'écran" % talents.points_restants())
+		return
+	await _appuyer(KEY_N)
+	await _attendre(0.3)
+	var absentes := {}
+	for garde in 40:
+		var choix := ""
+		for t in talents.talents():
+			var id := str(t.get("id", ""))
+			# Un talent « choix » dont l'autre est pris : le cliquer les échangerait, sans point de plus.
+			if not str(t.get("branche", "")) in ["tous", "elfe"] or talents.refus(id) != "" or absentes.has(id) \
+					or talents.pris_a_la_place(id) != "":
+				continue
+			if choix == "" or t.has("debloque") and not talents.talent(choix).has("debloque"):
+				choix = id
+		if choix == "" or talents.points_restants() <= 0:
+			break
+		if not is_instance_valid(panneau):
+			return
+		var case_: Control = null
+		for n: Node in panneau.find_children("*", "Control", true, false):
+			var d = n.get("_donnees")
+			if d is Dictionary and str(d.get("id", "")) == choix and (n as Control).is_visible_in_tree():
+				case_ = n as Control
+				break
+		if case_ == null:
+			absentes[choix] = true
+			continue
+		var avant: int = talents.points_mis()
+		await _clic(case_.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+		await _attendre(0.2)
+		if talents.points_mis() == avant:
+			_dire("talents : clic sur « %s » sans effet (%s) : un autre" % [choix, talents.refus(choix)])
+			absentes[choix] = true
+			continue
+		_dire("talent placé à l'écran : %s (%d restants)" % [choix, talents.points_restants()])
+	if is_instance_valid(panneau) and panneau.visible:
+		await _appuyer(KEY_N)
+
+
+## /histoire peut ouvrir une autre carte (la 11 : le grand siège) : on attend qu'elle soit là.
+func _carte_prete() -> void:
+	for i in 3000:
+		if current_scene != null and is_instance_valid(current_scene) and current_scene.is_node_ready() \
+				and get_first_node_in_group("joueur") != null:
+			break
+		await process_frame
+	_heros = get_first_node_in_group("joueur") as CharacterBody3D
+
+
+func _heros_vivant() -> bool:
+	var heros := get_first_node_in_group("joueur")
+	return heros != null and heros.is_inside_tree() and heros.get_node("CombatJoueur").est_vivant()
+
+
+## « charger » : chaque script du dossier se compile et chaque module se crée, rien d'autre.
+func _charger() -> void:
+	var fautes := 0
+	var dossier := "res://outils/pilote_combats/"
+	for nom: String in DirAccess.get_files_at(dossier):
+		if not nom.ends_with(".gd"):
+			continue
+		var script: Script = load(dossier + nom)
+		var ok := script != null and script.can_instantiate()
+		if ok and nom.begins_with("1") or nom.begins_with("0"):
+			var module = script.new()
+			ok = module.has_method("debut") and module.has_method("image") and module.has_method("fin")
+		_dire("%s %s" % ["[OK]   " if ok else "[ECHEC]", nom])
+		fautes += 0 if ok else 1
+	for v in _oreille.prendre():
+		_dire("[ECHEC] " + v)
+		fautes += 1
+	_dire("charger : %d faute(s)" % fautes)
+	_erreurs = fautes
+	_finir("", "")
+
+
+## Ce qu'un joueur a en arrivant à cette quête, fabriqué par le jeu lui-même.
+func _fabriquer(der) -> void:
+	var joueur := root.get_node("Joueur")
+	var personnage: Personnage = joueur.personnage
+	var arbalete := Butin.cle("arbalete", "commun", 1)
+	joueur.inventaire.ajouter(arbalete, 1)
+	_dire("fabriqué : arbalète %s, mise : %s" % [arbalete, joueur.equiper("arme", arbalete)])
+	for fiche: Dictionary in Recit.quetes(der.dossier):
+		if fiche["rang"] >= _fiche["rang"]:
+			continue
+		var numero := Recit.dite_de(fiche)
+		var niveau := int(fiche.get("niveau", 1))
+		if personnage.obtenir_niveau() < niveau:
+			personnage.gagner_niveaux(niveau - personnage.obtenir_niveau())
+		var dons: Variant = fiche.get("donne", {})
+		var liste: Array = dons if dons is Array else [dons]
+		for rang in liste.size():
+			var don: Variant = liste[rang]
+			if not don is Dictionary or don.is_empty() or don.has("si"):
+				continue  # une pièce sous condition : pas sûre, pas donnée
+			var avant: Dictionary = joueur.inventaire.vers_dictionnaire().duplicate()
+			var donnee := PiecesDesQuetes.donner(joueur, fiche, rang, don)
+			var nouvelle := ""
+			for cle: String in joueur.inventaire.vers_dictionnaire():
+				if int(joueur.inventaire.vers_dictionnaire()[cle]) > int(avant.get(cle, 0)):
+					nouvelle = cle
+			var mise := false
+			if nouvelle != "":
+				mise = joueur.equiper(str(don.get("emplacement", Catalogue.obtenir_objet(Butin.objet_possede(nouvelle)["id"]).get("emplacement", ""))), nouvelle)
+			_dire("fabriqué : quête %s, niveau %d, %s %s → %s%s" % [numero, niveau, don.get("emplacement", don.get("objet", "")),
+				don.get("rarete", ""), nouvelle if donnee else "PAS donnée", ", mise" if mise else ", pas mise"])
+	personnage.restaurer_tout()
+
+
+## Toutes les secondes : une erreur de script arrête l'essai ; une ligne de vie au journal.
+func _surveiller() -> void:
+	while true:
+		await _attendre_reel(1.0)
+		if _verifier_les_erreurs():
+			return
+
+
+func _verifier_les_erreurs() -> bool:
+	var vues := _oreille.prendre()
+	if vues.is_empty():
+		return false
+	for v in vues:
+		_ecrire("erreur", v)
+	_erreurs += vues.size()
+	_finir("JEU ou PILOTE", "SCRIPT ERROR : %s" % vues[0])
+	return true
+
+
+func _tableau(etat: String, secondes: float, morts: int) -> void:
+	var version := _commit if _commit != "" else "?"
+	_dire("TABLEAU | %s | arbalète | essai ciblé : %s | %s | %d s de jeu | %d morts" % [str(_fiche.get("id", _quete)), etat, version, roundi(secondes), morts])
+
+
+func _finir(genre: String, pourquoi: String) -> void:
+	if genre != "":
+		_dire("ARRÊT | %s | %s | %s" % [str(_fiche.get("id", _quete)), genre, pourquoi])
+		if pourquoi.begins_with("SCRIPT ERROR"):
+			_dire("ECHEC : " + pourquoi)
+		_tableau("bloqué : " + pourquoi.left(120), _temps, 0)
+	_dire("=== fini ===")
+	if _journal != null:
+		_journal.flush()
+	(func() -> void: quit(1 if _erreurs > 0 else 0)).call_deferred()
+
+
+func _equipement() -> String:
+	var portes: Dictionary = root.get_node("Joueur").personnage.equipement.portes()
+	var mots: PackedStringArray = []
+	for place: String in portes:
+		mots.append("%s %s" % [place, portes[place]])
+	return ", ".join(mots)
+
+
+func _attendre(secondes: float) -> void:
+	for i in ceili(secondes * 60):
+		await physics_frame
+	_temps += secondes
+
+
+func _attendre_reel(secondes: float) -> void:
+	for i in ceili(secondes * 60):
+		await physics_frame
+
+
+func _dire(texte: String) -> void:
+	print(texte)
+	_ecrire("essai", texte)
+
+
+func _ecrire(qui: String, texte: String) -> void:
+	if _journal == null:
+		return
+	var ou := ""
+	if not is_instance_valid(_heros) or not _heros.is_inside_tree():
+		_heros = get_first_node_in_group("joueur") as CharacterBody3D
+	if is_instance_valid(_heros) and _heros.is_inside_tree():
+		var p := _heros.global_position
+		ou = " (%.0f, %.0f, %.0f)" % [p.x, p.y, p.z]
+	_journal.store_line("[%d:%02d%s] %s : %s" % [int(_temps) / 60, int(_temps) % 60, ou, qui, texte])
+	_journal.flush()

@@ -1,0 +1,37 @@
+{
+	"_": "Le parcours de outils/pilote_alpha.gd : l'histoire de la carte d'essai (docs/conception/2026-12-30-la-ou-rien-ne-meurt.md), dans l'ordre. Une quête est reconnue par l'un de ses « ids », par son « titre », ou par un champ « histoire » égal à « numero » dans quetes.json. « type » : quete (par défaut) ou reveil. PROVISOIRE : ids devinés en attendant les quêtes des agents histoire-acte.",
+	"_morts": "Qui meurt ou part pour de bon dans l'histoire, et après quelle quête : aucune quête suivante ne doit venir de lui.",
+	"morts": [
+		{"apres": 11, "pnj": ["pnj_marchand", "pnj_maitre_d_armes"], "qui": "Gaspard et Roland"},
+		{"apres": 14, "pnj": ["pnj_enchanteresse"], "qui": "Mélusine"}
+	],
+	"_pas_su": "Ce que le pilote ne sait pas jouer : l'étape est « pas essayé », pas « bloquée ».",
+	"pas_su": {
+		"gardien_orages": "le gardien des orages : seule la foudre le fend (lances à planter), le pilote ne sait pas",
+		"garm": "Garm : l'étrangler avec sa chaîne, le pilote ne sait pas",
+		"roi_du_tumulus": "le roi du tumulus : le pilote ne sait pas entrer ni le combat",
+		"aux_ruines.gd": "l'entrée chez Garm (aux_ruines.gd) : le pilote ne sait pas",
+		"aller_au_lieu.gd": "l'entrée d'un lieu (aller_au_lieu.gd, le tumulus) : le pilote ne sait pas"
+	},
+	"etapes": [
+		{"numero": 0, "titre": "Le réveil", "type": "reveil"},
+		{"numero": 1, "titre": "Trois tas d'os", "ids": ["quete_trois_tas_d_os", "quete_premiers_os", "quete_squelettes"]},
+		{"numero": 2, "titre": "La porte", "ids": ["quete_la_porte", "quete_porte", "quete_vagues"], "vagues": true, "_vagues": "sans quête, une vague venue seule est jouée à sa place"},
+		{"numero": 3, "titre": "Le village vide", "ids": ["quete_village_vide", "quete_le_village_vide"]},
+		{"numero": 4, "titre": "Le phare", "ids": ["quete_phare", "quete_le_phare"]},
+		{"numero": 5, "titre": "Trois coups de cloche", "ids": ["quete_trois_coups_de_cloche", "quete_navire"]},
+		{"numero": 6, "titre": "L'église noire", "ids": ["quete_eglise_noire", "quete_l_eglise_noire"]},
+		{"numero": 7, "titre": "Le cercle des orages", "ids": ["quete_cercle_des_orages", "quete_orages"]},
+		{"numero": 8, "titre": "Le chien de la porte", "ids": ["quete_chien_de_la_porte", "quete_garm"]},
+		{"numero": 9, "titre": "Le roi sans couronne", "ids": ["quete_roi_sans_couronne", "quete_tumulus"]},
+		{"numero": 10, "titre": "Les dix vagues", "ids": ["quete_dix_vagues", "quete_les_dix_vagues"]},
+		{"numero": 11, "titre": "La nuit du grand siège", "ids": ["quete_nuit_du_grand_siege", "quete_grand_siege"]},
+		{"numero": 12, "titre": "Le visiteur", "ids": ["quete_visiteur", "quete_le_visiteur"]},
+		{"numero": 13, "titre": "La dame du lac", "ids": ["quete_dame_du_lac", "quete_cethiel"]},
+		{"numero": 14, "titre": "Vorndrak", "ids": ["quete_vorndrak"]},
+		{"numero": 15, "titre": "Celle qui attendait", "ids": ["quete_celle_qui_attendait"]},
+		{"numero": 16, "titre": "Les cinq prisonniers", "ids": ["quete_cinq_prisonniers", "quete_les_cinq_prisonniers"]},
+		{"numero": 17, "titre": "Morvan", "ids": ["quete_morvan"]},
+		{"numero": 18, "titre": "Le Nord s'endort", "ids": ["quete_nord_s_endort", "quete_le_nord_s_endort"]}
+	]
+}
