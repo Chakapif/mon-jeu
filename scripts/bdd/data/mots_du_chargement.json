@@ -2,7 +2,7 @@
 	"_": "mots_du_chargement.gd : ce que disent les écrans de chargement, à chaque moment. L'accueil (accueil.gd) pendant que la carte se lit, l'écran noir de prechauffage.gd quand elle s'installe, le tunnel du train (voyage.gd). Choix provisoire (31/12) : les mots.",
 	"lecture": "Lecture du monde : %d %%",
 	"lecture_aide": "La première fois, cela peut prendre une minute ou plus.",
-	"installation": "Le monde s'installe.\n\nL'image peut rester arrêtée une minute : le jeu travaille.",
+	"installation": "Le monde s'installe.\n\nL'image peut rester arrêtée une minute ou deux. Si Windows dit que le jeu ne répond pas, attends : il travaille.",
 	"attend": "Le jeu t'attend, en pause.\n\nClique dans cette fenêtre : la partie reprend tout de suite.",
 	"pose": "Les lieux se mettent en place : encore %d",
 	"regard": "Préparation de l'image : regard %d sur %d\nElle peut s'arrêter un instant, c'est normal.",

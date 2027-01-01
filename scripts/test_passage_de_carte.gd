@@ -43,6 +43,7 @@ func _lancer() -> void:
 	await _carte_prete("essai")
 	for vers: String in ["grand_siege", "essai"]:
 		await _changer(vers)
+	await _changer_longtemps()
 	await _changer_sans_le_joueur()
 	_verifier(_reste_propre(), "aucun écran ne reste")
 	print("=== PASSAGE DE CARTE : %s ===" % ("OK" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
@@ -97,6 +98,28 @@ func _changer(vers: String) -> void:
 	paused = false
 
 
+# Un premier lancement : l'écran de chargement de la carte dure bien plus d'images que la patience du passage.
+func _changer_longtemps() -> void:
+	if _Passage == null:
+		_verifier(false, "long chargement : rien ne retient les touches")
+		return
+	var faux := CanvasLayer.new()
+	faux.add_to_group("prechauffage")
+	Cartes.aller(self, Cartes.CARTES["grand_siege"]["scene"])
+	while current_scene == null or current_scene.scene_file_path != Cartes.CARTES["grand_siege"]["scene"]:
+		await process_frame
+	current_scene.add_child(faux)
+	for i in _Passage.SANS_CARTE + 100:
+		await process_frame
+	_entree()
+	await process_frame
+	await process_frame
+	_verifier(root.has_node("PassageDeCarte"), "long chargement : l'écran tient plus de %d images" % _Passage.SANS_CARTE)
+	_verifier(not _chat().est_ouvert() and not paused, "long chargement : Entrée n'ouvre toujours pas le chat")
+	faux.queue_free()
+	_verifier(await _carte_prete("grand_siege"), "long chargement : puis le jeu est rendu")
+
+
 # Parti dans une autre fenêtre : la partie attend en pause, l'écran le dit, et reprend à son retour.
 func _changer_sans_le_joueur() -> void:
 	if _Passage == null:
@@ -105,7 +128,7 @@ func _changer_sans_le_joueur() -> void:
 	var la := [false]
 	var avant: Callable = _Passage.joueur_la
 	_Passage.joueur_la = func(_fenetre: Window) -> bool: return la[0]
-	Cartes.aller(self, Cartes.CARTES["grand_siege"]["scene"])
+	Cartes.aller(self, Cartes.CARTES["essai"]["scene"])
 	var dit := ""
 	for i in LONGTEMPS:
 		await process_frame
@@ -116,17 +139,17 @@ func _changer_sans_le_joueur() -> void:
 	var lignes := []
 	var ecouter := func(a: Variant, b: Variant = "", c: Variant = "") -> void: lignes.append("%s %s %s" % [a, b, c])
 	root.get_node("Debug").ligne_notee.connect(ecouter)
-	Cartes.aller(self, Cartes.CARTES["essai"]["scene"])
+	Cartes.aller(self, Cartes.CARTES["grand_siege"]["scene"])
 	for i in 5:
 		await process_frame
 	root.get_node("Debug").ligne_notee.disconnect(ecouter)
-	_verifier(lignes.any(func(l: String) -> bool: return "essai demandée, ignorée" in l), "un deuxième changement demandé pendant l'écran est ignoré, et le journal le dit")
+	_verifier(lignes.any(func(l: String) -> bool: return "grand_siege demandée, ignorée" in l), "un deuxième changement demandé pendant l'écran est ignoré, et le journal le dit")
 	_verifier(dit != "", "joueur parti : le jeu attend en pause et le dit (« %s »)" % dit.get_slice("\n", 0))
 	for i in 120:
 		await process_frame
 	_verifier(paused, "joueur parti : il attend tant qu'il n'est pas revenu")
 	la[0] = true
-	var prete := await _carte_prete("grand_siege")
+	var prete := await _carte_prete("essai")
 	_verifier(prete and not paused, "joueur revenu : la partie reprend tout de suite")
 	_Passage.joueur_la = avant
 

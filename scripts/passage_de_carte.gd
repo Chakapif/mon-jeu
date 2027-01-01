@@ -82,7 +82,8 @@ func _ready() -> void:
 	_fond.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_fond)
 	_texte.text = Mots.dire("installation")
-	_texte.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_texte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
+	_texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # lisible en entier dans une petite fenêtre
 	_texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_texte.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_fond.add_child(_texte)
@@ -116,7 +117,8 @@ func _suivre() -> void:
 	var images := 0
 	while not _arrivee(arbre):
 		await arbre.process_frame
-		images += 1
+		# Une carte neuve peut se préparer aussi longtemps qu'il faut : seule son absence compte.
+		images = 0 if _carte_neuve(arbre) else images + 1
 		if images > SANS_CARTE:
 			_noter("aucune carte n'est venue, l'écran s'en va")
 			queue_free()
@@ -132,10 +134,13 @@ func _suivre() -> void:
 	queue_free()
 
 
+func _carte_neuve(arbre: SceneTree) -> bool:
+	return arbre.current_scene != null and arbre.current_scene.get_instance_id() != _ancienne
+
+
 # La nouvelle carte est là, prête, et son propre écran de chargement est parti.
 func _arrivee(arbre: SceneTree) -> bool:
-	var carte := arbre.current_scene
-	return carte != null and carte.get_instance_id() != _ancienne and carte.is_node_ready() \
+	return _carte_neuve(arbre) and arbre.current_scene.is_node_ready() \
 		and not arbre.get_nodes_in_group("prechauffage").any(func(n: Node) -> bool: return n is CanvasLayer)
 
 
