@@ -3841,7 +3841,7 @@ La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en
 
 **État** : jouable (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
 
-Quand un essai finit (/phase 0, victoire), tes affaires reviennent, ta vie et ta mana sont pleines, /immortel reste comme tu l'avais laissé. Tu retrouves ta place si elle est sûre, sinon la cour des marchands ou le départ. Cinq secondes sans dégât, aussi à l'ouverture d'une partie. Pendant l'essai et trente secondes après, mourir ne fait rien perdre. Avant chaque essai et chaque mort, une copie de ta partie est gardée, les cinq dernières.
+Quand un essai finit (/phase 0, victoire), tes affaires reviennent, ta vie et ta mana sont pleines, /immortel reste comme tu l'avais laissé. Tu retrouves ta place si elle est sûre, sinon la cour des marchands ou le départ. Cinq secondes sans dégât, aussi à l'ouverture d'une partie. Revenu d'un autre monde par son portail, la carte attend que l'image soit là, puis l'écran compte ces cinq secondes : attaquer y met fin. Pendant l'essai et trente secondes après, mourir ne fait rien perdre. Avant chaque essai et chaque mort, une copie de ta partie est gardée, les cinq dernières.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, /plateforme foudre, puis /phase 0. Le message à l'écran dit où tu es.
@@ -3850,6 +3850,8 @@ Quand un essai finit (/phase 0, victoire), tes affaires reviennent, ta vie et ta
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Secondes sans dégât après un retour | 5 | 5 | `scripts/bdd/data/retour_sur.json` |
+| Ce que l'écran dit au retour d'un autre monde | À l'abri encore %d s. Attaquer y met fin. | À l'abri encore %d s. Attaquer y met fin. | `scripts/bdd/data/retour_sur.json` |
+| Les gestes qui ne sont pas une attaque | ["blocage", "dash", "esquive", "teleportation", "bulle", "soin", "bond", "volte"] | ["blocage", "dash", "esquive", "teleportation", "bulle", "soin", "bond", "volte"] | `scripts/bdd/data/retour_sur.json` |
 | Secondes où une mort ne fait rien perdre, après un essai | 30 | 30 | `scripts/bdd/data/retour_sur.json` |
 | Distance d'un ennemi pour qu'un lieu soit sûr (m) | 25 | 25 | `scripts/bdd/data/retour_sur.json` |
 

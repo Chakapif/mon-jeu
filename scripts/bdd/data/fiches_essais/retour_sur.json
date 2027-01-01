@@ -1,13 +1,15 @@
 {
 	"id": "retour_sur",
 	"nom": "Retour sûr après un essai",
-	"description": "Quand un essai finit (/phase 0, victoire), tes affaires reviennent, ta vie et ta mana sont pleines, /immortel reste comme tu l'avais laissé. Tu retrouves ta place si elle est sûre, sinon la cour des marchands ou le départ. Cinq secondes sans dégât, aussi à l'ouverture d'une partie. Pendant l'essai et trente secondes après, mourir ne fait rien perdre. Avant chaque essai et chaque mort, une copie de ta partie est gardée, les cinq dernières.",
+	"description": "Quand un essai finit (/phase 0, victoire), tes affaires reviennent, ta vie et ta mana sont pleines, /immortel reste comme tu l'avais laissé. Tu retrouves ta place si elle est sûre, sinon la cour des marchands ou le départ. Cinq secondes sans dégât, aussi à l'ouverture d'une partie. Revenu d'un autre monde par son portail, la carte attend que l'image soit là, puis l'écran compte ces cinq secondes : attaquer y met fin. Pendant l'essai et trente secondes après, mourir ne fait rien perdre. Avant chaque essai et chaque mort, une copie de ta partie est gardée, les cinq dernières.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Entrée, /plateforme foudre, puis /phase 0. Le message à l'écran dit où tu es.",
 	"trace": "\\[sécurité\\] essai fini",
 	"reglages": [
 		{"nom": "Secondes sans dégât après un retour", "fichier": "scripts/bdd/data/retour_sur.json", "cle": "repit_s"},
+		{"nom": "Ce que l'écran dit au retour d'un autre monde", "fichier": "scripts/bdd/data/retour_sur.json", "cle": "avis"},
+		{"nom": "Les gestes qui ne sont pas une attaque", "fichier": "scripts/bdd/data/retour_sur.json", "cle": "sans_attaque"},
 		{"nom": "Secondes où une mort ne fait rien perdre, après un essai", "fichier": "scripts/bdd/data/retour_sur.json", "cle": "sursis_s"},
 		{"nom": "Distance d'un ennemi pour qu'un lieu soit sûr (m)", "fichier": "scripts/bdd/data/retour_sur.json", "cle": "ennemis_m"}
 	],

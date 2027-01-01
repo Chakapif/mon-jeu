@@ -138,6 +138,9 @@ func _process(delta: float) -> void:
 func passer() -> void:
 	if passe or _hote == null or not is_instance_valid(_hote):
 		return
+	var heros := get_tree().get_first_node_in_group("joueur")
+	if heros != null and heros.process_mode == Node.PROCESS_MODE_DISABLED:
+		return  # le retour d'un autre monde le tient le temps que l'image revienne (passage_monde.gd) : on l'endormirait pour de bon
 	_noter("%s : passée après %.1f s" % [_nom, _depuis])
 	_rond.visible = false
 	part = 0.0
