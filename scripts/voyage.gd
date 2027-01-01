@@ -24,6 +24,7 @@ const Train := preload("res://scripts/train.gd")
 const Voie := preload("res://scripts/voie.gd")
 const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
 const Mots := preload("res://scripts/mots_du_chargement.gd")
+const Passage := preload("res://scripts/passage_de_carte.gd")
 const GROUPE := &"voyage"
 const MORCEAUX := 7
 const LONG := 12.0
@@ -251,6 +252,7 @@ func _voyager() -> void:
 		# Dans le tunnel on roulait vers +Z ; il arrive la locomotive devant.
 		_rendre_la_vue(joueur, gare.train.cap() - PI)
 	await _attendre_que_tout_soit_pret()
+	await Passage.attendre_le_joueur(arbre)
 	if gare != null:
 		gare.entrer_en_gare()
 	get_node("/root/Debug").noter("train", "carte changée : %s, en %.1f s de tunnel" % [carte, _depuis])

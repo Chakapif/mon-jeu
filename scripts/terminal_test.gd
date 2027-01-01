@@ -605,7 +605,10 @@ func _unhandled_key_input(_evenement: InputEvent) -> void:
 
 
 # La pause de la visée (longue_vue.gd) n'empêche pas d'écrire ; celle du menu, si.
+# Pendant l'écran d'un changement de carte (passage_de_carte.gd), Entrée ne l'ouvre pas : il mettrait la partie en pause.
 func _en_jeu() -> bool:
+	if get_tree().get_first_node_in_group("passage_de_carte") != null:
+		return false
 	var scene := get_tree().current_scene
 	return scene != null and scene.has_node("Player") and (not get_tree().paused
 		or get_tree().get_first_node_in_group("contexte_terminal") != null)

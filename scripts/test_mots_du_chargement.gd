@@ -30,7 +30,7 @@ func _lancer() -> void:
 	_verifier(Mots.lecture(0.42).begins_with("Lecture du monde : 42 %") and Mots.lecture(1.7).begins_with("Lecture du monde : 100 %"),
 		"l'accueil dit où en est la lecture (%s)" % Mots.lecture(0.42).get_slice("\n", 0))
 	_verifier(Mots.dire("pose", [3]).ends_with("3") and Mots.dire("regard", [2, 4]).contains("2 sur 4"), "l'écran noir dit ce qu'il pose et prépare")
-	_verifier(Mots.dire("installation").contains("s'arrêter") , "avant que l'image s'arrête, l'écran le dit")
+	_verifier(Mots.dire("installation").contains("rester arrêtée") and Mots.dire("installation").contains("attends"), "avant que l'image s'arrête, l'écran le dit")
 	_verifier(Mots.dire("voyage", ["la carte d'essai"]) == "En route vers la carte d'essai", "le train dit où il va")
 	for cle: String in Mots.mots():
 		_verifier(cle.begins_with("_") or not String(Mots.mots()[cle]).is_empty(), "mot « %s » écrit" % cle)
