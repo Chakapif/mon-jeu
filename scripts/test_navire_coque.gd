@@ -128,8 +128,11 @@ func _sur_sa_route() -> void:
 	print("-- Sur la route du navire")
 	var proue := float(_navire.reglages["navire"]["pont"]["a_z"])
 	var devant: Vector3 = _navire.pont.to_global(Vector3(0.0, 0.0, proue + 3.0))
-	var sol: Variant = load("res://scripts/place_de_combat.gd").terrain(_navire, Vector3(devant.x, 60.0, devant.z))
-	_placer(Vector3(devant.x, (sol if sol != null else devant.y) + 0.1, devant.z))
+	var rayon := PhysicsRayQueryParameters3D.create(Vector3(devant.x, 60.0, devant.z), Vector3(devant.x, -30.0, devant.z), 1,
+		[_heros.get_rid(), _navire.pont.get_rid()])  # le sol, sans le navire qui passe au-dessus
+	var sol := _heros.get_world_3d().direct_space_state.intersect_ray(rayon)
+	_verifier(not sol.is_empty(), "il y a un sol devant la proue")
+	_placer(Vector3(devant.x, (sol["position"].y if not sol.is_empty() else devant.y) + 0.1, devant.z))
 	await _secondes(0.5)
 	var depuis := _lignes.size()
 	var de_suite := 0
