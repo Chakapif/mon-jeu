@@ -68,6 +68,8 @@ func _lancer() -> void:
 	var depart: Array = Catalogue.arbre_talents().get("depart", [])
 	_verifier(_barre().filter(func(s: String) -> bool: return s != "") == depart,
 		"partie neuve : la barre du niveau 1 est celle des données %s" % [_barre()])
+	_verifier(_talents.places_gardees().is_empty() and not _talents.changement_a_dire() and _talents.barre_montree() == _barre(),
+		"partie neuve : rien de grisé, rien « à reprendre » %s" % [_talents.barre_montree()])
 	await _touche(KEY_N)
 	_verifier(_hud.panneau_talents.visible, "la touche N ouvre la fenêtre")
 	for numero in range(1, _hud.panneau_talents._onglets.tab_count):
