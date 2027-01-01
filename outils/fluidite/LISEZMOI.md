@@ -12,6 +12,12 @@ Tout se joue sans fenêtre, sur le serveur : scripts et physique seulement. La c
 | Que coûte un pas d'ennemi, et où ? | `godot --headless --fixed-fps 60 --path . -s res://outils/fluidite/pas_au_sol.gd` |
 | Où passe le temps de la carte graphique ? | sur un vrai poste, au calme : `godot --path . --gpu-profile --audio-driver Dummy -s res://outils/fluidite/carte_graphique.gd` |
 | La façon de bouger a-t-elle changé ? | `allure.gd -- avant.json`, `allure.gd -- apres.json`, puis `comparer_allure.py avant.json apres.json` |
+| Combien de matières se fabriquent encore en jeu ? | avec un écran virtuel : `godot --path . --resolution 320x180 --audio-driver Dummy -s res://outils/fluidite/arrets.gd` |
+| Que coûte ce qui vit loin du héros ? | `loin.gd` (pas encore joué) |
+| L'image a-t-elle changé entre deux versions ? | `vues.gd`, puis `serveur/planche.py` |
+| Que voit-on pendant un chargement ou un changement de carte ? | `chargement.gd`, `passage_vue.gd` |
+
+`serveur/` : les suites de commandes jouées sur le serveur de calcul, une par question.
 
 **Pièges connus**
 - Le profileur ralentit tout : il classe les scripts, il ne donne pas la durée d'une vraie image.

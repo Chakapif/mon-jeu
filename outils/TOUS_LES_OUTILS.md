@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-520 outils, 1 sans en-tête.
+534 outils, 2 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -160,13 +160,27 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `films/scenarios/ver.gd` | Le Ver géant, l'esprit de la terre, à l'arc : au sol, sur son dos, puis dans son ventre. |
 | `films/textes_film.gd` | Les petits textes dans le coin d'un film |
 | `fluidite/allure.gd` | La façon de bouger du héros et d'un ennemi, écrite image par image |
+| `fluidite/arrets.gd` | Combien de matières Godot fabrique encore après l'écran de chargement |
 | `fluidite/carte_graphique.gd` | Où passe le temps de la carte graphique, en un seul lancement |
+| `fluidite/chargement.gd` | <dossier> : ouvre la carte d'essai comme un premier lancement et photographie l'écran de chargement toutes les huit secondes. |
 | `fluidite/coeurs.py` | combien de cœurs une partie seule occupe vraiment, et lesquels de ses fils travaillent. |
 | `fluidite/comparer_allure.py` | comparer_allure.py avant.json apres.json : ce qui a changé dans la façon de bouger (fichiers de allure.gd). |
 | `fluidite/lire_profil.py` | les vingt scripts qui prennent le plus de temps sur le fil principal. |
+| `fluidite/loin.gd` | Ce que coûte, à chaque image, ce qui vit loin du héros sur la grande carte |
 | `fluidite/partie.gd` | Une partie seule, dans un endroit donné, pour savoir où passe le temps |
 | `fluidite/pas_au_sol.gd` | Ce que coûte un pas d'ennemi au grand siège, selon l'endroit et la façon de toucher le sol |
+| `fluidite/passage_vue.gd` | <dossier> : avec un vrai écran, ce que voit le joueur en entrant au grand siège, puis s'il est parti ailleurs. |
 | `fluidite/profil.sh` | profil.sh <siege/cour/lande> <secondes> <sortie.txt> : la même partie, avec le profileur de Godot. |
+| `fluidite/serveur/arrets.sh` | arrets.sh <dossier des outils> : matières fabriquées après le chargement, données neuves |
+| `fluidite/serveur/exporte.sh` | exporte.sh <sortie> <dossier « avant »> : la version Linux des joueurs, avec puis sans le changement, jouée comme eux : premier lancement, puis un second. |
+| `fluidite/serveur/images.sh` | images.sh <sortie> : sur chantier-textures-compressees, l'écart de chaque image, puis quatorze modèles de près. |
+| `fluidite/serveur/mesures.sh` | mesures.sh <dossier des outils> <sortie> <base/jolt> : joué par nebula, dans une copie du jeu. |
+| `fluidite/serveur/panne.sh` | panne.sh <outils> <sortie> : le premier lancement normal, puis avec une préparation cassée exprès après vingt matières |
+| `fluidite/serveur/passage.sh` | passage.sh <dossier « avant »> : l'essai sur la version d'avant (il doit rougir), puis sur la branche |
+| `fluidite/serveur/passage_vue.sh` | **sans en-tête** |
+| `fluidite/serveur/planche.py` | planche.py avant/ apres/ sortie.jpg : paires de mêmes noms, et la différence dix fois plus forte |
+| `fluidite/serveur/vues.sh` | vues.sh <outils> <sortie> <dossier de la branche> : les mêmes vues avant, encore avant (témoin), puis après, dans la même copie. |
+| `fluidite/vues.gd` | <dossier> : la carte d'essai figée, mêmes endroits, à l'œil nu puis avec l'air de la longue-vue. |
 | `forces_et_vies.gd` | Ce que le héros retire par seconde, et la vie de ceux qu'il affronte |
 | `foudre/chevalier/attente.py` | attente.py corps.glb : « attente », sa pose d'origine (les deux mains sur l'épée plantée), qui respire à peine ; « a_terre » ; et la course calmée. |
 | `foudre/chevalier/au_sol.py` | au_sol.py entree.glb sortie.glb [nom de geste …] : pose le corps au sol pendant une mort (sinon il finit couché dans le vide). |
