@@ -703,6 +703,7 @@ func _mourir() -> void:
 	_changer(Gardien.TOMBE)
 	_changer_etat(Etat.MORT)
 	_jouer(anim_mort, true)
+	_laisser_butin_fixe(INF, 2.0)  # comme tout ennemi (ennemi.gd), jusqu'à la fouille
 	mort.emit()
 	vaincu.emit()
 
