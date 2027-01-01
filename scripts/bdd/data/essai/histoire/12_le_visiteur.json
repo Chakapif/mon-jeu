@@ -74,9 +74,8 @@
 			"fini_par": "temps : une scène minutée par le jeu, dès que le héros est dans la cour",
 			"type": "script",
 			"script": "res://scripts/histoire/acte3/visiteur.gd",
-			"quand": "carte_ouverte:essai",
-			"trace": "\\[carte\\] ouverte : essai",
-			"exemple": "[carte] ouverte : essai",
+			"trace": "\\[histoire\\] passage : portails",
+			"exemple": "[histoire] passage : portails",
 			"journal": "Un vieil homme attend dans la cour vide.",
 			"lieu": [
 				66.5,
