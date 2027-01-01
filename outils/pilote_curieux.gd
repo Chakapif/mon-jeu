@@ -58,7 +58,11 @@ func _dire(quoi: String) -> void:
 func _trone(_v: Dictionary) -> String:
 	var trone: Node3D = c._au_script("scripts/trone_grande_salle.gd")
 	await c._trone({"lieu": [105, 0, 0]})
-	return "fait" if is_instance_valid(trone) and trone.get("_vu") == true else "PAS fait, ou rien ne le dit"
+	var devant: bool = is_instance_valid(trone) and trone.get("_vu") == true
+	var roi := ", pas de roi à qui parler"
+	if p._pnj("pnj_vieux_roi") != null and not c._arret():
+		roi = ", le vieux roi répond" if await c._parler_au_roi() else ", le vieux roi ne répond PAS"
+	return ("fait" if devant else "PAS fait, ou rien ne le dit") + roi
 
 
 func _lieu(v: Dictionary) -> String:
@@ -90,7 +94,7 @@ func _gens(_v: Dictionary) -> String:
 		if c._arret():
 			break
 		var lui: Node3D = p._pnj(id)
-		if lui == null or p._histoire.has_method("attend") and p._histoire.attend(id):
+		if lui == null or id == "pnj_vieux_roi" or p._histoire.has_method("attend") and p._histoire.attend(id):
 			continue
 		await p._aller_vers(lui, 1.8, 40.0)
 		await p._se_defendre(null)

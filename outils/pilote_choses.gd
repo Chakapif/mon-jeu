@@ -700,7 +700,7 @@ func _enchanter(_etape: Dictionary) -> void:
 				break
 			_noter("pièce %d sur %d : %s" % [k + 1, combien, fenetre.bilan.text])
 		if fenetre.bouton_enchanter.disabled:
-			_noter("« Enchanter » grisé : %s" % fenetre.bilan.text)
+			_noter("« Graver » grisé : %s" % fenetre.bilan.text)
 		else:
 			await _clic_bouton(fenetre.bouton_enchanter)
 			await _clic_bouton(fenetre.bouton_oui)
@@ -744,6 +744,30 @@ func _trone(etape: Dictionary) -> void:
 		p._touche(KEY_W, false)
 		p._lacher_les_pivots()
 		await p._attendre(0.6)
+		if etape.get("type") == "parler" and not _arret():
+			await _parler_au_roi()
+
+
+## Depuis la PR 1915, passer devant ne suffit plus : un clic droit sur le vieux roi, à moins de 4 m.
+func _parler_au_roi() -> bool:
+	var roi: Node3D = p._pnj("pnj_vieux_roi")
+	if roi == null:
+		_noter("le vieux roi n'est pas sur la carte")
+		return false
+	await p._viser(roi)
+	if not is_instance_valid(roi):
+		return false
+	var ouvert := false
+	for haut: float in [1.2, 1.7, 0.7]:
+		await _cliquer(roi.global_position + Vector3.UP * haut)
+		await p._attendre(0.5)
+		ouvert = p._dialogue.est_ouvert()
+		if ouvert or _finie():
+			break
+	_noter("clic droit sur le vieux roi, à %.1f m : %s" % [_loin(roi.global_position), "« %s »" % str(p._dialogue.texte.text).left(60) if ouvert else "rien ne s'ouvre"])
+	await p._fermer_le_dialogue()
+	await p._attendre(0.4)
+	return ouvert
 
 
 ## Les trois volées du donjon (donjon_ouvert.tscn), dans le repère du bâtiment : le pied, puis chaque palier.

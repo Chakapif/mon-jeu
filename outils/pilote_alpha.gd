@@ -73,9 +73,8 @@ const LOIN_M := 40.0
 const RIEN_S := 60.0              # rien ne se passe : l'étape est rouge
 const ETAPE_MAX_S := 300.0        # au plus, pour une étape qu'on fait encore
 const SUR_PLACE_M := 20.0         # plus près : l'étape se passe sur place, pas besoin de dire où
-## Dire où : un repère qu'on voit dans le décor, et un côté.
-const REPERES_DU_DECOR := "château|porte|cour|route|chemin|lac|village|phare|église|butte|pierres|tour|forge|mur|gorge|île|ruines|tumulus|navire|côte|plateforme|portail|nuage|colline|forêt|bois|rivière|pont|cimetière|bûcher|feu|falaise|plage|épave|cloche|cale|maison|puits|neige|montagne|escalier|donjon|marché|arbre|rocher|grotte|tombe|eau|rive|quai|dôme|cascade"
-const COTES := "nord|sud|l'est|ouest|gauche|droite|derrière|devant|au-dessus|dessous|sous|au pied|au bout|au fond|en haut|en bas|à côté|près|loin|face|au bord|au-delà|vers"
+## Dire où : un repère qu'on voit dans le décor.
+const REPERES_DU_DECOR := "château|porte|cour|route|chemin|lac|village|phare|église|butte|pierres|tour|forge|mur|gorge|île|ruines|tumulus|navire|côte|plateforme|portail|nuage|colline|forêt|bois|rivière|pont|cimetière|bûcher|feu|falaise|plage|épave|cloche|cale|salle|trône|arche|arène|forteresse|étal|maison|puits|neige|montagne|escalier|donjon|marché|arbre|rocher|grotte|tombe|eau|rive|quai|dôme|cascade"
 
 var _acc := 4
 var _chemin_table := "res://alpha_table.md"
@@ -941,9 +940,8 @@ func _jouer_l_histoire() -> void:
 			_noter("étape %s (%s) : « %s » ; à l'écran %s ; minimap %s" % [cle, etape["type"], etape.get("journal", ""),
 				"oui" if ecran else "NON", "oui" if carte else "NON"])
 			var dit := await _faire_l_etape(der, etape, cle, ligne)
-			if _curieux != null and str(etape["type"]) in ["battre", "script"] and not _a_terre and not _fini and not _fini_sur_mort \
-					and _heros_la() and not _sans_pause() and not _dans_un_monde():
-				await _ramasser_autour(25.0)  # le corps du boss, à la touche F, comme un joueur
+			if cle in BOSS_A_FOUILLER and der.cle_de_l_etape() != cle and not _a_terre and not _fini and not _fini_sur_mort and _heros_la():
+				await _fouiller_le_boss(cle)
 			if await _reprendre_l_etape(cle):
 				continue
 			if _fini_sur_mort:
@@ -2274,6 +2272,26 @@ func _sur_une_autre_carte() -> bool:
 
 
 ## Les étapes en chemin faites pour de vrai (outils/pilote_choses.gd).
+## Ces deux boss ne se combattent qu'une fois, et portent leur butin (butin.json, « sans_hasard »).
+const BOSS_A_FOUILLER := {"07_le_cercle_des_orages/gardien": "gardien_orages", "08_le_chien_de_la_porte/garm": "garm"}
+var _butin_dit: PackedStringArray = []  # ce que le jeu a écrit : « laisse, sans hasard », « tout est pris »
+
+
+## Comme un joueur : il va au corps, F, jusqu'à ce que tout soit pris. Il dit ce que le jeu en a écrit.
+func _fouiller_le_boss(cle: String) -> void:
+	await _attendre(3.0)  # le corps tombé, son butin se pose au bout de deux secondes
+	await _ramasser_autour(40.0)
+	await _attendre(0.5)
+	var qui: String = BOSS_A_FOUILLER[cle]
+	var dit := Array(_butin_dit).filter(func(l: String) -> bool: return l.contains(qui))
+	var laisse := dit.any(func(l: String) -> bool: return l.contains("laisse, sans hasard"))
+	var pris := dit.any(func(l: String) -> bool: return l.contains("tout est pris"))
+	var bilan := "FOUILLE | %s | %s, %s | %s" % [cle, "butin laissé" if laisse else "AUCUN butin laissé au journal",
+		"tout est pris" if pris else "PAS tout pris", " ; ".join(PackedStringArray(dit)) if not dit.is_empty() else "rien d'écrit"]
+	print(bilan)
+	_noter(bilan)
+
+
 var _curieux = null   # outils/pilote_curieux.gd (curieux=1)
 
 
@@ -2420,10 +2438,8 @@ func _dit_ou(fiche: Dictionary, etape: Dictionary, premiere: bool) -> String:
 			textes.append(str(phrase.get("texte", "")))
 	var tout := " ".join(textes).to_lower()
 	var decor := RegEx.create_from_string("(^|[^a-zà-ÿ])(%s)" % REPERES_DU_DECOR).search(tout) != null
-	var cote := RegEx.create_from_string("(^|[^a-zà-ÿ])(%s)($|[^a-zà-ÿ])" % COTES).search(tout) != null
-	if decor and cote:
-		return ""
-	return "ni repère du décor ni côté" if not decor and not cote else ("pas de repère du décor" if not decor else "pas de côté")
+	# Le côté ne s'écrit plus dans l'objectif : la minimap et la grande carte le montrent.
+	return "" if decor else "pas de repère du décor"
 
 
 func _ligne_vide(numero: int, titre: String, id: String, bloque: String) -> Dictionary:
@@ -2453,6 +2469,15 @@ func _finir_la_ligne(ligne: Dictionary, debut: float) -> void:
 	_ecrire_la_table()
 
 
+## Le repère de l'étape en cours. Le groupe en a parfois un second, le but d'après (en_chemin.gd,
+## « montre_aussi » : le phare, pendant qu'on va au canon) : celui-là ne dit pas où aller maintenant.
+func _repere_du_but() -> Node3D:
+	for n: Node in get_nodes_in_group("but_histoire"):
+		if n is Node3D and not n.is_queued_for_deletion() and not String(n.name).begins_with("AussiHistoire"):
+			return n as Node3D
+	return null
+
+
 ## La première minute (depart) : ce que voit un joueur neuf, puis Maëlle rejointe à pied.
 func _verifier_le_depart() -> void:
 	var der = _histoire.deroulement
@@ -2461,7 +2486,7 @@ func _verifier_le_depart() -> void:
 	await _image("depart")
 	var etape: Dictionary = der.etape_en_cours()
 	var maelle := _pnj(_pnj_du_guide())
-	var but := get_first_node_in_group("but_histoire") as Node3D
+	var but := _repere_du_but()
 	var ecran := _a_l_ecran(der, etape)
 	var carte := _sur_la_minimap(etape)
 	_noter("DÉPART : héros en %s ; étape %s « %s » ; à l'écran %s ; minimap %s ; repère du but %s ; Maëlle %s" % [_arrondi(depart),
@@ -2597,7 +2622,7 @@ func _faire_l_etape(der, etape: Dictionary, cle: String, ligne: Dictionary) -> S
 		type = "secours"
 		fait = "marché au repère de secours"
 	# Le repère du but (ecran_histoire.gd, groupe « but_histoire ») : là où la minimap envoie.
-	var but := get_first_node_in_group("but_histoire") as Node3D
+	var but := _repere_du_but()
 	if cle == "11_la_nuit_du_grand_siege/coffre" and _traversee != "":
 		return await _coffre_de_l_aube(der, cle)
 	if type != "secours" and not _sur_une_autre_carte() and but != null and but.is_inside_tree() and not type in ["parler", "porter"] and not _enfant_dehors(cle) \
@@ -4005,6 +4030,8 @@ func _sur_ligne_notee(texte: String) -> void:
 		_ecrire("jeu", texte)
 		_derniere_ligne_jeu = texte.left(200)
 		_voir_si_le_jeu_fait_attendre(texte)
+		if texte.contains("laisse, sans hasard") or texte.contains("tout est pris"):
+			_butin_dit.append(texte.left(170))
 		if texte.begins_with("[chute]"):
 			_chute_a = _temps
 		if texte.contains("[degats_recus]") and _temps - _chute_a > 2.0:  # une chute n'est pas un coup
@@ -4436,7 +4463,7 @@ func _portails_a_eviter() -> Array:
 	_passages = _passages.filter(func(n: Variant) -> bool: return is_instance_valid(n))
 	if _module_joue != "" or dans_un_monde:
 		return _portails_lus
-	var but := get_first_node_in_group("but_histoire") as Node3D
+	var but := _repere_du_but()
 	if but != null and _histoire != null and is_instance_valid(_histoire) and _est_en_chemin(_histoire.deroulement.etape_en_cours()):
 		but = null  # une chose en chemin (l'arche de Gnipa, quête 8) : un joueur pressé la laisse
 	for n: Node3D in _passages:
