@@ -154,7 +154,10 @@ func _eveil() -> void:
 	_verifier(await _attendre(func() -> bool: return _talos.etat == Chasse.Etat.MARCHE, 8.0), "le héros sur le parvis : il s'éveille et se met en marche")
 	_verifier(_lieu.fil_rompu and not _lieu.fil.noue(), "le fil est rompu")
 	_verifier(_journal("[labyrinthe] le fil se rompt"), "au journal : le fil se rompt")
-	_verifier(_lieu._cases_du_fil().is_empty(), "plus aucune case n'est gelée par le fil : les murs bougent partout")
+	var gelees: Dictionary = _lieu._cases_du_fil()
+	var route: Array[int] = _talos.route_gardee()
+	_verifier(gelees.size() == route.size() and route.all(func(c: int) -> bool: return gelees.has(c)),
+		"le fil ne gèle plus rien : les murs bougent partout, sauf sur la route de Talos vers le héros (%d case(s))" % route.size())
 	_verifier(is_equal_approx(_lieu.rythme_des_murs, float(_talos.chasse["murs_toutes_les_s"])), "les murs mugissent plus souvent : toutes les %.0f s" % _lieu.rythme_des_murs)
 	_verifier(not _lieu.retour_permis(), "le portail du retour s'éteint pendant le combat")
 	_verifier(_talos.corps_a_menager().size() == 1, "les murs le ménagent : il est parmi les corps à ne pas enfermer")
