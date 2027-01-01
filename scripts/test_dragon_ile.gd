@@ -95,11 +95,11 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").chemin = CHEMIN
 	root.get_node("Sauvegarde").demarrer()
 	await _ouvrir()
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.personnage.definir_niveau(NIVEAU)
 	await _images(120)
 	await _il_se_pose()
 	await _on_le_frappe_partout()
+	await _le_pique_l_atteint()
 	await _il_ne_pousse_personne()
 	await _retaper_la_commande()
 	await _retaper_la_vague()
@@ -233,6 +233,29 @@ func _on_le_frappe_partout() -> void:
 	await _poser(_autour(180.0, 1.5))
 	_verifier(cible.distance_bord(_corps.global_position) < 2.0 and _corps.global_position.distance_to(_sommet()) > 10.0,
 		"derrière, c'est la queue qu'on frappe, à %.0f m du milieu du corps" % _corps.global_position.distance_to(_sommet()))
+
+
+# Avec une épée : le piqué vaut pour toutes les armes.
+func _le_pique_l_atteint() -> void:
+	print("\n-- Le piqué de l'elfe --")
+	current_scene.get_node("CommandesStyles").style(PackedStringArray(["elfe", "rare"]))
+	_joueur.equiper("arme", "epee:rare")
+	await _images(30)
+	var combat := _corps.get_node("CombatJoueur")
+	var pique: Node = combat.pouvoirs.pique
+	for degres in [0.0, 90.0, 180.0]:
+		combat.rendre_tous_les_sorts()  # sinon le dragon tourne pendant la recharge
+		await _poser(_autour(degres, 4.0))
+		await _attendre(func() -> bool: return combat.lancer("pique"))
+		var avant := _pv()
+		var plonge := pique.en_cours() as bool
+		await _attendre(func() -> bool: return not pique.en_cours(), 300)
+		var perdu: int = avant - _pv()
+		await _images(3)  # l'élan part à l'image suivante
+		var monte: bool = _corps.velocity.y > 0.0
+		var retombe: bool = await _attendre(_corps.is_on_floor, 300)
+		_verifier(plonge and perdu > 0, "à %d degrés de sa tête : il plonge et le blesse de %d" % [degres, perdu])
+		_verifier(monte and retombe and _corps.global_position.distance_to(_sommet()) < 22.0, "puis il rebondit et retombe sur l'île")
 
 
 func _il_ne_pousse_personne() -> void:

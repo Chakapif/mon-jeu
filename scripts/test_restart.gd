@@ -16,7 +16,7 @@ const MEMOIRE := "user://test_restart_jeanzantest_evenements.json"
 const QUETE := "quete_vagues"
 const IMAGES_PAR_S := 60
 ## Un combat contre Cethiel bien entamé, comme dans test_cethiel_au_reveil.gd.
-const COMBAT := '{"acquis":{"iles":true},"etat":{"etape":2.0,"lieu_boss":[62.7087783813477,20.2459125518799,-66.1883926391602],"morts":[],"phase":"combat","releves":1.0,"vie_dragon":[7100,1]},"manche":10}'
+const COMBAT := '{"acquis":{"iles":true},"etat":{"etape":2.0,"lieu_boss":[62.7087783813477,20.2459125518799,-66.1883926391602],"morts":[],"phase":"combat","releves":0.0,"vie_dragon":[7100,1]},"manche":10}'
 
 var _echecs := 0
 var _messages := OS.get_cache_dir().path_join("test_restart_%d" % OS.get_process_id())  # le chat du test

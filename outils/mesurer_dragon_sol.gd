@@ -43,7 +43,6 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").chemin = CHEMIN
 	root.get_node("Sauvegarde").demarrer()
 	await _ouvrir()
-	_joueur.quetes.passer("quete_premiers_os")
 	_joueur.personnage.definir_niveau(NIVEAU)
 	await _images(120)
 	print("=== Niveau %d, il réagit en %.1f s, %s ===" % [NIVEAU, _reaction, "cartes : " + cartes])

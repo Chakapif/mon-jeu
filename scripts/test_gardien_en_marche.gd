@@ -26,7 +26,7 @@ func _lancer() -> void:
 		"marche": [_il_part, _il_casse_la_herse, _dans_la_cour, _battu_au_chateau],
 		"foule": [_son_astuce_en_chemin, _son_saut_en_chemin, _a_l_abri_en_plein_saut],
 		"attente": [_sans_vague, _lancee_aupres_de_luthien, _battu_dans_son_coin, _la_vague_de_cethiel],
-		"quitter": [_quitte_en_chemin, _quitte_tous_abattus, _sans_vague_dans_le_fichier],
+		"quitter": [_quitte_en_chemin, _quitte_tous_abattus, _quitte_au_pied_du_donjon, _sans_vague_dans_le_fichier],
 		"fin": [_la_commande_d_un_seul_coup, _la_commande, _les_arrets, _le_heros_meurt],
 	}
 	var voulus := OS.get_cmdline_user_args()
@@ -294,11 +294,17 @@ func _battu_dans_son_coin() -> void:
 func _la_vague_de_cethiel() -> void:
 	print("\n-- La vague de Cethiel --")
 	await _coin_ouvert(10, 400.0)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	_joueur.quetes.accepter("quete_vagues")
 	await _secondes(35.0)
 	_verifier(_vagues.numero == 10 and _vagues._total == 0 and not _en_route() and _gardiens() == 1, "aucune foule : il reste dans son coin")
 	_verifier(not &"epreuve" in _vagues._retenues, "et ne retient pas la fin du combat")
+	if not _joueur.personnage.est_vivant():  # le combat du lac l'a tué : les essais suivants le veulent debout
+		await _attendre_l_ecran(6.0)
+		await _fermer_l_ecran()
+		await _attendre_le_retour()
 	_vagues.arreter()
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	await _secondes(0.5)
 
 
@@ -348,6 +354,24 @@ func _quitte_tous_abattus() -> void:
 	_verifier(_vagues.en_cours() and _gardiens() == 1 and _ogre() != null, "dans son coin : la vague l'attend aussi")
 	await _jusqu_a(_en_route, 40.0)
 	_verifier(_en_route() and _gardiens() == 1, "et il part à son heure (%.1f s)" % _vagues._depuis)
+
+
+# Vu du ciel, le premier sol au-dessus de lui est le rebord du donjon.
+func _quitte_au_pied_du_donjon() -> void:
+	print("\n-- Quitter pendant qu'il frappe le donjon --")
+	await _en_marche()
+	_joueur.assaut.atteinte = true
+	var siege: Node = _vagues.get_node("SiegeDuDonjon")
+	_ogre().global_position = siege._ou[0] + Vector3.UP * 0.1
+	_ogre().marche.reprendre_au_plus_pres()
+	await _jusqu_a(func() -> bool: return siege.a_une_place(_ogre()) and _ogre().marche.arrive(), 20.0)
+	var ici := _ogre().global_position
+	var rebord: float = _vagues._au_sol(ici).y
+	_verifier(siege.a_une_place(_ogre()) and ici.y < 1.0 and rebord > 3.0, "témoin : il est au pied du mur (%.1f m), sous le rebord (%.1f m)" % [ici.y, rebord])
+	await _quitter_et_revenir()
+	await _secondes(1.5)
+	_verifier(_en_route() and _ogre().global_position.distance_to(ici) < 1.0, "partie rouverte : toujours en bas, à %.2f m de là" % _ogre().global_position.distance_to(ici))
+	_vagues.arreter()
 
 
 func _sans_vague_dans_le_fichier() -> void:

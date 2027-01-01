@@ -1251,7 +1251,7 @@ func _declarer_commandes() -> void:
 	table.ajouter("vague", "vague de Luthien (N : la vague N, porte : la foule devant la porte, stop : arrêter)", commande)
 	table.ajouter("chateau", "vie du château, de 1 à 100 : /chateau 10", _commande_chateau)
 	table.ajouter("dragon", "le combat du dragon vert, tout de suite : Cethiel vaincu, juste avant le sommet", _commande_dragon)
-	table.ajouter("fin", "montrer l'écran de fin, sans rien perdre : foule, seul, dragon, mur, gardien, chute, chateau, record, victoire", _commande_fin)
+	table.ajouter("fin", "montrer l'écran de fin, sans rien perdre : foule, seul, dragon, mur, gardien, mini_boss, chute, chateau, record, victoire", _commande_fin)
 
 
 func _commande_chateau(arguments: PackedStringArray) -> String:
@@ -1292,9 +1292,9 @@ func _monter_au_dragon() -> void:
 func _commande_fin(arguments: PackedStringArray) -> String:
 	var genre := arguments[0].to_lower() if not arguments.is_empty() else "foule"
 	var causes := {"foule": "Squelette guerrier", "seul": "Squelette guerrier", "dragon": "souffle de Cethiel", "mur": "mur de feu du dragon vert",
-		"gardien": "Ogre des cimes", "chute": "une chute", "chateau": CHUTE, "record": "Squelette guerrier", "victoire": ""}
+		"gardien": "Ogre des cimes", "mini_boss": "Ogre des cimes", "chute": "une chute", "chateau": CHUTE, "record": "Squelette guerrier", "victoire": ""}
 	if not causes.has(genre):
-		return "Usage : /fin foule, seul, dragon, mur, gardien, chute, chateau, record ou victoire"
+		return "Usage : /fin foule, seul, dragon, mur, gardien, mini_boss, chute, chateau, record ou victoire"
 	if _ecran != null or not _bilan.is_empty():
 		return "Un écran est déjà là."
 	var autour := 9 if genre in ["foule", "record"] else 1 if genre == "seul" else 0

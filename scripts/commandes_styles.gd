@@ -9,6 +9,7 @@ const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const COULEURS := {"blanc": "commun", "vert": "peu_commun", "bleu": "rare", "violet": "epique", "orange": "legendaire"}
 const AUTRES_NOMS := {"chevalier": "guerrier", "magicien": "mage"}
+const AUTRES_RARETES := {"epic": "epique", "épic": "epique", "épique": "epique", "légendaire": "legendaire"}
 
 var _combat: Node
 
@@ -21,7 +22,7 @@ func _init(combat: Node) -> void:
 
 
 func _ready() -> void:
-	Commandes.ajouter("style", "enfiler un style : guerrier, elfe, mage ou rien (ajoute une rareté : /style elfe legendaire)", style)
+	Commandes.ajouter("style", "enfiler un style : guerrier, elfe, mage ou rien (ajoute une couleur : /style elfe violet)", style)
 	Commandes.ajouter("niveau", "changer de niveau et revoir l'arrivée des sorts : /niveau 10", niveau)
 	Commandes.ajouter("carte", "recevoir une carte, d'une couleur ou en blanc : /carte armure orange", carte)
 	Commandes.ajouter("ulti", "remplir la jauge de coup ultime", ulti)
@@ -38,8 +39,9 @@ func style(arguments: PackedStringArray) -> String:
 	if not reglages["arme_du_style"].has(voulu):
 		return "Usage : /style guerrier, /style elfe, /style mage ou /style rien"
 	var rarete := arguments[1].to_lower() if arguments.size() > 1 else Butin.RARETE_COMMUNE
+	rarete = COULEURS.get(rarete, AUTRES_RARETES.get(rarete, rarete))
 	if not Catalogue.lister_raretes().any(func(r: Dictionary) -> bool: return r["id"] == rarete):
-		return "Rareté inconnue : commun, peu_commun, rare, epique ou legendaire"
+		return "Couleur inconnue : blanc, vert, bleu, violet ou orange"
 	_joueur.assaut.essai = true  # pas de record avec un équipement offert
 	var tenue: String = reglages["tenues"].find_key(voulu)
 	for piece in [["torse", tenue], ["casque", reglages["tete_du_style"][voulu]], ["arme", reglages["arme_du_style"][voulu]],

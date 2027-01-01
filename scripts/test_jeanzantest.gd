@@ -754,6 +754,17 @@ func _controler_les_accessoires(carte: Node) -> void:
 		await _images(2)
 		portes[style] = personnage.equipement.obtenir("bouclier")
 	_verifier(portes == {"guerrier": "ecu:rare", "elfe": "anneau_elfique:rare", "mage": "livre_magicien:rare"}, "/style les donne %s" % [portes])
+	var tapees := {"epic": "epique", "épic": "epique", "Épique": "epique", "violet": "epique", "bleu": "rare", "vert": "peu_commun", "orange": "legendaire", "légendaire": "legendaire", "peu_commun": "peu_commun"}
+	var mises := {}
+	for mot: String in tapees:
+		load("res://scripts/commandes_terminal.gd").executer("/style guerrier " + mot)
+		mises[mot] = personnage.equipement.obtenir("bouclier").get_slice(":", 1)
+	_verifier(mises == tapees, "/style comprend les couleurs et « epic » %s" % [mises])
+	load("res://scripts/commandes_terminal.gd").executer("/style mage blanc")
+	_verifier(personnage.equipement.obtenir("bouclier") == "livre_magicien", "/style mage blanc : tout en blanc (%s)" % personnage.equipement.obtenir("bouclier"))
+	var refus: String = commandes.style(PackedStringArray(["mage", "rose"]))
+	_verifier("violet" in refus and personnage.equipement.obtenir("bouclier") == "livre_magicien", "une couleur inconnue : « %s »" % refus)
+	commandes.style(PackedStringArray(["mage", "rare"]))
 	carte.get_node("Hud")._peupler_profil()
 	await _images(2)
 	var lignes: Array = carte.get_node("Hud").fenetre_equipement.cartes["bouclier"].find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)

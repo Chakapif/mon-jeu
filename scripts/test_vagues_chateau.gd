@@ -367,7 +367,7 @@ func _commandes() -> void:
 	_verifier(_vagues._commande_chateau(PackedStringArray(["10"])) == "Château à 10 %" and is_equal_approx(_joueur.assaut.vie, 0.1), "/chateau 10")
 	_vagues.commande(PackedStringArray(["stop"]))
 	var record_avant := str(root.get_node("Sauvegarde").compte)
-	for genre in ["foule", "seul", "dragon", "mur", "gardien", "chute", "chateau", "record", "victoire"]:
+	for genre in ["foule", "seul", "dragon", "mur", "gardien", "mini_boss", "chute", "chateau", "record", "victoire"]:
 		_vagues._commande_fin(PackedStringArray([genre]))
 		await process_frame
 		var ecrit: String = _vagues._ecran.texte() if _vagues._ecran != null else ""

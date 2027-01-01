@@ -41,6 +41,7 @@ Les tests tournent sans image : personne n'a encore vu ce début à l'écran.
 - [ ] Tirer de l'extérieur du coin (plus de 22 m du centre) : il saute jusqu'au héros dans les 6 s qui suivent un coup reçu, puis il
   rentre. Un bond de 30 ou 40 m : est-ce clair, ou trop surprenant ? Qui s'éloigne sans le frapper ne risque rien.
 - [ ] La touche 5 pressée pendant un tir de l'elfe compte : le saut est arrêté, et l'esquive part juste après. Cela se comprend-il ?
+  Le test presse la touche 1 une fois. La touche 1 gardée enfoncée à l'arc, puis la 3 ou la 5 au cri : pas encore essayé.
 - [ ] Le héros rentre derrière la herse baissée pendant le signal : le saut s'arrête là, même en l'air, et l'Ogre retombe dehors.
 
 Mesuré avec l'ancienne massue (32 %), par un robot qui évitait toujours la massue et ne ratait que le saut. Tenue blanche, niveau 2, six
@@ -131,9 +132,11 @@ il faut 8 coups pour tuer un chevalier et 6 pour une elfe ou un magicien (calcul
 - [ ] `test_depart_seul.gd` : 35 contrôles bons le 30/12, mais encore rouge, à corriger. Déjà le cas avant les finitions :
   - deux erreurs de script : le test appelle « Accepter » alors que la fenêtre de Luthien est fermée. En jeu, le bouton n'est plus là.
   - parfois « deux cadeaux : deux armes » échoue : par chance, Luthien ajoute une tenue avec son arme, et le test en compte trois.
-- [ ] Le gardien en marche : `test_gardien_en_marche.gd` en entier (ses cinq groupes ont été lancés un par un), `test_assaut.gd`, `test_combat_du_lac.gd`.
+- [ ] Le gardien en marche : `test_gardien_en_marche.gd` en entier (ses cinq groupes sont verts, lancés un par un), `test_assaut.gd`, `test_combat_du_lac.gd`.
 - [ ] Le saut de l'Ogre : `test_saut_de_l_ogre.gd` en entier (ses cinq groupes sont verts, lancés un par un), `test_coups_nommes.gd`,
   `test_brute.gd`, `test_ecran_bilan.gd`. `test_gardiens_de_vague.gd` et `test_gardiens_des_coins.gd` sont verts, relancés après la massue à 18 %.
+- [ ] Depuis la réunion avec l'elfe, le dragon posé et le château qui s'abîme : `test_saut_de_l_ogre.gd`, `test_gardiens_des_coins.gd` et
+  `test_gardien_en_marche.gd` sont verts, relancés. `test_gardiens_de_vague.gd` et tous les autres de cette liste restent à lancer.
 - [ ] Le système « combats_dynamiques » est éteint sur Jeanzantest. Si on l'allume un jour, une touche peut attendre dans
   `touches_retenues.gd`, que le saut ne regarde pas : le groupe `-- frappes` de `test_saut_de_l_ogre.gd` doit alors être relancé.
 - [ ] `test_elfe.gd` et `test_elephant.gd` : deux corrections reprises d'ailleurs, vertes là-bas, pas relancées ici.

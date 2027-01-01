@@ -10,7 +10,6 @@ extends "res://scripts/marche_de_vague.gd"
 ## Les mêmes noms que marche_foule.gd, que lisent gardien_de_vague.gd et ennemi.gd.
 var coince := 0.0
 var pas_a_lui := 0.0
-var chasseur := false
 
 
 func doit_marcher(heros: Node3D, delta: float) -> bool:

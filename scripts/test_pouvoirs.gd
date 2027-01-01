@@ -136,6 +136,10 @@ func _conclure() -> void:
 
 
 func _lancer() -> void:
+	# Les météores contre un dragon en vol : celui de Jeanzantest se pose, on ne le touche qu'à
+	# terre (test_dragon_ile.gd).
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
+	Catalogue.forcer_systeme("dragon_sur_l_ile", false)
 	await _ouvrir()
 	await _coups_de_melee()
 	await _combat_sans_mana()

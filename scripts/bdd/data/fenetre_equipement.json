@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Les phrases courtes de la fenêtre d'équipement (scripts/fenetre_equipement.gd), une ligne par effet. Les nombres entre accolades viennent des règles (styles.json, capacites.json) : {arrete} coups arrêtés, {n} ce que l'objet donne en ce moment, {sien} ce qu'il donnerait avec la tenue qui lui va, {fleche} {boule} {ses_sorts} {contre} d'une tenue, {avec} {sans} {retour} les secondes de la touche 5. Une ligne dont le nombre vaut 0 ne s'écrit pas. Un objet absent d'ici garde le texte de son info-bulle.",
+	"_lisez_moi": "Les phrases courtes de la fenêtre d'équipement (scripts/fenetre_equipement.gd), une ligne par effet. Les nombres entre accolades viennent des règles (styles.json, capacites.json) : {arrete} coups arrêtés, {n} ce que l'objet donne en ce moment, {sien} ce qu'il donnerait avec la tenue qui lui va, {fleche} {boule} {ses_sorts} {contre} d'une tenue, {sauf_aux_coins} la ligne de ce nom, plus bas, avec le système « epreuves », {avec} {sans} {retour} les secondes de la touche 5. Une ligne dont le nombre vaut 0 ne s'écrit pas. Un objet absent d'ici garde le texte de son info-bulle.",
 	"places": {
 		"casque": {"nom": "Casque", "vide": "Rien sur la tête", "icone": "res://assets/icones/objets/casque.svg"},
 		"arme": {"nom": "Arme", "vide": "Tu te bats à mains nues", "icone": "res://assets/icones/objets/epee.svg"},
@@ -12,7 +12,7 @@
 		"chapeau_magicien": ["{n} % de chance de faire le double de dégâts"],
 		"cuirasse": [
 			"Arrête {arrete} % des coups",
-			"+{contre} % de dégâts contre les dragons et les gardiens",
+			"+{contre} % de dégâts aux dragons et aux gardiens{sauf_aux_coins}",
 			"Épée, hache ou dague, vie à plus de la moitié : tu survis à une grosse attaque de dragon (sauf mur de feu)"
 		],
 		"cape_elfe": [
@@ -31,6 +31,7 @@
 		"livre_magicien": ["+{n} % d'expérience"],
 		"anneau_elfique": ["Touches et coup ultime : {n} % d'attente en moins", "Boule de feu préparée plus vite"]
 	},
+	"sauf_aux_coins": " (sauf aux 4 coins)",
 	"avec_sa_tenue": {
 		"couronne_elfe": "+{n} % de dégâts avec ta cape d'elfe",
 		"chapeau_magicien": "+{n} % de dégâts avec ta robe de magicien"

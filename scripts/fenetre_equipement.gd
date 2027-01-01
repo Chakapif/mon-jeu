@@ -260,6 +260,7 @@ func _valeurs(cle: String, id: String) -> Dictionary:
 		"n": _pour_cent(Styles.bonus_de(cle, style)),
 		"sien": _pour_cent(Styles.bonus_de(cle, sien)),
 		"contre": Styles.nombre(float(regles["contre"].get(Styles.style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
+		"sauf_aux_coins": _phrases["sauf_aux_coins"] if Catalogue.systeme_actif("epreuves") else "",
 		"avec": Styles.nombre(garde["duree_blocage"]),
 		"sans": Styles.nombre(Catalogue.obtenir_capacite(regles["sans_bouclier"]["blocage"])["duree_blocage"]),
 		"retour": Styles.nombre(regles["garde_toutes_les_s"].get(id, garde["duree_blocage"] + garde["delai_recharge"])),

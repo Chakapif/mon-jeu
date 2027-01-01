@@ -368,7 +368,7 @@ func _poser_l_epreuve(rang: int) -> void:
 # Où il était, avec la vie qui lui restait.
 func _poser_le_gardien(rang: int) -> void:
 	_gardien = GardienDEpreuve.creer_pour(rang)
-	_gardien.position = _vagues._navigation.au_plus_pres(_vagues._au_sol(Vector3(_assaut.epreuve["x"], 0.0, _assaut.epreuve["z"]))) + Vector3.UP * 0.05
+	_gardien.position = _vagues._place_gardee([_gardien.id_pnj, 0, _assaut.epreuve["x"], _assaut.epreuve["z"], _assaut.epreuve["vie"]])
 	_gardien.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	_gardien.set_meta("origine", "coin %d" % rang)  # fichier de partie
 	_vagues.add_child(_gardien)

@@ -9,8 +9,9 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const FICHIER := "user://test_cethiel.json"
 const MEMOIRE := "user://test_cethiel_jeanzantest_evenements.json"
-## Le fichier trouvé chez la personne le 30/12/2026, mot pour mot.
-const COMBAT := '{"acquis":{"iles":true},"etat":{"etape":2.0,"lieu_boss":[62.7087783813477,20.2459125518799,-66.1883926391602],"morts":[],"phase":"combat","releves":1.0,"vie_dragon":[7100,1]},"manche":10}'
+## Le fichier trouvé chez la personne le 30/12/2026, sauf « releves » à 0 : déjà battue une fois,
+## Cethiel est maintenant vaincue pour de bon, et ne serait plus là (test_dragon_ile.gd).
+const COMBAT := '{"acquis":{"iles":true},"etat":{"etape":2.0,"lieu_boss":[62.7087783813477,20.2459125518799,-66.1883926391602],"morts":[],"phase":"combat","releves":0.0,"vie_dragon":[7100,1]},"manche":10}'
 
 var _echecs := 0
 var _joueur: Node
@@ -88,7 +89,7 @@ func _pas_de_cethiel(quand: String) -> void:
 func _cethiel_attend(quand: String) -> void:
 	var ev := _evenement()
 	_verifier(current_scene.get_node("Vagues").numero == 10 and ev.est_la_manche(), "%s : la vague 10 continue" % quand)
-	_verifier(int(ev.memoire.etat.get("etape", 0)) == 2 and int(ev.memoire.etat.get("releves", 0)) == 1,
+	_verifier(int(ev.memoire.etat.get("etape", 0)) == 2 and int(ev.memoire.etat.get("releves", 0)) == 0,
 		"%s : le combat en est au même point" % quand)
 	_verifier(ev._acteur("boss").visible and ev._corps_du_boss().est_vivant(), "%s : Cethiel est debout" % quand)
 
