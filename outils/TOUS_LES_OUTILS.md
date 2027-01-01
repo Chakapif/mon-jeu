@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-513 outils, 1 sans en-tête.
+514 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -466,6 +466,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `serveur/envoyeur/test_envoyeur.py` | Essaie l'envoyeur sans rien envoyer : un faux GitHub et un faux gh, dans un dossier jetable. |
 | `serveur/journal-local` | un seul programme lit le journal du serveur, une fois par minute, pour tout le poste. |
 | `serveur/test_agents.py` | Essais de l'outil « agents », sans serveur : ce qui ne doit jamais partir, et ce qui revient. |
+| `serveur/test_journal_local.sh` | l'ordre des lignes de journal-local quand le jour, le mois ou l'année change. |
 | `signes_fer.py` | Dessine les signes flottants et les pointeurs de la carte d'essai (assets/interface/signes/). |
 | `signes_halo.py` | Dessine la bande de signes du halo divin (scripts/halo_divin.gd) : |
 | `sketchfab/sketchfab` | Cherche et prend des modèles libres sur Sketchfab. |
