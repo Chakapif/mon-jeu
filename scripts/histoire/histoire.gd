@@ -10,6 +10,7 @@ extends Node
 ## en bas de l'écran, et ajoute la commande d'essai « /histoire N ».
 ## Mode d'emploi : scripts/bdd/data/essai/histoire/LISEZMOI.md.
 
+const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const SousTitre := preload("res://scripts/histoire/sous_titre.gd")
@@ -147,6 +148,7 @@ func carte_ouverte() -> void:
 	if _cartes_ouvertes > 0:
 		_ecoute.dire("carte_ouverte", str(get_node("/root/Sauvegarde").carte))
 	_cartes_ouvertes += 1
+	SurPlace.retenir_les_places(get_tree())
 	_ajouter_les_commandes()
 	deroulement.faire_taire()
 	deroulement.appeler()

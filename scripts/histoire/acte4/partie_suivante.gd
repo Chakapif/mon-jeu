@@ -29,7 +29,6 @@ func ouvrir(deroulement) -> void:
 		return
 	var place := maelle.global_position
 	var ecart := Outils.vers_vecteur(r.get("maelle_recule", [3.0, 0.0, -2.0]))
-	maelle.set_meta(&"place_d_origine", maelle.global_transform)  # relever_sur_place.gd : sinon elle reculerait à chaque mort
 	maelle.global_position = place + ecart
 	global_position = place
 	rotation_degrees.y = float(r.get("cap_deg", 200.0))

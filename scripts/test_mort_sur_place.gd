@@ -22,7 +22,7 @@ const MORTS := {
 	"10/premieres": "_la_vague", "10/etal": "_attendre", "10b/carrefour": "_les_feux", "12/visiteur": "_sur_place", "12/sabres": "_au_pont",
 	"12/breche": "_attendre", "12/nuit": "_sur_place", "13/cethiel": "_les_dragons", "14/vorndrak": "_les_dragons", "14/livre": "_au_livre",
 	"14/ciel": "_sur_place", "15/oeuf": "_l_oeuf_couve", "15/sorcier": "_sur_place", "15/tour": "", "16/nuit_eau": "_combat_final",
-	"5/cale/navire": "_a_bord", "7/aldric/vague": "_vague_libre", "7/aldric/tues": "_tout_tuer", "10/dernieres/etal": "_un_etal_brule", "12/nuit/venue": "_la_nuit_vient", "12/breche/rouverte": "_rouvrir", "7/nuage/rouverte": "_rouvrir", "9/rocher/rouverte": "_rouvrir", "10/chute/rouverte": "_rouvrir", "18/aube/rouverte": "_rouvrir", "14/livre/rouverte": "_rouvrir",
+	"5/cale/navire": "_a_bord", "7/aldric/vague": "_vague_libre", "7/aldric/tues": "_tout_tuer", "10/dernieres/etal": "_un_etal_brule", "12/nuit/venue": "_la_nuit_vient", "12/breche/rouverte": "_rouvrir", "13/cethiel/rouverte": "_rouvrir", "7/nuage/rouverte": "_rouvrir", "9/rocher/rouverte": "_rouvrir", "10/chute/rouverte": "_rouvrir", "18/aube/rouverte": "_rouvrir", "14/livre/rouverte": "_rouvrir",
 	"13/cethiel/morte": "_cethiel_morte", "14/vorndrak/corps": "_vorndrak_par_terre",
 	"17/devant": "", "18/aube": "_sur_place", "18/geste": "_sur_place",
 }
@@ -42,6 +42,13 @@ var _objectifs := {}  # quête/étape -> ce que dit sa fiche, avant tout
 
 
 func _lancer() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--fermer="):
+			await _fermer_pendant(argument.trim_prefix("--fermer=").replace("_", " "))
+			return  # le jeu se ferme tout seul : son code de sortie juge
+		if argument == "--rouvrir":
+			await _rouvrir_apres_la_croix()
+			return
 	await _ouvrir_le_jeu()
 	_objectifs = _les_objectifs()
 	var voulues: Array = MORTS.keys()
@@ -52,6 +59,11 @@ func _lancer() -> void:
 		for mort: String in MORTS:
 			if mort == voulue or mort.get_slice("/", 0) == voulue:
 				await _comparer_la_carte(mort.get_slice("/", 0), mort.get_slice("/", 1), MORTS[mort])
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--toutes="):
+			await _rouverte_a_chaque_etape(argument.trim_prefix("--toutes=").split(",", false))
+	if voulues.size() == MORTS.size() or "accueil" in voulues:
+		await _partir_a_l_accueil()
 	if voulues.size() == MORTS.size() or "chute" in voulues:
 		await _pendant_la_chute()
 	if voulues.size() == MORTS.size() or "panne" in voulues:
@@ -87,13 +99,16 @@ func _comparer_la_carte(numero: String, etape: String, avant_de_mourir: String) 
 	await _secondes(6.0)
 	var sur_place := _carte()
 	var mortes := _references_mortes()
-	print("        références à un nœud libéré : %d %s" % [mortes.size(), mortes])
 	var changes := _les_objectifs()
 	_verifier(changes.keys().all(func(c: String) -> bool: return c == _d().cle_de_l_etape() or changes[c] == _objectifs[c]),
 		"les objectifs des étapes sont ceux des fiches %s" % [changes.keys().filter(func(c: String) -> bool: return changes[c] != _objectifs[c]).map(
 		func(c: String) -> String: return "%s : « %s »" % [c, changes[c]])])
 	await _rouvrir()
 	var neuve := _carte()
+	# Celles d'une carte neuve ne viennent pas de la mort.
+	var deja_la := _references_mortes()
+	mortes = mortes.filter(func(r: String) -> bool: return not r in deja_la and not LIBERES_SANS_DANGER.has(r))
+	_verifier(mortes.is_empty(), "personne ne garde un nœud que la mort a libéré %s" % [mortes])
 	for quoi: String in neuve:
 		var en_plus := _sans_permis(_moins(sur_place[quoi], neuve[quoi]))
 		var en_moins := _sans_permis(_moins(neuve[quoi], sur_place[quoi]))
@@ -130,9 +145,22 @@ const NOIR_AU_PLUS_S := 10.0  # la limite, du coup mortel à l'image revenue
 # sur le serveur : ce n'est pas celui d'un joueur, que son journal de partie dit (« [mort] »).
 func _mourir(verifier_l_ecran := true) -> float:
 	var deja := _lignes.size()
+	_morts = 0
+	_joueur.personnage.pv_change.connect(_compter_les_morts)
 	var s: float = await super(verifier_l_ecran)
+	_joueur.personnage.pv_change.disconnect(_compter_les_morts)
+	_verifier(_morts == 1, "sa vie n'est annoncée à zéro qu'une fois (%d)" % _morts)
+	var evenement := get_first_node_in_group("evenement_manche")
+	_verifier(evenement == null or not evenement._joueur_mort, "les dragons le savent debout")
 	_le_noir(deja)
 	return s
+
+
+var _morts := 0
+
+
+func _compter_les_morts(pv: int, _pv_max: int) -> void:
+	_morts += int(pv <= 0)
 
 
 func _le_noir(deja: int) -> void:
@@ -176,7 +204,27 @@ func _sans_permis(liste: Array) -> Array:
 
 # Dans le jeu livré, se servir d'un nœud libéré ferme le jeu sans un mot. Tout ce que les scripts en marche
 # gardent (variables, tableaux, dictionnaires, méta), et qui pointe sur un nœud libéré : « script : où ».
+const LIBERES_SANS_DANGER := {
+	"fondu_arbres.gd : _index{}[]": "chaque case est triée par is_instance_valid avant de servir",
+	"fondu_arbres.gd : _boites{clé}": "on y cherche un paquet vivant, les autres clés ne sont jamais lues",
+	"effet_niveau_joueur.gd : _effet": "is_instance_valid avant de le retirer",
+	"sons_jeu.gd : _eau": "is_instance_valid avant d'en lire la distance",
+	"navire/navire_fantome.gd : equipage": "lu avec le pont, ou après is_instance_valid ; refait à chaque venue",
+	"navire/navire_fantome.gd : trappe": "cale.gd la demande après is_instance_valid ; refaite à chaque venue",
+	"beaux_sorts/beaux_sorts.gd : _explosions[]": "triées par is_instance_valid au début de exploser(), seul endroit qui les lit",
+	"beaux_sorts/beaux_sorts.gd : _lampes[]": "triées par is_instance_valid avant de servir",
+	"boss_final/sorcier/corps_sorcier.gd : _lampe": "modèle dessiné une fois hors de vue (prechauffage_evenement.gd) : ses lampes sont retirées, et il ne joue pas",
+	"boss_final/sorcier/corps_sorcier.gd : _eclair": "de même",
+	"portail_crocs/portail_crocs.gd : _lumiere": "de même",
+	"boss_final/ossature/combat_final.gd : barriere": "partie avec la dalle ; refaite par entrer(), lue seulement en combat",
+	"boss_final/ossature/combat_final.gd : fantomes": "de même",
+	"boss_final/ossature/combat_final.gd : punitions": "de même",
+}
+
+
 func _references_mortes() -> Array[String]:
+	var debut := Time.get_ticks_msec()
+	_deja_vus.clear()
 	var trouvees := {}
 	var a_lire: Array[Node] = [root]
 	while not a_lire.is_empty():
@@ -194,16 +242,30 @@ func _references_mortes() -> Array[String]:
 	var liste: Array[String] = []
 	liste.assign(trouvees.keys())
 	liste.sort()
+	print("        objets libérés cherchés en %d ms" % (Time.get_ticks_msec() - debut))
 	return liste
 
 
+# Au plus REGARDS valeurs par variable, et chaque objet une seule fois par recherche : ceux que cent ennemis
+# partagent prenaient des heures (055154, 055631). Une variable coupée est nommée.
+const REGARDS := 3000
+var _regards := 0
+var _deja_vus := {}
+
+
 func _chercher(quoi: Variant, ou: String, trouvees: Dictionary, profondeur: int) -> void:
+	_regards = 0 if profondeur == 0 else _regards + 1
+	if _regards >= REGARDS:
+		if _regards == REGARDS:
+			print("        trop grand, pas tout regardé : ", ou)
+		return
 	match typeof(quoi):
 		TYPE_OBJECT:
 			if not is_instance_valid(quoi):
 				if str(quoi) == "<Freed Object>":  # sinon, une variable vide
 					trouvees[ou] = true
-			elif quoi is RefCounted and not quoi is Resource and quoi.get_script() != null and profondeur < 3:
+			elif quoi is RefCounted and not quoi is Resource and quoi.get_script() != null and profondeur < 3 and not _deja_vus.has(quoi.get_instance_id()):
+				_deja_vus[quoi.get_instance_id()] = true
 				for propriete: Dictionary in quoi.get_property_list():
 					if propriete["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 						_chercher(quoi.get(propriete["name"]), "%s.%s" % [ou, propriete["name"]], trouvees, profondeur + 1)
@@ -493,6 +555,96 @@ func _poses_a_l_ouverture() -> void:
 func _ceux(id: String) -> Array:
 	return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get("donnees") is Dictionary and str(e.donnees.get("id", "")) == id and e.est_vivant())
+
+
+# La partie rouverte à chacune de ses étapes, puis une mort : ce que l'histoire fait en s'ouvrant ne doit
+# jamais passer pour la carte. Le grand siège est une autre carte.
+func _rouverte_a_chaque_etape(numeros: PackedStringArray) -> void:
+	for numero: String in numeros:
+		for etape: Dictionary in Recit.etapes_jouees(Recit.trouver(numero)):
+			if str(etape.get("sur_la_carte", Recit.trouver(numero).get("sur_la_carte", "essai"))) == "essai":
+				await _comparer_la_carte(numero, str(etape["id"]), "_rouvrir")
+
+
+# Parti vers l'accueil pendant la mort, à plusieurs moments ; puis la partie rouverte.
+func _partir_a_l_accueil() -> void:
+	for moment: String in ["la chute", "le noir", "la remise en place", "l'image d'après", "la dernière image", "le retour de l'image"]:
+		for ferme: bool in [false, true]:
+			print("\n-- Parti %s pendant %s --" % ["en fermant la partie" if ferme else "à l'accueil", moment])
+			await _amener("3", "tables")
+			await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0)
+			var id := _quete()
+			var avant := _photo()
+			var retour := _heros().get_node("RetourAuSpawn")
+			_heros().get_node("CombatJoueur").intouchable = false
+			_joueur.personnage.immortel = false
+			_joueur.personnage.definir_pv(0)
+			await _jusqu_a(_au_moment.bind(retour, moment), 30.0)
+			if moment in ["l'image d'après", "la dernière image"]:
+				for i in 1 if moment == "l'image d'après" else 4:
+					await process_frame
+			if ferme:
+				_auto.conclure()
+			change_scene_to_file(Cartes.ACCUEIL)
+			_verifier(await _jusqu_a(func() -> bool: return current_scene != null and current_scene.scene_file_path == Cartes.ACCUEIL, 20.0), "à l'accueil")
+			await _secondes(3.0)
+			_verifier(get_first_node_in_group("ecran_mort") == null and not _auto.actif and _auto._a_relever.is_empty(), "rien ne reste de la mort à l'accueil")
+			_auto.fermer_carte()
+			_lignes.clear()
+			await _ouvrir_la_carte()
+			await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0)
+			_au_chateau()
+			_comparer(avant, "parti pendant %s" % moment)
+			_verifier(_quete() == id and _etape() == str(Recit.etapes_jouees(Recit.quete(id))[0]["id"]), "la quête est à refaire du début (%s/%s)" % [_quete(), _etape()])
+
+
+# La croix de la fenêtre pendant la mort : deux vrais lancements. « --fermer=la_remise_en_place », où le jeu
+# doit se fermer seul, code 0 ; puis « --rouvrir », dans le même dossier de données.
+func _fermer_pendant(moment: String) -> void:
+	await _ouvrir_le_jeu()
+	await _amener("3", "tables")
+	await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0)
+	_enrichir()
+	_auto.ecrire_maintenant()
+	FileAccess.open("user://avant_la_croix.json", FileAccess.WRITE).store_string(JSON.stringify(_photo()))
+	var retour := _heros().get_node("RetourAuSpawn")
+	_heros().get_node("CombatJoueur").intouchable = false
+	_joueur.personnage.immortel = false
+	_joueur.personnage.definir_pv(0)
+	_verifier(await _jusqu_a(_au_moment.bind(retour, moment), 30.0), "fermé pendant %s, %d erreur(s) avant" % [moment, _erreurs.lues.size()])
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)  # la croix, telle que le moteur la dit
+	root.close_requested.emit()
+	await _secondes(30.0)
+	quit(4)  # il ne s'est pas fermé
+
+
+func _rouvrir_apres_la_croix() -> void:
+	_auto = root.get_node("Sauvegarde")
+	_joueur = root.get_node("Joueur")
+	_auto.chemin_carnet = "user://test_mort_au_chateau_manches.cfg"
+	_auto._automatique = true
+	_auto._autre_chemin = FICHIER
+	var avant: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://avant_la_croix.json"))
+	await _ouvrir_la_carte()
+	_au_chateau()
+	for cle: String in avant["sac"]:  # plus : la longue-vue et les pièces dues viennent en ouvrant la carte
+		_verifier(_joueur.inventaire.compter(cle) >= int(avant["sac"][cle]), "gardé au sac : %s" % cle)
+	for cle: String in ["niveau", "pieces", "coffre"]:
+		_verifier(_rien(_differences(avant[cle], JSON.parse_string(JSON.stringify(_photo()[cle])))), "gardé : %s" % cle)
+	_verifier(_quete() == "03_le_village_vide" and _etape() == str(Recit.etapes_jouees(Recit.quete("03_le_village_vide"))[0]["id"]), "la quête est à refaire du début (%s/%s)" % [_quete(), _etape()])
+	await _finir_la_quete("03_le_village_vide")
+	_finir()
+
+
+func _au_moment(retour: Node, moment: String) -> bool:
+	match moment:
+		"la chute":
+			return retour.en_cours()
+		"le noir":
+			return get_first_node_in_group("ecran_mort") != null
+		"le retour de l'image":
+			return retour._phase == retour.Phase.ECLAIRCIT
+	return retour._en_travaux
 
 
 # --- Entre le coup mortel et le réveil --------------------------------------------------------

@@ -408,6 +408,9 @@ func revenir_au_chateau(depart: Vector3) -> bool:
 	quitter_tue = false  # il est déjà mort : il ne paie pas deux fois
 	var tout := _tout_a_ecrire(apres["position"], joueur, {"joueur": apres["joueur"], "lieux": apres["lieux"], "chateau": apres["chateau"]})
 	apres["photo"] = JSON.parse_string(JSON.stringify(tout))  # comme relue du fichier, et rien ne la change ensuite
+	# Relue pendant le jeu : à 0, sa vie annoncerait une seconde mort à tous ceux qui l'écoutent.
+	var lui: Dictionary = apres["photo"]["partie"]["joueur"]["personnage"]
+	lui["points_de_vie"] = lui["points_de_vie_max"]
 	if actif:
 		if not _ecrire(tout):
 			push_warning("sauvegarde.gd : la partie d'après la mort n'est pas écrite")

@@ -29,6 +29,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 
 const D_ORIGINE := &"enfants_d_origine"  # sur la carte : ce qu'elle contenait, une fois posée
 const ENNEMIS := &"ennemis_d_origine"  # sur la carte : ceux qu'elle pose elle-même, hors des postes
+const SANS_L_HISTOIRE := &"sans_l_histoire"  # sur un habitant : sa place, son process_mode, s'il se voit
 const HABITANTS := &"habitants_d_origine"  # sur la carte : où était chacun, et comment
 const POSEE_APRES := 60                  # images de physique après le dernier lieu posé
 const LIEUX_MAX_MS := 4000               # au plus, l'attente des lieux refaits
@@ -66,10 +67,10 @@ static func retenir(carte: Node) -> void:
 		la[enfant.get_instance_id()] = true
 	carte.set_meta(D_ORIGINE, la)
 	var habitants := {}
-	for pnj: Node in arbre.get_nodes_in_group("pnj_amicaux") + _caches(arbre):
-		if pnj is Node3D:
-			var vu: Array = pnj.get_meta(&"histoire_avant", [pnj.process_mode, pnj.visible])  # mort : histoire.gd l'a caché
-			habitants[pnj] = [pnj.get_meta(&"place_d_origine", pnj.global_transform), vu[0], vu[1]]  # une scène l'a déjà déplacé
+	retenir_les_places(arbre)  # ceux qui sont arrivés depuis
+	for pnj: Node in carte.find_children("*", "Node3D", true, false):  # pas par leur groupe : la fin de l'histoire les en sort
+		if pnj.has_meta(SANS_L_HISTOIRE):
+			habitants[pnj] = pnj.get_meta(SANS_L_HISTOIRE)
 	carte.set_meta(HABITANTS, habitants)
 	carte.set_meta(ENNEMIS, arbre.get_nodes_in_group("ennemis").filter(_pose_par_la_carte.bind(carte)).map(Reapparition.recette))
 
@@ -95,9 +96,12 @@ static func _ramener_les_ennemis(carte: Node) -> bool:
 	return true
 
 
-static func _caches(arbre: SceneTree) -> Array:
-	var histoire := arbre.root.get_node_or_null("Histoire")
-	return histoire._caches.values().filter(func(n: Variant) -> bool: return is_instance_valid(n)) if histoire != null else []
+## Où la carte a mis chacun, et comment : histoire.gd l'appelle avant de toucher à quoi que ce soit. Ensuite,
+## une étape reprise en route a pu en déplacer un, et la fin de l'histoire les cacher.
+static func retenir_les_places(arbre: SceneTree) -> void:
+	for pnj: Node in arbre.get_nodes_in_group("pnj_amicaux"):
+		if pnj is Node3D and not pnj.has_meta(SANS_L_HISTOIRE):
+			pnj.set_meta(SANS_L_HISTOIRE, [pnj.global_transform, pnj.process_mode, pnj.visible])
 
 
 # Chacun à sa place, debout et visible : une scène a pu le déplacer, ou vider la forteresse. Ceux que
@@ -340,6 +344,9 @@ static func _remettre_les_dragons(arbre: SceneTree) -> bool:
 	for evenement: Node in arbre.get_nodes_in_group("evenement_manche"):
 		if not evenement._reprendre_a_l_horloge():
 			evenement.demarrer(0)
+	for boss: Node in arbre.get_nodes_in_group("boss"):
+		if "duel" in boss and not is_instance_valid(boss.duel):
+			boss.duel = null  # son combat à deux est parti : boss.gd demande seulement s'il est vide
 	# Remis à neuf, un boss pas fouillé laisse son corps dans le monde (corps_boss.gd). Comme sur une carte
 	# neuve, ce qu'il devait au héros l'attend dans un coffre (butin_laisse.gd).
 	for corps: Node in arbre.get_nodes_in_group("ennemis"):
