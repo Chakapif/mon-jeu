@@ -1,0 +1,157 @@
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index a90fce379..345418e62 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -14,6 +14,8 @@
+ | `quaternius/rodeur` — tenue de « Modular Character Outfits - Fantasy » et tête de « Universal Base Characters », réunies | Quaternius | CC0 | aucune |
+ | `heros_realiste/rodeur.glb` — « GA Free_251_The Shrewd Scoundrel » (https://sketchfab.com/3d-models/8d4a8044ab7b4a7e84357efa8698d83e), allégé, images recuites, traits blancs éteints, couleurs éclaircies, peau hâlée, squelette et os de cape ajoutés | Galaxy Abundant | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `creatures/elephant_guerre` — « Elephant » (https://poly.pizza/m/a27MA0rXyyj), arrondi, repeint, armure, nacelle, squelette et animations ajoutés | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
++| `creatures/mercenaires` — épée « Longsword (Hand and A Half) » (iedalton), casques « Viking Helmet » (Chuwakcz) et « Simple Medieval Helmet » (Marcin.Kwiatkowski), arc « Medieval Bow (Game Model) » (Michael Makivic), carquois et flèche « Quiver and Arrows » (gabdore), réunis aux personnages, allégés ; têtes de Microsoft Rocketbox ; pages, pièces CC0 et modifications dans leur `SOURCES.md` | iedalton, Chuwakcz, Marcin.Kwiatkowski, Michael Makivic, gabdore ; Microsoft (têtes) | CC-BY 4.0 ; MIT (têtes) | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué ; garder `LICENCE_ROCKETBOX_MIT.txt` avec les fichiers |
++| `creatures/magiciennes/ancienne_des_bois.glb` — robe « Medieval Dress » (copie prise dans https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker), couleurs changées, découpée, allégée ; le reste en CC0 (voir son `License.txt`) | punkduck | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `creatures/elephant_sauvage` — éléphant d'Asie du jeu libre 0 A.D. (https://github.com/0ad/0ad, `elephant_asian_male.dae`) : arrondi, plis sculptés, peau refaite avec le cuir « Leather007 » d'ambientCG (CC0), défenses, armure de fer, tour de rondins, squelette et animations ajoutés | Wildfire Games (http://www.wildfiregames.com/) | CC-BY-SA 4.0, d'après une œuvre CC-BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/) | citer auteur, page, licences et modifications, aussi dans le jeu distribué ; ces fichiers, même modifiés, se partagent sous la même licence (le code du jeu n'est pas concerné) |
+ | `creatures/tisseuse` — « Spiderthing take 3 » (https://sketchfab.com/3d-models/10bb4cf49d304d64afd2b829666f6caf), allégé, mis à l'échelle, pattes éclaircies, gestes ajoutés | Rasmus | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `quaternius/sorcier` — « Animated Wizard » (https://poly.pizza/m/kttbFvCl2C), fichier renommé | Quaternius | CC-BY 3.0 | citer auteur, titre, page et licence, aussi dans le jeu distribué |
+diff --git a/scripts/README_donnees.md b/scripts/README_donnees.md
+index 083b64c52..f6f692cce 100644
+--- a/scripts/README_donnees.md
++++ b/scripts/README_donnees.md
+@@ -696,6 +696,55 @@ n'est écrite dans le code : pour un autre château, seules les données changen
+ Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
+ `Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
+ 
++## Viser autre chose que le héros (`mission.gd`)
++
++`Mission.donner(ennemi, cible)` envoie un ennemi frapper une cible : un coffre, un allié,
++une porte. La cible est n'importe quel objet qui porte une vie, posée par
++`CibleDeMission.poser(objet, nom, vie, rayon)` ; elle émet `touchee` et `detruite`.
++
++- Il y va par la carte des chemins et enfonce la porte fermée qui l'arrête.
++- Le héros à moins de `repere_m`, ou un coup reçu pendant `rancune_s`, le détourne ; au-delà
++  de `lache_m`, il retourne à sa cible (`missions.json`, ou le troisième argument pour un
++  seul ennemi).
++- Cible détruite : `suivante` donne la prochaine ; sans elle, il s'en prend au héros.
++
++## Le siège du château (`siege.gd`)
++
++Système `siege`, réservé à la carte d'essai ; il a besoin de `chateau_cassable`. Réglé dans
++`siege.json`.
++
++- **`vagues`** : une ligne par vague. `debout_max` : ennemis debout à la fois. `groupes` :
++  par quelle entrée (`par`), qui et combien (`ennemis`) ; `avec` : en même temps que le
++  groupe d'avant ; `tombe` : arrive du ciel.
++- **`entrees`** : d'où ils partent, et la porte de `chateau_cassable.json` où ils vont.
++- **`roles`** : `vise` le coffre ou le héros ; `porte_x` : il enfonce les portes tant de fois
++  plus vite. Le reste passe à sa mission.
++- **`brute`, `chef`, `gros_infernal`** : un ennemi de `pnjs.json` (`pnj`), plus gros ou plus
++  fort. `sinon` : qui le remplace s'il n'existe pas encore (le chef est le seigneur draugr ;
++  sans lui, un infernal plus gros).
++- **`defaite`** : dans quels cas une défaite vide le coffre personnel.
++- **Récompense** : aucune (`recompense` de `chateau_cassable.json` est vide), le game
++  designer décide.
++- **Sauvegarde** : `Sauvegarde.chateau["siege"]`, tant qu'il n'est pas fini. Relu ainsi, il
++  est perdu : le jeu a été quitté.
++- **Pour un autre système** : signaux `commence`, `vague_commencee(numero)`, `fini(gagne)`.
++
++**Les mercenaires** (`compagnie.gd`, `mercenaire.gd`, réglés dans `mercenaires.json`) : un
++recruteur près de la cloche vend un groupe de cinq, `prix` en cuivre, pour un seul siège.
++- Une ligne par homme : `vie`, `part_de_vie` (ce qu'un coup enlève, en part de la vie de
++  l'ennemi ; `part_geant` fois moins contre un géant ou le chef), `attire_m` (les ennemis en
++  route vers le coffre s'arrêtent pour lui), `soin`.
++- Chaque `modele` apporte ses armes et ses gestes (`Idle`, `Running_A`, `Death_A`, et `attaque`) ;
++  `delai_s` est l'instant du coup dans ce geste. `plante` : l'arme seule, qui reste debout là où il
++  tombe. Une maille `X_loin` remplace `X` à plus de 15 m. Pièces et licences :
++  `assets/creatures/mercenaires/SOURCES.md`.
++- Ils tiennent la porte annoncée, ou suivent le héros (clic droit sur le bouclier).
++- Leurs coups passent par `Mission.blesser()` : l'ennemi ne se retourne pas contre le héros.
++- Aucun ne survit au siège : avec le chef s'il est gagné, avec le coffre s'il est perdu.
++- Au journal de partie : le recrutement et son prix, chaque mort, chaque sceau, la dernière défense,
++  puis un bilan quand le dernier tombe (ennemis battus, dégâts, soins).
++- `outils/mesurer_siege.gd` joue le même siège sans eux, avec les cinq, avec la gardienne.
++
+ ## Boss, créatures neutres, étourdissement
+ 
+ - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
+@@ -756,7 +805,9 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
+   contrôle.
+ - **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
+   `scripts/coup_annonce.gd`). `parable` : cercle jaune (liseré doré avec `effets_heros`), le bouclier l'arrête ;
+-  sinon rouge, il faut s'écarter.
++  sinon rouge, il faut s'écarter. `suite` : les coups d'un chef, joués l'un après
++  l'autre ; chacun ne donne que les clés qui changent. `puis_s` : secondes avant le
++  suivant (sinon `cadence_attaque`).
+ - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
+   et jamais coup sur coup (`heros` dans `controles.json`).
+ - **Deux clés de plus dans `geste_annonce`** : `debut_m`, il peut partir de cette
+diff --git a/scripts/bdd/data/chateau_cassable.json b/scripts/bdd/data/chateau_cassable.json
+index e3c271e23..faa3380d3 100644
+--- a/scripts/bdd/data/chateau_cassable.json
++++ b/scripts/bdd/data/chateau_cassable.json
+@@ -14,6 +14,9 @@
+ 			"gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.21, "demi_passage_m": 1.25,
+ 			"objet": "buche", "reparer": 3, "coups": 3, "tient_s": 12.0, "se_refait_s": 20.0, "detour_m": 40.0}
+ 	},
++	"tour": {"nom": "la grande tour", "batiment": "Donjon", "coups": 3, "largeur_m": 3.6, "hauteur_m": 3.9, "centre_m": 0.0,
++		"place_m": [-6.12, 0.96, 1.0], "cap_degres": -90, "epaisseur_m": 0.66, "socle_m": 0.45, "sol_m": 0.96, "pente_m": 2.2},
++	"_tour": "Le mur de la grande tour qui cède (mur_de_tour.gd). batiment : son nœud dans chateau.tscn. place_m : le bas du trou, au milieu du mur, dans le repère de la tour ; cap_degres : vers où regarde ce mur. epaisseur_m : de la salle au dehors ; socle_m : du milieu du mur au bord du socle, où commence la pente. sol_m : hauteur de la salle au-dessus de la cour ; pente_m : longueur au sol de la pente de pierres. Un autre château change ces nombres par la métadonnée « tour_cassable » de son bâtiment.",
+ 	"cloche": {"position": [64.5, 0.0, -15.5], "cap_degres": 90, "duree_s": 4.0, "son": ""},
+ 	"recompense": {}
+ }
+diff --git a/scripts/bdd/data/pnjs.json b/scripts/bdd/data/pnjs.json
+index d758b18bb..cff91db36 100644
+--- a/scripts/bdd/data/pnjs.json
++++ b/scripts/bdd/data/pnjs.json
+@@ -301,7 +301,8 @@
+ 			"recul_m": 3.0,
+ 			"chaleur_m": 1.4,
+ 			"chaleur_delai_s": 1.0,
+-			"chaleur_part_par_s": 0.03
++			"chaleur_part_par_s": 0.03,
++			"se_penche": {"hauteur_m": 3.2, "devant_m": 2.2, "duree_s": 0.5, "os": {"spine": 40.0, "chest": 35.0, "head": -25.0}}
+ 		}
+ 	},
+ 	{
+diff --git a/scripts/bdd/schemas/pnjs.schema.json b/scripts/bdd/schemas/pnjs.schema.json
+index 3e56f5410..45f0081d6 100644
+--- a/scripts/bdd/schemas/pnjs.schema.json
++++ b/scripts/bdd/schemas/pnjs.schema.json
+@@ -859,6 +859,30 @@
+      },
+      "chaleur_part_par_s": {
+       "type": "number"
++     },
++     "se_penche": {
++      "type": "object",
++      "properties": {
++       "hauteur_m": {
++        "type": "number"
++       },
++       "devant_m": {
++        "type": "number"
++       },
++       "duree_s": {
++        "type": "number"
++       },
++       "os": {
++        "type": "object"
++       }
++      },
++      "additionalProperties": false,
++      "required": [
++       "hauteur_m",
++       "devant_m",
++       "duree_s",
++       "os"
++      ]
+      }
+     },
+     "additionalProperties": false,
+@@ -872,7 +896,8 @@
+      "recul_m",
+      "chaleur_m",
+      "chaleur_delai_s",
+-     "chaleur_part_par_s"
++     "chaleur_part_par_s",
++     "se_penche"
+     ]
+    }
+   },

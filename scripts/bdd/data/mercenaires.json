@@ -1,0 +1,44 @@
+{
+	"_": "Les mercenaires du siège (compagnie.gd, mercenaire.gd). PROVISOIRE. Distances en mètres, durées en secondes. prix : en cuivre (4000 = 40 argent), pour tout le groupe et un seul siège. vie : à la vague 1 ; vie_par_vague : ce que chaque vague ajoute. part_de_vie : ce qu'un coup enlève, en part de la vie totale de l'ennemi, multiplié par part_geant contre un éléphant, un infernal ou un chef. voit_m : ils s'éloignent d'autant de leur place pour se battre. attire_m : les ennemis en route vers le coffre, à cette distance, s'arrêtent pour lui. soin : part de la vie rendue ; au héros, soin_heros. place : devant la porte annoncée, à droite puis vers la cour. en_plus : à payer à part, une fois le groupe recruté. sceau : la gardienne le trace en delai_s, là où sont les ennemis ; il tient tient_s ceux qui sont dedans ; frappée avant la fin, elle le perd et attend brise_s. geste_s : son geste commence ce temps-là avant que le sort parte (sans cette clé : dès le début). delai_s : quand le coup porte, réglé sur le geste du modèle. plante : l'arme qui reste debout dans la terre là où il est tombé, enfoncée de enfonce_m ; souvenir : pour qui n'en a pas, la couleur des runes qui restent autour de lui.",
+	"prix": 4000,
+	"vie_par_vague": 0.10,
+	"part_geant": 0.15,
+	"voit_m": 14.0,
+	"suit_m": 4.0,
+	"recul_de_la_porte_m": 6.0,
+	"allure": 7.0,
+	"recruteur": {
+		"nom": "Le recruteur",
+		"modele": "res://assets/creatures/mercenaires/recruteur.glb",
+		"position": [67.0, 0.0, -17.2],
+		"cap_degres": -90
+	},
+	"membres": [
+		{"nom": "Le bouclier", "modele": "res://assets/creatures/mercenaires/bouclier.glb", "plante": "res://assets/creatures/mercenaires/arme_bouclier.glb", "enfonce_m": 0.25,
+			"repos": "Idle", "attaque": "1H_Melee_Attack_Chop",
+			"vie": 900, "part_de_vie": 0.05, "cadence_s": 1.6, "delai_s": 0.6, "portee_m": 1.8, "attire_m": 7.0, "place": [0, 0]},
+		{"nom": "L'épée", "modele": "res://assets/creatures/mercenaires/epee.glb", "plante": "res://assets/creatures/mercenaires/arme_epee.glb", "enfonce_m": 0.25,
+			"repos": "Idle", "attaque": "1H_Melee_Attack_Slice_Diagonal",
+			"vie": 350, "part_de_vie": 0.12, "cadence_s": 1.3, "delai_s": 0.43, "portee_m": 1.8, "attire_m": 2.0, "place": [2, 1]},
+		{"nom": "La hache", "modele": "res://assets/creatures/mercenaires/hache.glb", "plante": "res://assets/creatures/mercenaires/arme_hache.glb", "enfonce_m": 0.12,
+			"repos": "Idle", "attaque": "2H_Melee_Attack_Chop",
+			"vie": 450, "part_de_vie": 0.14, "cadence_s": 2.4, "delai_s": 0.83, "portee_m": 2.2, "autour_m": 2.5, "attire_m": 2.0, "place": [-2, 1]},
+		{"nom": "L'arc", "modele": "res://assets/creatures/mercenaires/arc.glb", "plante": "res://assets/creatures/mercenaires/arme_arc.glb", "enfonce_m": 0.25,
+			"repos": "Idle", "attaque": "Ranged_Bow_Release",
+			"fleche": "res://assets/creatures/mercenaires/fleche.glb",
+			"vie": 250, "part_de_vie": 0.12, "cadence_s": 2.2, "delai_s": 0.3, "portee_m": 16.0, "attire_m": 1.5, "place": [1.5, 5]},
+		{"nom": "L'ancienne des bois", "femme": true, "modele": "res://assets/creatures/magiciennes/ancienne_des_bois.glb",
+			"souvenir": "#8fd8ff",
+			"repos": "Idle", "attaque": "Soin",
+			"vie": 250, "part_de_vie": 0.0, "cadence_s": 3.0, "delai_s": 0.6, "portee_m": 14.0, "attire_m": 1.5, "place": [-1.5, 5],
+			"soin": 0.12, "soin_heros": 0.03, "soigne_sous": 0.85}
+	],
+	"en_plus": [
+		{"nom": "La gardienne du grimoire", "femme": true, "prix": 1500, "parole": "Gardez-les loin de moi le temps d'un sceau.",
+			"modele": "res://assets/creatures/magiciennes/gardienne_du_grimoire.glb",
+			"souvenir": "#ffc252",
+			"repos": "Idle", "attaque": "Sort", "geste_s": 0.6,
+			"vie": 500, "part_de_vie": 0.18, "cadence_s": 7.0, "delai_s": 2.0, "portee_m": 15.0, "attire_m": 1.5, "place": [0, 6],
+			"sceau": {"rayon_m": 3.0, "tient_s": 2.0, "brise_s": 2.5}}
+	]
+}
