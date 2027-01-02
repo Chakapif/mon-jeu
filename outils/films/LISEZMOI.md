@@ -2,7 +2,7 @@
 
 Une commande, et le jeu joue tout seul une scène que tu as écrite, puis te rend une vidéo. C'est utile pour montrer une nouveauté, juger un combat ou garder une trace.
 
-L'outil sert seulement à filmer. Il ne change rien au jeu et n'est pas mis dans une version exportée.
+Le [lanceur](project.godot) est un projet Godot indépendant du [jeu](../../project.godot). Un avertissement de l’import principal qui ignore ce sous-projet est attendu. Ouvrir le projet racine pour travailler sur les scènes du jeu. Le dossier des outils est exclu de la [version joueurs](../livraison/README.md).
 
 ## Ton premier film
 

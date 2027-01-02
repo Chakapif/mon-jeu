@@ -1,4 +1,16 @@
-# Le terrain : comment ça marche maintenant
+# Terrain de base et variantes
+
+Identifier d’abord le sol concerné. Trois paires de fichiers peuvent se ressembler tout en ayant des sources différentes.
+
+| Périmètre | Entrée à modifier | Production à contrôler ensemble |
+|---|---|---|
+| Terrain de base | [Grille](terrain_source.csv) et [retouches](terrain_modifications.json) | [generer_terrain.gd](generer_terrain.gd) écrit notamment `scenes/terrain_mesh.res` et `scenes/terrain_collision.res` |
+| Lande de l’essai avec la muraille | Maillage de base déjà généré et section `relief` de [muraille.json](../scripts/bdd/data/muraille.json) | [generer_terrain_lande.gd](generer_terrain_lande.gd) écrit `scenes/essais/terrain_lande_sol.res` et `terrain_lande_collision.res` |
+| Mondes décrits par des données | Recette de chaque monde, par exemple `nord/relief.json` et `nord/lieux.json` | [Générateur Python des mondes](mondes/README.md) et fichiers de terrain dans `assets/mondes/` |
+
+Une correction du maillage de base peut laisser la lande en décalage. [Muraille](../scripts/muraille.gd) référence les deux ressources propres à la lande. Vérifier quelle paire est chargée avant de conclure qu’une correction n’a eu aucun effet. Un sol visible et une collision de générations différentes peuvent aussi expliquer qu’un personnage flotte ou s’enfonce.
+
+## Source du terrain de base
 
 Ce dossier remplace l'ancienne façon de faire le terrain (un script
 `_tmp_terrain_*_gen.gd` qu'on relance et qui réécrit tout depuis zéro). Le
@@ -108,7 +120,7 @@ Pour ajouter un **second lac**, copie le bloc `lac_irregulier`, change le
 ## Comment régénérer
 
 ```
-Godot_v4.8... --headless --path . --script res://outils/generer_terrain.gd
+godot --headless --path . --script res://outils/generer_terrain.gd
 ```
 
 Ça lit `terrain_source.csv` + `terrain_modifications.json`, applique les
@@ -134,7 +146,7 @@ Deux garde-fous intégrés, qui s'affichent dans la sortie :
 `scenes/`), lance :
 
 ```
-Godot_v4.8... --headless --path . --script res://outils/verifier_terrain.gd
+godot --headless --path . --script res://outils/verifier_terrain.gd
 ```
 
 Il recalcule le terrain en mémoire (il n'écrit rien) et le compare à ce qui
@@ -161,7 +173,7 @@ fais rien, il ne risque rien. Mais le jour où tu relances
 le JSON), sauf si tu le réintègres d'abord :
 
 ```
-Godot_v4.8... --headless --path . --script res://outils/extraire_terrain.gd
+godot --headless --path . --script res://outils/extraire_terrain.gd
 ```
 
 Ce même outil qui a servi à créer `terrain_source.csv` au départ sert aussi
@@ -263,15 +275,15 @@ est dessinée à partir des données du monde, puis versionnée. **Après avoir
 changé le terrain, le château ou les forêts**, régénère-la :
 
 ```
-Godot_v4.8... --headless --path . --script res://outils/generer_carte.gd
-Godot_v4.8... --headless --path . --import
+godot --headless --path . --script res://outils/generer_carte.gd
+godot --headless --path . --import
 ```
 
 `scripts/test_minimap.gd` (lancé par `verifier.sh`) échoue si la carte est
 périmée. Pour ce seul contrôle :
 
 ```
-Godot_v4.8... --headless --path . --script res://outils/generer_carte.gd -- --verifier
+godot --headless --path . --script res://outils/generer_carte.gd -- --verifier
 ```
 
 La liste des fichiers surveillés est `ENTREES` dans `outils/carte_lib.gd` ; leurs
@@ -285,5 +297,5 @@ Leurs positions sont calculées d'après le terrain. **Après un changement de
 relief, d'eau ou de château**, relancer le placement :
 
 ```
-Godot_v4.8... --headless --path . --script res://outils/placer_ennemis.gd
+godot --headless --path . --script res://outils/placer_ennemis.gd
 ```
