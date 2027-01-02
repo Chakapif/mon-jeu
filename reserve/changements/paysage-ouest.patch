@@ -1,0 +1,513 @@
+diff --git a/assets/bris/SOURCES.md b/assets/bris/SOURCES.md
+new file mode 100644
+index 000000000..a079535e8
+--- /dev/null
++++ b/assets/bris/SOURCES.md
+@@ -0,0 +1,8 @@
++# Les choses brisées au bord du grand chemin
++
++| Fichiers | Source | Auteur, licence |
++|---|---|---|
++| `lance`, `lance_brisee`, `cloture`, `cloture_brisee`, `charrette_brisee`, `gibet`, `palissade`, `ferme_brulee`, `puits` | faits par `outils/bris/fabriquer.py`, avec le bois, la pierre et l'acier de `assets/chateau_nord/` | le projet, CC0 |
++| `mantelet`, `tas_pierres`, `echelle_siege` | bâtis par le projet, matières de https://polyhaven.com/textures | le projet et Poly Haven, CC0 |
++| `caisse_1` | https://polyhaven.com/a/wooden_crate_01, allégé | James Ray Cock, CC0 |
++| `mur_cyclopeen` | « Cyclopean masonry », https://sketchfab.com/3d-models/60646e866cfb448c96cfb5a516a89c34, allégé | Simurghson, CC-BY 4.0 |
+diff --git a/outils/bris/fabriquer.py b/outils/bris/fabriquer.py
+new file mode 100644
+index 000000000..4fc51c22a
+--- /dev/null
++++ b/outils/bris/fabriquer.py
+@@ -0,0 +1,81 @@
++"""Les petites choses brisées au bord du chemin : lances plantées, clôtures, charrette, gibet, palissade. Des blocs de bois
++et de fer ; leurs matières sont celles du château (fiches .import). Lancer : python3 fabriquer.py <dossier de sortie>"""
++import json, math, struct, sys
++import numpy as np
++H = np.random.default_rng(6)
++FACES = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
++def tourne(rx=0, ry=0, rz=0):
++    cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
++    return np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
++def pave(d, jeu=0.):
++    x = np.array([[a, b, c] for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]) * np.array(d) / 2 + (H.normal(0, jeu, (8, 3)) if jeu else 0)
++    return np.array([[x[q[i]] for i in k] for q in FACES for k in ((0, 1, 2), (0, 2, 3))])
++class Objet:
++    def __init__(s): s.t = {}
++    def met(s, mat, tri, R=np.eye(3), p=(0, 0, 0)): s.t.setdefault(mat, []).append(tri @ R.T + np.array(p, float))
++    def bloc(s, mat, d, p, jeu=.012, **r): s.met(mat, pave(d, jeu), tourne(**r), p)
++    def rond(s, mat, r0, r1, h, p, n=7, **r):  # un tronc ou une hampe, du bas (r0) au haut (r1)
++        a = np.arange(n) * math.tau / n; b = np.c_[np.cos(a) * r0, 0 * a, np.sin(a) * r0]; c = np.c_[np.cos(a) * r1, 0 * a + h, np.sin(a) * r1]; t = []
++        for i in range(n): j = (i + 1) % n; t += [[b[i], c[i], c[j]], [b[i], c[j], b[j]], [c[i], [0, h, 0], c[j]], [b[i], b[j], [0, 0, 0]]]
++        s.met(mat, np.array(t, float), tourne(**r), p)
++    def ecrire(s, f):
++        bn = b''; vues, acc, prim = [], [], []
++        for k, (mat, l) in enumerate(s.t.items()):
++            v = np.concatenate(l); n = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); q = np.repeat(abs(n).argmax(1), 3); P = v.reshape(-1, 3); uv = np.where((q == 0)[:, None], P[:, [2, 1]], np.where((q == 1)[:, None], P[:, [0, 2]], P[:, [0, 1]])) / 2
++            for x, ty in ((P, 'VEC3'), (np.repeat(n, 3, 0), 'VEC3'), (uv, 'VEC2')):
++                d = x.astype('<f4').tobytes(); vues.append(dict(buffer=0, byteOffset=len(bn), byteLength=len(d), target=34962)); acc.append(dict(bufferView=len(vues) - 1, componentType=5126, count=len(x), type=ty, **({'min': x.min(0).tolist(), 'max': x.max(0).tolist()} if x is P else {}))); bn += d
++            prim.append(dict(attributes=dict(POSITION=3 * k, NORMAL=3 * k + 1, TEXCOORD_0=3 * k + 2), material=k))
++        j = json.dumps(dict(asset=dict(version='2.0', generator='outils/bris/fabriquer.py'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name='Bris')], meshes=[dict(name='Bris', primitives=prim)], materials=[dict(name=m) for m in s.t], accessors=acc, bufferViews=vues, buffers=[dict(byteLength=len(bn))]), separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
++        open(f, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(bn)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(bn), 0x004E4942) + bn); print(f.split('/')[-1], sum(len(np.concatenate(l)) for l in s.t.values()), 'triangles')
++S = sys.argv[1] + '/'
++o = Objet(); o.rond('bois', .022, .018, 2.1, (0, -.25, 0), 6); o.rond('acier', .035, .004, .28, (0, 1.85, 0), 4); o.ecrire(S + 'lance.glb')
++o = Objet(); o.rond('bois', .022, .022, 1.0, (0, -.2, 0), 6); o.rond('bois', .021, .016, .95, (.03, .78, 0), 6, rz=-2.0); o.rond('acier', .034, .004, .26, (.89, .385, 0), 4, rz=-2.0); o.ecrire(S + 'lance_brisee.glb')
++def cloture(o, trous):
++    for i in range(5): o.rond('bois', .075, .06, 1.25 - .3 * (i in trous), (i * 1.7 - 3.4, -.25, 0), 6, rz=H.normal(0, .09) + .5 * (i in trous), rx=H.normal(0, .08))
++    for i in range(4):
++        for y in (.45, .85):
++            if i in trous: o.bloc('bois', (1.7, .1, .045), (i * 1.7 - 2.5, .16 if y < .6 else .3, .25), rz=.25 if y < .6 else -.3, ry=.2)
++            else: o.bloc('bois', (1.85, .11, .045), (i * 1.7 - 2.55, y, .06), rz=H.normal(0, .035))
++o = Objet(); cloture(o, (2,)); o.ecrire(S + 'cloture.glb')
++o = Objet(); cloture(o, (0, 1, 3)); o.ecrire(S + 'cloture_brisee.glb')
++def roue(o, p, R, manque=()):
++    for i in range(12):
++        if i in manque: continue
++        a = i * math.tau / 12; q = np.array([math.cos(a) * .5, math.sin(a) * .5, 0]); o.met('bois', pave((.09, .28, .08)), R @ tourne(rz=a), R @ q + p)
++        if i % 2 == 0: o.met('bois', pave((.46, .05, .05)), R @ tourne(rz=a), R @ (q * .5) + p)
++o = Objet(); R = tourne(rz=.2, rx=.1)
++for i in range(6): o.bloc('bois', (2.4 - .5 * (i == 4), .05, .2), R @ np.array((-.1 * (i == 4), .55, i * .22 - .55)), rz=.2 + H.normal(0, .02), rx=.1)
++for z in (-.62, .62): o.bloc('bois', (2.5, .09, .08), R @ np.array((0, .5, z)), rz=.2, rx=.1); o.bloc('bois', (1.5, .28, .04), R @ np.array((-.4, .76, z)), rz=.2 + .1 * (z > 0), rx=.1)
++o.rond('bois', .05, .04, 1.9, (1.0, .62, .45), 6, rz=-1.75); o.rond('bois', .05, .04, 1.1, (1.0, .62, -.45), 6, rz=-2.0)
++roue(o, np.array((-.35, .5, .82)), tourne(rx=.1, rz=.2)); roue(o, np.array((-1.5, .06, -1.35)), tourne(rx=1.5, ry=.4), (2, 3, 7)); o.ecrire(S + 'charrette_brisee.glb')
++o = Objet(); o.rond('bois', .13, .11, 4.4, (0, -.4, 0), 8, rz=.02); o.bloc('bois', (2.2, .17, .17), (.85, 3.85, 0), rz=-.02); o.bloc('bois', (1.2, .12, .12), (.45, 3.42, 0), rz=.8); o.rond('acier', .012, .012, 1.3, (1.75, 2.5, 0), 4)
++for y in (2.45, 1.95, 1.45):
++    for i in range(8): a = i * math.tau / 8; o.bloc('acier', (.27, .035, .02), (1.75 + math.cos(a) * .32, y, math.sin(a) * .32), 0, ry=math.pi / 2 - a)
++for i in range(6): a = i * math.tau / 6; o.bloc('acier', (.025, 1.05, .025), (1.75 + math.cos(a) * .32, 1.95, math.sin(a) * .32), 0)
++o.ecrire(S + 'gibet.glb')
++o = Objet()
++for i in range(9):
++    h = 2.5 + H.normal(0, .18) - 1.2 * (i in (5, 6)); o.rond('bois', .15, .13, h, (i * .29 - 1.2, -.4, 0), 7, rx=H.normal(0, .05) + .35 * (i in (7, 8)))
++    if i < 5: o.rond('bois', .13, .01, .35, (i * .29 - 1.2, h - .4, 0), 7)
++o.ecrire(S + 'palissade.glb')
++# La ferme brûlée : un soubassement de pierre, des poteaux noircis, un toit tombé, la cheminée debout. 9 m sur 6.
++o = Objet()
++def assise(o, x0, z0, x1, z1, hauts):
++    n = len(hauts); dx, dz = (x1 - x0) / n, (z1 - z0) / n; L = math.hypot(dx, dz); a = -math.atan2(dz, dx)
++    for i, h in enumerate(hauts):
++        for k in range(int(h / .3)): o.bloc('pierre', (L * 1.02, .31, .48 + H.normal(0, .02)), (x0 + dx * (i + .5 + .25 * (k % 2)), k * .3 + .02, z0 + dz * (i + .5 + .25 * (k % 2))), .03, ry=a)
++assise(o, -4.5, -3, 4.5, -3, (1.2, .9, .9, .6, .3, .6, .9, 1.2)); assise(o, -4.5, 3, 4.5, 3, (.9, .6, .3, 0, 0, .3, .6, .9)); assise(o, -4.5, -3, -4.5, 3, (1.2, 1.5, 1.8, 1.5, .9)); assise(o, 4.5, -3, 4.5, 3, (1.2, .9, .6, .3, .6))
++for x, z, h, p in ((-4.5, -3, 3.1, .03), (-4.5, 3, 2.7, -.06), (4.5, -3, 2.9, .05), (4.5, 3, 1.5, .1), (0, -3, 2.6, -.04), (-1.6, 3, 1.9, .12)): o.rond('bois_brule', .13, .06, h, (x, 0, z), 7, rz=p, rx=H.normal(0, .05))
++o.bloc('bois_brule', (4.6, .17, .17), (-2.25, 2.62, -3), rz=-.06)
++for x, z, l, ry, rz in ((-1.5, .4, 5.2, .5, .42), (1.4, -.6, 4.6, -.7, .36), (2.4, 1.2, 4.0, 1.3, .2), (-.4, -1.4, 4.4, 2.6, .3), (.6, 1.6, 3.4, .1, .1)): o.bloc('bois_brule', (l, .16, .16), (x, abs(math.sin(rz)) * l / 2 + .08, z), .03, ry=ry, rz=rz)
++for i in range(16): o.bloc('bois_brule', (H.uniform(.6, 1.9), .04, .16), (H.uniform(-3.6, 3.6), .06 + H.uniform(0, .12), H.uniform(-2.3, 2.3)), .01, ry=H.uniform(0, 3), rz=H.normal(0, .08))
++for k in range(15): e = 1.5 - .055 * k; o.bloc('pierre', (e, .31, e * .8), (-3.3 + H.normal(0, .02), .15 + k * .3, 0), .035, ry=H.normal(0, .03))
++o.ecrire(S + 'ferme_brulee.glb')
++# Le puits : une margelle de pierres, deux poteaux, le treuil et un bout de toit.
++o = Objet()
++for k in range(3):
++    for i in range(12): a = (i + .5 * (k % 2)) * math.tau / 12; o.bloc('pierre', (.47, .3, .3), (math.cos(a) * .82, k * .3 + .02, math.sin(a) * .82), .02, ry=math.pi / 2 - a)
++for x in (-1.0, 1.0): o.rond('bois', .09, .08, 2.6, (x, -.3, 0), 7, rz=H.normal(0, .03))
++o.rond('bois', .09, .09, 2.2, (1.1, 1.45, 0), 8, rz=math.pi / 2); o.bloc('bois', (2.5, .1, .1), (0, 2.28, 0))
++for i in range(7): o.bloc('bois', (.3, .04, 1.05), (i * .34 - 1.05, 2.06, .42), rx=.55); i in (1, 4, 5) or o.bloc('bois', (.3, .04, 1.05), (i * .34 - 1.05, 2.06, -.42), rx=-.55)
++o.ecrire(S + 'puits.glb')
+diff --git a/scripts/commandes_terminal.gd b/scripts/commandes_terminal.gd
+index b1a2af53b..0fb253af1 100644
+--- a/scripts/commandes_terminal.gd
++++ b/scripts/commandes_terminal.gd
+@@ -12,6 +12,7 @@ extends RefCounted
+ ##   "lecture"    : true si elle ne change rien
+ ##   "hors_partie": true si elle change autre chose que la partie (le chat, une liste)
+ ##   "chat"       : false si elle ne se tape pas dans le terminal
++##   "lire"       : une fonction qui range elle-même les mots tapés, si l'ordre ne suffit pas
+ ## Au terminal : "/nom 3 loin" dans l'ordre des paramètres, ou "/nom rayon=3".
+ 
+ const TEXTE_MAX := 500
+@@ -83,7 +84,7 @@ static func executer(ligne: String) -> String:
+ 		return str(fonction.call(mots))
+ 	if not fiche.get("chat", true):
+ 		return "Commande réservée à l'assistant : /%s" % nom
+-	var recus := _parametres_tapes(mots, fiche["parametres"].keys())
++	var recus: Dictionary = fiche["lire"].call(mots) if fiche.has("lire") else _parametres_tapes(mots, fiche["parametres"].keys())
+ 	var refus := _verifier(fiche["parametres"], recus)
+ 	return refus if refus != "" else fonction.call(recus)["texte"]
+ 
+diff --git a/scripts/lieux/paysage.gd b/scripts/lieux/paysage.gd
+new file mode 100644
+index 000000000..201deff95
+--- /dev/null
++++ b/scripts/lieux/paysage.gd
+@@ -0,0 +1,291 @@
++extends Node3D
++## =============================================================================
++## paysage.gd — Remplir la carte autour du grand chemin : buttes, bosquets, vieux combats
++## =============================================================================
++## Carte d'essai, système « paysage », avec « marche_vers_le_nord ». Tout est dans
++## data/paysage_nord.json, _sud et _ouest, un fichier par tronçon. Trois couches :
++##   - le relief : des buttes, et un plateau pour bâtir. relever() change le terrain avant que la carte s'ouvre, donc
++##     avant la nature, le sol, les chemins des ennemis et la partie enregistrée ;
++##   - de vrais arbres et des buissons de plus : nature.gd les plante avec les siens (on coupe
++##     les arbres, ils passent en léger au loin) ;
++##   - des rochers et des objets brisés, sans rôle : lances, boucliers, mantelets. Un seul
++##     dessin par matière et par carré de 60 m. Les petits, vus à 80 m au plus, sont dans un
++##     dessin à part, sans ombre.
++
++const TRONCONS := ["res://scripts/bdd/data/paysage_nord.json", "res://scripts/bdd/data/paysage_sud.json",
++	"res://scripts/bdd/data/paysage_ouest.json"]
++const SYSTEME := "paysage"
++const Calques := preload("res://scripts/calques.gd")
++const Arbres := preload("res://scripts/arbres.gd")
++const Navigation := preload("res://scripts/navigation_ennemis.gd")
++const DECORS := ["Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers"]
++const PAS := 2.5       # m entre deux points du terrain
++const CARRE := 60.0
++const PETIT_M := 80.0   # m : un modèle qu'on ne voit pas de plus loin est petit, sans ombre
++const GROS_M := 190.0
++
++static var _donnees := {}
++static var _buttes: Array = []
++static var _plateaux: Array = []
++static var _avant := PackedFloat32Array()  # les hauteurs du terrain, avant les plateaux
++
++var _corps: StaticBody3D
++var _roche: Material
++var _dessins := {}  # chemin -> dessin
++var _coques := {}  # dessin d'un rocher -> les points de sa forme pleine
++var _faces := PackedVector3Array()
++
++
++static func actif() -> bool:
++	return Catalogue.systeme_actif(SYSTEME) and Catalogue.systeme_actif("marche_vers_le_nord")
++
++
++## Les tronçons réunis : leurs listes bout à bout, leurs modèles ensemble.
++static func donnees() -> Dictionary:
++	if _donnees.is_empty():
++		var tous := {"buttes": [], "plateaux": [], "arbres": [], "buissons": [], "objets": [], "modeles": {}}
++		for chemin: String in TRONCONS:
++			var troncon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(chemin))
++			for cle: String in tous:
++				if tous[cle] is Array:
++					tous[cle].append_array(troncon.get(cle, []))
++				else:
++					tous[cle].merge(troncon[cle])
++		_donnees = tous
++	return _donnees
++
++
++## De combien le sol a monté à cet endroit (m) ; 0 si le système est éteint.
++static func bosse(x: float, z: float) -> float:
++	var y := 0.0
++	for b: Array in _buttes:
++		var d := Vector2(x - b[0], z - b[1]).length() / float(b[2])
++		if d < 1.0:
++			y += float(b[3]) * (1.0 - d * d * (3.0 - 2.0 * d))
++	for p: Array in _plateaux:
++		var d := Vector2(x - p[0], z - p[1]).length()
++		if d < float(p[3]):
++			y += maxf(float(p[4]) - _sol_d_avant(x, z), 0.0) * (1.0 - smoothstep(float(p[2]), float(p[3]), d))
++	return y
++
++
++static func _sol_d_avant(x: float, z: float) -> float:
++	var cote := roundi(sqrt(_avant.size()))
++	var ou := (Vector2(x, z) / PAS + Vector2.ONE * (cote - 1) / 2.0).clamp(Vector2.ZERO, Vector2.ONE * (cote - 1.001))
++	var i := int(ou.x)
++	var j := int(ou.y)
++	var part := ou - Vector2(i, j)
++	return lerpf(lerpf(_avant[j * cote + i], _avant[j * cote + i + 1], part.x),
++		lerpf(_avant[(j + 1) * cote + i], _avant[(j + 1) * cote + i + 1], part.x), part.y)
++
++
++func _init() -> void:
++	name = "Paysage"
++
++
++# --- Le relief --------------------------------------------------------------------
++
++## Fait monter le terrain et ce qui est posé dessus. Avant l'ouverture de la carte (main.gd).
++## À appeler même éteint : la carte d'avant a pu être relevée.
++static func relever(carte: Node3D) -> void:
++	_buttes = donnees()["buttes"] if actif() else []
++	_plateaux = donnees()["plateaux"] if actif() else []
++	if _buttes.is_empty():
++		return
++	var dessin: MeshInstance3D = carte.get_node("Terrain/Sol/Mesh")
++	var tableaux := dessin.mesh.surface_get_arrays(0)
++	var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
++	var normales: PackedVector3Array = tableaux[Mesh.ARRAY_NORMAL]
++	var cote := roundi(sqrt(points.size()))
++	var demi := (cote - 1) * PAS / 2.0
++	_avant.resize(points.size())
++	for k in points.size():
++		_avant[k] = points[k].y
++	var touches := {}
++	for b: Array in _buttes + _plateaux.map(func(p: Array) -> Array: return [p[0], p[1], p[3]]):
++		for j in range(maxi(int((b[1] - b[2] + demi) / PAS), 1), mini(int((b[1] + b[2] + demi) / PAS) + 2, cote - 1)):
++			for i in range(maxi(int((b[0] - b[2] + demi) / PAS), 1), mini(int((b[0] + b[2] + demi) / PAS) + 2, cote - 1)):
++				touches[j * cote + i] = true
++	for k: int in touches:
++		points[k].y += bosse(points[k].x, points[k].z)
++	for k: int in touches:
++		normales[k] = Vector3(points[k - 1].y - points[k + 1].y, 2.0 * PAS, points[k - cote].y - points[k + cote].y).normalized()
++	tableaux[Mesh.ARRAY_VERTEX] = points
++	tableaux[Mesh.ARRAY_NORMAL] = normales
++	var sol := ArrayMesh.new()
++	sol.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
++	sol.surface_set_material(0, dessin.mesh.surface_get_material(0))
++	dessin.mesh = sol
++	var forme := ConcavePolygonShape3D.new()
++	forme.set_faces(sol.get_faces())
++	(carte.get_node("Terrain/Sol/Collision") as CollisionShape3D).shape = forme
++	for nom: String in DECORS:
++		if carte.has_node(nom):
++			_faire_monter(carte.get_node(nom))
++
++
++# Arbres, buissons et rochers suivent le sol. Les paquets servent aussi aux autres cartes :
++# on n'écrit que dans une copie. La carte n'est pas encore ouverte : places locales.
++static func _faire_monter(decor: Node) -> void:
++	for corps: Node in decor.get_children():
++		if corps is StaticBody3D:
++			corps.position.y += bosse(corps.position.x, corps.position.z)
++	for paquet: MultiMeshInstance3D in decor.find_children("*", "MultiMeshInstance3D", true, false):
++		var places := paquet.multimesh.buffer
++		var nombre := paquet.multimesh.instance_count
++		var change := false
++		for i in nombre:
++			var ou := paquet.transform * Arbres.lire_dans(places, nombre, i).origin
++			var monte := bosse(ou.x, ou.z)
++			if monte > 0.0:
++				@warning_ignore("integer_division")
++				places[i * (places.size() / nombre) + 7] += monte / paquet.basis.get_scale().y
++				change = true
++		if change:
++			var copie := paquet.multimesh.duplicate() as MultiMesh
++			copie.buffer = places
++			paquet.multimesh = copie
++
++
++# --- Arbres et buissons ---------------------------------------------------------------
++
++## Pour nature.gd : [modèle, x, z, cap, taille] de chaque arbre et buisson de plus.
++static func a_planter() -> Array:
++	return donnees()["arbres"] + donnees()["buissons"] if actif() else []
++
++
++# --- Les objets ----------------------------------------------------------------------
++
++## À appeler quand la carte est prête. [param nature] : nature.gd, qui connaît les hauteurs.
++func semer(nature: Node) -> void:
++	_corps = StaticBody3D.new()
++	_corps.collision_layer = Calques.DECOR
++	_corps.collision_mask = 0
++	add_child(_corps)
++	var modeles: Dictionary = donnees()["modeles"]
++	var carres := {}  # [carré x, carré z, petit] -> {matière: SurfaceTool}
++	for o: Array in donnees()["objets"]:
++		var modele: Dictionary = modeles[o[0]]
++		var cle := [floori(o[1] / CARRE), floori(o[2] / CARRE), float(modele["vu_m"]) <= PETIT_M]
++		_poser(modele, o, _milieu(cle), carres.get_or_add(cle, {}), nature)
++	var dessins := 0
++	for cle: Array in carres:
++		dessins += carres[cle].size()
++		_dessiner(carres[cle], _milieu(cle), cle[2])
++	add_to_group("constructions")  # navigation_ennemis.gd : ils contournent les gros
++	Navigation.refaire(self)
++	get_node("/root/Debug").noter("carte", "paysage : %d objets en %d dessins, %d arbres et buissons de plus, %d buttes" % [
++		donnees()["objets"].size(), dessins, a_planter().size(), _buttes.size()])
++
++
++func _milieu(cle: Array) -> Vector3:
++	return Vector3((cle[0] + 0.5) * CARRE, 0.0, (cle[1] + 0.5) * CARRE)
++
++
++# Ajoute l'objet au dessin de son carré, et ce qui arrête le héros.
++func _poser(modele: Dictionary, o: Array, milieu: Vector3, par_matiere: Dictionary, nature: Node) -> void:
++	var tour := Basis.from_euler(Vector3(deg_to_rad(o[5]), deg_to_rad(o[3]), deg_to_rad(o[6])))
++	if modele.get("couche", false):
++		tour = tour * Basis(Vector3.RIGHT, -PI / 2.0)
++	var ici := Vector3(o[1], nature.hauteur_du_sol(o[1], o[2]) + float(o[7]), o[2])
++	var place := Transform3D(tour.scaled(Vector3.ONE * float(o[4])), ici)
++	var dessin := _dessin(modele["chemin"])
++	for i in dessin.get_surface_count():
++		var matiere := _roche_sombre(nature) if modele.has("roche") else dessin.surface_get_material(i)
++		if not par_matiere.has(matiere):
++			par_matiere[matiere] = SurfaceTool.new()
++			par_matiere[matiere].begin(Mesh.PRIMITIVE_TRIANGLES)
++			par_matiere[matiere].set_material(matiere)
++		par_matiere[matiere].append_from(dessin, i, Transform3D(place.basis, ici - milieu))
++	if modele.has("bloc"):
++		_bloquer(modele["bloc"], Transform3D(tour, ici), float(o[4]))
++	elif modele.has("creux"):
++		_heurter(dessin, place)
++	elif modele.has("roche"):
++		_arreter(dessin, place)
++
++
++func _dessin(chemin: String) -> Mesh:
++	if not _dessins.has(chemin):
++		var scene: Node = load(chemin).instantiate()
++		var vue: MeshInstance3D = ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
++			func(n: Node) -> bool: return n is MeshInstance3D)[0]
++		_dessins[chemin] = vue.mesh
++		scene.free()
++	return _dessins[chemin]
++
++
++# Tout ce qui est pareil dans un carré ne fait qu'un dessin.
++func _dessiner(par_matiere: Dictionary, milieu: Vector3, petit: bool) -> void:
++	var tout := ArrayMesh.new()
++	for matiere: Material in par_matiere:
++		par_matiere[matiere].commit(tout)
++	var vue := MeshInstance3D.new()
++	vue.mesh = tout
++	vue.position = milieu
++	vue.visibility_range_end = (PETIT_M if petit else GROS_M) + CARRE * 0.7  # le demi-carré, en plus
++	if petit:
++		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	add_child(vue)
++
++
++# La matière des rochers de nature.gd, plus sombre et plus moussue. Une seule pour tous.
++func _roche_sombre(nature: Node) -> Material:
++	if _roche == null:
++		_roche = nature.maillage("bloc_a").surface_get_material(0).duplicate()
++		if _roche is ShaderMaterial:
++			var teinte: Vector3 = _roche.get_shader_parameter("teinte")
++			_roche.set_shader_parameter("teinte", teinte * 0.62)
++			_roche.set_shader_parameter("mousse", 0.75)
++	return _roche
++
++
++# Un rocher arrête là où il se dessine.
++func _arreter(dessin: Mesh, place: Transform3D) -> void:
++	if not _coques.has(dessin):
++		_coques[dessin] = (dessin.create_convex_shape(true, true) as ConvexPolygonShape3D).points
++	var points: PackedVector3Array = _coques[dessin].duplicate()
++	for i in points.size():
++		points[i] = place * points[i]
++	var plein := ConvexPolygonShape3D.new()
++	plein.points = points
++	var forme := CollisionShape3D.new()
++	forme.shape = plein
++	_corps.add_child(forme)
++	_faces.append_array(place * dessin.get_faces())
++
++
++# Une ruine : on entre dans ses creux, on heurte ses murs.
++func _heurter(dessin: Mesh, place: Transform3D) -> void:
++	var murs := ConcavePolygonShape3D.new()
++	murs.set_faces(place * dessin.get_faces())
++	var forme := CollisionShape3D.new()
++	forme.shape = murs
++	_corps.add_child(forme)
++	_faces.append_array(murs.get_faces())
++
++
++func _bloquer(bloc: Array, place: Transform3D, taille: float) -> void:
++	var boite := BoxShape3D.new()
++	boite.size = Vector3(bloc[0], bloc[1], bloc[2]) * taille
++	var forme := CollisionShape3D.new()
++	forme.shape = boite
++	forme.transform = place * Transform3D(Basis.IDENTITY, Vector3.UP * boite.size.y / 2.0)
++	_corps.add_child(forme)
++	var plein := BoxMesh.new()
++	plein.size = boite.size
++	_faces.append_array(forme.transform * plein.get_faces())
++
++
++# --- Les chemins des ennemis -------------------------------------------------------------
++
++func ajouter_aux_chemins(geometrie: NavigationMeshSourceGeometryData3D) -> void:
++	geometrie.add_faces(_faces, global_transform)
++
++
++func cacher_aux_chemins(caches: bool) -> void:
++	_corps.collision_layer = 0 if caches else Calques.DECOR
++
++
++func porte(_point: Vector3) -> bool:
++	return false
+diff --git a/scripts/test_paysage.gd b/scripts/test_paysage.gd
+new file mode 100644
+index 000000000..5eb52b150
+--- /dev/null
++++ b/scripts/test_paysage.gd
+@@ -0,0 +1,88 @@
++extends "res://scripts/test_partie_protegee.gd"
++## Tests headless du paysage autour du grand chemin (lieux/paysage.gd), et d'une partie
++## enregistrée avant lui, là où une butte est venue :
++##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_paysage.gd
++
++const Paysage := preload("res://scripts/lieux/paysage.gd")
++const BUTTE := Vector3(-12, 0, -106)  # le milieu d'une butte de 4,5 m, sans arbre
++
++
++func _lancer() -> void:
++	await process_frame
++	_auto = root.get_node("Sauvegarde")
++	_nettoyer()
++	_auto.chemin = CHEMIN
++	_auto.demarrer()
++	Catalogue.choisir_reglages("essai")
++	Catalogue.forcer_systeme(Paysage.SYSTEME, false)
++	await _ouvrir_scene()
++	var bas := _au_sol(BUTTE).y
++	_verifier(not _scene.has_node("Paysage") and Paysage.bosse(BUTTE.x, BUTTE.z) == 0.0, "éteint : la plaine d'avant")
++	var maison := _maison_a(BUTTE)
++	var dedans := _plancher(maison)
++	Catalogue.forcer_systeme(Paysage.SYSTEME, true)
++	await _rouvrir(maison, dedans, [dedans + Vector3(0.6, 0, 0.6), _au_sol(BUTTE + Vector3(6, 0, 0))])
++	_titre("Le relief")
++	_verifier(_au_sol(BUTTE).y > bas + 3.5, "la butte est là (de %.1f à %.1f m)" % [bas, _au_sol(BUTTE).y])
++	for p: Array in Paysage.donnees()["plateaux"]:
++		var hauteurs := range(24).map(func(i: int) -> float:
++			var bord := Vector2.from_angle(i * TAU / 12.0) * float(p[2]) * (0.95 if i < 12 else 0.5)
++			return _au_sol(Vector3(p[0] + bord.x, 0, p[1] + bord.y)).y)
++		_verifier(hauteurs.max() - hauteurs.min() < 0.1 and absf(hauteurs[0] - float(p[4])) < 0.15,
++			"le plateau en (%s ; %s) est plat, à %.2f m" % [p[0], p[1], hauteurs[0]])
++	_verifier(_meme_forme(_maison(), maison) and _tient(), "la maison d'avant est entière et tient sur la butte (plancher à %.1f m)" % _plancher(_maison()).y)
++	_verifier(_heros_en_surete(), "le héros enregistré dedans est en sûreté (%s)" % _joueur.global_position)
++	_verifier(_objets_montres().size() == 2 and _auto.au_sol.all(func(f: Dictionary) -> bool:
++		return f["position"][1] > _au_sol(Vector3(f["position"][0], 0, f["position"][2])).y - 0.2), "ses deux objets sont sur le sol, pas dessous")
++	_tester_les_plantes()
++	await _tester_les_objets()
++	_auto.actif = false
++	_nettoyer()
++	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
++	quit(1 if _echecs > 0 else 0)
++
++
++func _tester_les_plantes() -> void:
++	_titre("Arbres")
++	var mal := []
++	var tous := _scene.get_node("ForestFar").get_children().filter(func(n: Node) -> bool: return "Paysage" in String(n.name))
++	var nature: Node = _scene.get_node("Essais/Nature")
++	for n: Node3D in tous:
++		var sol: float = nature.hauteur_du_sol(n.global_position.x, n.global_position.z)
++		if absf(n.global_position.y - sol) > 0.1 or not n.has_meta("dessin_nature"):
++			mal.append("%s à %.2f m du sol" % [n.name, n.global_position.y - sol])
++	_verifier(tous.size() == Paysage.donnees()["arbres"].size(), "%d arbres de plus" % tous.size())
++	_verifier(mal.is_empty(), "tous au sol, dessinés par la nature : on les coupe %s" % [mal.slice(0, 4)])
++	var sous := []
++	for poste: Dictionary in get_first_node_in_group("postes_ennemis").obtenir_postes():
++		var p: Vector3 = poste["position"]
++		if absf(p.x) < 240.0 and absf(p.z) < 240.0 and p.y < nature.hauteur_du_sol(p.x, p.z) - 0.5:
++			sous.append(p.snappedf(0.1))
++	_verifier(sous.is_empty(), "aucun ennemi sous une butte %s" % [sous.slice(0, 4)])
++
++
++func _tester_les_objets() -> void:
++	_titre("Objets")
++	var paysage: Node3D = _scene.get_node("Paysage")
++	var dessins := paysage.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
++	var triangles := 0
++	var surfaces := 0
++	for d: MeshInstance3D in dessins:
++		surfaces += d.mesh.get_surface_count()
++		triangles += d.mesh.get_faces().size() / 3
++	print("        %d objets, %d dessins, %d triangles si tout se voyait" % [Paysage.donnees()["objets"].size(), surfaces, triangles])
++	_verifier(dessins.all(func(d: MeshInstance3D) -> bool: return d.visibility_range_end > 0.0), "tous disparaissent au loin")
++	var routes: RefCounted = _scene.get_node("Essais/Nature").routes
++	var modeles: Dictionary = Paysage.donnees()["modeles"]
++	var dessus: Array = Paysage.donnees()["objets"].filter(func(o: Array) -> bool:
++		var bout := Vector2.from_angle(-deg_to_rad(o[3])) * float(modeles[o[0]].get("bloc", [0.6])[0]) * float(o[4]) / 2.0
++		return [-1.0, -0.5, 0.0, 0.5, 1.0].any(func(k: float) -> bool: return routes.deborde(Vector2(o[1], o[2]) + bout * k, 0.1)))
++	_verifier(dessus.is_empty(), "rien sur une route %s" % [dessus.slice(0, 3)])
++	var nav := Navigation.pour(_scene)
++	for i in 900:
++		if nav.est_prete() and nav.est_a_jour():
++			break
++		await _images(10)
++	_verifier(nav.mene_a(_au_sol(Vector3(58, 0, -100)), _au_sol(Vector3(-64, 0, -184))), "la route du lac au mur reste ouverte")
++	_verifier(nav.mene_a(_au_sol(Vector3(-20, 0, 184)), _au_sol(Vector3(8, 0, 96))), "du départ à la forêt aussi")
++	_verifier(nav.mene_a(_au_sol(Vector3(-20, 0, 184)), _au_sol(Vector3(-80, 0, 110))), "et le sentier de l'ouest")

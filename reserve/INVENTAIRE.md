@@ -54,3 +54,12 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `assets/mondes/gnipa/SOURCES.md`, `assets/mondes/gnipa/ambiance.tres`, `scripts/mondes/terrain_du_monde.gd`, `scripts/mondes/terrain_glace.gdshader`.
 - **Changements** : `reserve/changements/gnipa.patch` (1245 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## paysage-ouest
+- **Quoi** : paysage du sud et de l'ouest : ferme brûlée, puits, convoi, vieux mur, bosquets.
+- **D'où** : `chantier-paysage-ouest`, commit 4e5367229ad833a4a75ff5e464cb48abd8ab5b91.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/bris/bois_brule.tres`, `assets/bris/ferme_brulee.glb`, `assets/bris/puits.glb`, `scripts/bdd/data/paysage_ouest.json`, `scripts/bdd/data/paysage_sud.json`.
+- **Changements** : `reserve/changements/paysage-ouest.patch` (513 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `lance`, `lance_brisee`, `cloture`, `cloture_brisee`, `charrette_brisee`, `gibet`, `palissade`, `ferme_brulee`, `puits` | faits par `outils/bris/fabriquer.py`, avec le bois, la pierre et l'acier de `assets/chateau_nord/` | le projet, CC0

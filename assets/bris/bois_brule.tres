@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/bois.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/bois_relief.webp" id="relief"]
+
+[resource]
+resource_name = "bois_brule"
+uv1_triplanar = true
+albedo_texture = ExtResource("image")
+albedo_color = Color(0.13, 0.115, 0.105, 1)
+metallic_specular = 0.25
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("relief")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+texture_filter = 5
