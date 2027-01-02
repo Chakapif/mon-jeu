@@ -1,9 +1,11 @@
 # Ossature du boss final
 
-Tout l'enchaînement du combat (`combat_final.gd`). Les classes communes sont décrites dans `../commun/LISEZMOI.md`. Nombres : `scripts/bdd/data/boss_final/ossature.json`.
+[combat_final.gd](combat_final.gd) orchestre les phases. Les [classes communes](../commun/LISEZMOI.md) portent les règles partagées et [ossature.json](../../bdd/data/boss_final/ossature.json) fournit les réglages.
 
-## Brancher un module : rien à écrire ici
-Dès que la scène existe, elle remplace le mannequin :
+## Chargement des modules
+
+Les cinq couples plateforme et fantôme (air, eau, feu, terre, foudre) et le Sorcier sont présents sur `main`. Les mannequins servent de solution de repli. Si l’un d’eux apparaît, vérifier d’abord le chemin, puis le contenu du paquet exporté.
+
 - `scenes/boss_final/<élément>/plateforme.tscn` (hérite de `PlateformeElement`)
 - `scenes/boss_final/<élément>/fantome.tscn` (hérite de `Fantome`)
 - `scenes/boss_final/sorcier/sorcier.tscn` (hérite de `SorcierCombat`)
@@ -28,13 +30,13 @@ Son corps, dans un seul endroit : `sorcier/corps_sorcier.gd`, réglé par `corps
 ## Quitter n'est pas mourir
 `Sauvegarde.quitter_tue` met une marque dans la partie, de l'entrée du portail à la victoire. Relue au lancement, même après une coupure, elle ramène le héros avant le combat, sans rien lui faire perdre. Jamais pendant un essai, ni avec « Invincible » (`F1`) ou `/immortel`.
 
-Le système est réservé à la carte d'essai (`scripts/bdd/data/systemes_reserves.json`) : une carte qui reprend ses réglages ne l'a pas.
+Le [catalogue](../../bdd/catalogue.gd#L395) tient compte du nom du monde et de son parent déclaré par `comme`. Jeanzantest hérite des données de l’essai sans bénéficier de cette réservation. Le [Grand Siège](../../bdd/data/mondes/grand_siege/systemes.json) désactive explicitement `boss_final`. Le [Nord autonome](../../bdd/data/mondes/nord/systemes.json) désactive `histoire` et ne surcharge pas `boss_final`. Il peut donc conserver ce système de l’essai. Distinguer le montage du module dans [main.gd](../../main.gd#L138) et l’ouverture du portail, qui dépend aussi de l’état des îles et du personnage dans [combat_final.gd](combat_final.gd).
 
 ## À l'écran
 Pendant tout le combat, le moins possible : ni minicarte, ni grande carte. Depuis une plateforme, le Néant est caché et le Sorcier ne se vise plus.
 
 ## Essayer
-Allumer `boss_final` (F1), recharger la carte, puis dans le terminal : `/phase 1` à `6`, `/plateforme feu`, `/element eau`, `/chrono`, `/phase 0`. Rien n'est perdu ni sauvegardé.
+Sur la carte d’essai, [le réglage par défaut](../../bdd/data/essai/systemes.json) active déjà `boss_final`. Pour isoler une phase dans une version avec terminal, utiliser `/phase 1` à `6`, `/plateforme feu`, `/element eau` ou `/chrono`. Sortir avec `/phase 0`. Ce mode d’essai ne valide pas le mécanisme de reprise d’un combat normal.
 
 `/boucle griffe` (ou lances, croix, cercle, deux_griffes, implosion, rayon, orbe, sceau, et ses grands sorts : ombre, regard) : Sauron seul refait cette attaque en boucle, avec son annonce et sa pause du vrai combat, `/immortel` allumé. Ni esprit, ni fantôme, ni bascule, ni autre grand sort, ni changement de phase (à son plancher, il reprend sa vie). Le sol tombe comme en vrai ; quelques secondes après (« entrainement » d'ossature.json), tout repart d'une dalle entière, et une chute relance l'essai, sans mourir. Un bouton par attaque dans la liste « À tester ». `/phase 0` pour en sortir. (Choix provisoires.)
 

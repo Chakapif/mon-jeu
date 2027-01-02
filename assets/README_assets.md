@@ -1,7 +1,14 @@
 # Assets
 
-Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack contient son
-`License.txt`. Les icônes viennent d'ailleurs et demandent un crédit : voir plus bas.
+Le catalogue regroupe plusieurs familles de modèles, animations, sons, images, matières et polices. KayKit est l’une des sources. Vérifier [les crédits](CREDITS.md), [ceux des icônes](icones/CREDITS.md) et les fichiers `SOURCES.md` et licences propres aux packs avant une distribution. Le tableau ci-dessous explique les dossiers.
+
+## Source, import et export
+
+- Un fichier dans [la banque](../banque/README.md) est une source en réserve. Une copie dans `assets/` peut être référencée par une scène, un script ou un chemin JSON.
+- Le fichier `.import` voisin porte les réglages d’import. Les résultats locaux sont dans `.godot/imported/`. Deux sources identiques peuvent avoir des réglages ou des textures dépendantes différents. Voir [les copies relevées](../docs/doublons.md).
+- Le [catalogue](CATALOGUE.md) est produit par `python3 outils/catalogue_assets.py` à partir des fichiers suivis. Les références assemblées à l’exécution peuvent échapper à la recherche textuelle. Vérifier le paquet avant de conclure qu’un fichier est inutilisé.
+
+## Répertoires
 
 | Dossier | Contenu |
 |---|---|

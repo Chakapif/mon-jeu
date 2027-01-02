@@ -1,6 +1,8 @@
 # Essayer une idée
 
-## La règle des deux cartes
+## Héritage des cartes
+
+Les scènes s’enchaînent dans l’ordre `main.tscn` → `essai.tscn` → `jeanzantest.tscn`. L’essai est le mode central. Les différences de Jeanzantest et les exclusions de systèmes se règlent séparément. Le Grand Siège réutilise le script de base sur une scène distincte. Voir le [tableau des cartes](../../docs/architecture.md#deux-modes-trois-formes-dhéritage).
 
 **Les mécanismes sont communs.** Une carte ne contient que trois choses : ce qui
 est **posé**, ce qui est **activé** et ses **réglages différents**. Rien n'est
@@ -17,11 +19,12 @@ scripts/bdd/data/essai/         carte d'essai : seulement ce qui diffère
 scenes/*.tscn                   commun : hache, boss, mannequin...
 scenes/main.tscn                carte de jeu
 scenes/essai.tscn               carte d'essai, héritée de main.tscn
+scenes/jeanzantest.tscn         hérite de la scène d’essai
+scripts/bdd/data/jeanzantest/   dernières différences de Jeanzantest
 scenes/essais/                  les placements des essais, aucun script
 ```
 
-Aucun script ne demande sur quelle carte il est : il lit un réglage ou une
-activation. `scripts/test_reglages_cartes.gd` le contrôle, ainsi que les doublons.
+Pour un mécanisme partagé, privilégier une activation ou un réglage. Un placement propre à une scène doit aussi vérifier que ses nœuds existent. `scripts/test_reglages_cartes.gd` le contrôle, ainsi que les doublons.
 
 La **carte de jeu** (`scenes/main.tscn`) est celle du game designer : rien n'y
 entre sans son accord. La **carte d'essai** (`scenes/essai.tscn`) hérite d'elle :

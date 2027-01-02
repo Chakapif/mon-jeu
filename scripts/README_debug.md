@@ -14,14 +14,20 @@ et ses modules :
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
 
-## Règle n°1 : le jeu normal ne doit jamais changer
+## Quand le journal est actif
 
-Sans l'argument `--debug`, l'autoload `Debug` ne fait **rien** : pas
-d'enfant instancié, pas de fichier ouvert, pas de traitement par frame.
-Un module ne doit donc jamais supposer qu'il sera chargé par défaut, et ne
-doit rien faire au chargement du script lui-même (pas de code au niveau
-fichier, pas de `static` qui s'exécute à l'import) — tout doit passer par
-`_ready()`, appelé seulement si `Debug` décide de l'instancier.
+La décision se prend dans [Debug._ready()](debug.gd#L82). Dans [project.godot](../project.godot), `mon_jeu/journal_d_office` vaut `true`. Les arguments du jeu se placent après `--`.
+
+| Contexte | Ce qui démarre |
+|---|---|
+| Fenêtre normale avec le réglage actuel | Journal et modules associés d’office. `--sans-journal` désactive cet automatisme |
+| Sans fenêtre, sans option particulière | Le module des ennemis reste chargé. Le signal `ligne_notee` sert à la progression même sans fichier de partie |
+| `--debug`, `--decouverte` ou version `testeur` | Le journal est demandé explicitement, y compris si l’automatisme est coupé |
+| `--bench`, `--scenario=`, `--agent-port=` | Modules supplémentaires si le démarrage complet est actif. Sans fenêtre ajouter `--debug` |
+
+Le terminal de la carte est réglé séparément. Dans la version distribuée, [joueurs.json](bdd/data/joueurs.json) limite commandes et diagnostics. Le journal Godot et les fichiers de partie ont des cycles distincts. Un module optionnel peut manquer. Toujours vérifier le retour de `Debug.module()`.
+
+Pour analyser une image lente, lire [le bilan performances](../docs/performances.md) avant de comparer une partie affichée et une exécution sans fenêtre.
 
 ## Comment `Debug` charge un module
 
@@ -71,15 +77,18 @@ if log != null and log.has_method("info"):
     log.info("agent", "serveur TCP démarré sur le port 7777")
 ```
 
+## Terminal et assistant local
+
+[Debug.porte_permise](debug.gd#L164) vérifie le système `actions_essai`, la présence de `--terminal` dans les options du jeu et l’absence de la fonction d’export `template`. La [porte MCP](../outils/porte_mcp/LISEZMOI.md) utilise des fichiers dans `messages/`. Elle est indépendante du pilote de scénarios `debug_agent.gd` et du seul choix d’écrire un journal. Les actions qui modifient la partie peuvent déclencher une sauvegarde.
+
 ## Arguments de ligne de commande reconnus
 
 Lus via `OS.get_cmdline_user_args()` (arguments utilisateur, après `--`
-quand on lance depuis l'éditeur, ou arguments directs d'un export /
-binaire `--headless`).
+y compris avec `--headless`).
 
 | Argument              | Effet                                                        |
 |------------------------|--------------------------------------------------------------|
-| `--debug`              | Active le bootstrap. **Sans lui, rien ne se passe, jamais.** |
+| `--debug`              | Demande le journal et les modules associés. |
 | `--bench`              | En plus de `--debug` : charge `bench.gd`.                    |
 | `--agent-port=NNNN`    | En plus de `--debug` : charge `debug_agent.gd`.              |
 | `--scenario=<chemin>`  | En plus de `--debug` : charge `debug_agent.gd`.              |
@@ -105,9 +114,7 @@ func attention(categorie: String, message: String) -> void  # journal("attention
 func erreur(categorie: String, message: String) -> void     # journal("erreur", ...)
 ```
 
-- Écrit chaque entrée à la fois sur `stdout` (`print`) et dans un fichier
-  sous `user://logs/` (un fichier par session est raisonnable, le format
-  exact est laissé à l'agent qui l'écrit).
+- Le journal de partie est écrit dans `user://logs/`. Voir [la rotation](#la-place-des-journaux).
 - Le fichier reçoit chaque ligne aussitôt, flushée : tout y est, même si le jeu plante
   ou s'il est tué. `stdout` reçoit les lignes d'une image ensemble, en un seul `print` à
   sa fin (chaque `print` écrit aussi `godot.log`) ; une alerte (`ATTENTION`, `ERREUR`)
@@ -165,38 +172,24 @@ jamais de crash sur un scénario mal écrit.
 - Enchaîne des variantes de réglages (ex. densité de décor, distance
   d'affichage, qualité d'ombres) dans un seul processus, et journalise ses
   résultats via `Debug.module("log")` si disponible.
-- Le format exact des variantes (fichier de config, constantes internes,
-  argument `--bench-variantes=`, etc.) est laissé à l'agent qui l'écrit ;
-  ce document n'impose que le point d'entrée (`_ready()`, chargé par
-  `Debug` si `--bench` est présent).
+- Le [banc](bench.gd) enchaîne préchauffage, stabilisation et mesures. Sans fenêtre, ses chiffres ne décrivent pas le coût du rendu graphique.
 
 ## Exemples de lancement (headless, jamais de fenêtre)
 
 Le `--` sépare les arguments de Godot des arguments utilisateur lus par
 `OS.get_cmdline_user_args()` — c'est ce qui suit `--` que `Debug` regarde.
-Pour un essai manuel qui ne se ferme pas tout seul, on borne la durée avec
-`timeout` (le process reste headless, rien d'autre ne l'arrête) :
+Les deux premières commandes bornent la durée en images et laissent Godot se fermer. Le scénario se termine selon son contenu. Ici, `godot` désigne la version 4.8, après [import du projet](../outils/README_verification.md).
 
 ```bash
-# Jeu normal : Debug totalement inerte, aucun message.
-timeout 5 godot --headless --path .
+# Accueil, sans journal automatique de partie
+godot --headless --path . --quit-after 300
 
-# Bootstrap debug seul (journalisation si debug_log.gd existe) :
-timeout 5 godot --headless --path . -- --debug
+# Choisir la carte explicitement pour éviter le choix par défaut
+godot --headless --path . --quit-after 300 -- --debug --carte=essai
 
-# Debug + banc d'essai :
-timeout 5 godot --headless --path . -- --debug --bench
-
-# Debug + pilotage externe sur le port 8001 :
-timeout 5 godot --headless --path . -- --debug --agent-port=8001
-
-# Debug + pilotage externe rejouant un scénario :
-timeout 5 godot --headless --path . -- --debug --scenario=res://scenarios/tour_du_spawn.txt
+# Scénario du monde de base
+godot --headless --path . -- --debug --carte=jeu --scenario=res://scenarios/tour_du_spawn.txt
 ```
-
-En usage réel (CI, agents automatisés), c'est `debug_agent.gd` qui décide
-quand appeler `get_tree().quit()` (fin de scénario, fin de session TCP),
-plutôt que de dépendre d'un `timeout` externe.
 
 ## Points de rupture possibles avec ce contrat
 
@@ -215,8 +208,7 @@ plutôt que de dépendre d'un `timeout` externe.
 
 ## Noter un évènement du joueur dans le fichier de partie
 
-Tout ce qui arrive au joueur laisse une ligne `[INFO]` dans `partie_*.log`, sur
-les deux cartes. Un nouvel évènement (la forge...) s'ajoute en une ligne, là où il réussit :
+Quand le journal est ouvert, les événements sont enregistrés dans `partie_*.log`. Noter chaque événement au moment où il réussit.
 
 ```gdscript
 get_node("/root/Debug").noter_objet("jeté", cle, quantite)
@@ -225,8 +217,8 @@ get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
 ```
 
 La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`, et sur la carte
-d'essai `epee:rare#104`, avec le numéro de l'objet. Sans `--debug`, aucune ligne
-ne s'écrit, mais `noter_objet` suit quand même l'objet (`exemplaires.gd`) :
+d'essai `epee:rare#104`, avec le numéro de l'objet. Même sans journal de partie,
+`noter_objet` suit l’objet (`exemplaires.gd`) :
 l'appeler une fois le mouvement fait.
 
 Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque image :
@@ -234,7 +226,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 
 | Catégorie | Lignes |
 |---|---|
-| `[carte]` | la carte ouverte, `jeu` ou `essai` |
+| `[carte]` | l’identifiant de la carte ouverte et les changements de carte, y compris les visites |
 | `[ennemi]` | apparu (vie, arme, corps réaliste s'il en a un, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
 | `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée ; dépecé (qui, où, comment il est mort, la part gardée et les autres) ; choix des os laissé ; forgé (la pièce avant et après, la matière) ; dépeçage ou forge arrêtés, et pourquoi ; rang atteint |
@@ -509,14 +501,19 @@ Une fois par seconde, une deuxième ligne `[PERF]` sépare les temps (`temps_ima
 [PERF] carte=19.8/24.1ms dessin=5.1/7.0ms scripts=2.2/9.4ms physique=3.0/8.1ms retards=27/40 vue=1920x1017 memoire=900Mio
 ```
 
-- `carte` : la carte graphique. `dessin`, `scripts`, `physique` : le processeur, à additionner.
-- `retards` : les images qui ont manqué leur tour à l'écran. La synchro est active : à 60 images par
-  seconde, une image de 17 ms attend et en prend 33.
-- `vue` : la taille dessinée. Deux fois plus de pixels, la carte travaille nettement plus.
-- `memoire` : les images et les maillages gardés par le jeu dans la carte graphique. Une carte pleine
-  les échange avec la mémoire du PC, et tout ralentit d'un coup.
-- `carte` au-dessus de 16 : trop de choses à dessiner. Les trois autres ensemble au-dessus de 16 : trop de calculs.
-- `t_process`, sur la première ligne, contient l'attente de l'écran : il ne dit pas qui est lent.
+Chaque paire de durées donne la moyenne puis le maximum sur la période. Lire [temps_image.gd](temps_image.gd) pour les limites de chaque mesure.
+
+| Champ | Ce qui est chronométré ou compté |
+|---|---|
+| `carte` | Temps de la carte graphique pour la vue. À 30 images/s, une image dispose de 33,3 ms. À 60, elle dispose de 16,7 ms. |
+| `dessin` | Temps processeur consacré à préparer le rendu. Le processeur et la carte graphique peuvent travailler en parallèle. |
+| `scripts` | Intervalle entre le début du traitement de l’image et le début du dessin. Une fonction appelée pendant la physique peut apparaître dans la ligne suivante. |
+| `physique` | Temps écoulé du premier signal `physics_frame` au signal `process_frame`. Cette plage comprend les pas de simulation, les scripts et les chargements synchrones qu’ils déclenchent. |
+| `retards` | Images qui dépassent 1,4 fois la durée d’un rafraîchissement de l’écran, rapportées au total. Ce compteur fonctionne aussi quand la synchronisation verticale est désactivée. |
+| `vue` | Dimensions de la vue 3D après application de l’échelle. Elles peuvent différer de celles de la fenêtre et de l’écran. |
+| `memoire` | Estimation de la mémoire vidéo remontée par Godot. À elle seule, elle ne prouve ni un transfert vers la RAM ni une fuite. |
+
+Sur la première ligne, [debug_log.gd](debug_log.gd#L560) calcule `fps` en divisant le nombre d’images de la période par leur durée cumulée. `t_process` peut inclure l’attente de l’écran. Pour une saccade ponctuelle, regarder aussi `image_pire`. Additionner les maxima de chaque colonne peut réunir plusieurs images différentes.
 
 Quand une image dépasse 50 ms, une ligne `[lenteur]`, une par seconde au plus (`lenteur.gd`), dit
 ce qu'il y avait à ce moment-là :
@@ -525,22 +522,13 @@ ce qu'il y avait à ce moment-là :
 [lenteur] image 182 ms : carte 20, dessin 28, scripts 38, physique 96 en 8 pas, affichage 41 ; 6 image(s) lente(s) en 1.0 s ; 12 ennemis, 3 corps, 4 tirs, 7 effets, 1 débris ; 6480 nœuds, 55 paires ; calcul témoin 0.21 à 0.50 ms, d'habitude 0.06 ; mémoire libre du PC 900 Mo
 ```
 
-- `calcul témoin` : toujours le même petit calcul, le plus court et le plus long de cinq essais. Aussi
-  rapide que d'habitude, c'est le jeu qui a trop à faire. Plus lent dans la même proportion que le
-  reste, c'est le PC qui a ralenti. Rapide au mieux et lent au pire, un autre programme prend le
-  processeur par moments.
-- `en 8 pas` : la physique rattrape son retard, et rallonge encore l'image.
-- `affichage` : de la fin des scripts à l'image rendue, attente de l'écran comprise, pour cette image-ci.
-  `carte` et `dessin` viennent de Godot et parlent de l'image d'il y a trois tours : un arrêt n'y paraît
-  que dans les lignes d'après. Lui seul est long (`affichage 2270`) : Godot prépare une matière ou une
-  image jamais dessinée encore.
+### Retrouver le début du ralentissement
 
-Un fichier lu pour la première fois en plein jeu a sa ligne (`lectures_disque.gd`), si l'image a
-attendu plus de 50 ms ; la durée de chacun va jusqu'au fichier suivant ou à la fin des scripts :
-
-```
-[disque] 8 fichier(s) lu(s) en 2960 ms au plus, tout le jeu a attendu : os_0.ogg 820, chop.ogg 640, …
-```
+1. Partir de l’heure de l’image lente. [lenteur.gd](lenteur.gd#L56) limite les messages à un par seconde. Lire aussi le compteur d’images lentes. L’image signalée peut être moins lente que la pire image de la période.
+2. Vérifier le **nombre de pas**. Plusieurs pas rapprochés peuvent être le rattrapage d’une image précédente. Un seul pas très long peut contenir un événement, comme le [chargement du navire](../docs/performances.md#apparition-du-navire).
+3. Chercher au même moment les événements de création de scène, les demandes de fichiers et les changements de carte. [lectures_disque.gd](lectures_disque.gd) observe les demandes sur le fil principal. Au-delà du seuil de 50 ms cumulées, `[disque]` donne une **borne haute**. Le temps jusqu’à la demande suivante ou à la fin de la phase peut inclure de la décompression, de la création d’objets ou d’autres calculs. Il recouvre une partie de `physique` ou de `scripts`.
+4. Si le champ `affichage` existe, il couvre le temps réel du début à la fin du dessin, attente de l’écran comprise. Une première apparition de matériau est une piste parmi d’autres. Les mesures `carte` et `dessin` peuvent arriver plusieurs images plus tard. L’absence de ce champ dans une ancienne trace laisse la durée inconnue.
+5. Comparer le `calcul témoin` à son niveau habituel. Une dérive peut venir de la charge de la machine. Elle ne suffit pas à établir une surchauffe ou à désigner un autre programme.
 
 ## Ce qui change
 

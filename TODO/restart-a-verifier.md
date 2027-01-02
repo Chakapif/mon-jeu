@@ -1,4 +1,6 @@
-# /restart sur Jeanzantest : à vérifier avant la fusion
+# /restart sur Jeanzantest
+
+> Fiche du chantier d’origine. Les résultats et les mentions de fusion ci-dessous datent de sa rédaction. Pour le suivi actuel sur `main`, voir les [priorités techniques](../TODO.md#priorités-techniques).
 
 `/restart` ouvre une partie neuve sans fermer le jeu, après une confirmation dans les 10 secondes.
 Déjà passés : `test_restart`, `test_reglages_cartes`, `test_partie_neuve`, `test_compteur_cartes`, les 1124 scripts et les trois cartes.

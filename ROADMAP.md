@@ -1,52 +1,47 @@
 # Feuille de route — Skydown
 
-Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une pull request ou un chantier, pas encore dans le jeu), et ce qui est prévu. Les questions de game design sont dans les [issues](https://github.com/Chakapif/mon-jeu/issues) ; les valeurs actuelles sont provisoires.
+Référence du 2 janvier 2027 · `main` à `57c05b01f`. La [pre-alpha-1](https://github.com/Chakapif/mon-jeu/releases/tag/pre-alpha-1) est publiée depuis le 1ᵉʳ janvier. La priorité de la pré-alpha reste de terminer et de fiabiliser ce qui est engagé. Les [critères de sortie](docs/PRE_ALPHA_FINIE.md) portent sur une même version étiquetée. Le [TODO](TODO.md) garde les défauts individuels, les indices et les conditions de clôture.
 
-## Dans le jeu
+## Ce qui existe sur main
 
-| Étape | Contenu |
+| Périmètre | Ce que les sources permettent d’établir | Repère |
+|---|---|---|
+| Carte d’essai | Projet central. Les caractéristiques, le système de progression et `boss_final` sont activés dans ses données. | [Systèmes](scripts/bdd/data/essai/systemes.json) |
+| Jeanzantest | Second mode présent sur cette branche. Il reprend la scène d’essai et possède ses propres réglages, sa partie et ses conditions de réinitialisation. | [Différences entre les deux modes](docs/architecture.md#points-de-séparation-du-code) |
+| Carte de jeu | `main.tscn` reste la base des scènes héritées. Les réglages communs sont chargés avant les différences par carte. | [Catalogue](scripts/bdd/README.md) |
+| Grand Siège et Nord | Deux déclarations de mondes complètent les trois entrées du registre. Le siège est accessible en visite depuis l’essai et conserve une entrée autonome. Le Nord peut aussi être intégré à la scène courante. | [Transitions](docs/architecture.md#quatre-transitions-à-distinguer) |
+| Distribution | Les outils de fabrication produisent des archives Windows et Linux avec des exclusions et des contrôles propres. | [Livraison](outils/livraison/README.md) |
+
+La présence d’une scène ou d’un outil ne dit pas si une version est prête à livrer. Le chemin autonome du Grand Siège existe toujours dans le code. Aucune suppression de cette entrée n’est actée ici.
+
+## Rôle du prototype Godot
+
+Le prototype sert à essayer rapidement des styles de jeu, des combats de boss et des ressources 3D. Un blocage qui empêche de juger une esquive ou de comparer deux effets mérite une correction ciblée. Pour le reste, conserver les observations utiles à la future version et éviter de développer deux fois une infrastructure complète.
+
+La priorité est de repérer les attentes qui faussent les essais. Dans le [cas du navire](docs/performances.md#apparition-du-navire), la première piste porte sur le moment où le modèle est chargé. Pour un problème de lisibilité lié à l’éclairage, comparer une scène représentative avec les [deux méthodes de rendu](docs/rendu.md) avant d’envisager un changement général.
+
+## Travaux techniques à suivre
+
+| Objectif | Élément attendu pour conclure |
 |---|---|
-| Monde (1.1 à 1.8, 1.9.4) | terrain 500 × 500 m, lac et rivière, forêts, château, rochers et buissons, murs invisibles aux bords |
-| PNJ, dialogue, quête (2.2 à 2.4) | Maëlle, et la quête « Trop de squelettes » (dix à abattre, un niveau, répétable), avec journal |
-| Combat (2.5) | six capacités, cible au clic droit, 80 squelettes dont des tireurs, chiffres de dégâts, mort et retour au départ |
-| Inventaire et butin (2.1) | corps à fouiller, sac de 24 cases, rareté, équipement visible |
-| Sauvegarde (2.6) | automatique |
-| Marchand | Gaspard, au château ; réputation (trois marchands sur la carte d'essai) |
-| Sons (partie de 3) | musique, ambiance, bruitages |
-| Deux cartes | carte de jeu et carte d'essai, chacune avec sa partie ; écran d'accueil et menu (Échap) |
-| Carte d'essai | le [résumé](./README.md#en-plus-sur-la-carte-dessai) et la [liste complète](./CARTE_D_ESSAI.md) |
-| Caméra | caméra et souris comme dans WoW |
-| Hors plan | niveaux (60 au maximum), minimap et grande carte, barres de vie, icônes, écran de chargement |
+| Protéger la progression | Comparaison des [fichiers de partie](scripts/README_donnees.md) avant et après réouverture, y compris une ancienne version, un changement de carte et une visite |
+| Stabiliser le démarrage | Compte rendu séparé pour l’accueil, l’ouverture autonome et le passage par l’essai, avec la carte, les réglages et le premier appel en erreur |
+| Localiser les ralentissements | [Mesures comparables](docs/performances.md) sur une même machine, en distinguant import, ouverture, retour de visite et rendu en cours de partie |
+| Réduire les répétitions risquées | [Dépendances inventoriées](docs/doublons.md) pour chaque ressource candidate, valeur effective des clés répétées et comportements communs des fenêtres |
+| Préparer la diffusion | Vérifications des sources, contrôle des archives, reprise du profil sur les plateformes visées et revue des crédits |
 
-## En cours
+Les [issues](https://github.com/Chakapif/mon-jeu/issues) conservent les arbitrages. Les [pull requests](https://github.com/Chakapif/mon-jeu/pulls) permettent de suivre les travaux qui évoluent encore.
 
-Rien de cette liste n'est encore dans le jeu. Presque tout est pour la carte d'essai.
+## Historique du plan initial
 
-- **Jeanzantest** : chevalier, elfe et magicien.
-- **Carte de jeu** : brouillon du combat et des améliorations.
-- **Héros et objets** : six caractéristiques, armes rapides ou lentes, arbres de talents enregistrés, sorts de feu et de foudre plus réalistes.
-- **Ennemis** : force réglée sur l'équipement, vagues, infernal qui sort d'une météorite, archers sur l'éléphant de guerre et murs qui se cassent.
-- **Boss final** : en construction, éteint partout, voir [`BOSS_FINAL.md`](./BOSS_FINAL.md).
-- **Décor** : brouillard au loin, découpage en cases.
-- **Interface** : trois thèmes au choix.
+<details>
+<summary>Décisions de conception et étapes 1.9 à 4</summary>
 
-Le détail et l'avancement de chaque sujet sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
-
-## Trois cartes : qui décide quoi
-
-C'est décidé : on garde les trois cartes ([#127](https://github.com/Chakapif/mon-jeu/issues/127)).
-
-| Carte | Son rôle |
-|---|---|
-| Carte de jeu | elle reprend ce qui marche ailleurs, avec l'accord du game designer |
-| Carte d'essai | on y essaie les idées et les mécanismes ; elle est de notre côté |
-| Jeanzantest | à part, avec les choix du game designer ; pas encore sur `main` ([#276](https://github.com/Chakapif/mon-jeu/pull/276)) |
-
-La liste de la carte d'essai est dans [#130](https://github.com/Chakapif/mon-jeu/issues/130).
+Les décisions et états ci-dessous appartiennent au plan d’origine. Le partage entre les trois cartes de départ est décrit dans [#127](https://github.com/Chakapif/mon-jeu/issues/127), les essais dans [#130](https://github.com/Chakapif/mon-jeu/issues/130) et l’intégration de Jeanzantest dans [#276](https://github.com/Chakapif/mon-jeu/pull/276). Les chiffres envisagés peuvent différer des réglages actifs.
 
 ### Carte de jeu (Chakapif)
 
-Scénario, équilibrage et allumage des mécanismes. Le game designer travaille en ce moment sur Jeanzantest : ses réponses récentes valent pour elle, et la carte de jeu ne change pas en attendant.
+Les choix de la carte de jeu et ceux de Jeanzantest sont suivis séparément.
 
 Décisions prises pour la carte de jeu, pas toutes dans le jeu :
 
@@ -81,13 +76,13 @@ Les mécanismes s'essaient sur la carte d'essai, puis s'allument sur la carte de
 
 ---
 
-Le texte des étapes ci-dessous est celui d'origine ; seuls les états ont été mis à jour. Les étapes 0 à 1.8, finies, sont résumées dans le tableau du haut.
+Les étapes 0 à 1.8 ont posé le terrain et les premières scènes. Les notes suivantes conservent les repères de cette période.
 
 ## Étape 1.9 — Finitions du monde — pas finie
 
 Entamé : 200 rochers et buissons sont posés sur les collines (`scenes/decors_collines.tscn`) ; la forêt n'en a pas reçu de nouveaux.
 
-**Le point 4 (murs invisibles) est déjà fait** — voir le tableau du haut, bornes mesurées ±245 m. Ne pas le refaire.
+**Le point 4 (murs invisibles) est déjà fait** — bornes mesurées ±245 m. Ne pas le refaire.
 
 1. Placer des rochers et des buissons dans la forêt — et sur le terrain, si besoin d'accentuer le relief.
 2. Ajouter de l'herbe décorative en MultiMesh.
@@ -170,7 +165,7 @@ Test : fermer le jeu, relancer, retrouver sa progression.
 
 ## Étape 3 — Menu et sons
 
-> **État :** dans le jeu, sauf le réglage du volume : `F9` coupe ou remet tout le son. Le menu principal est l'écran d'accueil, où l'on choisit sa carte.
+> L’accueil et le menu de pause existent. Les [réglages du son](docs/sons_provisoires.md#volumes) distinguent quatre bus audio.
 
 1. Menu principal : Jouer, Quitter.
 2. Menu pause avec la touche Échap.
@@ -179,9 +174,11 @@ Test : fermer le jeu, relancer, retrouver sa progression.
 
 ## Étape 4 — Créer la version jouable
 
-> **État :** pas commencée.
+> [La chaîne d’export](outils/livraison/README.md) couvre désormais Linux et Windows.
 
-1. Installer les modèles d'exportation de Godot 4.8.
-2. Exporter pour Windows dans le dossier `build/`.
-3. Tester le fichier sans ouvrir Godot.
+1. Faire correspondre les modèles d’exportation à Godot 4.8 stable.
+2. Produire les archives dans un dossier dédié et consulter les journaux.
+3. Ouvrir le paquet sur chaque système visé, sans le dépôt.
 4. Faire essayer le jeu à un proche et noter ses difficultés.
+
+</details>

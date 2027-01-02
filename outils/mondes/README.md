@@ -1,14 +1,18 @@
 # Fabriquer un monde
 
+Le [registre des mondes](../../scripts/bdd/data/mondes/LISEZMOI.md) relie la scène, le relief et les réglages. Pour la carte d’essai et sa variante avec muraille, voir [le terrain de base et la lande](../README_terrain.md).
+
+## Exemple du Nord
+
 `python3 outils/mondes/fabriquer.py nord` lit `scripts/bdd/data/mondes/nord/relief.json` et
 `lieux.json`, et écrit `relief.exr`, `matieres.png`, `chemins.png`, `teintes.png`, `carte.webp` (dans
-`assets/mondes/nord/`), `decor.json` et `voie.json`. Avec `--plan plan.jpg`, il dessine aussi le plan annoté.
+`assets/mondes/nord/`), `decor.json` et, si la voie est définie, `voie.json` dans [les données du Nord](../../scripts/bdd/data/mondes/nord/). Avec `--plan plan.jpg`, il dessine aussi le plan annoté.
 Il faut Python avec numpy, scipy et Pillow. Même recette, même résultat.
 
 À la fin, il contrôle ce qui ne se voit pas sur le plan : une rivière coupée, une route noyée, une
 voie trop près d'un lieu ou un arrêt trop loin de la voie.
 
-Changer la carte, c'est changer ces deux fichiers, relancer la commande, puis
+Modifier les entrées `relief.json` et `lieux.json` selon le besoin. Une retouche manuelle des fichiers produits sera écrasée à la prochaine génération. Après génération, le contrôle de continuité est
 `scripts/test_carte_nord.gd` : il vérifie que chaque lieu et chaque ennemi se rejoint à pied.
 
 Tout est en mètres, x vers l'est, z vers le sud. Qui a déjà ses hauteurs n'a pas besoin de

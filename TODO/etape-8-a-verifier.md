@@ -1,4 +1,6 @@
-# Étapes 7 et 8 de Jeanzantest : à vérifier avant la fusion
+# Étapes 7 et 8 de Jeanzantest
+
+> Fiche du chantier d’origine. Les résultats et les mentions de fusion ci-dessous datent de sa rédaction. Pour le suivi actuel sur `main`, voir les [priorités techniques](../TODO.md#priorités-techniques).
 
 Contrôle léger déjà fait : les 1004 scripts se chargent, les trois cartes s'ouvrent, `test_elephant_de_vague`, `test_partie_neuve` et `test_jeanzantest` passent.
 Rien n'entre dans `main` avant la liste complète des tests.

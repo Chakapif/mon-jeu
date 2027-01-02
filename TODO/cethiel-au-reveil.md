@@ -1,4 +1,6 @@
-# Cethiel au réveil : à vérifier avant la fusion
+# Cethiel au réveil
+
+> Fiche du chantier d’origine. Les résultats et les mentions de fusion ci-dessous datent de sa rédaction. Pour le suivi actuel sur `main`, voir les [priorités techniques](../TODO.md#priorités-techniques).
 
 Une partie neuve reprenait le combat contre Cethiel de la partie perdue, sur Jeanzantest.
 Le test `test_cethiel_au_reveil` rejoue les trois chemins, et le combat quitté sans mourir.

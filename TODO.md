@@ -1,14 +1,44 @@
 # À faire
 
-Les questions de game design sont dans les [issues](https://github.com/Chakapif/mon-jeu/issues), les grands chantiers dans la [feuille de route](./ROADMAP.md). Ici, les tâches qui restent.
+Relevé technique du 2 janvier 2027 sur `main` à `57c05b01f`. La [feuille de route](ROADMAP.md) fixe les objectifs. Les décisions de conception restent dans les [issues](https://github.com/Chakapif/mon-jeu/issues). Les priorités suivantes sont proposées d’après les risques pour la partie, le chargement et la maintenance. Une case ouverte indique ce qu’il reste à établir.
+
+## Priorités techniques
+
+### 1. Démarrage et conservation des parties
+
+- [ ] **Grand Siège, appel sur un objet absent.** Un journal du lancement direct de [grand_siege.tscn](scenes/mondes/grand_siege.tscn) sans fenêtre sur 300 images signale `Nonexistent function 'suivre' in base 'Nil'` dans [acte1b.gd, ligne 80](scripts/histoire_acte1b/acte1b.gd#L80). [La racine du siège](scripts/grand_siege/carte.gd) appelle le parent. [main.gd](scripts/main.gd#L173) installe le module si `histoire` est actif. Hors de l’essai, le module demande sa suppression différée avant de désactiver la physique. Une image de physique avant cette suppression pourrait atteindre `phare.suivre()` sans phare initialisé. C’est une piste. Distinguer le lancement direct, l’ouverture autonome depuis l’accueil et la [visite depuis l’essai](docs/architecture.md#quatre-transitions-à-distinguer). À la clôture, préciser les trajets concernés, l’absence d’appel invalide et la conservation du fichier d’origine au retour de visite.
+- [ ] **Ancienne partie de version c.** Le signalement 038185 concerne un niveau 60 et 20 talents sur l’essai. La vie maximale passe de 7 200 à 8 280 à la réouverture. [test_talents_rouverts.gd](scripts/test_talents_rouverts.gd) sérialise en mémoire des personnages actuels de niveaux 8 et 40. Il ne couvre pas cette ancienne sauvegarde. Sur une copie privée, comparer vie de base, bonus d’équipement, effet du bisou et talents avant et après [relecture](scripts/README_donnees.md). L’écart avant multiplicateur de 1,2 correspondrait à 900 points. Garder cette hypothèse séparée de la valeur observée.
+
+### 2. Temps de chargement et fluidité
+
+- [ ] **Apparition du navire sur l’essai.** [Cinq blocages de 624 à 1 542 ms](docs/performances.md#apparition-du-navire) coïncident avec la demande du modèle et de ses fichiers, à chaque passage. Comparer la première arrivée et les suivantes, en séparant la lecture du modèle de la création du pont. Si la lecture domine, évaluer sa préparation dès l’annonce. Vérifier que l’attente ne se déplace pas simplement au début de l’annonce.
+- [ ] **Retour du siège.** Jusqu’à 18 s de gel signalées sur la version e du 31 décembre. Séparer chargement, reconstruction du catalogue, navigation, installation du décor et première image qui accepte les commandes. Comparer à froid puis à chaud sur le même matériel. L’objectif de [pré-alpha](docs/PRE_ALPHA_FINIE.md) limite une interruption à 5 s.
+- [ ] **Catalogue.** Les journaux donnent 434 ms et 292 ms pour un seuil interne de 250 ms. Compter les relectures et leur durée sur un seul aller-retour avant de désigner la cause du gel. Voir le [détail des mesures](docs/performances.md) et les [seuils de stockage](scripts/bdd/ECHELLE.md).
+- [ ] **Qualité au premier lancement.** Le [classement par défaut](docs/rendu.md#rendu-résolution-et-qualité) place dans `forte` une carte graphique ancienne dont il ne connaît pas le nom. Confirmer les réglages réellement choisis au premier lancement de l’export sur une carte à faible mémoire vidéo. Conserver les préférences des profils existants.
+- [ ] **Jeanzantest.** Isoler l’alerte de fermeture sur huit instances encore enregistrées. Comparer la mémoire et le nombre d’objets après chaque cycle accueil → partie → accueil. Vérifier si les valeurs se stabilisent une fois les caches remplis. Une alerte de sortie isolée ne démontre pas une fuite.
+- [ ] **Coût de fond de la carte d’essai.** La carte graphique y prend [26 ms hors du Nord, contre 16 sur Jeanzantest](docs/performances.md#deux-régimes-sur-la-carte-dessai) avec moins de pixels. Dans une même vue, éteindre un par un les systèmes que seul l’essai allume, et noter ce que chacun coûte.
+- [ ] **Pays du Nord.** Un pas de physique y coûte 8 ms au lieu de 4, avec autant d’ennemis. Mesurer sans les collisions détaillées des lieux, puis avec des formes simples.
+- [ ] **Carte d’essai.** Distinguer le temps de collecte de la géométrie, celui de calcul des chemins et le coût d’affichage. Pour les ralentissements en foule, conserver la même vue et la même densité avant de comparer les images lentes et la fréquence moyenne.
+
+### 3. Doublons et maintenance
+
+- [ ] Supprimer à terme les doubles déclarations JSON de `commande` et `muraille` en conservant la valeur effective. Les [deux paires ont actuellement des valeurs identiques](docs/doublons.md).
+- [ ] Comparer les trois versions de `_fermer_les_autres()` à la coordination déjà assurée par `main.gd`. Documenter les exceptions de chaque fenêtre avant toute mise en commun.
+- [ ] Examiner en premier les cinq modèles du village. Avant de réunir deux chemins, relever les scènes et fichiers JSON qui les nomment, les réglages d’import, les textures, les crédits et les dépendances du paquet. Le [relevé des copies](docs/doublons.md) donne une limite théorique sur disque, sans gain de performances démontré.
+
+## Fiches de suivi conservées
+
+Les résultats d’origine de ces fiches concernent leurs anciens chantiers. Pour reprendre une vérification, noter le commit de `main`, la carte, le type de lancement et le résultat. Une fusion ne suffit pas à valider une impression visuelle.
+
+- Reprise et réinitialisation · [Cethiel au réveil](TODO/cethiel-au-reveil.md) · [Redémarrage de Jeanzantest](TODO/restart-a-verifier.md)
+- Progression et affichage · [Étapes 7 et 8](TODO/etape-8-a-verifier.md) · [Cartes à couleurs](TODO/cartes-couleurs-a-verifier.md) · [Lueur de la dague](TODO/lueur-dague-a-verifier.md)
+- Créatures et collisions · [Sortie de terre](TODO/ennemis-sortent-de-terre-a-verifier.md)
 
 ## Petits défauts connus
 
-Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai sauf mention, liste du 31/12, version e.
+Autres signalements du 31 décembre sur la version e, carte d’essai sauf mention. Leur présence dans la révision actuelle reste à confirmer. Les deux signalements sur les sauvegardes et les changements de carte apparaissent dans les priorités ci-dessus.
 
-- [ ] Vie maximale : une partie de la version c (niveau 60, 20 talents) rouverte sur la carte d'essai passe de 7 200 à 8 280 (essai 038185) ; pas reproduit avec une partie écrite par main (test_talents_rouverts, toutes les cartes, avec et sans bisou). Pistes : la part d'un bisou écrite dans points_de_vie_max, ou 900 points de vie d'équipement (8 280 / 1,2 − 7 200 / 1,2) comptés seulement à la réouverture
 - [ ] Quête 5 : le navire fantôme glisse sur l'herbe, à l'ouest des arbres ; il lui manque une mer
-- [ ] Changer de carte arrête l'image plusieurs secondes, jusqu'à 18 au retour du grand siège
 - [ ] Une vague ou les dragons peuvent arriver au milieu d'une scène de l'histoire (quêtes 4, 6, 7 et 13)
 - [ ] Quête 13 : le combat contre Cethiel peut durer dix minutes, cinq sont voulues
 - [ ] Quête 8 : dans la cour de Garm, le repère montre encore les ruines au lieu de Garm
@@ -39,7 +69,7 @@ Ils n'empêchent pas de jouer. Les plus visibles d'abord. Sur la carte d'essai s
 
 ## À essayer en jouant
 
-Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+Observations visuelles, sonores et de prise en main à reprendre selon la version. Les cases déjà cochées conservent leur statut historique.
 
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
@@ -179,7 +209,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#123)
 - [ ] Carte d'essai : le canon de fonte et de bois : allure, feu et fumée du tir, fluidité au moment du tir
 - [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)
-- [ ] Carte d'essai : boss final, en construction (système `boss_final`, éteint) : la liste de ce qu'il faut regarder est dans [`BOSS_FINAL.md`](./BOSS_FINAL.md#à-regarder-en-essayant)
+- [ ] Carte d’essai · `boss_final` est actif par défaut. Voir les [observations encore attendues](BOSS_FINAL.md#à-regarder-en-essayant).
 
 ## Carte de jeu (Chakapif)
 
@@ -189,13 +219,13 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 - [ ] Récompenses, textes et destinations de Maëlle (#62)
 - [ ] Prix et proportions du butin (#9, #10)
 - [ ] Règles définitives du combat (#90)
-- [ ] Combat automatique, esquive, souffle (#90), et améliorations tous les 10 niveaux (#47, #62) : branche `chantier-carte-de-jeu`
+- [ ] Clarifier le périmètre des décisions #90, #47 et #62. La [base](scripts/bdd/data/reglages.json) fixe `niveaux_par_choix` à 10 avec `ameliorations` désactivé. [Jeanzantest](scripts/bdd/data/jeanzantest/reglages.json) l’active avec un intervalle de 1.
 - [ ] Allumer les mécanismes sur la carte de jeu (#130)
 
 ## Carte d'essai et mécaniques communes (`@jalcim`)
 
 - [ ] Collisions du château, en place : 0,50 m de vide au maximum devant les murs, à valider par `Chakapif` (#86)
-- [ ] Caractéristiques : prêtes, à allumer sur la carte d'essai quand l'utilisateur a vu la vidéo
+- [ ] Caractéristiques déjà [activées sur la carte d’essai](scripts/bdd/data/essai/systemes.json). Retrouver la validation des valeurs provisoires avant de clore le suivi.
 - [ ] Carte d'essai : esquive parfaite : 0,3 s, est-ce bien « au dernier moment » ? Voit-on que le sort est immédiat ? Le journal garde chaque essai (#130)
 - [ ] Carte d'essai : mise à mort : ennemi à bout assez visible, geste assez fort, 20 % et 35 % de vie bien choisis ? (#130)
 - [ ] Carte d'essai : tourbillon, coup brutal, tir en éventail, flèche explosive : trouve-t-on le bon moment pour chacun ? La mèche de 3 s est-elle trop longue ? (#239)
@@ -208,7 +238,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ## Jeu
 
-- [ ] Écran de crédits : les auteurs des icônes doivent être cités dans le jeu distribué
+- [ ] Le [menu de pause](scripts/menu_pause.gd) ouvre les [crédits](scripts/livraison/credits.gd). Confirmer la présence des auteurs des [icônes](assets/icones/CREDITS.md) dans le paquet distribué, où la source Markdown est convertie en texte.
 - [ ] Vraies classes, à la place de la classe de test « MJ » (issue #7)
 - [ ] Brancher les clips utiles de `kaykit/character-animations` (voir [`assets/README_assets.md`](./assets/README_assets.md))
 
@@ -218,6 +248,6 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ## Technique
 
-- [ ] `verifier_monde.gd` annonce une bande de 4 m autour du couloir du château, mais vérifie seulement que rien ne coupe l'axe
-- [ ] `verifier_terrain.gd` ne compare pas les couleurs
+- [ ] [verifier_monde.gd](outils/verifier_monde.gd#L370) annonce une bande de 4 m. La marge calculée retire le rayon de l’objet à la distance à l’axe et le contrôle accepte un résultat positif ou nul. Clarifier la largeur exigée, puis aligner le libellé et le seuil.
+- [ ] [verifier_terrain.gd](outils/verifier_terrain.gd#L78) utilise les couleurs pour construire le maillage mais compare les positions des sommets. Une différence de couleur seule peut donc passer inaperçue.
 - [ ] Données : revoir le stockage si un des seuils de [`scripts/bdd/ECHELLE.md`](./scripts/bdd/ECHELLE.md) est franchi

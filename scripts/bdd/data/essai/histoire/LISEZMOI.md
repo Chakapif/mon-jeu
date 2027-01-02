@@ -1,4 +1,6 @@
-# L'histoire : mode d'emploi
+# Données de progression et ordre des étapes
+
+Sur `main`, 19 fichiers numérotés décrivent les entrées 01 à 18 et l’insertion 10b. Les autres fichiers du dossier portent des réglages ou des données utilisées par ces entrées. Compter tous les JSON du dossier donnerait un total erroné. Pour le passage de la carte d’essai au Grand Siège, voir [la visite et la reprise](../../../../../docs/architecture.md#quatre-transitions-à-distinguer) et [les fichiers de partie](../../../../README_donnees.md).
 
 « Là où rien ne meurt » (`docs/conception/2026-12-30-la-ou-rien-ne-meurt.md`). Système `histoire` : carte
 d'essai et grand siège ; éteint sur la carte de jeu et sur Jeanzantest. **Tout est provisoire.**

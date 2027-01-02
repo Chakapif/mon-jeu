@@ -1,8 +1,10 @@
 # Les mondes
 
+Le [registre](../../../cartes.gd) parcourt les dossiers contenant `monde.json`. Les blocs `carte` de [nord](nord/monde.json) et du [grand siège](grand_siege/monde.json) créent les deux entrées supplémentaires de `main`. Le champ `comme` donne le parent des réglages. La scène `scenes/mondes/<nom>.tscn` doit exister indépendamment de cette déclaration. L’accès par visite utilise la partie d’origine. Voir [les chemins de transition](../../../../docs/architecture.md#quatre-transitions-à-distinguer).
+
 Un monde est un relief, des lieux et des réglages, décrits par des fichiers. Il peut être une
 **carte** choisie à l'accueil, ou un **morceau de monde** construit n'importe où (derrière un
-portail, par exemple). Aucun code à écrire pour en faire un nouveau : copier `temoin/`.
+portail, par exemple). Pour un monde qui reprend le fonctionnement existant, partir de `temoin/`.
 
 | Fichier | Contenu |
 | --- | --- |

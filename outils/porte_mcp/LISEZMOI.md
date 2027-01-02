@@ -1,7 +1,6 @@
 # L'assistant agit dans la partie ouverte
 
-Le jeu tourne, l'assistant lit ou change la partie : « ramène mes objets au niveau 60 »,
-sans fermer le jeu ni toucher au fichier de sauvegarde.
+L’assistant envoie une action à la partie ouverte. Le serveur Python ne modifie pas directement le JSON du personnage. **Une action peut être enregistrée sur disque par le jeu.** Avant de l’utiliser, identifier la carte et le [fichier de partie actif](../../scripts/README_donnees.md#fichiers-et-reprise).
 
 ```
 assistant  <- MCP (stdio) ->  serveur.py  <- messages/porte*.json(l) ->  scripts/porte_mcp.gd
@@ -55,15 +54,12 @@ Sans Claude Code, `.mcp.json` ne sert à rien et ne gêne rien : ni Godot ni le 
   serveur ne lancent de programme ; ils n'écrivent que dans le dossier `messages/` du jeu et à
   côté de sa sauvegarde. Les trois tests le vérifient. `lancer.sh`, lui, ne fait qu'installer
   la bibliothèque et démarrer le serveur.
-- Avant le premier changement, la partie est écrite puis copiée à côté d'elle-même
-  (`sauvegarde.json.avant-assistant-<heure>`, les 10 dernières). Sans copie, rien ne change.
-  Pour revenir en arrière : fermer le jeu, puis remettre la copie à la place.
-  Prise en plein combat final, la copie compte comme une mort quand on la relit, comme si on
-  avait quitté le combat.
+- [La porte](../../scripts/porte_mcp.gd#L97) valide les paramètres puis demande une copie avant la première action qui modifie une partie dont la sauvegarde est active. Si cette copie échoue, l’action est refusée. Pour une partie sans sauvegarde active, cette protection ne s’applique pas. Après une modification réussie, le jeu demande une sauvegarde.
+- [Sauvegarde.copier_la_partie](../../scripts/sauvegarde.gd#L807) écrit la partie puis conserve jusqu’à dix copies voisines du type `sauvegarde.json.avant-assistant-<heure>`. Les actions suivantes de la même instance de la porte ne créent pas chacune un point de retour. Pour restaurer, fermer le jeu, conserver l’état actuel à part et remettre la copie choisie sous le nom du fichier actif. Une copie prise en plein combat final garde la marque de sortie à risque.
 - `poser` ne prend qu'un nom de la liste fermée `maquette.json`, un point et un angle bornés. Ce qui
   est posé s'écrit à part de la partie.
 - Une capture ne montre pas le chat, et aucune action ne lit ses onglets privés.
-- Chaque action s'affiche dans l'onglet 1 du chat, et au journal de partie avec `--debug`.
+- Chaque action s'affiche dans l'onglet 1 du chat, et dans le [journal de partie](../../scripts/README_debug.md#quand-le-journal-est-actif) lorsqu’il est actif.
   Celles de la liste « à tester » y sont notées sans leurs paramètres : la liste lit ce
   journal, une ligne demandée ici se cocherait toute seule.
 

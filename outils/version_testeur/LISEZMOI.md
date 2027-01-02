@@ -1,5 +1,7 @@
 # Une version à donner à un testeur
 
+Cette procédure utilise la fonction `testeur`. Pour les paquets publics avec la fonction `joueurs`, voir [la livraison Linux et Windows](../livraison/README.md). Les dossiers de sauvegarde et les options d’accueil diffèrent.
+
 `faire.sh` fabrique un dossier compressé pour Windows : on l'extrait, on double-clique sur `Skydown.exe`, rien ne s'installe. Il ne publie et n'envoie rien.
 
 ```

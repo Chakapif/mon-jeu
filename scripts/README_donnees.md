@@ -10,10 +10,10 @@ expose ici est l'API à utiliser, y compris par l'interface.
 ## Vue d'ensemble
 
 ```
-Joueur (joueur.gd, à autoloader sous le nom "Joueur")
+Joueur (joueur.gd, autoload sous le nom "Joueur")
 ├── personnage : Personnage ─────────┐
-│                                    │  Personnage est GÉNÉRIQUE : un futur
-├── inventaire : Inventaire          │  PNJ en aura un aussi (section PNJ).
+│                                    │  Personnage est GÉNÉRIQUE : voir
+├── inventaire : Inventaire          │  aussi les PNJ.
 └── quetes : GestionnaireQuetes      │
                                      │
 Personnage (personnage.gd)          │
@@ -22,8 +22,8 @@ Personnage (personnage.gd)          │
 ├── equipement : Equipement
 └── sorts : CarnetSorts
 
-Sauvegarde (sauvegarde.gd, à autoloader sous le nom "Sauvegarde")
-└── sauvegarder(position, Joueur) / charger(Joueur) → user://sauvegarde.json
+Sauvegarde (sauvegarde.gd, autoload sous le nom "Sauvegarde")
+└── sauvegarder(position, Joueur) / charger(Joueur) → chemin_de(carte)
 ```
 
 **Pourquoi Personnage et Joueur sont séparés, sans héritage :** l'identité,
@@ -31,7 +31,7 @@ les PV/mana, l'équipement et les sorts sont communs à n'importe quel
 personnage (joueur ou PNJ). L'inventaire (sac à objets) et la progression
 de quêtes n'ont de sens que pour le joueur. Plutôt que de faire hériter
 Joueur de Personnage (hiérarchie), `joueur.gd` **compose** un `Personnage`
-(accessible via `joueur.personnage`) et y ajoute ses deux champs propres.
+(accessible via `joueur.personnage`) et y ajoute l’inventaire et la progression. Ce schéma simplifié omet notamment l’assaut, les améliorations et la mémoire du monde.
 Un futur PNJ fera exactement pareil dans son propre script, sans toucher
 à `personnage.gd`.
 
@@ -274,8 +274,7 @@ d'une classe change, la partie enregistrée suit, barre pleine.
 
 ## Mort et retour (`retour_au_spawn.gd`)
 
-Nœud `RetourAuSpawn` de `scenes/player.tscn`. À 0 PV, le joueur revient au
-`SpawnPoint`, PV et mana au maximum, sans rien perdre et sans écran de fin.
+Le nœud `RetourAuSpawn` de [player.tscn](../scenes/player.tscn) applique les règles de la carte avec [Sauvegarde](sauvegarde.gd). Sur `essai`, `quete_refaite_a_la_mort` reconstruit la quête en cours. Sur `jeanzantest`, `tout_perdu_a_la_mort` et `coffre_perdu_a_la_mort` réinitialisent la partie et le coffre. Le record figure dans `COMPTE_GARDE`. Une simple fermeture, une mort, une visite et un abandon volontaire pendant une séquence à risque suivent des chemins différents.
 
 ## Les scripts, un par un
 
@@ -461,11 +460,22 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
 - `var chemin` : le fichier utilisé, `CHEMIN_SAUVEGARDE` par défaut. Un test doit
   le changer avant tout accès, pour ne pas toucher à la partie du joueur.
 
-Écriture **atomique** : `sauvegarder()` écrit d'abord dans
-`<chemin>.tmp`, puis renomme ce fichier en
-`sauvegarde.json`. Une coupure de courant pendant l'écriture laisse soit
-l'ancienne sauvegarde intacte, soit le `.tmp` à moitié écrit — jamais la
-sauvegarde finale corrompue.
+#### Fichiers et reprise
+
+Les [chemins par carte](../docs/architecture.md#deux-modes-trois-formes-dhéritage) sont relatifs à `user://`. Dans [project.godot](../project.godot), le dossier personnalisé est `godot/app_userdata/Mon Jeu 3D`. [La fabrication du paquet joueurs](../outils/livraison/fabriquer.py) remplace ce nom par `Skydown`. Sous Linux, la base est `$XDG_DATA_HOME` ou `~/.local/share`. Sous Windows, c’est `%APPDATA%`. Une partie invisible dans l’éditeur peut exister dans le dossier de la version distribuée.
+
+| Situation | Lecture et écriture de la partie |
+|---|---|
+| Lancement normal | `ouvrir_carte()` sélectionne le chemin et appelle `demarrer()`. `suivre()` rattache le corps et rend l’écriture automatique possible |
+| `--headless` ou `--scenario=` | Automatisme coupé par défaut. Un test peut néanmoins écrire lui-même |
+| `--sauvegarde=CHEMIN` | Fichier alternatif avec suffixe par carte. Réactive l’automatisme même sans fenêtre |
+| `--nouvelle-partie` | Prime sur le chemin alternatif et coupe la lecture et l’écriture automatiques de la partie. Les préférences et journaux ont une gestion distincte |
+| Découverte guidée | [PartieDecouverte](partie_decouverte.gd) isole ses fichiers dans `user://decouverte/` |
+| Visite | Le fichier de départ reste actif. `visite.garde` préserve l’état local du monde quitté |
+
+**Écriture.** `_ecrire()` sérialise le JSON vers `<chemin>.tmp`, vide le tampon, ferme et relit le contenu pour le comparer au texte attendu. Si cette comparaison échoue, le fichier final est conservé. Le jeu tente de copier l’ancienne version en `.precedent` avant de renommer le fichier temporaire. Un échec de copie de secours produit un avertissement et laisse l’écriture continuer. Cette copie peut donc manquer ou dater d’une autre écriture.
+
+**Diagnostic d’une perte.** Fermer le jeu, conserver une copie du dossier complet, puis relever carte, mode de lancement, version du format et date des fichiers. Comparer sur une copie `partie`, `compte`, `.precedent` et les éventuels fichiers écartés. Distinguer une transformation au chargement de ce qui était réellement écrit. Pour la vie maximale, relever la classe, le niveau, l’équipement, les bonus et le maximum recalculé. La valeur stockée dans `points_de_vie_max` n’inclut pas à elle seule tous les bonus.
 
 Une valeur abîmée est ignorée, sans coûter le reste. Une quantité absurde (plus de
 `Inventaire.QUANTITE_MAX`, un million) est ramenée à cette borne, dans le sac, au coffre
@@ -509,11 +519,11 @@ système est rallumé. Le cadeau de départ n'est pas redonné : l'outil n'est j
 Pour qu'un objet disparaisse d'une carte, le nommer dans `retires` (`butin.json` de la
 carte) : toute sauvegarde qui en a le perd en s'ouvrant, où qu'il soit rangé.
 
-Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
+En cas de refus, consulter `_refuser()` et le journal avant toute restauration. Le déplacement de l’original peut lui-même échouer.
 
 ## Enregistrement en autoload (fait)
 
-Ces deux lignes sont dans la section `[autoload]` de `project.godot` :
+Extrait des [six autoloads du projet](../docs/architecture.md#démarrage-et-durée-de-vie) pour les données de partie
 
 ```
 [autoload]
@@ -522,7 +532,7 @@ Joueur="*res://scripts/joueur.gd"
 Sauvegarde="*res://scripts/sauvegarde.gd"
 ```
 
-Rien d'autre ne doit être autoloadé : `Inventaire`, `Equipement`, `Sort`,
+`Inventaire`, `Equipement`, `Sort`,
 `CarnetSorts`, `EtatQuete`, `GestionnaireQuetes` et `Personnage` sont des
 **types** (ils ont un `class_name`), utilisables partout dans le projet
 sans import ni autoload, avec `NomDeLaClasse.new(...)`. Une fois les

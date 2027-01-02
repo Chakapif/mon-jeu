@@ -1,4 +1,6 @@
-# La créature de feu qui sort de terre : à vérifier
+# La créature de feu qui sort de terre
+
+> Fiche du chantier d’origine. Les résultats et les mentions de fusion ci-dessous datent de sa rédaction. Pour le suivi actuel sur `main`, voir les [priorités techniques](../TODO.md#priorités-techniques).
 
 Contrôle léger déjà fait : tous les scripts se chargent, les trois cartes s'ouvrent, `test_sortie_de_terre` et `test_assaut` passent.
 
