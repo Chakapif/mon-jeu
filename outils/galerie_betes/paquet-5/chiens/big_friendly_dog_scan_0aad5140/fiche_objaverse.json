@@ -1,0 +1,22 @@
+{
+ "uid": "0aad514062ee41a48ea2db70204877a1",
+ "nom": "Big Friendly Dog Scan",
+ "auteur": "ajohnclark",
+ "compte": "ajohnclark",
+ "licence": "CC-BY 4.0",
+ "triangles": 763199,
+ "gestes": 0,
+ "likes": 4,
+ "vues_sketchfab": 213,
+ "adresse": "https://sketchfab.com/3d-models/0aad514062ee41a48ea2db70204877a1",
+ "tags": [
+  "dog",
+  "photoscan"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 019)",
+ "sujet": "chiens",
+ "ou_dans_le_jeu": "gros chien noir couché près du feu de l'auberge ou à la porte d'une maison",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

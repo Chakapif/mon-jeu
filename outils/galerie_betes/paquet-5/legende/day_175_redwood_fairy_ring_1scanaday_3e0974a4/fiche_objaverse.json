@@ -1,0 +1,25 @@
+{
+ "uid": "3e0974a4f00542b9984219efad0ef729",
+ "nom": "Day 175: Redwood fairy ring - 1scanaday",
+ "auteur": "Emm (Scenario)",
+ "compte": "edemaistre",
+ "licence": "CC-BY 4.0",
+ "triangles": 406463,
+ "gestes": 0,
+ "likes": 1,
+ "vues_sketchfab": 25,
+ "adresse": "https://sketchfab.com/3d-models/3e0974a4f00542b9984219efad0ef729",
+ "tags": [
+  "mesh",
+  "lidar",
+  "redwood",
+  "iphone12pro",
+  "scaniverse"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 000)",
+ "sujet": "legende",
+ "ou_dans_le_jeu": "cercle de souches de séquoia, vrai « cercle des fées » : clairière des fées dans la forêt",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
