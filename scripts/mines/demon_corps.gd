@@ -165,7 +165,7 @@ func _preparer(nom: String) -> void:
 		"onde":
 			feux.annoncer_un_rond(global_position, float(fiche["rayon_m"]), annonce)
 	_jouer(anim_attaque, true)
-	lecteur.speed_scale = IMPACT_DU_GESTE / annonce  # son épée tombe avec le coup
+	lecteur.speed_scale = IMPACT_DU_GESTE / annonce  # ses poings tombent avec le coup
 	get_node("/root/Sons").jouer("demon_annonce", global_position + Vector3.UP * 3.0)
 	_noter("prépare : %s" % nom)
 	prepare.emit(nom)
