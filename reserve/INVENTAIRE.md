@@ -50,3 +50,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/interface_en_image.gd`, `scripts/test_interface_en_image.gd`.
 - **Changements** : `reserve/changements/interface-legere-2.patch` (146 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## fluidite-heros
+- **Quoi** : le héros ne recalcule plus ce qui ne sert pas.
+- **D'où** : `chantier-fluidite-heros`, commit 67be5b1a367653183e01b19b28801551976e8506.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/test_heros_leger.gd`.
+- **Changements** : `reserve/changements/fluidite-heros.patch` (76 lignes). À relire et reposer à la main, pas à appliquer tel quel.
