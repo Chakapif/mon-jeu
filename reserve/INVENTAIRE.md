@@ -246,3 +246,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/histoire-4.patch` (118 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-histoire-4`.
 - **Étapes du travail** : Histoire : les boutons 8 et 9 emmènent chez Garm et au tumulus ; le jeu normal ne perd rien, c'est testé ; Histoire : ses commandes rangées, ses boutons « Revenir », CARTE_D_ESSAI.md et les .uid ; test_essai_de_quete : comparer le lancement suivant à ce qu'il lisait avant l'essai ; Histoire : le bouton d'une quête prête un héros d'essai, la vraie partie ne change jamais.
+
+## eglise-noire
+- **Quoi** : l'église noire : une ombre qui frappe si on la regarde.
+- **D'où** : `chantier-eglise-noire`, commit e9c699cd90391f57d983380e11269b6782ea0274.
+- **Essayé** : non, son auteur le dit.
+- **Changements** : `reserve/changements/eglise-noire.patch` (21 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-eglise-noire`.
+- **Étapes du travail** : L'église noire, première version jouable : la règle du regard, l'ombre qui frappe, deux Veillés (écrit, pas testé).

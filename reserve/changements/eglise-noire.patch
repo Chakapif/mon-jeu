@@ -1,0 +1,21 @@
+diff --git a/scripts/bdd/data/pnjs.json b/scripts/bdd/data/pnjs.json
+index 519393d28..56b35f41e 100644
+--- a/scripts/bdd/data/pnjs.json
++++ b/scripts/bdd/data/pnjs.json
+@@ -656,6 +656,16 @@
+ 			}
+ 		}
+ 	},
++	{
++		"id": "veille_de_l_eglise", "nom": "Veillé", "famille": "veille", "attitude": "hostile", "niveau": 9,
++		"description": "Un corps de bois, assis sur un banc de l'église noire. Son combat : lieux_vivants/eglise_noire.json.",
++		"modele": "res://assets/creatures/veille/veille.glb", "armes_dans_le_modele": true,
++		"animations": {"repos": "Idle", "poursuite": "Walking_A", "attaque": "2H_Melee_Attack_Chop", "touche": "Hit_A", "mort": "Death_A"},
++		"points_de_vie": 200, "tient_s": 5.0, "degats": 20, "cadence_attaque": 2.4, "delai_impact": 0.8,
++		"portee_attaque": 2.0, "distance_detection": 0.0, "distance_abandon": 0.0, "vitesse": 5.0, "duree_reaction": 0.0,
++		"niveaux_donnes": 1, "experience_donnee": 0, "reapparition": 0.0, "duree_cadavre": 2.0,
++		"butin_table": [], "dialogue_id": "", "equipement": []
++	},
+ 	{
+ 		"id": "gobelin_voleur",
+ 		"nom": "Gobelin voleur",
