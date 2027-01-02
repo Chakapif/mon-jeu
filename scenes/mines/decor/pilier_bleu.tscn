@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/pilier_bleu.glb" id="pilier_bleu"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(3, 13, 3)
+
+[node name="PilierBleu" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("pilier_bleu")]
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, 0)
+shape = SubResource("Forme1")

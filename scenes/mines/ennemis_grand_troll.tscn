@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/elephant_guerre.tscn" id="1_elephant"]
+[ext_resource type="Script" path="res://scripts/mines/ennemis_grand_troll.gd" id="2_troll"]
+[ext_resource type="Script" path="res://scripts/mines/ennemis_habit.gd" id="3_habit"]
+[ext_resource type="Script" path="res://scripts/mines/ennemis_annonce.gd" id="4_annonce"]
+
+[node name="GrandTroll" instance=ExtResource("1_elephant")]
+script = ExtResource("2_troll")
+id_pnj = "grand_troll"
+
+[node name="Habit" type="Node" parent="."]
+script = ExtResource("3_habit")
+
+[node name="Annonce" type="Node" parent="."]
+script = ExtResource("4_annonce")

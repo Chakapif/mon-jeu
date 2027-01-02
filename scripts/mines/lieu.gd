@@ -1,27 +1,36 @@
 extends Node3D
 ## =============================================================================
-## lieu.gd — Le tombeau, sa porte, la salle des colonnes et leurs torches
+## lieu.gd — Le tombeau, sa porte, la salle des colonnes, les galeries et les torches
 ## =============================================================================
-## PROVISOIRE : des blocs simples, aux bonnes dimensions. La roche, le sol et les galeries
-## viennent du relief (outils/mines/relief.py). Les places viennent de lieux.json.
+## La roche et le sol viennent du relief (outils/mines/relief.py), les places de lieux.json.
+## Ce qui est bâti dessus : lieu_tombeau.gd, lieu_salle.gd et lieu_galeries.gd. Le vide sous
+## le pont rend le héros : lieu_vide.gd.
 ##
 ## Pas de plafond solide, jamais : les vagues cherchent le sol par le haut, et tout ce qui
-## bloque au-dessus d'une route serait pris pour lui. Le haut se perd dans le noir.
+## bloque au-dessus d'une route serait pris pour lui. Le haut se perd dans le noir (la brume
+## en hauteur de scenes/mondes/mines.tscn).
 
 const Monde := preload("res://scripts/monde/monde.gd")
+const Macon := preload("res://scripts/mines/lieu_macon.gd")
+const Tombeau := preload("res://scripts/mines/lieu_tombeau.gd")
+const Salle := preload("res://scripts/mines/lieu_salle.gd")
+const Galeries := preload("res://scripts/mines/lieu_galeries.gd")
+const Vide := preload("res://scripts/mines/lieu_vide.gd")
 const FLAMME := preload("res://scenes/effets/flamme_torche.tscn")
-const SARCOPHAGE := preload("res://assets/kaykit/halloween/Assets/gltf/coffin_decorated.gltf")
-const ROCHE := preload("res://assets/matieres/roche.webp")
+const TORCHE := preload("res://assets/kaykit/dungeon/Assets/gltf/torch_mounted.gltf.glb")
 const NOM := "mines"
-const HAUTEUR := 14.0            # celle du mur, sous le haut de la roche
 const PORTE := Vector2(4.0, 5.0)  # largeur et hauteur : les mêmes que « ouverture » (herse.json)
-const COLONNES_X := [-36.0, -16.0, 16.0, 36.0]
-const COLONNES_Z := [-14.0, -34.0, -54.0]
+const PORTEE_M := 26.0   # d'une torche
+const FORCE := 8.0
+const S_ETEINT_S := 0.4  # le temps qu'une flamme met à mourir
+const RAFALE_UNE_SUR := 5  # une torche soufflée sur tant s'entend : elles sont trop nombreuses
 
-## Celles de la salle, de la plus loin de la porte à la plus proche.
+## Celles qui s'éteignent pour le démon, de la plus loin de la porte à la plus proche. Celles
+## du tombeau n'y sont pas : elles restent allumées.
 var torches: Array[OmniLight3D] = []
+## Les pierres et le bois des trois parties : nom -> matière.
+var matieres := {}
 
-var _pierre := StandardMaterial3D.new()
 var _changement: Tween
 
 
@@ -37,22 +46,26 @@ static func cap(id: String) -> float:
 
 
 func _ready() -> void:
-	_pierre.albedo_texture = ROCHE
-	_pierre.albedo_color = Color(0.6, 0.6, 0.68)
-	_pierre.uv1_triplanar = true
-	_pierre.uv1_world_triplanar = true
-	_pierre.uv1_scale = Vector3.ONE * 0.15
-	_batir_le_mur()
-	_batir_les_colonnes()
-	_poser_le_sarcophage()
-	for x: float in [-24.0, 24.0]:
-		for z: float in [10.0, 30.0, 50.0]:
-			_torche(Vector3(x, 3.5, z))
-	for x: float in [-4.0, 4.0]:
-		_torche(Vector3(x, 3.5, 2.2))
+	matieres = {
+		"mur": Macon.pierre(preload("res://assets/chateau_nord/moellon.webp"), preload("res://assets/chateau_nord/moellon_relief.webp"), 4.0, Color(0.86, 0.85, 0.86)),
+		"taille": Macon.pierre(preload("res://assets/matieres/mur.webp"), preload("res://assets/matieres/mur_relief.webp"), 5.0, Color(0.74, 0.74, 0.8)),
+		"pale": Macon.pierre(preload("res://assets/matieres/mur.webp"), preload("res://assets/matieres/mur_relief.webp"), 3.0, Color(1.0, 1.03, 1.1)),
+		"bois": Macon.pierre(preload("res://assets/chateau_nord/bois.webp"), preload("res://assets/chateau_nord/bois_relief.webp"), 2.0, Color(1.0, 0.9, 0.8)),
+	}
+	var runes := StandardMaterial3D.new()
+	runes.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	runes.albedo_color = Color(0.55, 0.85, 1.0)
+	matieres["runes"] = runes
+	for partie: GDScript in [Tombeau, Salle, Galeries]:
+		var macon := Macon.new(partie.NOM)
+		partie.batir(self, macon)
+		macon.finir()
+		add_child(macon)
+	torches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.length() > b.global_position.length())
+	add_child(Vide.new())
 
 
-## Les torches de la salle s'éteignent une par une, en [param duree_s] secondes.
+## Les torches de la salle et des galeries s'éteignent une par une, en [param duree_s] secondes.
 func eteindre_les_torches(duree_s: float) -> void:
 	_changer_les_torches(false, duree_s)
 
@@ -64,57 +77,47 @@ func rallumer_les_torches(duree_s: float) -> void:
 func _changer_les_torches(allumees: bool, duree_s: float) -> void:
 	if _changement != null:
 		_changement.kill()
-	_changement = create_tween()
-	for torche in torches:
-		_changement.tween_callback(func() -> void: torche.visible = allumees)
-		_changement.tween_interval(duree_s / torches.size())
+	_changement = create_tween().set_parallel()
+	for i in torches.size():
+		var quand := duree_s * i / torches.size()
+		var torche := torches[i]
+		if allumees:
+			_changement.tween_callback(torche.show).set_delay(quand)
+		else:
+			_changement.tween_callback(torche.hide).set_delay(quand + S_ETEINT_S)
+			if i % RAFALE_UNE_SUR == 0:
+				_changement.tween_callback(get_node("/root/Sons").jouer.bind("torche_eteinte", torche.global_position)).set_delay(quand)
+		_changement.tween_property(torche, "light_energy", FORCE if allumees else 0.0, S_ETEINT_S).set_delay(quand)
 
 
-func _batir_le_mur() -> void:
-	var bord := PORTE.x / 2.0
-	for sens: float in [-1.0, 1.0]:
-		_bloc(Vector3(sens * (bord + 32.0) / 2.0, HAUTEUR / 2.0, 0.0), Vector3(32.0 - bord, HAUTEUR, 3.0))
-	_bloc(Vector3(0.0, (HAUTEUR + PORTE.y) / 2.0, 0.0), Vector3(PORTE.x, HAUTEUR - PORTE.y, 3.0), false)
+## Une torche au mur : [param ou], là où elle est fixée, [param vers], le côté qu'elle éclaire.
+func torche(ou: Vector3, vers: Vector3, s_eteint := true) -> void:
+	var bras: Node3D = TORCHE.instantiate()
+	bras.position = ou
+	bras.rotation.y = atan2(vers.x, vers.z)
+	bras.scale = Vector3.ONE * 1.5
+	add_child(bras)
+	var feu: OmniLight3D = FLAMME.instantiate()
+	feu.position = ou + vers * 0.75 + Vector3.UP * 0.9
+	add_child(feu)
+	_allumer(feu, s_eteint)
 
 
-func _batir_les_colonnes() -> void:
-	for z: float in COLONNES_Z:
-		for x: float in COLONNES_X:
-			_bloc(Vector3(x, HAUTEUR / 2.0, z), Vector3(3.0, HAUTEUR, 3.0))
-			torches.append(_torche(Vector3(x - signf(x) * 1.9, 4.0, z)))
-	torches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.length() > b.position.length())
+## Une vasque ou un brasero (scenes/mines/decor/) posé en [param ou].
+func brasero(scene: PackedScene, ou: Vector3, s_eteint := true) -> void:
+	var noeud: Node3D = scene.instantiate()
+	noeud.position = ou
+	add_child(noeud)
+	_allumer(noeud.get_node("Feu"), s_eteint)
 
 
-func _poser_le_sarcophage() -> void:
-	var modele: Node3D = SARCOPHAGE.instantiate()
-	modele.scale = Vector3.ONE * 1.6
-	modele.position = place("tombeau")
-	add_child(modele)
-	_bloc(place("tombeau") + Vector3.UP * 0.7, Vector3(3.2, 1.4, 4.8), true, false)
-
-
-# [param solide] : jamais pour ce qui passe au-dessus d'une route.
-func _bloc(centre: Vector3, taille: Vector3, solide := true, visible_ := true) -> void:
-	var corps: Node3D = StaticBody3D.new() if solide else Node3D.new()
-	corps.position = centre
-	if solide:
-		var forme := CollisionShape3D.new()
-		forme.shape = BoxShape3D.new()
-		forme.shape.size = taille
-		corps.add_child(forme)
-	if visible_:
-		var dessin := MeshInstance3D.new()
-		dessin.mesh = BoxMesh.new()
-		dessin.mesh.size = taille
-		dessin.material_override = _pierre
-		corps.add_child(dessin)
-	add_child(corps)
-
-
-func _torche(ou: Vector3) -> OmniLight3D:
-	var torche: OmniLight3D = FLAMME.instantiate()
-	torche.position = ou
-	torche.omni_range = 18.0
-	torche.light_energy = 4.0
-	add_child(torche)
-	return torche
+func _allumer(feu: OmniLight3D, s_eteint: bool) -> void:
+	feu.omni_range = PORTEE_M
+	feu.light_energy = FORCE
+	feu.distance_fade_begin = 95.0
+	feu.distance_fade_length = 20.0
+	var flamme: CPUParticles3D = feu.get_node("Flamme")
+	flamme.scale = Vector3.ONE * 1.8
+	flamme.visibility_range_end = 120.0
+	if s_eteint:
+		torches.append(feu)

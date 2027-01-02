@@ -141,7 +141,7 @@ func _construire(bilan: Dictionary, record: Dictionary, moquerie: String) -> voi
 		chiffres.append("Meilleur coup de foule : %d" % bilan["foule"])
 	_ligne(colonne, "   ·   ".join(chiffres), 24, Color.WHITE)
 	if bilan["cethiel_battu"] > 0:
-		_ligne(colonne, "Cethiel vaincu" + (" %d fois" % bilan["cethiel_battu"] if bilan["cethiel_battu"] > 1 else ""), 24, OR)
+		_ligne(colonne, Assaut.reglages()["mots"].get("boss_vaincu", "Cethiel vaincu") + (" %d fois" % bilan["cethiel_battu"] if bilan["cethiel_battu"] > 1 else ""), 24, OR)
 	if bilan["essai"]:
 		_ligne(colonne, "Partie d'essai : pas de record", 22, GRIS)
 	elif Assaut.bat(bilan, record):

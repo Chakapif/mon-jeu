@@ -90,6 +90,9 @@
      },
      "mort": {
       "type": "string"
+     },
+     "parler": {
+      "type": "string"
      }
     },
     "additionalProperties": false
@@ -101,6 +104,9 @@
       "type": "string"
      },
      "travail": {
+      "type": "string"
+     },
+     "faire_le_mort": {
       "type": "string"
      }
     },
@@ -1124,6 +1130,9 @@
        },
        "degats_part": {
         "type": "number"
+       },
+       "malgre_l_armure": {
+        "type": "boolean"
        },
        "recul_m": {
         "type": "number"

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/rochers.glb" id="rochers"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(1.7, 0.75, 1.5)
+
+[node name="Rochers" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("rochers")]
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0)
+shape = SubResource("Forme1")

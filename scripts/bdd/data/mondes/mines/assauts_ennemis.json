@@ -1,12 +1,39 @@
 {
 	"_": "Agent « ennemis ». Ce que les vagues des mines changent à scripts/bdd/data/assauts.json : qui sont les ennemis. Leurs fiches : pnjs_en_plus_ennemis.json. Une clé écrite ici remplace la clé entière.",
+	"_speciaux": "Le troll : tetu à false, il cherche le héros comme les autres, même passé la porte (scripts/mines/manches_marche.gd). Il court deux fois plus vite que son allure. Le grand troll n'y est pas : comme l'éléphant de Jeanzantest, il a sa fiche, son script et sa charge à lui.",
 	"speciaux": {
-		"troll": { "base": "troll_des_mines", "nom": "Troll", "halo": "#ff3b30", "echelle": 2.0, "vie": 9.0, "vie_par_vague": 0.06, "degats": 2.0, "allure": 2.4, "portee": 2.8, "tetu": true, "inebranlable": true, "coup": { "part_de_vie": 0.8, "leve_s": 1.5, "rayon_m": 4, "demi_angle": 60 } },
-		"grand_troll": { "base": "grand_troll_des_mines", "nom": "Grand troll des montagnes", "halo": "#ff8a30", "echelle": 2.0, "vie": 18.0, "vie_par_vague": 0.06, "degats": 2.0, "allure": 2.0, "portee": 3.2, "tetu": true, "inebranlable": true, "coup": { "part_de_vie": 0.8, "leve_s": 2.0, "rayon_m": 5.5, "demi_angle": 70 } }
+		"troll": { "base": "troll_des_mines", "nom": "Troll", "halo": "#ff3b30", "echelle": 2.2, "vie": 9.0, "vie_par_vague": 0.06, "degats": 2.0, "allure": 3.5, "portee": 2.8, "tetu": false, "inebranlable": true, "coup": { "part_de_vie": 0.8, "leve_s": 1.5, "rayon_m": 4, "demi_angle": 60 } }
 	},
 	"_sortes": "Qui tient chaque rôle dans les vagues sans fin. Personne ne lance de sorts ici : les archers prennent ces places.",
-	"sortes": { "guerrier": "gobelin_des_mines", "bretteur": "gobelin_des_mines", "hache": "gobelin_des_mines", "briseur": "gobelin_tetu", "arbaletrier": "gobelin_archer", "mage_foudre": "gobelin_archer", "mage_feu": "gobelin_archer", "brute": "troll", "elephant": "grand_troll" },
+	"sortes": { "guerrier": "gobelin_des_mines", "bretteur": "gobelin_rapide", "hache": "gobelin_des_mines", "briseur": "gobelin_tetu", "arbaletrier": "gobelin_archer", "mage_foudre": "gobelin_archer", "mage_feu": "gobelin_archer", "brute": "troll", "elephant": "grand_troll" },
 	"tetus": ["gobelin_tetu"],
-	"chasseurs": { "ennemis": [], "arret_m": 15 },
-	"os_ensorceles": { "des_la_vague": 4, "part_max_d_un_coup": 0.65, "ordinaires": ["gobelin_des_mines", "gobelin_tetu"] }
+	"chasseurs": { "ennemis": ["grand_troll"], "arret_m": 15 },
+	"os_ensorceles": { "des_la_vague": 4, "part_max_d_un_coup": 0.65, "ordinaires": ["gobelin_des_mines", "gobelin_rapide", "gobelin_tetu"] },
+	"_habits": "Ce qu'on voit d'eux (scripts/mines/ennemis_habit.gd), par fiche. taille_m : du plus petit au plus grand. teintes : multiplient la couleur de peau, au hasard ; eclat : plus de 1 l'éclaircit. porte : une tenue au hasard, chacune une liste de pièces accrochées à un os ; vide, il garde le corps de son modèle, sculpté avec ses armes. durees_s : la durée d'un geste ; absente, celle du modèle. danse : le geste autour du héros tombé. envol_m : jusqu'où le corps s'envole.",
+	"habits": {
+		"gobelin_des_mines": {
+			"taille_m": [1.4, 1.6], "teintes": ["#ffffff"], "eclat": 1, "danse": "Jump", "envol_m": 2.5,
+			"durees_s": { "Run": 0.42, "Attack": 0.9 }, "porte": []
+		},
+		"gobelin_rapide": {
+			"taille_m": [1.15, 1.25], "teintes": ["#ffffff"], "eclat": 1, "danse": "Jump", "envol_m": 3.5,
+			"durees_s": { "Run": 0.27, "Attack": 0.9 }, "porte": []
+		},
+		"gobelin_tetu": {
+			"taille_m": [1.7, 1.8], "teintes": ["#ffffff"], "eclat": 1, "danse": "Jump", "envol_m": 1.5,
+			"durees_s": { "Run": 0.49, "Attack": 1.2 }, "porte": []
+		},
+		"gobelin_archer": {
+			"taille_m": [1.4, 1.5], "teintes": ["#ffffff"], "eclat": 1, "danse": "Jump", "envol_m": 2.5,
+			"durees_s": { "Run": 0.28, "Attack": 0.45 }, "porte": []
+		},
+		"troll_des_mines": {
+			"taille_m": [1.9, 1.9], "teintes": ["#ffffff"], "eclat": 1, "envol_m": 0,
+			"durees_s": { "Walk": 0.54, "Attack": 1.6 }, "porte": []
+		},
+		"grand_troll": {
+			"taille_m": [5.2, 5.2], "teintes": ["#ffffff"], "eclat": 1, "envol_m": 0,
+			"durees_s": { "Walk": 1.2, "charge": 0.6, "Attack": 1.2, "sonne": 1.6 }, "porte": []
+		}
+	}
 }
