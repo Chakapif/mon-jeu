@@ -20,9 +20,12 @@ func _init() -> void:
 	await process_frame
 	await _secondes(1.0)
 	_les_routes()
+	_le_chemin_du_demon()
 	await _les_chemins()
 	await _le_vide()
 	await _les_torches()
+	await _la_porte()
+	await _les_sons()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -68,6 +71,24 @@ func _les_routes() -> void:
 	_verifier(large >= 38, "la porte est ouverte sur toute sa largeur (%d points sur 41)" % large)
 
 
+# Le démon à venir : 14,1 m de haut à la marche, 9,9 m de large. Ce qui se voit compte, pas
+# seulement ce qui bloque.
+func _le_chemin_du_demon() -> void:
+	print("\n-- Le chemin du démon --")
+	var chemin := AABB(Vector3(-5.0, 2.6, -110.0), Vector3(10.0, 12.4, 106.0))
+	var genants := PackedStringArray()
+	for dessin: MeshInstance3D in current_scene.lieu.find_children("*", "MeshInstance3D", true, false):
+		if not dessin.is_visible_in_tree() or not chemin.intersects(dessin.global_transform * dessin.get_aabb()):
+			continue
+		var faces := dessin.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var triangle := AABB(dessin.global_transform * faces[i], Vector3.ZERO).expand(dessin.global_transform * faces[i + 1]).expand(dessin.global_transform * faces[i + 2])
+			if chemin.intersects(triangle):
+				genants.append("%s à %s" % [dessin.name, triangle])
+				break
+	_verifier(genants.is_empty(), "rien au-dessous de 15 m : %s" % " ; ".join(genants.slice(0, 5)))
+
+
 func _les_chemins() -> void:
 	print("\n-- Les chemins des ennemis --")
 	var navigation: Node = current_scene.get_node("Vagues")._navigation
@@ -97,9 +118,9 @@ func _le_vide() -> void:
 	for gobelin in current_scene.get_node("Manches").get_children():
 		if gobelin is CharacterBody3D:
 			gobelin.free()
-	heros.global_position = Vector3(0, 0.1, -90)
+	heros.global_position = Vector3(0, 2.2, -90)
 	await _secondes(0.5)
-	_verifier(heros.is_on_floor() and absf(heros.global_position.y) < 0.1, "le pont porte le héros")
+	_verifier(heros.is_on_floor() and heros.global_position.y > 1.5, "le pont porte le héros (%.1f m)" % heros.global_position.y)
 	var vie: int = joueur.personnage.obtenir_pv()
 	for x: float in [12.0, -30.0]:
 		heros.global_position = Vector3(x, 0.1, -92)
@@ -117,7 +138,7 @@ func _le_vide() -> void:
 func _les_torches() -> void:
 	print("\n-- Les torches --")
 	var lieu: Lieu = current_scene.lieu
-	var tout := lieu.find_children("*", "OmniLight3D", false, false)
+	var tout := lieu.find_children("*", "OmniLight3D", true, false).filter(func(t: Node) -> bool: return t.has_node("Flamme"))
 	_verifier(lieu.torches.size() >= 12 and tout.size() > lieu.torches.size(), "%d s'éteignent, sur %d" % [lieu.torches.size(), tout.size()])
 	lieu.eteindre_les_torches(1.0)
 	await _secondes(0.7)
@@ -128,3 +149,44 @@ func _les_torches() -> void:
 	lieu.rallumer_les_torches(0.5)
 	await _secondes(1.2)
 	_verifier(lieu.torches.all(func(t: OmniLight3D) -> bool: return t.visible and t.light_energy > 3.0), "toutes rallumées")
+
+
+# Ce qu'on en voit seulement : ses règles sont celles de la herse (test_herse.gd).
+func _la_porte() -> void:
+	print("\n-- La porte --")
+	var heros: CharacterBody3D = current_scene.get_node("Player")
+	var porte: Node3D = current_scene.get_node("Vagues/Herse")
+	heros.global_position = Lieu.place("depart")
+	porte._deja_ouverte = false
+	await _secondes(0.5)
+	_verifier(porte._ouverte == 0.0, "fermée tant que personne n'approche")
+	heros.global_position = Vector3(0, 0.1, 5)
+	await _secondes(1.0)
+	_verifier(porte._ouverte == 1.0, "elle s'ouvre devant le héros")
+	current_scene.get_node("Vagues").commande(PackedStringArray(["1"]))
+	await _secondes(1.0)
+	_verifier(porte.baissee() and porte._ouverte == 0.0, "elle claque au début d'une manche")
+	heros.global_position = Vector3(0, 0.1, 1.5)
+	await _secondes(1.0)
+	_verifier(porte.baissee() and porte._ouverte > 0.5, "elle s'écarte quand il passe")
+	porte.casser()
+	await _secondes(1.5)
+	var planche: Node3D = porte._battants[0].get_node("PlancheG2")
+	_verifier(planche.global_position.y < 0.5 and planche.global_position.z > 0.5, "cassée, ses planches tombent vers le tombeau")
+	current_scene.get_node("Vagues").commande(PackedStringArray(["stop"]))
+
+
+func _les_sons() -> void:
+	print("\n-- Les sons --")
+	var sons := root.get_node("Sons")
+	var absents := PackedStringArray()
+	for nom: String in sons.evenements:
+		for fichier: String in sons.evenements[nom]["fichiers"]:
+			if not (ResourceLoader.exists(fichier) and load(fichier) is AudioStream):
+				absents.append(fichier)
+	_verifier(absents.is_empty(), "tous les fichiers sont là %s" % " ; ".join(absents))
+	_verifier("porte_brisee" in str(sons.evenements["herse_casse"]) and sons.evenements.has("tambour"), "la mine a les siens")
+	change_scene_to_file("res://scenes/essai.tscn")
+	await _secondes(1.0)
+	_verifier(not "mines" in str(sons.evenements), "une autre carte retrouve les communs")
+	_verifier(not sons.get_node("Jeu").musique_a_part, "et sa musique")

@@ -1,0 +1,14 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/mines/decor/mine_jarres.webp" id="image"]
+[ext_resource type="Texture2D" path="res://assets/mines/decor/mine_jarres_relief.webp" id="relief"]
+[ext_resource type="Texture2D" path="res://assets/mines/decor/mine_jarres_orm.webp" id="orm"]
+
+[resource]
+resource_name = "mine_jarres"
+albedo_texture = ExtResource("image")
+orm_texture = ExtResource("orm")
+ao_enabled = true
+normal_enabled = true
+normal_texture = ExtResource("relief")
+texture_filter = 5

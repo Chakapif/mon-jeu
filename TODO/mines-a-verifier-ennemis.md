@@ -15,7 +15,8 @@
 - Dans le noir, l'archer et le têtu se distinguent-ils des autres gobelins ?
 - Les corps qui s'envolent : assez drôles, ou trop ?
 
-## Demandé aux autres fichiers
-- `scripts/bdd/data/mondes/mines/assauts_manches.json` : mettre des `gobelin_rapide` à la place d'une partie des `gobelin_des_mines`, comme les bretteurs de Jeanzantest. Sans cela, on ne les voit que dans les vagues sans fin.
-- `scripts/bdd/data/sons.json`, fichier commun : ajouter `"gobelin_archer": "arbalete"` dans `reglages.tirs`. Sans cela, sa flèche part avec le son d'un coup ordinaire.
+## Fait à la réunion
+- Les gobelins pressés dans les manches 2, 4, 5, 7, 8, 9 et 10, et le bruit d'arbalète des archers.
+
+## Reste
 - Un son de mort de gobelin : l'actuel est un bruit d'os.

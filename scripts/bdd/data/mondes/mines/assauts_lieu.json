@@ -9,5 +9,6 @@
 		"nord": { "nom": "par le pont du nord", "points": [[22, -168], [10, -140], [0, -112], [0, -70], [0, -36], [0, -9]] },
 		"est": { "nom": "par les tunnels de l'est", "points": [[150, -44], [116, -52], [82, -38], [50, -24], [12, -24], [2, -9]] }
 	},
-	"groupes": { "routes": ["nord", "est", "ouest"], "taille_max": 8, "par_rang": 4, "ecart_rangs_m": 2.5 }
+	"_groupes": "ensemble : à chaque départ, les trois troupes naissent à la même distance et se rejoignent devant la porte. Sans lui, comme sur Jeanzantest, elles arrivent l'une après l'autre.",
+	"groupes": { "routes": ["nord", "est", "ouest"], "taille_max": 8, "par_rang": 4, "ecart_rangs_m": 2.5, "ensemble": true }
 }

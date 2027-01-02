@@ -7,7 +7,8 @@ extends StaticBody3D
 ## ennemis venus du dehors s'y heurtent : le héros, les tirs, la caméra et le calcul des
 ## chemins l'ignorent. Ce qu'ils font devant : devant_la_herse.gd.
 ## Réglages : data/herse.json, et ce qu'une carte y change dans son dossier. Dans son propre
-## repère, le dehors est vers -x : « cap_deg » la tourne avec sa porte.
+## repère, le dehors est vers -x : « cap_deg » la tourne avec sa porte. « script » : celui
+## qui la dessine autrement, sans rien changer à ses règles (scripts/mines/lieu_porte.gd).
 
 signal frappee
 signal cassee
@@ -46,7 +47,8 @@ var _mouvement: Tween
 
 static func poser(vagues: Node, assaut: Assaut) -> void:
 	if Catalogue.systeme_actif("herse"):
-		vagues.add_child((load("res://scripts/herse.gd") as GDScript).new(vagues, assaut))
+		var dessin: GDScript = load(Catalogue.reglages_de_la_carte(CHEMIN)["script"])
+		vagues.add_child(dessin.new(vagues, assaut))
 
 
 func _init(vagues: Node, assaut: Assaut) -> void:

@@ -19,6 +19,8 @@ const INTERVALLE_SURVEILLANCE := 0.25
 const CELLULE_EAU := 4.0  # m : précision de la recherche de l'eau
 
 var en_combat := false
+## Vrai : la carte joue sa propre musique (un grand combat), les deux autres se taisent.
+var musique_a_part := false
 
 var _sons: Node
 var _personnage: Personnage

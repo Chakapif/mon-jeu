@@ -44,12 +44,13 @@ func _habiller() -> void:
 		if attache.bone_name.ends_with("_end"):
 			attache.free()
 	_donner_sa_taille(maille)
-	var variante: int = randi() % maxi(_fiche["porte"].size(), 1)
-	var cle := "%s %d" % [_ennemi.id_pnj, variante]
 	var peau := maille.get_active_material(0)
-	if not _corps.has(cle):
-		_corps[cle] = _armer(maille, _fiche["porte"][variante] if not _fiche["porte"].is_empty() else [])
-	maille.mesh = _corps[cle]
+	if not _fiche["porte"].is_empty():  # sinon, il est sculpté avec ses armes
+		var variante: int = randi() % _fiche["porte"].size()
+		var cle := "%s %d" % [_ennemi.id_pnj, variante]
+		if not _corps.has(cle):
+			_corps[cle] = _armer(maille, _fiche["porte"][variante])
+		maille.mesh = _corps[cle]
 	maille.set_surface_override_material(0, _teinter(peau, Color(_fiche["teintes"].pick_random()) * float(_fiche["eclat"])))
 	_regler_les_gestes()
 	_ennemi.mort.connect(_s_envoler)

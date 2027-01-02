@@ -8,12 +8,18 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const Lieu := preload("res://scripts/mines/lieu.gd")
+const HEROS_M := 2.27  # du sol à son crâne
+const BARRES := 0.27   # part de l'écran, depuis le haut, sous la barre du tombeau et la sienne (barre_boss.gd)
+const SORTS := 0.82    # et au-dessus de la rangée des sorts
+const REGARD_DE_DEPART := -PI / 9.0  # player.tscn
 
 var _echecs := 0
 var _heros: CharacterBody3D
 var _demon: Node3D
 var _vagues: Node3D
 var _perso: Personnage
+var _rond := {}             # la dernière zone annoncée
+var _pointe := Vector3.INF  # le bas de sa lame quand le coup est tombé
 
 
 func _init() -> void:
@@ -36,6 +42,7 @@ func _init() -> void:
 	await _sa_colere()
 	await _il_s_en_va()
 	await _sa_mort()
+	await _il_tue_le_heros()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -86,6 +93,53 @@ func _sa_venue() -> void:
 	_verifier(corps.global_position.distance_to(Lieu.place("demon")) < 3.0, "il entre dans la salle sans attaquer en chemin")
 	_verifier(corps.pv_max == _perso.degats_au_niveau(int(Assaut.reglages()["demon"]["vie"])) and corps.barre.visible and corps.barre.valeur() == corps.pv_max,
 		"%d points de vie, sur sa grande barre" % corps.pv_max)
+	_verifier(not corps.has_node("BarreVie"), "et pas de petite barre au-dessus de lui")
+	var os: Skeleton3D = corps.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	var taille := (os.global_transform * os.get_bone_global_rest(os.find_bone("Head_end"))).origin.y - corps.global_position.y
+	_verifier(taille >= HEROS_M * 4.0 - 0.02, "%.2f m au crâne, quatre fois le héros" % taille)
+	await _secondes(1.5)
+	_verifier(is_equal_approx(_camera().recul_ajoute, _camera_reculee()), "la caméra recule de %.1f m pour le montrer" % _camera().recul_ajoute)
+	_verifier(_a_l_ecran(taille, 5.0) > BARRES and _a_l_ecran(0.0, 0.0) < SORTS,
+		"à 5 m de lui, avec la vue de départ, son crâne est sous les barres de vie (%.2f) et les pieds du héros au-dessus des sorts (%.2f)" % [
+		_a_l_ecran(taille, 5.0), _a_l_ecran(0.0, 0.0)])
+	corps.coup_annonce.connect(func(zone: Dictionary) -> void: _rond = zone.duplicate())
+	corps.coup_donne.connect(func() -> void: _pointe = _bas_de_la_lame(corps))
+
+
+# De 0 (tout en haut) à 1 (tout en bas) : où l'on voit un point à [param haut] m du sol, [param loin] m
+# devant le héros, avec le regard et le zoom d'une partie neuve.
+func _a_l_ecran(haut: float, loin: float) -> float:
+	var bras := _camera().get_node("PitchPivot/SpringArm3D") as SpringArm3D
+	var camera := bras.get_node("Camera3D") as Camera3D
+	var recule := cos(REGARD_DE_DEPART) * bras.spring_length + loin
+	var monte := haut - _camera().position.y + sin(REGARD_DE_DEPART) * bras.spring_length
+	var regard := REGARD_DE_DEPART + camera.rotation.x
+	return 0.5 - tan(atan2(monte, recule) - regard) / tan(deg_to_rad(camera.fov) / 2.0) / 2.0
+
+
+func _camera() -> Node3D:
+	return _heros.get_node("CameraPivot")
+
+
+func _camera_au_repos() -> bool:
+	return is_zero_approx(_camera().recul_ajoute) and is_zero_approx(_camera().get_node("PitchPivot/SpringArm3D/Camera3D").rotation.x)
+
+
+func _camera_reculee() -> float:
+	return float(Assaut.reglages()["demon"]["combat"]["camera"]["recul_m"])
+
+
+func _bas_de_la_lame(corps: Node3D) -> Vector3:
+	var lame: MeshInstance3D = corps.modele_racine.find_child("Lame", true, false)
+	var os: Skeleton3D = lame.get_node(lame.skeleton)
+	var tableaux := lame.mesh.surface_get_arrays(0)
+	var lien: int = tableaux[Mesh.ARRAY_BONES][0]
+	var place := os.global_transform * os.get_bone_global_pose(os.find_bone(lame.skin.get_bind_name(lien))) * lame.skin.get_bind_pose(lien)
+	var bas := Vector3.INF
+	for point: Vector3 in tableaux[Mesh.ARRAY_VERTEX]:
+		if (place * point).y < bas.y:
+			bas = place * point
+	return bas
 
 
 # Le démon au milieu de la salle, le héros à [param ou] de lui. Il prépare [param attaque],
@@ -124,11 +178,14 @@ func _ses_attaques() -> void:
 	var parts: Dictionary = Assaut.reglages()["demon"]["combat"]["attaques"]
 	_perso.immortel = false
 	var avant: float = await _essayer("poings", Vector3(0, 0, 4))
-	_verifier(_demon.corps.coup.get("nom") == "poings", "il lève les poings")
+	_verifier(_demon.corps.coup.get("nom") == "poings", "il lève son épée")
 	await _fin(1.0)
 	_verifier(is_zero_approx(_perdu(avant)), "l'annonce ne blesse pas")
 	await _fin(0.6)
-	_verifier(absf(_perdu(avant) - 0.35) < 0.02, "devant lui, ses poings prennent %d %%" % roundi(_perdu(avant) * 100.0))
+	_verifier(absf(_perdu(avant) - 0.35) < 0.02, "devant lui, son épée prend %d %%" % roundi(_perdu(avant) * 100.0))
+	var ecart := Vector2(_pointe.x - _rond["centre"].x, _pointe.z - _rond["centre"].z).length()
+	_verifier(_pointe.y < 1.5 and ecart < _rond["rayon"], "sa lame tombe dans le rond annoncé, à %.1f m du milieu pour %.1f m de rayon, et à %.1f m du sol" % [
+		ecart, _rond["rayon"], _pointe.y])
 	avant = await _essayer("poings", Vector3(0, 0, 4))
 	_heros.global_position = Lieu.place("salle") + Vector3(0, 0.05, -4)
 	await _fin(1.6)
@@ -200,6 +257,7 @@ func _il_s_en_va() -> void:
 	_vagues.commande(PackedStringArray(["stop"]))
 	await _secondes(1.5)
 	_verifier(_demon.corps == null and _demon.etape == _demon.Etape.ATTEND and _vagues._retenues.is_empty(), "il n'est plus là")
+	_verifier(_camera_au_repos(), "la caméra a repris sa place")
 	_verifier(_allumees() == _torches().size(), "les %d torches brûlent sur %d" % [_allumees(), _torches().size()])
 
 
@@ -220,5 +278,22 @@ func _sa_mort() -> void:
 	_verifier(is_instance_valid(corps) and not corps.butin.is_empty(), "un objet l'attend sur son corps : %s" % corps.butin)
 	_verifier(joueur.inventaire.pieces >= bourse + 500, "et de l'or dans la bourse")
 	await _secondes(5.0)
+	_verifier(is_equal_approx(_camera().recul_ajoute, _camera_reculee()), "la caméra montre sa chute")
+	await _secondes(2.5)
+	_verifier(_camera_au_repos(), "puis elle revient près du héros")
 	_verifier(_allumees() == _torches().size(), "les torches se rallument, %d sur %d" % [_allumees(), _torches().size()])
 	_verifier(_demon.etape == _demon.Etape.ATTEND and is_instance_valid(corps), "son corps reste jusqu'à la fouille")
+
+
+# Le héros meurt pendant le coup : le démon lâche son attaque au même instant.
+func _il_tue_le_heros() -> void:
+	print("\n-- Sa coulée tue le héros --")
+	_appeler()
+	while _demon.corps == null or not _demon.corps.est_sorti():
+		await _secondes(0.1)
+	_perso.immortel = false
+	await _essayer("coulee", Vector3(0, 0, 12))
+	_perso.definir_pv(1)
+	await _secondes(1.6)
+	_verifier(not _perso.est_vivant(), "il ne lui restait qu'un point de vie")
+	_verifier(not _demon.corps.feux._flambees.is_empty(), "le feu court quand même sur le sol")

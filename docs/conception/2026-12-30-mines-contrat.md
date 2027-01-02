@@ -23,7 +23,7 @@ Le point zéro est la porte. **Dehors est au nord (z négatif), le tombeau au su
 | Nain, et but des ennemis | 0, 21 | `nain` |
 | Marchand | -18, 40 | `marchand` |
 | Coffre personnel | 18, 42 | `coffre` |
-| Porte et herse : 4 m de large, 5 m de haut | 0, 0 | `porte` |
+| Porte, avec les règles de la herse : 4 m de large, 5 m de haut | 0, 0 | `porte` |
 | Trois premiers gobelins | -2.5, -9 ; 0, -11 ; 2.5, -9 | `gobelin_1` à `gobelin_3` |
 | Centre de la salle, arène du démon | 0, -35 | `salle` |
 | Sortie du démon | 0, -52 | `demon` |
@@ -55,11 +55,12 @@ Raccourcis sur `Main` : `lieu`, `manches`, `demon`. Ils existent déjà dans le 
 | `gobelin_tetu` | la même | va droit au tombeau sans regarder le héros | grand bouclier |
 | `gobelin_archer` | la même | tire de loin, ligne jaune au sol | arbalétrier, mages |
 | `troll` | `troll_des_mines` | casse la herse d'un coup | la Brute |
-| `grand_troll` | `grand_troll_des_mines` | plus grand, plus lent, plus dur | l'éléphant |
+| `gobelin_rapide` | la même | court plus vite que le héros | bretteur |
+| `grand_troll` | la même | charge le héros, s'assomme contre une colonne | l'éléphant |
 | aucun (pas dans une manche) | `demon_des_mines` | après la manche 10 | infernal |
 
-- Famille des cinq premiers : `gobelin_des_mines`. La première quête compte les morts de cette famille. Leur force selon le niveau du héros est dans `styles.json`, « ennemis », même nom.
-- `troll` et `grand_troll` sont des « speciaux » (`assauts_ennemis.json`) : leur taille, leur vie et leur coup se règlent là.
+- Famille des six premiers : `gobelin_des_mines`. La première quête compte les morts de cette famille. Leur force selon le niveau du héros est dans `styles.json`, « ennemis », même nom.
+- `troll` est un « spécial » (`assauts_ennemis.json`) : sa taille, sa vie et son coup se règlent là. `grand_troll` a sa propre fiche (`pnjs_en_plus_ennemis.json`), comme l'éléphant.
 - Ces identifiants ne changent plus.
 
 ## Les données
@@ -70,8 +71,8 @@ Le jeu lit d'abord le fichier commun, puis celui des mines. **Une clé écrite d
 | Fichier (`scripts/bdd/data/mondes/mines/`) | À qui | Clés |
 |---|---|---|
 | `assauts_lieu.json` | lieu | `chateau`, `luthien`, `porte`, `routes`, `groupes`, `depart_m`, `marche` |
-| `assauts_ennemis.json` | ennemis | `speciaux`, `sortes`, `tetus`, `chasseurs`, `os_ensorceles`, `tirs`, `maximum_vivants` |
-| `assauts_manches.json` | nain et manches | `mots`, `sons`, `boss`, `vagues`, `sans_fin`, `renfort`, `danger`, `butin`, `plaisirs`, `fin` |
+| `assauts_ennemis.json` | ennemis | `speciaux`, `sortes`, `tetus`, `chasseurs`, `os_ensorceles`, `habits`, `tirs`, `maximum_vivants` |
+| `assauts_manches.json` | nain et manches | `mots`, `sons`, `boss`, `vagues`, `sans_fin`, `entassement`, `tambours`, `renfort`, `danger`, `butin`, `plaisirs`, `fin` |
 | `assauts_demon.json` | démon | `demon` |
 
 Lecture dans un script : `Assaut.reglages()["demon"]`, `Assaut.mot("titre")`, `Assaut.phrase("pendant")`.

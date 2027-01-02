@@ -18,12 +18,12 @@ const Galeries := preload("res://scripts/mines/lieu_galeries.gd")
 const Vide := preload("res://scripts/mines/lieu_vide.gd")
 const FLAMME := preload("res://scenes/effets/flamme_torche.tscn")
 const TORCHE := preload("res://assets/kaykit/dungeon/Assets/gltf/torch_mounted.gltf.glb")
-const BRASERO := preload("res://assets/chateau_nord/objets/brasero.glb")
 const NOM := "mines"
 const PORTE := Vector2(4.0, 5.0)  # largeur et hauteur : les mêmes que « ouverture » (herse.json)
 const PORTEE_M := 26.0   # d'une torche
 const FORCE := 8.0
 const S_ETEINT_S := 0.4  # le temps qu'une flamme met à mourir
+const RAFALE_UNE_SUR := 5  # une torche soufflée sur tant s'entend : elles sont trop nombreuses
 
 ## Celles qui s'éteignent pour le démon, de la plus loin de la porte à la plus proche. Celles
 ## du tombeau n'y sont pas : elles restent allumées.
@@ -61,7 +61,7 @@ func _ready() -> void:
 		partie.batir(self, macon)
 		macon.finir()
 		add_child(macon)
-	torches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.length() > b.position.length())
+	torches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.length() > b.global_position.length())
 	add_child(Vide.new())
 
 
@@ -85,32 +85,33 @@ func _changer_les_torches(allumees: bool, duree_s: float) -> void:
 			_changement.tween_callback(torche.show).set_delay(quand)
 		else:
 			_changement.tween_callback(torche.hide).set_delay(quand + S_ETEINT_S)
+			if i % RAFALE_UNE_SUR == 0:
+				_changement.tween_callback(get_node("/root/Sons").jouer.bind("torche_eteinte", torche.global_position)).set_delay(quand)
 		_changement.tween_property(torche, "light_energy", FORCE if allumees else 0.0, S_ETEINT_S).set_delay(quand)
 
 
 ## Une torche au mur : [param ou], là où elle est fixée, [param vers], le côté qu'elle éclaire.
 func torche(ou: Vector3, vers: Vector3, s_eteint := true) -> void:
-	_modele(TORCHE, ou, atan2(vers.x, vers.z), 1.5)
-	_flamme(ou + vers * 0.75 + Vector3.UP * 0.9, s_eteint)
+	var bras: Node3D = TORCHE.instantiate()
+	bras.position = ou
+	bras.rotation.y = atan2(vers.x, vers.z)
+	bras.scale = Vector3.ONE * 1.5
+	add_child(bras)
+	var feu: OmniLight3D = FLAMME.instantiate()
+	feu.position = ou + vers * 0.75 + Vector3.UP * 0.9
+	add_child(feu)
+	_allumer(feu, s_eteint)
 
 
-## Un brasero posé en [param ou].
-func brasero(ou: Vector3, s_eteint := true) -> void:
-	_modele(BRASERO, ou, 0.0, 1.1)
-	_flamme(ou + Vector3.UP * 1.35, s_eteint)
-
-
-func _modele(scene: PackedScene, ou: Vector3, cap_: float, grand: float) -> void:
+## Une vasque ou un brasero (scenes/mines/decor/) posé en [param ou].
+func brasero(scene: PackedScene, ou: Vector3, s_eteint := true) -> void:
 	var noeud: Node3D = scene.instantiate()
 	noeud.position = ou
-	noeud.rotation.y = cap_
-	noeud.scale = Vector3.ONE * grand
 	add_child(noeud)
+	_allumer(noeud.get_node("Feu"), s_eteint)
 
 
-func _flamme(ou: Vector3, s_eteint: bool) -> void:
-	var feu: OmniLight3D = FLAMME.instantiate()
-	feu.position = ou
+func _allumer(feu: OmniLight3D, s_eteint: bool) -> void:
 	feu.omni_range = PORTEE_M
 	feu.light_energy = FORCE
 	feu.distance_fade_begin = 95.0
@@ -118,6 +119,5 @@ func _flamme(ou: Vector3, s_eteint: bool) -> void:
 	var flamme: CPUParticles3D = feu.get_node("Flamme")
 	flamme.scale = Vector3.ONE * 1.8
 	flamme.visibility_range_end = 120.0
-	add_child(feu)
 	if s_eteint:
 		torches.append(feu)

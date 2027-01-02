@@ -181,12 +181,15 @@ static func _en_groupes(ennemis: Array[String]) -> Array:
 
 
 # Un groupe à la porte toutes les [param intervalle] secondes. Ceux d'un même départ
-# partent ensemble, chacun un peu plus loin que le précédent.
+# partent ensemble, chacun un peu plus loin que le précédent. « ensemble » : tous à la même
+# distance, ils arrivent d'un coup, et rien ne vient avant le départ suivant.
 static func _espacer(groupes: Array, intervalle: float) -> void:
-	var routes: int = reglages()["groupes"]["routes"].size()
+	var fiche: Dictionary = reglages()["groupes"]
+	var routes: int = fiche["routes"].size()
+	var recul := 0.0 if fiche.get("ensemble", false) else intervalle * float(reglages()["marche"]["allure"])
 	for i in groupes.size():
 		groupes[i]["apres_s"] = i / routes * routes * intervalle
-		groupes[i]["recul_m"] = i % routes * intervalle * float(reglages()["marche"]["allure"])
+		groupes[i]["recul_m"] = i % routes * recul
 
 
 # Le compte de « depart », et un de plus toutes les quelques vagues.

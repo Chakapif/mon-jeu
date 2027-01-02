@@ -1,5 +1,5 @@
 {
-	"_": "Les mines : ce qui diffère de Jeanzantest. Rien de ce qui demande l'autre carte (château, îles, lac, ciel).",
+	"_": "Les mines : ce qui diffère de Jeanzantest. Rien de ce qui demande l'autre carte (château, îles, lac, ciel). « ennemis_debout » : dans la foule, ceux qui ne bougent pas demandent moins de calculs.",
 	"hors_carte": true,
 	"coffres": false,
 	"gardiens_iles": false,
@@ -8,5 +8,6 @@
 	"tour_ouverte": false,
 	"ciel_spatial": false,
 	"lumiere_spatiale": false,
-	"dome_magique": false
+	"dome_magique": false,
+	"ennemis_debout": true
 }

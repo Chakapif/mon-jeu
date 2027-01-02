@@ -3,7 +3,8 @@ extends Node
 ## sons.gd — Autoload "Sons" : musique, bruitages et ambiance
 ## =============================================================================
 ## Quel fichier joue pour quel évènement : scripts/bdd/data/sons.json.
-## Changer un son = changer une ligne de ce fichier.
+## Changer un son = changer une ligne de ce fichier. Une carte peut en changer pour elle
+## seule, un par un : sons.json ou sons_*.json dans son dossier (ouvrir_la_carte).
 ##
 ## Les évènements du jeu sont écoutés par sons_jeu.gd (enfant de ce nœud), à
 ## partir des signaux existants. Un autre script peut aussi demander un son :
@@ -151,6 +152,16 @@ func _lire_table() -> Dictionary:
 	else:
 		push_warning("sons.gd : table illisible : %s" % CHEMIN_PROVISOIRES)
 	return donnees
+
+
+## La carte vient de changer (main.gd) : ses sons à elle remplacent les communs. Une carte
+## qui n'en change aucun garde la table telle quelle, et sa musique ne s'arrête pas.
+func ouvrir_la_carte() -> void:
+	var fichiers := Catalogue.fichiers_de_la_carte(CHEMIN_TABLE)
+	if fichiers == _de_la_carte:
+		return
+	_de_la_carte = fichiers
+	charger_table(_lire_table())
 
 
 ## Remplace la table des sons (les tests s'en servent).

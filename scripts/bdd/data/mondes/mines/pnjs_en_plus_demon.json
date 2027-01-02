@@ -1,6 +1,6 @@
 [
 	{
-		"_": "Le démon d'en bas. Sa vie, sa force et ses attaques sont dans assauts_demon.json. Ici : son corps, et le coup de ses poings (clé « infernal »). Le corps est la créature de feu, avec son feu orange.",
+		"_": "Le démon d'en bas. Sa vie, sa force et ses attaques sont dans assauts_demon.json. Ici : son corps, et le coup de son épée (clé « infernal ») : la lame touche le sol 6,4 m devant lui. taille_m : la boîte entière, ailes comprises ; avec 12,6, son crâne est à 9,07 m, quatre fois le héros.",
 		"id": "demon_des_mines",
 		"nom": "Le démon d'en bas",
 		"famille": "infernal",
@@ -8,19 +8,19 @@
 		"niveau": 10,
 		"description": "Il dormait très bien avant les gobelins. Tout ce qu'il fait s'annonce au sol. Les colonnes arrêtent son feu. Rester collé à lui brûle.",
 		"scene": "res://scenes/mines/demon_corps.tscn",
-		"modele": "res://assets/creatures/infernal_lave/infernal_lave.glb",
-		"taille_m": 7.0,
+		"modele": "res://assets/mines/personnages/demon_des_profondeurs.glb",
+		"taille_m": 12.6,
 		"animations": { "repos": "Repos", "poursuite": "Marche", "attaque": "Ecrase", "touche": "Touche", "mort": "Mort" },
-		"points_de_vie": 74000, "degats": 0, "cadence_attaque": 3.6, "delai_impact": 1.3, "portee_attaque": 4.6,
+		"points_de_vie": 74000, "degats": 0, "cadence_attaque": 3.6, "delai_impact": 1.3, "portee_attaque": 5.5,
 		"distance_detection": 10000.0, "distance_abandon": 0.0, "vitesse": 4.4, "duree_reaction": 0.0,
 		"niveaux_donnes": 3, "experience_donnee": 0, "reapparition": 0.0, "duree_cadavre": 12.0, "resiste_zone": 0.0,
-		"infernal": { "corps_m": 1.1, "sortie_s": 3.6, "rotation_degres_s": 170.0, "devant_m": 3.4, "rayon_m": 3.8, "part_de_vie": 0.35, "recul_m": 4.0, "chaleur_m": 1.0, "chaleur_delai_s": 1.0, "chaleur_part_par_s": 0.03 },
+		"infernal": { "corps_m": 2.0, "sortie_s": 3.6, "rotation_degres_s": 170.0, "devant_m": 5.0, "rayon_m": 4.9, "part_de_vie": 0.35, "recul_m": 4.0, "chaleur_m": 1.0, "chaleur_delai_s": 1.0, "chaleur_part_par_s": 0.03 },
 		"feu": {
 			"couleur": "orange",
 			"selon_l_origine": {},
-			"couleurs": { "orange": { "image": "res://assets/creatures/infernal_lave/feu_orange.jpg", "force": 2.4, "lueur": [1.0, 0.42, 0.12], "flamme": [[0.45, 0.03, 0.0], [1.0, 0.3, 0.03], [1.0, 0.82, 0.5]] } },
-			"flammes": { "points": "res://assets/creatures/infernal_lave/flammes.json", "nombre": 72, "hauteur_m": 2.2, "pres_m": 40.0, "loin_m": 90.0, "part_de_loin": 0.5 },
-			"etincelles": 30, "fumees": 8, "lueur_m": 9.0, "lueur_loin_m": 60.0
+			"couleurs": { "orange": { "image": "res://assets/mines/personnages/demon_des_profondeurs_lave.webp", "force": 2.4, "lueur": [1.0, 0.42, 0.12], "flamme": [[0.45, 0.03, 0.0], [1.0, 0.3, 0.03], [1.0, 0.82, 0.5]] } },
+			"flammes": { "points": "res://assets/mines/personnages/demon_des_profondeurs_flammes.json", "nombre": 50, "hauteur_m": 2.4, "pres_m": 40.0, "loin_m": 90.0, "part_de_loin": 0.5 },
+			"etincelles": 30, "fumees": 8, "lueur_m": 12.0, "lueur_loin_m": 60.0
 		}
 	}
 ]
