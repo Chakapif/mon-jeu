@@ -50,3 +50,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-armes-5`, commit 5aaa7f6c53ad020792cf055fc44705511d1017ba.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/photo_menus.gd`.
+
+## plus-de-cartoon-6
+- **Quoi** : photos des objets de métiers.
+- **D'où** : `chantier-plus-de-cartoon-6`, commit 555791d7bc7c50c698e3a0af7ee591557916c0ed.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/plus_de_cartoon/photos_metiers.gd`.
