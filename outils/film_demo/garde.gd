@@ -19,6 +19,7 @@ const SAUT_M := 3.0
 
 var filme := false            # hors des passages gardés, rien ne compte
 var seconde := 0.0
+var _bras_avant := -1.0        # pour dire d'où vient un saut de la vue : le bras de la caméra, ou la main du pilote
 var bilan := 0
 var camera_a_voir := 0
 
@@ -214,6 +215,11 @@ func _opaque(c: Node) -> bool:
 	return true
 
 
+func _heros_ici() -> String:
+	var heros := get_tree().current_scene.get_node_or_null("Player") as Node3D if get_tree().current_scene != null else null
+	return str(heros.global_position.snapped(Vector3.ONE * 0.1)) if heros != null else "?"
+
+
 func _regarder_la_camera(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -225,8 +231,12 @@ func _regarder_la_camera(delta: float) -> void:
 			_signaler("caméra", "tourne de %d° en une image" % roundi(rad_to_deg(tourne)))
 		if ici.origin.distance_to(_avant.origin) > SAUT_M:
 			_signaler("caméra", "saute de %d m" % roundi(ici.origin.distance_to(_avant.origin)))
+			var bras := camera.get_parent() as SpringArm3D
+			print("SAUT %d : %.1f m ; bras %.1f m sur %.1f voulus, %.1f avant ; héros %s" % [Engine.get_process_frames(), ici.origin.distance_to(_avant.origin),
+				bras.get_hit_length() if bras != null else -1.0, bras.spring_length if bras != null else -1.0, _bras_avant, _heros_ici()])
 	_camera_avant = camera
 	_avant = ici
+	_bras_avant = (camera.get_parent() as SpringArm3D).get_hit_length() if camera.get_parent() is SpringArm3D else -1.0
 	var heros := get_tree().current_scene.get_node_or_null("Player") as Node3D if get_tree().current_scene != null else null
 	if heros == null:
 		return

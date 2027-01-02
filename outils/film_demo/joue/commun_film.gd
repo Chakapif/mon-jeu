@@ -13,7 +13,11 @@ var _rayon := 12.0
 var _face := Vector3.ZERO     # d'où ils viennent
 var _objet_a := -100.0
 var _choix_a := -100.0
-var _pas_a := 0.0
+var _pas_a := -100.0          # le dernier pas de côté
+var _pas_cote := KEY_Q
+var _recul_a := -100.0
+var _commence_a := -1.0
+var objets_apres_s := 0.0     # les objets à lancer se gardent pour la fin du combat, ou pour un mauvais moment
 var _soin_a := -100.0
 
 
@@ -23,11 +27,12 @@ func arene(centre: Vector3, rayon: float, face: Vector3) -> void:
 	_face = face
 
 
-## La molette, comme un joueur : la vue le plus loin possible.
-func reculer_la_vue(p) -> void:
-	for i in 14:
-		p._souris(Vector2(640, 300), MOUSE_BUTTON_WHEEL_DOWN, true)
-		p._souris(Vector2(640, 300), MOUSE_BUTTON_WHEEL_DOWN, false)
+## La molette, comme un joueur : la vue le plus loin possible, puis [param crans] plus près (50 cm chacun).
+func reculer_la_vue(p, crans := 3) -> void:
+	for i in 14 + crans:
+		var sens := MOUSE_BUTTON_WHEEL_DOWN if i < 14 else MOUSE_BUTTON_WHEEL_UP
+		p._souris(Vector2(640, 300), sens, true)
+		p._souris(Vector2(640, 300), sens, false)
 		await p.process_frame
 
 
@@ -59,11 +64,24 @@ func se_battre(p) -> bool:
 	if not vivant(cible):
 		_attendre_en_place(p)
 		return true
+	if _commence_a < 0.0 and distance(p, cible) < 14.0:
+		_commence_a = t
 	var d := distance(p, cible)
-	if d > 5.0 and d < 17.0 and _groupe_autour(cible, tous, 4.5) >= 3 and regarder(p, cible.global_position) and t - _objet_a > 1.0 and _lancer_pret(p):
+	var autour := tous.filter(func(e: Node3D) -> bool: return distance(p, e) < 4.5).size()
+	var lance := _lancer_pret(p) and _commence_a >= 0.0 and (t - _commence_a > objets_apres_s or vie(p) < vie_max(p) * 0.5) \
+			and _groupe_autour(cible, tous, 4.5) >= 3
+	if lance and d > 5.0 and d < 17.0 and regarder(p, cible.global_position) and t - _objet_a > 1.0:
 		_objet_a = t
 		_compter("lancé")
 		_cibler_et_lancer(p)
+		return true
+	# Trop de monde contre lui et de quoi lancer : il prend du champ, face à eux, jusqu'à pouvoir lancer.
+	if lance and d <= 5.0 and (t - _recul_a < 1.6 or t - _recul_a > 6.0):
+		if t - _recul_a > 6.0:
+			_recul_a = t
+			_compter("recul")
+		regarder(p, cible.global_position)
+		_marcher(p, KEY_S)
 		return true
 	if d > 5.0 and t - _objet_a > 0.8 and regarder(p, cible.global_position) and _au_loin(p):
 		return true
@@ -72,8 +90,41 @@ func se_battre(p) -> bool:
 	if d > 4.0 and Vector2(la.x - _centre.x, la.z - _centre.z).length() > _rayon:
 		_attendre_en_place(p)
 		return true
+	# Il frappe, puis tourne autour : jamais planté au milieu. À plusieurs contre lui, il sort du cercle d'une roulade.
+	if autour >= 4 and t - _pas_a > 4.0 and regarder(p, cible.global_position):
+		_pas_a = t
+		_pas_cote = _cote_du_centre(p)
+		_marcher(p, _pas_cote)
+		barre(p, ["roulade", "dash"], "sortir du cercle")
+		return true
+	if t - _pas_a < 0.55:
+		_marcher(p, _pas_cote)
+		regarder(p, cible.global_position)
+		return true
+	if _barre_a > _pas_a and t - _barre_a > 0.35 and d < 3.5 and autour >= 2:
+		_pas_a = t
+		_pas_cote = _cote_du_centre(p)
+	# frapper() clique aussi sur sa cible : pas quand un habitant est dessous.
+	var point_de: Vector3 = cible.global_position + Vector3.UP
+	if not p._camera.is_position_behind(point_de) and _habitant_sous(p, p._camera.unproject_position(point_de)):
+		_clic_a = t
 	frapper(p)
 	return true
+
+
+## Le pas de côté qui le ramène vers sa place ; déjà dessus, l'un puis l'autre.
+func _cote_du_centre(p) -> Key:
+	var vers: Vector3 = _centre - p._joueur.global_position
+	var cap := float(p._joueur.cap)
+	var a_droite := Vector2(vers.x, vers.z).dot(Vector2(-cos(cap), sin(cap)))
+	if absf(a_droite) < 1.5:
+		return KEY_E if _pas_cote == KEY_Q else KEY_Q
+	return KEY_E if a_droite > 0.0 else KEY_Q
+
+
+func _marcher(p, touche: Key) -> void:
+	for k: Key in [KEY_W, KEY_S, KEY_Q, KEY_E]:
+		tenir(p, k, k == touche)
 
 
 func _choisir(p, tous: Array[Node3D]) -> void:
@@ -85,7 +136,8 @@ func _choisir(p, tous: Array[Node3D]) -> void:
 		if absf(vers.y) > 3.0:
 			continue
 		vers.y = 0.0
-		var n := vers.length() + 3.0 * devant.angle_to(vers.normalized()) - (1.5 if e == cible else 0.0)
+		var loin := Vector2(e.global_position.x - _centre.x, e.global_position.z - _centre.z).length()
+		var n := vers.length() + maxf(loin - 7.0, 0.0) * 1.5 + 3.0 * devant.angle_to(vers.normalized()) - (1.5 if e == cible else 0.0)
 		if n < note:
 			note = n
 			mieux = e
@@ -130,8 +182,29 @@ func _au_loin(p) -> bool:
 
 func _cliquer_la_cible(p) -> void:
 	var ecran: Vector3 = cible.global_position + Vector3.UP
-	if not p._camera.is_position_behind(ecran):
-		p._clic(p._camera.unproject_position(ecran), MOUSE_BUTTON_RIGHT)
+	if p._camera.is_position_behind(ecran):
+		return
+	var point: Vector2 = p._camera.unproject_position(ecran)
+	if not _habitant_sous(p, point):
+		p._clic(point, MOUSE_BUTTON_RIGHT)
+
+
+## Un habitant à l'image sous ce point : le clic droit lui parlerait (la boutique de Thibault s'ouvrait en plein combat).
+func _habitant_sous(p, point: Vector2) -> bool:
+	for groupe: String in ["pnj", "pnj_amicaux"]:
+		for n: Node in p.get_nodes_in_group(groupe):
+			if not n is Node3D or n.is_in_group("ennemis") or distance(p, n) > 25.0:
+				continue
+			var pieds: Vector3 = (n as Node3D).global_position
+			if p._camera.is_position_behind(pieds):
+				continue
+			var bas: Vector2 = p._camera.unproject_position(pieds)
+			var haut: Vector2 = p._camera.unproject_position(pieds + Vector3.UP * 2.2)
+			var h := absf(bas.y - haut.y)
+			if Rect2(haut.x, haut.y, 0.0, h).grow(h * 0.45 + 20.0).has_point(point):
+				_compter("clic gardé")
+				return true
+	return false
 
 
 func _lancer_pret(p) -> bool:

@@ -53,6 +53,12 @@ func tourner(raison: String) -> void:
 	print("MOMENT debut %d %s" % [Engine.get_process_frames(), raison])
 
 
+## Rien à voir pour l'instant : on ne dessine plus, jusqu'au prochain tourner().
+func couper() -> void:
+	_filme = false
+	print("MOMENT fin %d" % Engine.get_process_frames())
+
+
 ## Un passage choisi après coup, en images du film : avec un seul « GARDER », le montage ne regarde plus les moments.
 func garder(de: int, a: int, raison: String) -> void:
 	print("GARDER %d %d %s" % [de, a, raison])

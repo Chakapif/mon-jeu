@@ -19,8 +19,14 @@ Le pilote n'est pas dans cette branche : `outils/pilote_alpha.gd`, `pilote_chose
 ## Ce qu'un combat de film n'a pas le droit de faire
 
 Comme ceux du pilote : il lit le jeu et n'envoie que des touches et des clics. Jamais de commande, jamais d'écriture
-dans le jeu. La partie de départ est une vraie partie, à ce moment de l'histoire ; l'arme tenue et l'ordre de
-la barre d'objets y sont choisis ; on peut retirer un objet du sac, jamais en ajouter.
+dans le jeu. La partie de départ vient d'une vraie partie du pilote. On y choisit l'étape de la quête, la place du
+héros, l'arme et le torse portés, au plus près de son niveau, et l'ordre de la barre d'objets ; rien d'autre ne s'ajoute.
+
+## Le modèle, pour toutes les quêtes
+
+Une course de 3 s, ce qu'il faut faire, le combat avant la dixième seconde, 2 s après la victoire, et on coupe.
+Jamais une boutique ouverte, jamais sous un toit. Un fichier par quête dans `joue/`. Essayé sans image avant chaque prise.
+`SAUT` au journal : la vue a bougé de 3 m ou plus en une image, avec la longueur du bras de la caméra avant et après.
 
 ## Regarder avant de donner
 
