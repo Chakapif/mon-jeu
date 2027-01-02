@@ -1,0 +1,41 @@
+--- a/scripts/boss_final/eau/coups.gd
++++ b/scripts/boss_final/eau/coups.gd
+@@ -14,6 +14,8 @@
+ ## Aucune tentacule libre à portée : pas de coup. Ce script dit qui est touché ;
+ ## plateforme_eau.gd décide du prix.
+ 
++const CoupEvite := preload("res://scripts/coup_evite.gd")
++const CENTRE := Vector3(0.0, 0.9, 0.0)  # du joueur, depuis ses pieds
+ const Remous := preload("res://scripts/boss_final/eau/remous.gd")
+ const GESTES := {"balayage": "esquiver", "crispation": "esquiver", "etreinte": "parer", "bascule": "aucun"}
+ 
+@@ -89,7 +91,7 @@
+ 
+ 
+ func _centre(conduite: Node3D) -> Vector3:
+-	return conduite.joueur.global_position + Vector3.UP * 0.9
++	return conduite.joueur.global_position + CENTRE
+ 
+ 
+ ## Là où sera ce joueur dans [param secondes] s'il ne touche à rien (repère du
+@@ -202,6 +204,9 @@
+ 			elif coup.bras.atteint(_centre(coup.conduite)):  # trop loin, elle n'a rien serré
+ 				touche.emit(joueur, coup.sorte)
+ 		"crispation":
++			var ici := coup.visuel.global_position
++			CoupEvite.juger(get_tree(), func(point: Vector3) -> bool:
++				return (point + CENTRE).distance_to(ici) <= coup.rayon, kraken, coup.sorte)
+ 			for autre in _conduites(coup):
+ 				if _centre(autre).distance_to(coup.visuel.global_position) <= coup.rayon:
+ 					touche.emit(autre.joueur, coup.sorte)
+@@ -214,7 +219,9 @@
+ 		if autre in coup.touches or coup.bras.distance(_centre(autre)) > float(fiche["corps_m"]):
+ 			continue
+ 		coup.touches.append(autre)
+-		if not autre.fonce():
++		if autre.fonce():
++			CoupEvite.traverser(autre.joueur, kraken, coup.sorte)
++		else:
+ 			touche.emit(autre.joueur, coup.sorte)
+ 
+ 

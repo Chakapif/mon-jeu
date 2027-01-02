@@ -1,0 +1,144 @@
+diff --git a/scripts/boss_final/air/frappe.gd b/scripts/boss_final/air/frappe.gd
+index 4fdd5f2b6..5e5dbafb8 100644
+--- a/scripts/boss_final/air/frappe.gd
++++ b/scripts/boss_final/air/frappe.gd
+@@ -14,6 +14,7 @@ signal coloree(frappe: Node3D)
+ ## Elle tombe. [param touches] : les joueurs pris dessous.
+ signal abattue(frappe: Node3D, touches: Array)
+ 
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const ROUGE := Color(1.0, 0.1, 0.06)
+ const JAUNE := Color(1.0, 0.82, 0.1)
+ const OMBRE := Color(0.05, 0.07, 0.12)
+@@ -42,6 +43,7 @@ var _serres: Node3D
+ 
+ ## [param fiche] : « annonce_s », « verrou_s » et « rayon_m ».
+ func preparer(la_cible: Node3D, fiche: Dictionary) -> Node3D:
++	name = "OmbreDuGriffon"  # son nom dans le journal de partie
+ 	cible = la_cible
+ 	restant = float(fiche["annonce_s"])
+ 	_duree = restant
+@@ -103,6 +105,10 @@ func _tomber() -> void:
+ 	var permis: Array = touchables.call()
+ 	var touches := [cible] if jaune else permis.filter(
+ 		func(j: Node3D) -> bool: return contient(j.global_position))
++	# Le jaune se pare. Sans personne à toucher (tous à l'abri), rien n'a été évité.
++	# Avant le signal : un joueur touché peut être projeté hors de la zone.
++	if not jaune and not permis.is_empty():
++		CoupEvite.juger(get_tree(), contient, self, "coup de griffes" if griffes else "piqué")
+ 	abattue.emit(self, touches.filter(func(j: Node3D) -> bool: return j in permis))
+ 	queue_free()
+ 
+diff --git a/scripts/coup_evite.gd b/scripts/coup_evite.gd
+index 6d7624d42..b9ad87b85 100644
+--- a/scripts/coup_evite.gd
++++ b/scripts/coup_evite.gd
+@@ -15,7 +15,9 @@ extends Node
+ ##     CoupEvite.juger(get_tree(), touche, self, "gros coup")
+ ## « touche » est la fonction qui a décidé qui est blessé. Un coup simple ou un tir ne
+ ## la pose pas. Une attaque qui dure (souffle, charge) la pose à chaque image.
+-## Là où l'esquive passe À TRAVERS un coup sans en sortir, c'est l'attaque qui le dit :
++## Là où l'esquive passe À TRAVERS le coup, elle compte même sans en sortir :
++##     CoupEvite.juger(get_tree(), touche, self, "jet", gestes.esquive)
++## Et quand « d'où elle est partie » n'a pas de sens (tout bouge), l'attaque le dit :
+ ##     CoupEvite.traverser(joueur, self, "balayage")
+ ##
+ ## Ici, ce qui décide ; rien ne se montre. Réglages : data/coups_d_adresse.json. Posé
+@@ -49,11 +51,12 @@ static func de(joueur: Node) -> Node:
+ 
+ 
+ ## [param touche] : func(point: Vector3) -> bool, vrai là où ce coup blesse.
+-static func juger(arbre: SceneTree, touche: Callable, par: Node, attaque: String) -> void:
++## [param a_travers] : func(joueur) -> bool, vrai si son esquive le protège dans le coup.
++static func juger(arbre: SceneTree, touche: Callable, par: Node, attaque: String, a_travers := Callable()) -> void:
+ 	for joueur: Node3D in arbre.get_nodes_in_group("joueur"):
+ 		var ici := de(joueur)
+ 		if ici != null:
+-			ici._juger(touche, par, attaque)
++			ici._juger(touche, par, attaque, a_travers)
+ 
+ 
+ ## [param joueur] était dans le coup, mais son esquive l'a traversé.
+@@ -82,10 +85,12 @@ func _physics_process(delta: float) -> void:
+ 	_depuis += delta
+ 
+ 
+-func _juger(touche: Callable, par: Node, attaque: String) -> void:
+-	# Encore dans le coup, il n'a rien évité : blessé, ou à l'abri de son bouclier.
+-	if not _compte and _depuis <= PRESQUE_S and not touche.call(_joueur.global_position) \
+-			and touche.call(_depart):
++func _juger(touche: Callable, par: Node, attaque: String, a_travers: Callable) -> void:
++	if _compte or _depuis > PRESQUE_S or not touche.call(_depart):
++		return
++	# Encore dans le coup, il n'a rien évité (blessé, ou à l'abri de son bouclier), sauf si
++	# l'esquive passe à travers.
++	if not touche.call(_joueur.global_position) or a_travers.is_valid() and a_travers.call(_joueur):
+ 		_evaluer(par, attaque)
+ 
+ 
+diff --git a/scripts/test_boss_final_air.gd b/scripts/test_boss_final_air.gd
+index c60b4067a..1552713f4 100644
+--- a/scripts/test_boss_final_air.gd
++++ b/scripts/test_boss_final_air.gd
+@@ -14,7 +14,7 @@ const Coups := preload("res://scripts/boss_final/air/coups.gd")
+ const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
+ const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
+ const FANTOME := "res://scenes/boss_final/air/fantome.tscn"
+-const PARTIES := ["postures", "modele", "trajets", "tours", "pique", "rafale", "serres", "nid", "une_seule", "degats",
++const PARTIES := ["postures", "modele", "trajets", "tours", "pique", "dernier_moment", "rafale", "serres", "nid", "une_seule", "degats",
+ 	"esprit", "mi_vie", "acceleration", "inactif", "fin", "fantome", "combats",
+ 	"niveau_60", "branchee"]
+ const PAS := 1.0 / 60.0
+@@ -434,6 +434,33 @@ func _pique() -> void:
+ 	_verifier(_arene.ilots["roc"].contient(_heros.global_position), "l'Esprit le repose alors sur le Roc")
+ 
+ 
++## Un dash au dernier moment contre un coup rouge offre le prochain sort
++## (esquive_parfaite.gd). Parti plus tôt, il évite seulement ; contre un jaune, rien.
++func _dernier_moment() -> void:
++	var parfaite: Node = _combat.get_node("EsquiveParfaite")
++	for cas: Array in [[0.28, true], [0.7, false]]:
++		await _neuf()
++		await _poser("roc")
++		_attaquer("pique")
++		await _jusqu_a(func() -> bool:
++			return is_instance_valid(_griffon._ombre) and _griffon._ombre.est_coloree, 6.0)
++		_heros.global_position += Vector3.RIGHT * 2.5  # il court déjà vers le bord du rond
++		await _jusqu_a(func() -> bool: return _griffon._ombre.restant <= cas[0], 2.0)
++		_dasher(Vector3.RIGHT)
++		await _jusqu_a(func() -> bool: return not is_instance_valid(_griffon._ombre), 2.0)
++		await _attendre(0.05)
++		_verifier(_part_de_vie() == 1.0 and (parfaite.reste > 0.0) == cas[1],
++			"piqué, dash %.2f s avant : %s" % [cas[0], "le prochain sort est offert" if cas[1] else "évité, rien de plus"])
++		parfaite._finir(false)
++	await _neuf()
++	await _poser("roc")
++	var jaune: Node3D = _arene.lancer_frappe(_heros, {"annonce_s": 1.0, "verrou_s": 0.6, "rayon_m": 2.0}, true, true)
++	await _jusqu_a(func() -> bool: return jaune.restant <= 0.2, 2.0)
++	_dasher(Vector3.RIGHT)
++	await _attendre(0.3)
++	_verifier(parfaite.reste <= 0.0, "coup jaune : un dash n'offre rien")
++
++
+ # --- La rafale ---------------------------------------------------------------------
+ 
+ func _rafale() -> void:
+diff --git a/scripts/test_coups_d_adresse.gd b/scripts/test_coups_d_adresse.gd
+index 29813d588..116a81ade 100644
+--- a/scripts/test_coups_d_adresse.gd
++++ b/scripts/test_coups_d_adresse.gd
+@@ -187,6 +187,14 @@ func _fenetre() -> void:
+ 	_verifier(_evites.is_empty(), "parti 0,45 s avant : trop tôt")
+ 	await _esquiver(2.5, 0.05)
+ 	_verifier(_evites.is_empty(), "parti 0,05 s avant : encore dans le cercle, rien")
++	var a_travers := func(_joueur: Node3D) -> bool: return true
++	await _esquiver(9.0, 0.2)
++	_verifier(_evites.is_empty(), "un cercle trop grand pour en sortir : rien")
++	var la: Vector3 = _banc.joueur.global_position
++	CoupEvite.juger(self, func(point: Vector3) -> bool: return point.distance_to(la) < 0.5, _banc.scene, "essai", a_travers)
++	_verifier(_evites.is_empty(), "foncer dans un coup qui tombait ailleurs : rien")
++	CoupEvite.juger(self, func(_point: Vector3) -> bool: return true, _banc.scene, "essai", a_travers)
++	_verifier(_evites == [["essai", "dash"]], "le même grand cercle, que le dash traverse : de justesse")
+ 	await _esquiver(1.0, 0.2, BancCombat.SOL + Vector3(4.0, 0.0, 0.0))
+ 	_verifier(_evites.is_empty(), "un coup qui ne le touchait pas : rien")
+ 	await _banc.vider()

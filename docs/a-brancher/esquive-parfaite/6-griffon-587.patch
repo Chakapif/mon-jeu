@@ -1,0 +1,29 @@
+--- a/scripts/boss_final/air/frappe.gd
++++ b/scripts/boss_final/air/frappe.gd
+@@ -14,6 +14,7 @@
+ ## Elle dit quoi faire : c'est le moment de réagir.
+ signal coloree(frappe: Node3D)
+ ## Elle tombe. [param touches] : les joueurs pris dessous.
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ signal abattue(frappe: Node3D, touches: Array)
+ 
+ const Annonce := preload("res://scripts/effets_zone/annonce.gd")
+@@ -39,6 +40,7 @@
+ 
+ ## [param fiche] : « annonce_s », « verrou_s » et « rayon_m ».
+ func preparer(la_cible: Node3D, fiche: Dictionary) -> Node3D:
++	name = "OmbreDuGriffon"  # son nom dans le journal de partie
+ 	cible = la_cible
+ 	restant = float(fiche["annonce_s"])
+ 	_duree = restant
+@@ -100,6 +102,10 @@
+ 	var permis: Array = touchables.call()
+ 	var touches := [cible] if jaune else permis.filter(
+ 		func(j: Node3D) -> bool: return contient(j.global_position))
++	# Le jaune se pare. Sans personne à toucher (tous à l'abri), rien n'a été évité.
++	# Avant le signal : un joueur touché peut être projeté hors de la zone.
++	if not jaune and not permis.is_empty():
++		CoupEvite.juger(get_tree(), contient, self, "coup de griffes" if griffes else "piqué")
+ 	abattue.emit(self, touches.filter(func(j: Node3D) -> bool: return j in permis))
+ 	queue_free()
+ 

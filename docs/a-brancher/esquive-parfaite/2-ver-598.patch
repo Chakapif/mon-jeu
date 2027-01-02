@@ -1,0 +1,198 @@
+--- a/scripts/boss_final/terre/chutes_ventre.gd
++++ b/scripts/boss_final/terre/chutes_ventre.gd
+@@ -15,6 +15,7 @@
+ 
+ const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+ const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const Gerbe := preload("res://scripts/boss_final/terre/coup_gerbe.gd")
+ const EBOULIS := preload("res://scripts/boss_final/terre/eboulis.gdshader")
+ const Fondu := preload("res://scripts/fondu_arbres.gd")
+@@ -165,9 +166,12 @@
+ 		var ici: Vector3 = pierre["noeud"].position
+ 		for joueur in _phase.exposes():
+ 			var la: Vector3 = _pente.to_local(joueur.global_position)
+-			if not joueur in pierre["touches"] and absf(la.y - ici.y) < 4.0 \
+-					and Vector2(la.x - ici.x, la.z - ici.z).length() < portee_pierre() \
+-					and not _phase.gestes().esquive(joueur):
++			if joueur in pierre["touches"] or absf(la.y - ici.y) >= 4.0 \
++					or Vector2(la.x - ici.x, la.z - ici.z).length() >= portee_pierre():
++				continue
++			if _phase.gestes().esquive(joueur):
++				CoupEvite.traverser(joueur, _phase, "pierre qui dévale")
++			else:
+ 				pierre["touches"].append(joueur)
+ 				_phase.plateforme.blesser(joueur, float(fiche["part"]), "pierre qui dévale")
+ 				_phase.plateforme.son("pierre", joueur.global_position)
+@@ -276,11 +280,13 @@
+ 		goutte["sol"].suivre(clampf(1.0 - reste / float(fiche["annonce_s"]), 0.0, 1.0))
+ 		if reste > 0.0:
+ 			continue
++		var ici: Vector3 = goutte["point"]
++		var touche := func(point: Vector3) -> bool:
++			var la: Vector3 = _pente.to_local(point)
++			return absf(la.y - ici.y) < 4.0 and Vector2(la.x - ici.x, la.z - ici.z).length() < float(fiche["rayon"])
++		CoupEvite.juger(get_tree(), touche, _phase, "acide du plafond", _phase.gestes().esquive)
+ 		for joueur in _phase.exposes():
+-			var la: Vector3 = _pente.to_local(joueur.global_position)
+-			var ici: Vector3 = goutte["point"]
+-			if absf(la.y - ici.y) < 4.0 and Vector2(la.x - ici.x, la.z - ici.z).length() < float(fiche["rayon"]) \
+-					and not _phase.gestes().esquive(joueur):
++			if touche.call(joueur.global_position) and not _phase.gestes().esquive(joueur):
+ 				_phase.plateforme.blesser(joueur, float(fiche["part"]), "acide du plafond")
+ 		_phase.plateforme.son("sable", goutte["ancre"].global_position)
+ 		Gerbe.lancer(self, goutte["ancre"].global_position, float(fiche["rayon"]), 2.8, "acide")
+--- a/scripts/boss_final/terre/fantome_terre.gd
++++ b/scripts/boss_final/terre/fantome_terre.gd
+@@ -14,6 +14,7 @@
+ 
+ const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+ const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const Gestes := preload("res://scripts/boss_final/terre/gestes.gd")
+ const HAUTEUR_TOUCHEE := 3.0
+ const GRONDE_M := 2.0
+@@ -94,9 +95,11 @@
+ 	_sortie = _corps.create_tween()
+ 	_sortie.tween_property(_corps, "global_position", point + haut * 5.0, 0.2)
+ 	_sortie.tween_property(_corps, "global_position", point - haut * 10.0, 0.5)
+-	var vers: Vector3 = joueur.global_position - point
+-	var touche: bool = vers.slide(haut).length() <= rayon and absf(vers.dot(haut)) < HAUTEUR_TOUCHEE \
+-		and not _gestes.esquive(joueur)
++	var dedans := func(ici: Vector3) -> bool:
++		var vers := ici - point
++		return vers.slide(haut).length() <= rayon and absf(vers.dot(haut)) < HAUTEUR_TOUCHEE
++	var touche: bool = dedans.call(joueur.global_position) and not _gestes.esquive(joueur)
++	CoupEvite.juger(get_tree(), dedans, self, "fantôme de la terre", _gestes.esquive)
+ 	if touche:
+ 		Punitions.pour(self).appliquer(joueur, "terre", "bruit", self)
+ 	jailli.emit(touche)
+--- a/scripts/boss_final/terre/jet_du_coeur.gd
++++ b/scripts/boss_final/terre/jet_du_coeur.gd
+@@ -9,6 +9,7 @@
+ 
+ const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+ const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const Torrent := preload("res://scripts/boss_final/terre/coup_torrent.gd")
+ const Gerbe := preload("res://scripts/boss_final/terre/coup_gerbe.gd")
+ const FOND_S := 0.25  # il se vide
+@@ -24,6 +25,7 @@
+ var _temps := 0.0
+ var _front := 0.0
+ var _touches: Array = []
++var _passes: Array = []      # ceux que le front du jet a déjà atteints
+ var _dedans: Array = []      # ceux qui étaient dans la bande quand elle s'est fixée
+ var _bande: Node3D
+ var _jet: Node3D
+@@ -78,6 +80,7 @@
+ 			Gerbe.lancer(salle, to_global(Vector3.BACK * (salle.rayon - _jet.demi * 0.7)), _jet.demi * 0.7, 3.6, "acide")
+ 	salle.battre(-0.15, acide.lerp(salle.couleur_de_repos(), minf(fini, 1.0)), 2.0)
+ 	if fini <= 0.0:
++		_juger_les_esquives()
+ 		for joueur in salle.exposes():
+ 			if joueur in _touches or not _dans_la_bande(joueur) or to_local(joueur.global_position).z > _front:
+ 				continue
+@@ -96,6 +99,16 @@
+ 	return true
+ 
+ 
++# Une fois chacun, quand le front arrive à sa hauteur : sauter ensuite dans le jet qui
++# coule encore n'est pas une esquive. Seulement ceux qu'il visait.
++func _juger_les_esquives() -> void:
++	for joueur in _dedans:
++		if joueur in _passes or not is_instance_valid(joueur) or to_local(joueur.global_position).z > _front:
++			continue
++		_passes.append(joueur)
++		CoupEvite.juger(get_tree(), _touche, salle, "jet du cœur", salle.gestes().esquive)
++
++
+ func se_fixe_dans() -> float:
+ 	return maxf(float(reglages["annonce_s"]) - _temps, 0.0)
+ 
+@@ -118,7 +131,11 @@
+ 
+ # Une bande, et un demi-rond au pied du cœur : tourner autour de lui ne suffit pas.
+ func _dans_la_bande(joueur: Node3D) -> bool:
+-	var ici := to_local(joueur.global_position)
++	return _touche(joueur.global_position)
++
++
++func _touche(point: Vector3) -> bool:
++	var ici := to_local(point)
+ 	return Vector2(ici.x, minf(ici.z, 0.0)).length() < float(reglages["demi_largeur"])
+ 
+ 
+--- a/scripts/boss_final/terre/petits_vers.gd
++++ b/scripts/boss_final/terre/petits_vers.gd
+@@ -13,6 +13,7 @@
+ 
+ const PetitVer := preload("res://scripts/boss_final/terre/petit_ver.gd")
+ const Etourdissement := preload("res://scripts/etourdissement.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const Gestes := preload("res://scripts/boss_final/terre/gestes.gd")
+ const Pose := PetitVer.Pose
+ ## Où ils tiennent : au-delà, son dos est trop raide.
+@@ -214,9 +215,11 @@
+ 	ver.passer(Pose.MORD)
+ 	ver.recharge = float(_reglages["morsure_s"])
+ 	_entre_morsures = float(_reglages["entre_morsures_s"])
++	var touche := func(point: Vector3) -> bool:
++		return point.distance_to(ver.global_position) < float(_reglages["morsure_m"])
++	CoupEvite.juger(get_tree(), touche, ver, "morsure", _dos.gestes().esquive)
+ 	for joueur in _dos.exposes():
+-		if joueur.global_position.distance_to(ver.global_position) < float(_reglages["morsure_m"]) \
+-				and not _dos.gestes().esquive(joueur):
++		if touche.call(joueur.global_position) and not _dos.gestes().esquive(joueur):
+ 			_mordre(joueur)
+ 
+ 
+--- a/scripts/boss_final/terre/phase_sol.gd
++++ b/scripts/boss_final/terre/phase_sol.gd
+@@ -23,6 +23,7 @@
+ 
+ const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
+ const RUINES := "res://assets/boss_final/ver/"
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const Corps := preload("res://scripts/boss_final/terre/corps_ver.gd")
+ const Gerbe := preload("res://scripts/boss_final/terre/coup_gerbe.gd")
+ const Fondu := preload("res://scripts/fondu_arbres.gd")
+@@ -443,10 +444,13 @@
+ 	_sous_terre = _point
+ 	plateforme.son("jaillit", _point)
+ 	Gerbe.lancer(self, _point, float(reglages["jaillir_rayon"]), 6.5)
++	var touche := func(point: Vector3) -> bool:
++		return a_plat(point, _point) <= float(reglages["jaillir_rayon"]) \
++			and point.y - global_position.y < HAUTEUR_TOUCHEE
++	# Avant la punition, qui le projette hors du rond.
++	CoupEvite.juger(get_tree(), touche, self, "jaillissement", gestes().esquive)
+ 	for joueur in exposes():
+-		if a_plat(joueur.global_position, _point) <= float(reglages["jaillir_rayon"]) \
+-				and joueur.global_position.y - global_position.y < HAUTEUR_TOUCHEE \
+-				and not gestes().esquive(joueur):
++		if touche.call(joueur.global_position) and not gestes().esquive(joueur):
+ 			punir(joueur, "air", "jaillissement")
+ 	jailli.emit(_point)
+ 	corps.jaillir(_point)
+--- a/scripts/boss_final/terre/rodeo.gd
++++ b/scripts/boss_final/terre/rodeo.gd
+@@ -20,6 +20,7 @@
+ 
+ const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+ const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const Fondu := preload("res://scripts/fondu_arbres.gd")
+ const RUADES := ["penche", "cabre", "fouette"]
+ ## La queue s'abat sur la fin de l'annonce : elle touche quand l'annonce s'achève.
+@@ -349,6 +350,9 @@
+ 	_braise.set_shader_parameter("force", 0.0)
+ 	var ici: float = _dos.premier_heros()
+ 	for joueur: Node3D in _dos.exposes():
+-		if absf(_dos.distance_de(joueur.global_position) - ici) < float(_reglages["fouette"]["portee_m"]) \
+-				and not _dos.gestes().esquive(joueur):
++		if absf(_dos.distance_de(joueur.global_position) - ici) >= float(_reglages["fouette"]["portee_m"]):
++			continue
++		if _dos.gestes().esquive(joueur):
++			CoupEvite.traverser(joueur, _dos, "coup de queue")
++		else:
+ 			ejecte.emit(joueur, "fouette", -cote)
