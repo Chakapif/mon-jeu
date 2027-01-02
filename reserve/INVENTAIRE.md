@@ -31,3 +31,19 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `roches/paroi_ecailles*` | https://polyhaven.com/a/mountainside (Poly Haven, CC0), allégée
   - `roches/stalactites.glb`, `stalagmites.glb`, `colonne.glb` | faits ici, sans modèle extérieur (brouillons de `chantier-paysages-nord-brouillons`)
   - `caverne_au_lac.glb`, `roches/grotte_*.tres`, `eau_de_grotte.gdshader`, `chute_d_eau.gdshader` | faits ici (`outils/mondes/caverne_au_lac.py`) : le sol, la voûte et le flanc de la caverne ; l'eau noire du lac, la cascade
+
+## paysages-nord-brouillons
+- **Quoi** : les maquettes d'où viennent ces trois lieux, et leurs outils Blender.
+- **D'où** : `chantier-paysages-nord-brouillons`, commit d7cbcfdc5a95de96fdc9b77271cb3a369bd8b941.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `banque/brouillons/paysages-nord/.gitignore`, `banque/brouillons/paysages-nord/README.md`, `banque/brouillons/paysages-nord/SOURCES.md`, `banque/brouillons/paysages-nord/caverne/assets/mondes_modeles/caverne_nord.tres`, `banque/brouillons/paysages-nord/caverne/scenes/mondes/caverne_nord.tscn`, `banque/brouillons/paysages-nord/essai-a-sec.sh`, `banque/brouillons/paysages-nord/essai-caverne.gd`, `banque/brouillons/paysages-nord/essai-caverne.sh`, `banque/brouillons/paysages-nord/essai-grotte.gd`, `banque/brouillons/paysages-nord/essai-grotte.sh`, `banque/brouillons/paysages-nord/essai-horizon.gd`, `banque/brouillons/paysages-nord/essai-horizon.sh`, `banque/brouillons/paysages-nord/essai-lieux.gd`, `banque/brouillons/paysages-nord/essai-lieux.sh` et 36 autres.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `lieux/…/roches/falaise_blocs.glb` | https://polyhaven.com/a/namaqualand_cliff_01 | Poly Haven | CC0
+  - `lieux/…/roches/falaise_fracturee.glb` | https://polyhaven.com/a/namaqualand_cliff_02 | Poly Haven | CC0
+  - `lieux/…/roches/falaise_grise.glb` | https://polyhaven.com/a/coastal_cliff_02 | Poly Haven | CC0
+  - `lieux/…/roches/paroi_strates.glb` | https://polyhaven.com/a/rock_face_02 | Poly Haven | CC0
+  - `lieux/…/roches/rochers_1.glb` | https://polyhaven.com/a/rock_moss_set_01 | Poly Haven | CC0
+  - `lieux/…/roches/rochers_2.glb` | https://polyhaven.com/a/rock_moss_set_02 | Poly Haven | CC0
+  - `lieux/…/roches/tronc_mort.glb` | https://polyhaven.com/a/dead_tree_trunk_02 | Poly Haven | CC0
+  - `grotte/…/roches/paroi_ecailles.glb` | https://polyhaven.com/a/mountainside | Poly Haven | CC0
+  - `grotte/…/roches/stalactites.glb`, `stalagmites.glb`, `colonne.glb` | faits ici par `outils-copies/concretions.py`, aucun modèle extérieur | le projet | CC0
