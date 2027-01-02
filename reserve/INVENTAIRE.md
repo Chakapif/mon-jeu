@@ -71,3 +71,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-siege-aube/scripts/grand_siege/flot.gd`, `reserve/autres-versions/chantier-siege-aube/scripts/grand_siege/soldat_simple.gdshader`.
 - **Changements** : `reserve/changements/siege-aube.patch` (1400 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## train-c46
+- **Quoi** : siège en deux temps, réunion.
+- **D'où** : `chantier-train-c46`, commit f4fc63e91d06946e12cd9296542128ddbab6c30c.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-train-c46/scripts/grand_siege/flot.gd`, `reserve/autres-versions/chantier-train-c46/scripts/grand_siege/soldat_simple.gdshader`, `reserve/autres-versions/chantier-train-c46/scripts/test_flot_du_siege.gd`.
+- **Changements** : `reserve/changements/train-c46.patch` (1522 lignes). À relire et reposer à la main, pas à appliquer tel quel.
