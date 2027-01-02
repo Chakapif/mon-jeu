@@ -220,3 +220,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/photo_plongeon_choc.gd`.
 - **Changements** : `reserve/changements/remarques-plongeon.patch` (70 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## quetes-c2-route-2
+- **Quoi** : photos de la route des quêtes 7 à 9.
+- **D'où** : `chantier-quetes-c2-route-2`, commit a1d6a7d2385de749b693d11c9f5c7e4ef131f389.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/quetes-c2-route-2.patch` (236 lignes). À relire et reposer à la main, pas à appliquer tel quel.
