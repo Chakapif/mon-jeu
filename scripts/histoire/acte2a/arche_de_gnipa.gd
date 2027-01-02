@@ -40,7 +40,8 @@ func _poser(carte: Node) -> void:
 	_arche.rotation.y = deg_to_rad(float(a.get("tour_deg", 0.0)))
 	_arche.ouvrir()
 	_arche.traverse.connect(_sur_l_arche)
-	_arche_prete = distance_a(_arche.global_position) > PRETE_M
+	# Garm vient de tomber : le héros est encore dans sa cour, et le retour le pose dans cette arche.
+	_arche_prete = sur_la_carte() and distance_a(_arche.global_position) > PRETE_M
 	noter("l'arche froide des ruines est ouverte, vers « %s »" % _monde())
 
 
