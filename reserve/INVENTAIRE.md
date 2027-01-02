@@ -85,3 +85,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-outils-pilote-combats/outils/pilote_alpha.gd`.
 - **Changements** : `reserve/changements/outils-pilote-combats.patch` (12 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## essai-a-froid-2
+- **Quoi** : le joueur à froid : un pilote qui joue sans rien savoir.
+- **D'où** : `chantier-essai-a-froid-2`, commit 83087a93f6351eb5fc5cd3a25d2016763927f41a.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/a_froid/a_froid.sh`, `outils/a_froid/joueur_a_froid.gd`, `outils/a_froid/verifier_clone.py`, `outils/facons_pilote/arc.gd`, `outils/facons_pilote/tisseombre.gd`, `outils/pilote_alpha_arc.gd`, `outils/pilote_alpha_tisseombre.gd`, `scripts/pieds_au_sol.gd`, `scripts/test_pieds_au_sol.gd`.
