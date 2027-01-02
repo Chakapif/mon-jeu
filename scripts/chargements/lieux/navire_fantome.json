@@ -1,0 +1,6 @@
+{
+	"_": "Ce que le navire fantôme lit en arrivant (test_navire_lu_d_avance.gd le contrôle). Sa cloche s'ajoute dans navire_fantome.gd : elle dépend des remplacements.",
+	"fichiers": [
+		"res://assets/navire_fantome/navire.glb"
+	]
+}
