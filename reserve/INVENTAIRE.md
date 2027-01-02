@@ -195,3 +195,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-dessins`, commit 044cf8dc49f89bfd19d4e29c922b2412719735af.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/rendu/mesure_dessins.gd`, `outils/rendu/mesure_nord.gd`.
+
+## verifier-rapide
+- **Quoi** : verifier.sh : résumés et journaux gardés.
+- **D'où** : `chantier-verifier-rapide`, commit 1f5bb6bdde4bfaf6a894a7e084016268f8c07dde.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/verifier-rapide.patch` (636 lignes). À relire et reposer à la main, pas à appliquer tel quel.
