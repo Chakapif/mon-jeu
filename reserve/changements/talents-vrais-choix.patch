@@ -1,0 +1,672 @@
+diff --git a/scripts/bdd/data/capacites.json b/scripts/bdd/data/capacites.json
+index 7e86f509a..27acf83be 100644
+--- a/scripts/bdd/data/capacites.json
++++ b/scripts/bdd/data/capacites.json
+@@ -234,6 +234,118 @@
+ 		"recul": 3.5,
+ 		"etourdit_s": 1.0
+ 	},
++	{
++		"_provisoire": "la branche du Sicaire (sicaire.json) : tous les chiffres sont à régler en jouant. Les dégâts suivent regle_degats.json",
++		"id": "piqure",
++		"nom": "Piqûre",
++		"explication": "Un coup sec qui ouvre une plaie. Dans le dos : {plaies_de_dos} plaies, et un peu de mana rendue.",
++		"icone": "res://assets/icones/classes/piqure.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"demande_arme": "contact",
++		"son": "coup_rapide",
++		"cout_mana": 15,
++		"delai_recharge": 0.9,
++		"animation": "1H_Melee_Attack_Stab",
++		"effet": "frappe",
++		"visee": "ennemi_proche",
++		"delai_impact": 0.18,
++		"duree_action": 0.35,
++		"portee": 2.6,
++		"marge_impact": 2.0,
++		"hauteur_max": 4.0,
++		"degats": 36,
++		"plaies": 1,
++		"plaies_de_dos": 2,
++		"_rend_de_dos": "part de la mana au maximum",
++		"rend_de_dos": 0.01
++	},
++	{
++		"_geste": "les deux mains sur l'arme, comme la parade des styles. Pas de « modele » : aucun bouclier ne se montre",
++		"id": "detourner",
++		"nom": "Détourner",
++		"explication": "Pare tout pendant {duree_blocage} s. Un coup paré rend de la mana et t'ouvre le dos de l'ennemi.",
++		"icone": "res://assets/icones/classes/detourner.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"son": "blocage_leve",
++		"_cout_mana": "parer et esquiver sont toujours gratuits",
++		"cout_mana": 0,
++		"delai_recharge": 3.0,
++		"animation": "2H_Melee_Idle",
++		"effet": "blocage",
++		"survie": true,
++		"duree_blocage": 0.8
++	},
++	{
++		"_vitesse": "m/s le long du chemin vers le dos ; « duree » et « duree_max » bornent le temps (s). « ecart_dos » : m entre le héros et le bord de l'ennemi à l'arrivée. « distance » : m de l'esquive",
++		"id": "volte",
++		"nom": "Volte",
++		"explication": "Passe dans le dos de ta cible, à {portee} m au plus. En courant ailleurs : une esquive de {distance} m.",
++		"icone": "res://assets/icones/classes/volte.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"son": "dash",
++		"cout_mana": 0,
++		"delai_recharge": 2.0,
++		"animation": "Dodge_Forward",
++		"effet": "volte",
++		"visee": "devant",
++		"delai_impact": 0.0,
++		"duree_action": 0.3,
++		"portee": 14.0,
++		"portee_auto": 9.0,
++		"hauteur_max": 3.0,
++		"vitesse": 38.0,
++		"duree": 0.3,
++		"duree_max": 0.55,
++		"ecart_dos": 1.4,
++		"distance": 6.0
++	},
++	{
++		"_degats": "ceux de cinq plaies ; moins de plaies, moins de dégâts, en proportion",
++		"id": "rouvrir_plaies",
++		"nom": "Rouvrir les plaies",
++		"explication": "Rouvre d'un coup toutes les plaies de ta cible. Bien plus fort avec cinq plaies, et dans le dos.",
++		"icone": "res://assets/icones/classes/rouvrir_plaies.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"demande_arme": "contact",
++		"son": "coup_puissant",
++		"cout_mana": 25,
++		"delai_recharge": 5.0,
++		"animation": "1H_Melee_Attack_Slice_Diagonal",
++		"effet": "frappe",
++		"visee": "ennemi_proche",
++		"delai_impact": 0.25,
++		"duree_action": 0.5,
++		"portee": 2.6,
++		"marge_impact": 2.0,
++		"hauteur_max": 4.0,
++		"degats": 200,
++		"rouvre_les_plaies": true,
++		"facteur_de_dos": 1.6,
++		"interrompt": true
++	},	{
++		"_provisoire": "durée, coût et recharge à régler en jouant",
++		"id": "mille_coupures",
++		"nom": "Mille coupures",
++		"explication": "Pendant {duree} s, chacun de tes coups ouvre une plaie de plus.",
++		"icone": "res://assets/icones/classes/plaie.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"demande_arme": "contact",
++		"son": "coup_rapide",
++		"cout_mana": 100,
++		"delai_recharge": 90.0,
++		"animation": "1H_Melee_Attack_Stab",
++		"effet": "mille_coupures",
++		"visee": "devant",
++		"delai_impact": 0.0,
++		"duree_action": 0.3,
++		"duree": 8.0
++	},
++
+ 	{
+ 		"id": "charge",
+ 		"nom": "Charge",
+@@ -778,7 +890,7 @@
+ 		"id": "geant_chevalier",
+ 		"son": "geant",
+ 		"nom": "Géant",
+-		"explication": "Pendant {duree} s, tu frappes moitié plus fort et tu prends deux fois moins de dégâts. Trop lourd pour le dash et la charge.",
++		"explication": "Pendant {duree} s, tu frappes moitié plus fort et tu prends deux fois moins de dégâts.",
+ 		"icone": "res://assets/icones/talents/geant.svg",
+ 		"type": "physique",
+ 		"systeme": "arbre_talents",
+diff --git a/scripts/bdd/data/fiches_essais/branche_sicaire.json b/scripts/bdd/data/fiches_essais/branche_sicaire.json
+new file mode 100644
+index 000000000..42c850a3e
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/branche_sicaire.json
+@@ -0,0 +1,20 @@
++{
++	"id": "branche_sicaire",
++	"nom": "La branche du Sicaire",
++	"description": "Une branche de plus dans l'arbre de talents, à mélanger avec les autres. Piqûre ouvre des plaies sur l'ennemi, cinq au plus, qui se comptent sur son corps. Rouvrir les plaies les dépense toutes d'un coup, plus fort dans le dos. Volte fait passer derrière l'ennemi, le héros et la caméra tournés vers lui ; en courant ailleurs, c'est une esquive. Détourner pare tout pendant un court instant ; un coup paré rend la volte et un peu de mana. Volte et Détourner sont gratuits, comme toute esquive et toute parade. Mille coupures, son coup ultime : un moment, chaque coup ouvre une plaie de plus. Chaque sort a deux façons de servir, au choix.",
++	"ou": "Partout sur la carte d'essai ; onglet « Sicaire » de la fenêtre des talents (N).",
++	"lieu": null,
++	"sans_bouton": "On l'ouvre avec la touche N, onglet « Sicaire ».",
++	"comment": "Mettre des points dans l'onglet Sicaire : Piqûre et Rouvrir les plaies d'abord. Arme de corps à corps en main, clic droit sur un squelette, Volte pour passer derrière, Piqûre plusieurs fois, puis Rouvrir les plaies quand son corps porte cinq entailles.",
++	"trace": "\\[sicaire\\]",
++	"reglages": [
++		{"nom": "Plaies au plus sur un ennemi", "fichier": "scripts/bdd/data/sicaire.json", "cle": "plaies_max"},
++		{"nom": "Mana rendue par un coup détourné, en part du maximum", "fichier": "scripts/bdd/data/sicaire.json", "cle": "parade_rend"},
++		{"nom": "Après la volte, le héros et la caméra se tournent vers l'ennemi", "fichier": "scripts/bdd/data/sicaire.json", "cle": "se_retourne"}
++	],
++	"etat": "jouable",
++	"issue": 530,
++	"passer_au_jeu": "Il n'y passe pas : la branche fait partie de l'arbre de talents, qui reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).",
++	"noeud": "",
++	"systeme": "arbre_talents"
++}
+diff --git a/scripts/bdd/data/fiches_essais/ultimes_talents.json b/scripts/bdd/data/fiches_essais/ultimes_talents.json
+index 2064ba833..7c97003b1 100644
+--- a/scripts/bdd/data/fiches_essais/ultimes_talents.json
++++ b/scripts/bdd/data/fiches_essais/ultimes_talents.json
+@@ -1,11 +1,11 @@
+ {
+ 	"id": "ultimes_talents",
+ 	"nom": "Sorts de l'arbre : les coups ultimes",
+-	"description": "Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Chevalier : le Géant, 10 s où il frappe moitié plus fort et prend deux fois moins de dégâts, mais trop lourd pour le dash et la charge. Elfe : la pluie de flèches, 8 s de flèches sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magicien : la pluie de météores, 1,5 s sur place pour placer le cercle, puis six météores qu'on voit venir : il faut retenir les ennemis dedans. Géant tenace, Tempête et Ciel en feu les prolongent.",
++	"description": "Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Chevalier : le Géant, 10 s où il frappe moitié plus fort et prend deux fois moins de dégâts. Elfe : la pluie de flèches, 8 s de flèches sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magicien : la pluie de météores, 1,5 s sur place pour placer le cercle, puis six météores qu'on voit venir : il faut retenir les ennemis dedans. Géant tenace, Tempête et Ciel en feu les prolongent.",
+ 	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
+ 	"lieu": null,
+ 	"commande": "/ennemis_appeler squelette_guerrier 5",
+-	"comment": "Ouvrir les talents (N) avec au moins 21 points à placer (F1, « +10 niveaux », deux fois), porter la tenue du style, descendre jusqu'à la dernière rangée, puis glisser le sort dans la barre. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
++	"comment": "Ouvrir les talents (N) avec au moins six points (F1, « +10 niveaux », deux fois), en prendre cinq dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
+ 	"trace": "\\[combat\\] (géant : \\d+ s|pluie de flèches : \\d+ s|pluie de météores : \\d+ s|sort pluie_meteores_mage )",
+ 	"reglages": [
+ 		{"nom": "Durée du Géant (s)", "fichier": "capacites.json", "cle": "geant_chevalier.duree"},
+diff --git a/scripts/bdd/data/force_des_sorts.json b/scripts/bdd/data/force_des_sorts.json
+index 67685add8..caf159038 100644
+--- a/scripts/bdd/data/force_des_sorts.json
++++ b/scripts/bdd/data/force_des_sorts.json
+@@ -14,6 +14,9 @@
+ 	"tir_en_eventail": {"distance": 80},
+ 	"pluie_fleches_elfe": {"distance": 40},
+ 	"pluie_meteores_mage": {"contact": 455, "distance": 300},
++	"piqure": {"contact": 109},
++	"_rouvrir_plaies": "avec cinq plaies ; moins de plaies, moins de dégâts",
++	"rouvrir_plaies": {"contact": 606},
+ 	"mise_a_mort": {"contact": 242, "distance": 160},
+ 	"mise_a_mort_pied": {"contact": 242, "distance": 160}
+ }
+diff --git a/scripts/bdd/data/meilleurs_sorts.json b/scripts/bdd/data/meilleurs_sorts.json
+index c5e272d07..a01efbb32 100644
+--- a/scripts/bdd/data/meilleurs_sorts.json
++++ b/scripts/bdd/data/meilleurs_sorts.json
+@@ -1,5 +1,5 @@
+ {
+-	"_lisez_moi": "« talents » : ce que « /talents meilleurs » apprend avec les points libres, [talent, rang voulu], du plus utile au moins utile ; une rangée encore fermée est sautée, puis reprise dès qu'elle s'ouvre. Ordre d'après l'effet écrit de chaque talent, pas encore d'après des dégâts mesurés. Ce que « /barre meilleurs » met dans la barre (rangement_sorts.gd, carte d'essai), selon l'arme en main. « armes » : la liste de chaque arme ; une arme absente, ou les mains nues, prend « defaut ». « listes » : du meilleur au moins bon, par identifiant de capacites.json. Seuls les sorts déjà appris sont posés, autant qu'il y a de cases. Un identifiant que le jeu n'a pas encore est ignoré. Choix provisoire : à changer ici.",
++	"_lisez_moi": "« talents » : ce que « /talents meilleurs » apprend avec les points libres, du plus utile au moins utile ; de deux options qui s'excluent, la première ; une rangée encore fermée est sautée, puis reprise dès qu'elle s'ouvre. Ordre d'après l'effet écrit de chaque talent, pas encore d'après des dégâts mesurés. Ce que « /barre meilleurs » met dans la barre (rangement_sorts.gd, carte d'essai), selon l'arme en main. « armes » : la liste de chaque arme ; une arme absente, ou les mains nues, prend « defaut ». « listes » : du meilleur au moins bon, par identifiant de capacites.json. Seuls les sorts déjà appris sont posés, autant qu'il y a de cases. Un identifiant que le jeu n'a pas encore est ignoré. Choix provisoire : à changer ici.",
+ 	"armes": {
+ 		"epee": "epee", "hache": "epee", "dague": "epee", "epee_neant": "epee", "hache_neant": "epee", "dague_neant": "epee",
+ 		"arc": "arc", "arbalete": "arc", "arc_neant": "arc", "arbalete_neant": "arc",
+@@ -12,8 +12,8 @@
+ 		"baton": ["boule_de_feu", "dash", "blocage", "foudre", "pluie_meteores_mage", "teleportation_mage", "bouclier_mage", "soin", "coup_puissant", "lancer_poignards"]
+ 	},
+ 	"talents": {
+-		"arc": [["oeil_d_aigle", 4], ["cadence", 4], ["pointes_affutees", 4], ["main_leste", 4], ["fleche_explosive", 1], ["tir_en_eventail", 1], ["pluie_fleches", 1], ["large_eventail", 4], ["roulade", 1], ["souplesse", 1], ["longue_vue", 1], ["vigueur", 4], ["soin", 1], ["pied_leger", 4], ["tempete", 4], ["lancer_poignards", 1]],
+-		"epee": [["bras_sur", 4], ["lame_lourde", 4], ["main_rapide", 4], ["coup_brutal", 1], ["tourbillon", 1], ["charge", 1], ["endurci", 1], ["cuir_epais", 4], ["geant", 1], ["fonceur", 1], ["vigueur", 4], ["soin", 1], ["garde_longue", 4], ["pied_leger", 4], ["geant_tenace", 4], ["lancer_poignards", 1]],
+-		"baton": [["feu_ardent", 4], ["foudre", 1], ["orage", 4], ["paroles_rapides", 4], ["bouclier_magique", 1], ["teleportation", 1], ["pluie_meteores", 1], ["grand_brasier", 1], ["esprit_clair", 4], ["econome", 4], ["vigueur", 4], ["soin", 1], ["pied_leger", 4], ["pas_de_cote", 1], ["ciel_en_feu", 4], ["lancer_poignards", 1]]
++		"arc": ["fleche_explosive", "souffle_explosif", "tir_en_eventail", "serre", "roulade", "souplesse", "perforante", "carquois_vivant", "pluie_fleches", "tempete", "soin", "soin_en_marche", "prodigue", "elan", "charge", "fonceur", "lancer_poignards", "trois_poignards", "teleportation", "pas_de_cote"],
++		"epee": ["coup_brutal", "bourreau", "tourbillon", "tornade", "charge", "fonceur", "fauchage", "inebranlable", "geant", "onde_de_choc", "soin", "soin_en_marche", "prodigue", "garde_vive", "lancer_poignards", "poignard_fidele", "teleportation", "pas_de_cote", "bouclier_magique", "foudre"],
++		"baton": ["foudre", "teleportation", "pas_de_cote", "bouclier_magique", "pluie_meteores", "soin", "grand_soin", "econome", "elan", "lancer_poignards", "trois_poignards", "charge", "belier", "roulade", "souplesse"]
+ 	}
+ }
+diff --git a/scripts/bdd/data/sicaire.json b/scripts/bdd/data/sicaire.json
+new file mode 100644
+index 000000000..dcbaf5191
+--- /dev/null
++++ b/scripts/bdd/data/sicaire.json
+@@ -0,0 +1,13 @@
++{
++	"_lisez_moi": "Les règles de la branche « Sicaire » de l'arbre de talents (sicaire.gd). Ses quatre sorts et leurs nombres sont dans capacites.json, ses talents dans talents.json. PROVISOIRE : tout est à régler en jouant. « plaies_max » plaies au plus par ennemi, (« plaies_max_mille » pendant Mille coupures), refermées « plaies_s » secondes après la dernière. « demi_angle_dos » : degrés de chaque côté du dos. Après une volte ou un coup détourné, la Piqûre et « Rouvrir les plaies » comptent comme dans le dos pendant « ouverture_volte_s » ou « ouverture_parade_s », même contre un boss sans dos. « surprise_s » : temps que met un ennemi ordinaire à se retourner après une volte. « parade_rend » : mana rendue par un coup détourné, en part du maximum, une fois par garde. « se_retourne » : pendant la volte, le héros et la caméra tournent avec lui et finissent face à l'ennemi. « saignent » : familles ou identifiants (pnjs.json) d'où sort du sang ; des autres, des éclats.",
++	"plaies_max": 5,
++	"plaies_max_mille": 10,
++	"plaies_s": 8.0,
++	"demi_angle_dos": 75,
++	"ouverture_volte_s": 1.5,
++	"ouverture_parade_s": 2.0,
++	"surprise_s": 0.8,
++	"parade_rend": 0.04,
++	"se_retourne": true,
++	"saignent": ["dragon", "elephant", "gobelin", "griffon", "gardien_ogre", "gardien_yeti", "gardien_geant"]
++}
+diff --git a/scripts/bdd/data/talents.json b/scripts/bdd/data/talents.json
+index 2471e3420..238a595ff 100644
+--- a/scripts/bdd/data/talents.json
++++ b/scripts/bdd/data/talents.json
+@@ -1,58 +1,128 @@
+ {
+-	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée de la branche. depart : les sorts connus sans point. toutes_les_branches : vrai, tous les talents appris agissent ensemble, quelle que soit la tenue ; faux, la tenue portée au torse (« tenue ») réveille sa branche et les autres dorment. rangs : 1 si absent. arbres_enregistres : combien d'arbres le joueur garde (système maitre_d_armes). pret faux : montré « Bientôt », ne prend pas de point. debloque : une capacité de capacites.json. permet : une nouvelle façon de se servir d'un sort (sorts_talents.gd) : retour, charge_enchainee ou roulade_enchainee. agit_sur : « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, frappe_auto.intervalle, tir_auto.degats, tir_auto.portee, tir_auto.intervalle. multiplie et ajoute valent pour un rang, sans cumul : 1.1 au rang 4 donne +40 %. Les dégâts de l'arme s'ajoutent après. {n} dans effet : le total au rang montré.",
+-	"points_au_niveau_1": 1,
+-	"points_par_niveau": 1,
+-	"reprise": true,
++	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. Chaque point change la façon de jouer : un sort, une transformation d'un sort, ou une règle. version : l'arbre a changé ; une partie d'une autre version voit tous ses points rendus. niveaux_par_point : un point tous les tant de niveaux. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée ; une branche peut avoir les siens. depart : les sorts connus sans point. arbres_enregistres : combien d'arbres le joueur garde (système maitre_d_armes). choix : des talents de même « choix » s'excluent. demande : le talent à avoir d'abord. debloque : une capacité de capacites.json. permet : une nouvelle façon de se servir d'un sort (sorts_talents.gd, talents_arc.gd, talents_epee.gd, talents_magie.gd, sicaire.gd, talents_communs.gd), avec ses « reglages ». effets : agit_sur « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, tir_auto.degats, tir_auto.portee, tir_auto.intervalle ; multiplie, puis ajoute. remplace : « capacité.champ » et sa nouvelle valeur. pret faux : montré « Bientôt », ne prend pas de point.",
++	"version": 2,
++	"niveaux_par_point": 3,
+ 	"arbres_enregistres": 3,
+-	"toutes_les_branches": true,
+ 	"depart": ["coup_puissant", "blocage", "dash", "boule_de_feu"],
+-	"paliers": [0, 3, 6, 10, 15, 20],
++	"paliers": [0, 5],
++	"_acquis": "Les anciens bonus chiffrés : tout héros les gagne avec ses niveaux, en entier au « acquis_au_niveau » ; des_le_depart : tout de suite. Les sorts gardent ainsi leur force.",
++	"acquis_au_niveau": 60,
++	"acquis": [
++		{"nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2},
++		{"nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "des_le_depart": true},
++		{"nom": "Lame lourde", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.4},
++		{"nom": "Bras sûr", "agit_sur": ["frappe_auto.degats"], "multiplie": 1.4},
++		{"nom": "Endurci et Cuir épais", "agit_sur": ["degats_recus"], "multiplie": 0.756},
++		{"nom": "Garde longue", "agit_sur": ["blocage.duree_blocage"], "ajoute": 1.0},
++		{"nom": "Main rapide", "agit_sur": ["coup_puissant.delai_recharge"], "multiplie": 0.68},
++		{"nom": "Géant tenace", "agit_sur": ["geant_chevalier.duree"], "ajoute": 4},
++		{"nom": "Pointes affûtées", "agit_sur": ["tir_puissant.degats"], "multiplie": 1.4},
++		{"nom": "Longue vue", "agit_sur": ["tir_puissant.portee", "tir_auto.portee"], "ajoute": 10},
++		{"nom": "Œil d'aigle", "agit_sur": ["tir_auto.degats"], "multiplie": 1.4},
++		{"nom": "Main leste", "agit_sur": ["tir_puissant.delai_recharge"], "multiplie": 0.68},
++		{"nom": "Cadence", "agit_sur": ["tir_auto.intervalle"], "multiplie": 0.8},
++		{"nom": "Large éventail", "agit_sur": ["tir_en_eventail.degats"], "multiplie": 1.4},
++		{"nom": "Feu ardent", "agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.4},
++		{"nom": "Grand brasier", "agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2},
++		{"nom": "Esprit clair", "agit_sur": ["mana_max"], "multiplie": 1.4},
++		{"nom": "Paroles rapides", "agit_sur": ["*.incantation_s"], "multiplie": 0.68},
++		{"nom": "Orage", "agit_sur": ["foudre.degats"], "multiplie": 1.4},
++		{"nom": "Ciel en feu", "agit_sur": ["pluie_meteores_mage.nombre"], "ajoute": 4}
++	],
++	"_mana_rendue": "Tout ce que les talents rendent de mana sort d'une même réserve : par_s, ce qui y revient chaque seconde ; au_plus, ce qu'elle garde. En part de la barre. Quoi qu'il choisisse, un héros qui enchaîne ses sorts vide donc sa barre.",
++	"mana_rendue": {"par_s": 0.0035, "au_plus": 0.035},
+ 	"branches": [
+-		{"id": "tous", "nom": "Pour tous"},
+-		{"id": "guerrier", "nom": "Chevalier", "tenue": "cuirasse"},
+-		{"id": "elfe", "nom": "Elfe", "tenue": "cape_elfe"},
+-		{"id": "mage", "nom": "Magicien", "tenue": "robe_magicien"}
++		{"id": "elfe", "nom": "Arc"},
++		{"id": "guerrier", "nom": "Épée"},
++		{"id": "mage", "nom": "Magie"},
++		{"id": "sicaire", "nom": "Sicaire"},
++		{"id": "tous", "nom": "Pour tous"}
+ 	],
++	"_choix": "Le titre de chaque groupe où l'on ne prend qu'une option, quand il ne suit pas un sort de l'arbre.",
++	"choix": {"tir_puissant": "Tir puissant", "regle_elfe": "Ta règle d'archer", "coup_puissant": "Coup puissant", "regle_guerrier": "Ta règle de chevalier", "boule_de_feu": "Boule de feu", "regle_mage": "Ta règle de mage", "regle_sicaire": "Ta règle de sicaire", "survie": "Ta survie", "regle_tous": "Ta mana"},
+ 	"talents": [
+-		{"id": "lancer_poignards", "branche": "tous", "palier": 1, "nom": "Lancer de poignards", "effet": "Un poignard à 20 m, même en courant", "icone": "res://assets/icones/capacites/lancer_poignards.svg", "debloque": "lancer_poignards"},
+-		{"id": "vigueur", "branche": "tous", "palier": 1, "nom": "Vigueur", "effet": "+{n} % de vie", "icone": "res://assets/icones/talents/vigueur.svg", "rangs": 4, "agit_sur": ["vie_max"], "multiplie": 1.05},
+-		{"id": "soin", "branche": "tous", "palier": 2, "nom": "Soin", "effet": "Rend 30 % de la vie, 1 s sur place, toutes les 45 s", "icone": "res://assets/icones/talents/soin.svg", "debloque": "soin"},
+-		{"id": "pied_leger", "branche": "tous", "palier": 2, "nom": "Pied léger", "effet": "+{n} % de vitesse", "icone": "res://assets/icones/talents/pied_leger.svg", "rangs": 4, "agit_sur": ["vitesse"], "multiplie": 1.04},
+-		{"id": "charge", "branche": "guerrier", "palier": 1, "nom": "Charge", "effet": "Fonce sur 14 m, blesse et repousse tout ; contre un mur, l'ennemi est étourdi", "icone": "res://assets/icones/talents/charge.svg", "debloque": "charge_chevalier"},
+-		{"id": "lame_lourde", "branche": "guerrier", "palier": 1, "nom": "Lame lourde", "effet": "+{n} % de dégâts du coup puissant", "icone": "res://assets/icones/capacites/coup_puissant.svg", "rangs": 4, "agit_sur": ["coup_puissant.degats"], "multiplie": 1.1},
+-		{"id": "endurci", "branche": "guerrier", "palier": 2, "nom": "Endurci", "effet": "{n} % de dégâts reçus", "icone": "res://assets/icones/talents/endurci.svg", "agit_sur": ["degats_recus"], "multiplie": 0.9},
+-		{"id": "bras_sur", "branche": "guerrier", "palier": 2, "nom": "Bras sûr", "effet": "+{n} % de dégâts de la frappe automatique", "icone": "res://assets/icones/capacites/coup_rapide.svg", "rangs": 4, "agit_sur": ["frappe_auto.degats"], "multiplie": 1.1},
+-		{"id": "tourbillon", "branche": "guerrier", "palier": 3, "nom": "Tourbillon", "effet": "Tourne 2 s et blesse tout à 3 m ; ni bouclier ni dash pendant ce temps", "icone": "res://assets/icones/talents/tourbillon.svg", "debloque": "tourbillon_lames"},
+-		{"id": "garde_longue", "branche": "guerrier", "palier": 3, "nom": "Garde longue", "effet": "Bouclier levé {n} s de plus", "icone": "res://assets/icones/objets/bouclier.svg", "rangs": 4, "agit_sur": ["blocage.duree_blocage"], "ajoute": 0.25},
+-		{"id": "coup_brutal", "branche": "guerrier", "palier": 4, "nom": "Coup brutal", "effet": "Énorme frappe, longue à lever : étourdit 1 s, ou 2 s l'ennemi qui préparait un gros coup", "icone": "res://assets/icones/talents/coup_brutal.svg", "debloque": "coup_brutal_chevalier"},
+-		{"id": "cuir_epais", "branche": "guerrier", "palier": 4, "nom": "Cuir épais", "effet": "{n} % de dégâts reçus", "icone": "res://assets/icones/talents/cuir_epais.svg", "rangs": 4, "agit_sur": ["degats_recus"], "multiplie": 0.96},
+-		{"id": "fonceur", "branche": "guerrier", "palier": 5, "nom": "Fonceur", "effet": "Étourdis un ennemi avec ta charge, et elle est prête tout de suite", "icone": "res://assets/icones/talents/fonceur.svg", "permet": "charge_enchainee"},
+-		{"id": "main_rapide", "branche": "guerrier", "palier": 5, "nom": "Main rapide", "effet": "{n} % d'attente entre deux coups puissants", "icone": "res://assets/icones/talents/main_rapide.svg", "rangs": 4, "agit_sur": ["coup_puissant.delai_recharge"], "multiplie": 0.92},
+-		{"id": "geant", "branche": "guerrier", "palier": 6, "nom": "Géant", "effet": "10 s : tu frappes moitié plus fort, les coups te font deux fois moins mal ; ni dash ni charge", "icone": "res://assets/icones/talents/geant.svg", "debloque": "geant_chevalier"},
+-		{"id": "geant_tenace", "branche": "guerrier", "palier": 6, "nom": "Géant tenace", "effet": "Géant {n} s de plus", "icone": "res://assets/icones/talents/geant_tenace.svg", "rangs": 4, "agit_sur": ["geant_chevalier.duree"], "ajoute": 1},
+-		{"id": "roulade", "branche": "elfe", "palier": 1, "nom": "Roulade arrière", "effet": "Bondit de 6 m en arrière et ralentit ceux qui étaient contre toi", "icone": "res://assets/icones/talents/roulade.svg", "debloque": "roulade"},
+-		{"id": "pointes_affutees", "branche": "elfe", "palier": 1, "nom": "Pointes affûtées", "effet": "+{n} % de dégâts du tir puissant", "icone": "res://assets/icones/talents/pointes_affutees.svg", "rangs": 4, "agit_sur": ["tir_puissant.degats"], "multiplie": 1.1},
+-		{"id": "longue_vue", "branche": "elfe", "palier": 2, "nom": "Longue vue", "effet": "Tirs {n} m plus loin", "icone": "res://assets/icones/talents/longue_vue.svg", "agit_sur": ["tir_puissant.portee", "tir_auto.portee"], "ajoute": 10},
+-		{"id": "oeil_d_aigle", "branche": "elfe", "palier": 2, "nom": "Œil d'aigle", "effet": "+{n} % de dégâts du tir automatique", "icone": "res://assets/icones/talents/oeil_d_aigle.svg", "rangs": 4, "agit_sur": ["tir_auto.degats"], "multiplie": 1.1},
+-		{"id": "tir_en_eventail", "branche": "elfe", "palier": 3, "nom": "Tir en éventail", "effet": "Trois flèches écartées : de près, elles touchent toutes", "icone": "res://assets/icones/talents/tir_en_eventail.svg", "debloque": "tir_en_eventail"},
+-		{"id": "main_leste", "branche": "elfe", "palier": 3, "nom": "Main leste", "effet": "{n} % d'attente entre deux tirs puissants", "icone": "res://assets/icones/talents/main_rapide.svg", "rangs": 4, "agit_sur": ["tir_puissant.delai_recharge"], "multiplie": 0.92},
+-		{"id": "fleche_explosive", "branche": "elfe", "palier": 4, "nom": "Flèche explosive", "effet": "Se plante et explose après 3 s à 4 m autour, ou dès que tu rappuies", "icone": "res://assets/icones/talents/fleche_explosive.svg", "debloque": "fleche_explosive"},
+-		{"id": "cadence", "branche": "elfe", "palier": 4, "nom": "Cadence", "effet": "{n} % d'attente entre deux tirs automatiques", "icone": "res://assets/icones/talents/cadence.svg", "rangs": 4, "agit_sur": ["tir_auto.intervalle"], "multiplie": 0.95},
+-		{"id": "souplesse", "branche": "elfe", "palier": 5, "nom": "Souplesse", "effet": "Évite un gros coup de justesse avec ta roulade, et elle est prête tout de suite", "icone": "res://assets/icones/talents/souplesse.svg", "permet": "roulade_enchainee"},
+-		{"id": "large_eventail", "branche": "elfe", "palier": 5, "nom": "Large éventail", "effet": "+{n} % de dégâts du tir en éventail", "icone": "res://assets/icones/talents/large_eventail.svg", "rangs": 4, "agit_sur": ["tir_en_eventail.degats"], "multiplie": 1.1},
+-		{"id": "pluie_fleches", "branche": "elfe", "palier": 6, "nom": "Pluie de flèches", "effet": "8 s de flèches sur tous ceux qui sont devant toi, même en courant", "icone": "res://assets/icones/talents/pluie_de_fleches.svg", "debloque": "pluie_fleches_elfe"},
+-		{"id": "tempete", "branche": "elfe", "palier": 6, "nom": "Tempête", "effet": "Pluie de flèches {n} s de plus", "icone": "res://assets/icones/talents/tempete.svg", "rangs": 4, "agit_sur": ["pluie_fleches_elfe.duree"], "ajoute": 1},
+-		{"id": "foudre", "branche": "mage", "palier": 1, "nom": "Foudre", "effet": "Un éclair sur la cible, incanté sur place", "icone": "res://assets/icones/capacites/foudre.svg", "debloque": "foudre"},
+-		{"id": "feu_ardent", "branche": "mage", "palier": 1, "nom": "Feu ardent", "effet": "+{n} % de dégâts de la boule de feu", "icone": "res://assets/icones/talents/feu_ardent.svg", "rangs": 4, "agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.1},
+-		{"id": "grand_brasier", "branche": "mage", "palier": 2, "nom": "Grand brasier", "effet": "La boule de feu explose {n} m plus large", "icone": "res://assets/icones/talents/grand_brasier.svg", "agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2},
+-		{"id": "esprit_clair", "branche": "mage", "palier": 2, "nom": "Esprit clair", "effet": "+{n} % de mana", "icone": "res://assets/icones/talents/esprit_clair.svg", "rangs": 4, "agit_sur": ["mana_max"], "multiplie": 1.1},
+-		{"id": "teleportation", "branche": "mage", "palier": 3, "nom": "Téléportation", "effet": "15 m là où tu cours, sans traverser les murs ni les vides", "icone": "res://assets/icones/talents/teleportation.svg", "debloque": "teleportation_mage"},
+-		{"id": "paroles_rapides", "branche": "mage", "palier": 3, "nom": "Paroles rapides", "effet": "{n} % de temps d'incantation", "icone": "res://assets/icones/talents/paroles_rapides.svg", "rangs": 4, "agit_sur": ["*.incantation_s"], "multiplie": 0.92},
+-		{"id": "bouclier_magique", "branche": "mage", "palier": 4, "nom": "Bouclier magique", "effet": "3 s sans dégât, toutes les 30 s. Pendant le combat final : un seul coup, mais ni la fin du temps ni la chute dans le vide", "icone": "res://assets/icones/talents/bouclier_magique.svg", "debloque": "bouclier_mage"},
+-		{"id": "orage", "branche": "mage", "palier": 4, "nom": "Orage", "effet": "+{n} % de dégâts de la foudre", "icone": "res://assets/icones/talents/orage.svg", "rangs": 4, "agit_sur": ["foudre.degats"], "multiplie": 1.1},
+-		{"id": "pas_de_cote", "branche": "mage", "palier": 5, "nom": "Pas de côté", "effet": "Rappuie avant 3 s sur la téléportation : tu reviens d'où tu es parti", "icone": "res://assets/icones/talents/pas_de_cote.svg", "permet": "retour"},
+-		{"id": "econome", "branche": "mage", "palier": 5, "nom": "Économe", "effet": "{n} % de mana par sort", "icone": "res://assets/icones/talents/econome.svg", "rangs": 4, "agit_sur": ["*.cout_mana"], "multiplie": 0.92},
+-		{"id": "pluie_meteores", "branche": "mage", "palier": 6, "nom": "Pluie de météores", "effet": "Six météores dans un cercle devant toi : 1,5 s sur place, puis retiens les ennemis dedans", "icone": "res://assets/icones/talents/pluie_de_meteores.svg", "debloque": "pluie_meteores_mage"},
+-		{"id": "ciel_en_feu", "branche": "mage", "palier": 6, "nom": "Ciel en feu", "effet": "Pluie de météores : {n} de plus", "icone": "res://assets/icones/talents/ciel_en_feu.svg", "rangs": 4, "agit_sur": ["pluie_meteores_mage.nombre"], "ajoute": 1}
++		{"id": "perforante", "branche": "elfe", "palier": 1, "nom": "Perforante", "effet": "Ton tir puissant traverse toute la file", "icone": "res://assets/icones/talents/perforante.svg", "choix": "tir_puissant", "permet": "perforante"},
++		{"id": "clouante", "branche": "elfe", "palier": 1, "nom": "Clouante", "effet": "Ton tir puissant cloue l'ennemi au sol ; un boss est seulement ralenti", "icone": "res://assets/icones/talents/clouante.svg", "choix": "tir_puissant", "permet": "clouante", "reglages": {"cloue_s": 2.0, "boss_part": 0.6, "boss_s": 2.0}},
++		{"id": "ricochet", "branche": "elfe", "palier": 1, "nom": "Ricochet", "effet": "Ton tir puissant rebondit sur deux autres ennemis, ou une seconde fois sur le même s'il est seul", "icone": "res://assets/icones/talents/ricochet.svg", "choix": "tir_puissant", "permet": "ricochet", "reglages": {"rebonds": 2, "rayon_m": 10.0, "part": 0.7, "part_seul": 0.4}},
++		{"id": "roulade", "branche": "elfe", "palier": 1, "nom": "Roulade arrière", "effet": "Tu bondis en arrière et ralentis ceux qui étaient contre toi", "icone": "res://assets/icones/talents/roulade.svg", "debloque": "roulade"},
++		{"id": "souplesse", "branche": "elfe", "palier": 1, "nom": "Souplesse", "effet": "Évite un gros coup de justesse avec ta roulade, et elle est prête tout de suite", "icone": "res://assets/icones/talents/souplesse.svg", "demande": "roulade", "choix": "roulade", "permet": "roulade_enchainee"},
++		{"id": "tir_en_roulant", "branche": "elfe", "palier": 1, "nom": "Tir en roulant", "effet": "Ta roulade décoche une flèche sur ta cible pendant le bond", "icone": "res://assets/icones/talents/tir_en_roulant.svg", "demande": "roulade", "choix": "roulade", "permet": "tir_en_roulant", "reglages": {"part": 0.7}},
++		{"id": "fleche_explosive", "branche": "elfe", "palier": 1, "nom": "Flèche explosive", "effet": "Elle se plante, puis explose ; rappuie pour la faire sauter tout de suite", "icone": "res://assets/icones/talents/fleche_explosive.svg", "debloque": "fleche_explosive"},
++		{"id": "souffle_explosif", "branche": "elfe", "palier": 1, "nom": "Souffle", "effet": "L'explosion soulève les ennemis et les met à terre", "icone": "res://assets/icones/talents/souffle_explosif.svg", "demande": "fleche_explosive", "choix": "fleche_explosive", "permet": "souffle_explosif"},
++		{"id": "brasier", "branche": "elfe", "palier": 1, "nom": "Brasier", "effet": "L'explosion laisse un sol en feu", "icone": "res://assets/icones/talents/brasier.svg", "demande": "fleche_explosive", "choix": "fleche_explosive", "permet": "brasier", "reglages": {"duree_s": 6.0, "toutes_les_s": 1.0, "part": 0.15}},
++		{"id": "grappe", "branche": "elfe", "palier": 1, "nom": "Grappe", "effet": "L'explosion se divise : trois autres éclatent autour", "icone": "res://assets/icones/talents/grappe.svg", "demande": "fleche_explosive", "choix": "fleche_explosive", "permet": "grappe", "reglages": {"nombre": 3, "ecart_m": 3.5, "rayon_m": 3.0, "part": 0.4, "entre_deux_s": 0.15}},
++		{"id": "tir_en_eventail", "branche": "elfe", "palier": 1, "nom": "Tir en éventail", "effet": "Trois flèches écartées : de près, elles touchent toutes", "icone": "res://assets/icones/talents/tir_en_eventail.svg", "debloque": "tir_en_eventail"},
++		{"id": "bout_portant", "branche": "elfe", "palier": 1, "nom": "À bout portant", "effet": "De près, ton éventail repousse tout ce qu'il touche", "icone": "res://assets/icones/talents/bout_portant.svg", "demande": "tir_en_eventail", "choix": "tir_en_eventail", "permet": "bout_portant", "reglages": {"portee_m": 8.0, "recul_m": 6.0}},
++		{"id": "serre", "branche": "elfe", "palier": 1, "nom": "Serré", "effet": "Les trois flèches se rejoignent sur ta cible, même de loin", "icone": "res://assets/icones/talents/serre.svg", "demande": "tir_en_eventail", "choix": "tir_en_eventail", "permet": "serre"},
++		{"id": "guetteur", "branche": "elfe", "palier": 1, "nom": "Guetteur", "effet": "Ta première flèche sur un ennemi qui ne t'a pas vu fait double effet", "icone": "res://assets/icones/talents/guetteur.svg", "choix": "regle_elfe", "permet": "guetteur", "reglages": {"fois": 2.0}},
++		{"id": "carquois_vivant", "branche": "elfe", "palier": 1, "nom": "Carquois vivant", "effet": "Une flèche simple sur cinq part en éventail", "icone": "res://assets/icones/talents/carquois_vivant.svg", "choix": "regle_elfe", "permet": "carquois_vivant", "reglages": {"toutes_les": 5, "ecart_degres": 10.0}},
++		{"id": "sang_froid", "branche": "elfe", "palier": 1, "nom": "Sang-froid", "effet": "Immobile, tes tirs vont plus loin et traversent", "icone": "res://assets/icones/talents/sang_froid.svg", "choix": "regle_elfe", "permet": "sang_froid", "reglages": {"immobile_s": 1.0, "portee_m": 15.0}},
++		{"id": "pluie_fleches", "branche": "elfe", "palier": 2, "nom": "Pluie de flèches", "effet": "Tu tires à toute vitesse sur tous ceux qui sont devant toi, même en courant", "icone": "res://assets/icones/talents/pluie_de_fleches.svg", "debloque": "pluie_fleches_elfe"},
++		{"id": "tempete", "branche": "elfe", "palier": 2, "nom": "Tempête", "effet": "Pluie de flèches : plus longue, et tu arroses bien plus large", "icone": "res://assets/icones/talents/tempete_fleches.svg", "demande": "pluie_fleches", "choix": "pluie_fleches", "permet": "tempete", "effets": [{"agit_sur": ["pluie_fleches_elfe.duree"], "ajoute": 4}, {"agit_sur": ["pluie_fleches_elfe.demi_angle"], "ajoute": 20}]},
++		{"id": "barrage", "branche": "elfe", "palier": 2, "nom": "Barrage", "effet": "Pluie de flèches : planté sur place, tout part sur un seul ennemi, bien plus fort", "icone": "res://assets/icones/talents/barrage.svg", "demande": "pluie_fleches", "choix": "pluie_fleches", "permet": "barrage", "reglages": {"salve_part": 0.4, "degats_part": 1.25}},
++		{"id": "fauchage", "branche": "guerrier", "palier": 1, "nom": "Fauchage", "effet": "Ton coup puissant frappe tous ceux qui sont devant toi", "icone": "res://assets/icones/talents/fauchage.svg", "choix": "coup_puissant", "permet": "fauchage", "reglages": {"portee_m": 1.2, "demi_angle": 75.0, "part": 0.6}},
++		{"id": "estoc", "branche": "guerrier", "palier": 1, "nom": "Estoc", "effet": "Trop loin, tu te fends d'un bond pour toucher avec ton coup puissant", "icone": "res://assets/icones/talents/estoc.svg", "choix": "coup_puissant", "permet": "estoc", "reglages": {"duree_s": 0.18}, "effets": [{"agit_sur": ["coup_puissant.portee"], "ajoute": 4}]},
++		{"id": "brise_garde", "branche": "guerrier", "palier": 1, "nom": "Brise-garde", "effet": "Un ennemi frappé pendant qu'il prépare son coup reste découvert : le coup suivant lui fait bien plus mal", "icone": "res://assets/icones/talents/brise_garde.svg", "choix": "coup_puissant", "permet": "brise_garde", "reglages": {"fois": 1.6, "duree_s": 4.0}},
++		{"id": "charge", "branche": "guerrier", "palier": 1, "nom": "Charge", "effet": "Tu fonces droit devant et renverses tout sur ton passage", "icone": "res://assets/icones/talents/charge.svg", "debloque": "charge_chevalier"},
++		{"id": "fonceur", "branche": "guerrier", "palier": 1, "nom": "Fonceur", "effet": "Étourdis un ennemi avec ta charge, et elle est prête tout de suite", "icone": "res://assets/icones/talents/fonceur.svg", "demande": "charge", "choix": "charge", "permet": "charge_enchainee"},
++		{"id": "belier", "branche": "guerrier", "palier": 1, "nom": "Bélier", "effet": "Ta charge emporte le premier ennemi jusqu'au bout ; un mur l'écrase", "icone": "res://assets/icones/talents/belier.svg", "demande": "charge", "choix": "charge", "permet": "belier", "reglages": {"part_au_mur": 0.8, "etourdit_s": 1.5}},
++		{"id": "tourbillon", "branche": "guerrier", "palier": 1, "nom": "Tourbillon", "effet": "Tu tournes sur toi-même et blesses tout autour, sans pouvoir te protéger", "icone": "res://assets/icones/talents/tourbillon.svg", "debloque": "tourbillon_lames"},
++		{"id": "aspirant", "branche": "guerrier", "palier": 1, "nom": "Aspirant", "effet": "Ton tourbillon attire les ennemis vers ta lame", "icone": "res://assets/icones/talents/aspirant.svg", "demande": "tourbillon", "choix": "tourbillon", "permet": "aspirant", "reglages": {"rayon_m": 8.0, "par_passe_m": 2.0}},
++		{"id": "tornade", "branche": "guerrier", "palier": 1, "nom": "Tornade", "effet": "Tu tournes en courant à pleine vitesse", "icone": "res://assets/icones/talents/tornade.svg", "demande": "tourbillon", "choix": "tourbillon", "permet": "tornade"},
++		{"id": "coup_brutal", "branche": "guerrier", "palier": 1, "nom": "Coup brutal", "effet": "Une frappe énorme, longue à lever, qui étourdit", "icone": "res://assets/icones/talents/coup_brutal.svg", "debloque": "coup_brutal_chevalier"},
++		{"id": "seisme", "branche": "guerrier", "palier": 1, "nom": "Séisme", "effet": "Une onde part au sol devant toi et renverse tout", "icone": "res://assets/icones/talents/seisme.svg", "demande": "coup_brutal", "choix": "coup_brutal", "permet": "seisme", "reglages": {"longueur_m": 9.0, "demi_largeur_m": 1.6, "part": 0.45}},
++		{"id": "bourreau", "branche": "guerrier", "palier": 1, "nom": "Bourreau", "effet": "Bien plus fort sur un ennemi à terre, étourdi, ou qui prépare son coup", "icone": "res://assets/icones/talents/bourreau.svg", "demande": "coup_brutal", "choix": "coup_brutal", "permet": "bourreau", "reglages": {"fois": 1.5}},
++		{"id": "renvoi", "branche": "guerrier", "palier": 1, "nom": "Renvoi", "effet": "Ton bouclier levé renvoie les flèches à leur tireur", "icone": "res://assets/icones/talents/renvoi.svg", "choix": "regle_guerrier", "permet": "renvoi", "reglages": {"part": 1.5}},
++		{"id": "soif_de_sang", "branche": "guerrier", "palier": 1, "nom": "Soif de sang", "effet": "Achever un ennemi te rend un peu de vie ; bien moins près d'un boss", "icone": "res://assets/icones/talents/soif_de_sang.svg", "choix": "regle_guerrier", "permet": "soif_de_sang", "reglages": {"part": 0.04, "part_avec_un_boss": 0.01, "entre_deux_s": 2.0}},
++		{"id": "inebranlable", "branche": "guerrier", "palier": 1, "nom": "Inébranlable", "effet": "Pendant tes coups, rien ne te repousse ni ne t'étourdit", "icone": "res://assets/icones/talents/inebranlable.svg", "choix": "regle_guerrier", "permet": "inebranlable"},
++		{"id": "geant", "branche": "guerrier", "palier": 2, "nom": "Géant", "effet": "Un moment, tu frappes bien plus fort et tu encaisses bien mieux", "icone": "res://assets/icones/talents/geant.svg", "debloque": "geant_chevalier"},
++		{"id": "colosse", "branche": "guerrier", "palier": 2, "nom": "Colosse", "effet": "Géant : là où tu marches, les petits ennemis tombent", "icone": "res://assets/icones/talents/colosse.svg", "demande": "geant", "choix": "geant", "permet": "colosse", "reglages": {"rayon_m": 2.2, "repit_s": 4.0}},
++		{"id": "onde_de_choc", "branche": "guerrier", "palier": 2, "nom": "Onde de choc", "effet": "Géant : chacun de tes coups frappe aussi ceux qui entourent ta cible", "icone": "res://assets/icones/talents/onde_de_choc.svg", "demande": "geant", "choix": "geant", "permet": "onde_de_choc", "reglages": {"rayon_m": 3.5, "part": 0.4}},
++		{"id": "terre_brulee", "branche": "mage", "palier": 1, "nom": "Terre brûlée", "effet": "Ta boule de feu laisse un sol en feu là où elle éclate", "icone": "res://assets/icones/talents/terre_brulee.svg", "choix": "boule_de_feu", "permet": "terre_brulee", "reglages": {"duree_s": 5.0, "toutes_les_s": 1.0, "part": 0.12, "part_du_rayon": 0.6}},
++		{"id": "feu_en_marche", "branche": "mage", "palier": 1, "nom": "En marchant", "effet": "Tu lances ta boule de feu sans t'arrêter, mais elle est moins forte", "icone": "res://assets/icones/talents/feu_en_marche.svg", "choix": "boule_de_feu", "effets": [{"agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 0.7}], "remplace": {"boule_de_feu.annulee_en_bougeant": false}},
++		{"id": "boule_enorme", "branche": "mage", "palier": 1, "nom": "Boule énorme", "effet": "Plus longue à préparer, elle explose bien plus fort et bien plus large", "icone": "res://assets/icones/talents/boule_enorme.svg", "choix": "boule_de_feu", "effets": [{"agit_sur": ["boule_de_feu.incantation_s"], "multiplie": 1.7}, {"agit_sur": ["boule_de_feu.degats", "boule_de_feu.degats_explosion"], "multiplie": 1.5}, {"agit_sur": ["boule_de_feu.rayon_explosion"], "ajoute": 2}]},
++		{"id": "foudre", "branche": "mage", "palier": 1, "nom": "Foudre", "effet": "Un éclair tombe sur ta cible et l'étourdit", "icone": "res://assets/icones/capacites/foudre.svg", "debloque": "foudre"},
++		{"id": "foudre_en_chaine", "branche": "mage", "palier": 1, "nom": "En chaîne", "effet": "L'éclair saute d'un ennemi à l'autre", "icone": "res://assets/icones/talents/foudre_en_chaine.svg", "demande": "foudre", "choix": "foudre", "permet": "foudre_en_chaine", "reglages": {"sauts": 3, "rayon_m": 8.0, "part": 0.6}},
++		{"id": "foudre_vengeresse", "branche": "mage", "palier": 1, "nom": "Vengeresse", "effet": "Bien plus forte sur un ennemi étourdi, à terre, ou qui prépare son coup", "icone": "res://assets/icones/talents/foudre_vengeresse.svg", "demande": "foudre", "choix": "foudre", "permet": "foudre_vengeresse", "reglages": {"fois": 1.5}},
++		{"id": "teleportation", "branche": "mage", "palier": 1, "nom": "Téléportation", "effet": "Tu disparais et reparais plus loin, là où tu cours", "icone": "res://assets/icones/talents/teleportation.svg", "debloque": "teleportation_mage"},
++		{"id": "pas_de_cote", "branche": "mage", "palier": 1, "nom": "Pas de côté", "effet": "Rappuie aussitôt : tu reviens d'où tu es parti", "icone": "res://assets/icones/talents/pas_de_cote.svg", "demande": "teleportation", "choix": "teleportation", "permet": "retour"},
++		{"id": "depart_explosif", "branche": "mage", "palier": 1, "nom": "Départ explosif", "effet": "Là où tu disparais, tout explose", "icone": "res://assets/icones/talents/depart_explosif.svg", "demande": "teleportation", "choix": "teleportation", "permet": "depart_explosif", "reglages": {"part": 2.0, "rayon_m": 4.5, "recul_m": 4.0}},
++		{"id": "bouclier_magique", "branche": "mage", "palier": 1, "nom": "Bouclier magique", "effet": "Un court instant, rien ne te blesse", "icone": "res://assets/icones/talents/bouclier_magique.svg", "debloque": "bouclier_mage"},
++		{"id": "eclat", "branche": "mage", "palier": 1, "nom": "Éclat", "effet": "En finissant, il éclate et repousse tout autour de toi", "icone": "res://assets/icones/talents/eclat.svg", "demande": "bouclier_magique", "choix": "bouclier_magique", "permet": "eclat", "reglages": {"part": 2.5, "rayon_m": 6.0, "recul_m": 6.0}},
++		{"id": "absorbant", "branche": "mage", "palier": 1, "nom": "Absorbant", "effet": "Chaque coup qu'il arrête te rend un peu de mana", "icone": "res://assets/icones/talents/absorbant.svg", "demande": "bouclier_magique", "choix": "bouclier_magique", "permet": "absorbant", "reglages": {"part": 0.03}},
++		{"id": "dernier_souffle", "branche": "mage", "palier": 1, "nom": "Dernier souffle", "effet": "Ta mana presque vide, tes sorts frappent bien plus fort", "icone": "res://assets/icones/talents/dernier_souffle.svg", "choix": "regle_mage", "permet": "dernier_souffle", "reglages": {"sous": 0.25, "fois": 1.35}},
++		{"id": "cinquieme", "branche": "mage", "palier": 1, "nom": "Cinquième sort", "effet": "Un sort sur cinq te rend sa mana", "icone": "res://assets/icones/talents/cinquieme.svg", "choix": "regle_mage", "permet": "cinquieme", "reglages": {"tous_les": 5}},
++		{"id": "solitude", "branche": "mage", "palier": 1, "nom": "Solitude", "effet": "Loin de tout ennemi, ta mana revient plus vite", "icone": "res://assets/icones/talents/solitude.svg", "choix": "regle_mage", "permet": "solitude", "reglages": {"rayon_m": 12.0, "part_par_s": 0.01}},
++		{"id": "pluie_meteores", "branche": "mage", "palier": 2, "nom": "Pluie de météores", "effet": "Des météores tombent dans un cercle devant toi", "icone": "res://assets/icones/talents/pluie_de_meteores.svg", "debloque": "pluie_meteores_mage"},
++		{"id": "astre", "branche": "mage", "palier": 2, "nom": "Astre", "effet": "Un seul météore, énorme", "icone": "res://assets/icones/talents/astre.svg", "demande": "pluie_meteores", "choix": "pluie_meteores", "effets": [{"agit_sur": ["pluie_meteores_mage.degats", "pluie_meteores_mage.degats_explosion"], "multiplie": 3.5}, {"agit_sur": ["pluie_meteores_mage.rayon_explosion"], "ajoute": 4}], "remplace": {"pluie_meteores_mage.nombre": 1}},
++		{"id": "meteores_suivent", "branche": "mage", "palier": 2, "nom": "Ciel fidèle", "effet": "Le cercle te suit : tu l'emmènes où tu veux", "icone": "res://assets/icones/talents/meteores_suivent.svg", "demande": "pluie_meteores", "choix": "pluie_meteores", "permet": "meteores_suivent", "remplace": {"pluie_meteores_mage.annulee_en_bougeant": false}},
++		{"id": "piqure", "branche": "sicaire", "palier": 1, "nom": "Piqûre", "effet": "Un coup sec qui ouvre une plaie, davantage dans le dos", "icone": "res://assets/icones/classes/piqure.svg", "debloque": "piqure"},
++		{"id": "venin", "branche": "sicaire", "palier": 1, "nom": "Venin", "effet": "Tes plaies rongent l'ennemi et le ralentissent", "icone": "res://assets/icones/talents/venin.svg", "demande": "piqure", "choix": "piqure", "permet": "venin", "reglages": {"part": 0.06, "allure": 0.7, "ralenti_s": 2.0}},
++		{"id": "dans_l_ombre", "branche": "sicaire", "palier": 1, "nom": "Dans le dos", "effet": "Dans le dos, ta piqûre ouvre encore plus de plaies", "icone": "res://assets/icones/talents/dans_l_ombre.svg", "demande": "piqure", "choix": "piqure", "remplace": {"piqure.plaies_de_dos": 3}},
++		{"id": "rouvrir_plaies", "branche": "sicaire", "palier": 1, "nom": "Rouvrir les plaies", "effet": "Dépense toutes les plaies de ta cible d'un seul coup", "icone": "res://assets/icones/classes/rouvrir_plaies.svg", "debloque": "rouvrir_plaies"},
++		{"id": "eclaboussure", "branche": "sicaire", "palier": 1, "nom": "Éclaboussure", "effet": "Le sang blesse aussi ceux qui l'entourent", "icone": "res://assets/icones/talents/eclaboussure.svg", "demande": "rouvrir_plaies", "choix": "rouvrir_plaies", "permet": "eclaboussure", "reglages": {"rayon_m": 4.0, "part_par_plaie": 0.35}},
++		{"id": "sang_vif", "branche": "sicaire", "palier": 1, "nom": "Sang vif", "effet": "Chaque plaie rouverte te rend un peu de vie", "icone": "res://assets/icones/talents/sang_vif.svg", "demande": "rouvrir_plaies", "choix": "rouvrir_plaies", "permet": "sang_vif", "reglages": {"part_par_plaie": 0.003}},
++		{"id": "volte", "branche": "sicaire", "palier": 1, "nom": "Volte", "effet": "Tu passes derrière ta cible ; en courant ailleurs, tu esquives", "icone": "res://assets/icones/classes/volte.svg", "debloque": "volte"},
++		{"id": "traversee", "branche": "sicaire", "palier": 1, "nom": "Traversée", "effet": "Ta volte blesse tous ceux que tu croises", "icone": "res://assets/icones/talents/traversee.svg", "demande": "volte", "choix": "volte", "permet": "traversee", "reglages": {"duree_s": 0.4, "rayon_m": 1.8, "part": 0.7}},
++		{"id": "ombre", "branche": "sicaire", "palier": 1, "nom": "Ombre", "effet": "Tu laisses une ombre que tes ennemis attaquent à ta place", "icone": "res://assets/icones/talents/ombre.svg", "demande": "volte", "choix": "volte", "permet": "ombre", "reglages": {"rayon_m": 8.0, "duree_s": 1.6}},
++		{"id": "detourner", "branche": "sicaire", "palier": 1, "nom": "Détourner", "effet": "Pare tout un court instant ; un coup paré te rend ta volte", "icone": "res://assets/icones/classes/detourner.svg", "debloque": "detourner"},
++		{"id": "riposte", "branche": "sicaire", "palier": 1, "nom": "Riposte", "effet": "Le coup que tu pares blesse celui qui frappait", "icone": "res://assets/icones/talents/riposte.svg", "demande": "detourner", "choix": "detourner", "permet": "riposte", "reglages": {"portee_m": 5.0, "part": 1.2}},
++		{"id": "disparu", "branche": "sicaire", "palier": 1, "nom": "Disparu", "effet": "Le coup que tu pares te fait perdre de vue un instant", "icone": "res://assets/icones/talents/disparu.svg", "demande": "detourner", "choix": "detourner", "permet": "disparu", "reglages": {"duree_s": 2.0}},
++		{"id": "duel", "branche": "sicaire", "palier": 1, "nom": "Duel", "effet": "Un ennemi sans compagnon près de lui prend plus mal", "icone": "res://assets/icones/talents/duel.svg", "choix": "regle_sicaire", "permet": "duel", "reglages": {"rayon_m": 10.0, "fois": 1.15}},
++		{"id": "feinte", "branche": "sicaire", "palier": 1, "nom": "Feinte", "effet": "Ton premier coup après une esquive compte comme dans le dos", "icone": "res://assets/icones/talents/feinte.svg", "choix": "regle_sicaire", "permet": "feinte", "reglages": {"duree_s": 2.5}},
++		{"id": "piste", "branche": "sicaire", "palier": 1, "nom": "La piste", "effet": "Près d'un ennemi qui a une plaie, tu cours plus vite", "icone": "res://assets/icones/talents/piste.svg", "choix": "regle_sicaire", "permet": "piste", "reglages": {"rayon_m": 15.0, "vitesse": 1.25}},
++		{"id": "mille_coupures", "branche": "sicaire", "palier": 2, "nom": "Mille coupures", "effet": "Un moment, chacun de tes coups ouvre une plaie de plus", "icone": "res://assets/icones/classes/plaie.svg", "debloque": "mille_coupures"},
++		{"id": "chasse_ouverte", "branche": "sicaire", "palier": 2, "nom": "Chasse ouverte", "effet": "Mille coupures : chaque ennemi tué la prolonge", "icone": "res://assets/icones/talents/chasse_ouverte.svg", "demande": "mille_coupures", "choix": "mille_coupures", "permet": "chasse_ouverte", "reglages": {"par_mort_s": 1.5, "au_plus_s": 6.0}},
++		{"id": "frenesie", "branche": "sicaire", "palier": 2, "nom": "Frénésie", "effet": "Mille coupures : tu frappes deux fois plus vite", "icone": "res://assets/icones/talents/frenesie.svg", "demande": "mille_coupures", "choix": "mille_coupures", "permet": "frenesie"},
++		{"id": "soin", "branche": "tous", "palier": 1, "nom": "Soin", "effet": "Tu te soignes, sans bouger", "icone": "res://assets/icones/talents/soin.svg", "debloque": "soin"},
++		{"id": "soin_en_marche", "branche": "tous", "palier": 1, "nom": "En marchant", "effet": "Tu te soignes sans t'arrêter, mais moins", "icone": "res://assets/icones/talents/soin_en_marche.svg", "demande": "soin", "choix": "soin", "effets": [{"agit_sur": ["soin.rend_part"], "multiplie": 0.5}], "remplace": {"soin.annulee_en_bougeant": false}},
++		{"id": "grand_soin", "branche": "tous", "palier": 1, "nom": "Grand soin", "effet": "Plus long, mais tes blessures se referment bien davantage", "icone": "res://assets/icones/talents/grand_soin.svg", "demande": "soin", "choix": "soin", "effets": [{"agit_sur": ["soin.rend_part"], "multiplie": 2}, {"agit_sur": ["soin.incantation_s"], "multiplie": 2}]},
++		{"id": "lancer_poignards", "branche": "tous", "palier": 1, "nom": "Lancer de poignards", "effet": "Un poignard lancé de loin, même en courant", "icone": "res://assets/icones/capacites/lancer_poignards.svg", "debloque": "lancer_poignards"},
++		{"id": "poignard_fidele", "branche": "tous", "palier": 1, "nom": "Poignard fidèle", "effet": "Il revient dans ta main et frappe au retour, sur tout le chemin", "icone": "res://assets/icones/talents/poignard_fidele.svg", "demande": "lancer_poignards", "choix": "lancer_poignards", "permet": "poignard_fidele", "reglages": {"part": 0.6}},
++		{"id": "trois_poignards", "branche": "tous", "palier": 1, "nom": "Trois poignards", "effet": "Tu en lances trois d'un coup, écartés et moins forts", "icone": "res://assets/icones/talents/trois_poignards.svg", "demande": "lancer_poignards", "choix": "lancer_poignards", "effets": [{"agit_sur": ["lancer_poignards.degats"], "multiplie": 0.55}], "remplace": {"lancer_poignards.nombre": 3, "lancer_poignards.ecart_degres": 9.0}},
++		{"id": "elan", "branche": "tous", "palier": 1, "nom": "Élan", "effet": "Une belle esquive te fait courir plus vite un instant", "icone": "res://assets/icones/talents/elan.svg", "choix": "survie", "permet": "elan", "reglages": {"vitesse": 1.35, "duree_s": 3.0}},
++		{"id": "garde_vive", "branche": "tous", "palier": 1, "nom": "Garde vive", "effet": "Un coup paré te rend un peu de mana", "icone": "res://assets/icones/talents/garde_vive.svg", "choix": "survie", "permet": "garde_vive", "reglages": {"part": 0.05, "entre_deux_s": 1.0}},
++		{"id": "econome", "branche": "tous", "palier": 1, "nom": "Économe", "effet": "Tes sorts coûtent moins de mana", "icone": "res://assets/icones/talents/econome.svg", "choix": "regle_tous", "effets": [{"agit_sur": ["*.cout_mana"], "multiplie": 0.8}]},
++		{"id": "prodigue", "branche": "tous", "palier": 1, "nom": "Prodigue", "effet": "Tes sorts coûtent plus de mana, et frappent plus fort", "icone": "res://assets/icones/talents/prodigue.svg", "choix": "regle_tous", "effets": [{"agit_sur": ["*.cout_mana"], "multiplie": 1.3}, {"agit_sur": ["*.degats", "*.degats_explosion"], "multiplie": 1.12}]}
+ 	]
+ }
+diff --git a/scripts/bdd/schemas/capacites.schema.json b/scripts/bdd/schemas/capacites.schema.json
+index 80a1b39a0..c74357ed1 100644
+--- a/scripts/bdd/schemas/capacites.schema.json
++++ b/scripts/bdd/schemas/capacites.schema.json
+@@ -149,6 +149,14 @@
+    "nombre": {"type": "integer"},
+    "champ_camera": {"type": "number"},
+    "penche_degres": {"type": "number"},
++   "plaies": {"type": "integer"},
++   "plaies_de_dos": {"type": "integer"},
++   "rend_de_dos": {"type": "number", "minimum": 0, "maximum": 1},
++   "rouvre_les_plaies": {"type": "boolean"},
++   "facteur_de_dos": {"type": "number"},
++   "vitesse": {"type": "number"},
++   "duree_max": {"type": "number"},
++   "ecart_dos": {"type": "number"},
+    "retour_s": {"type": "number", "minimum": 0},
+    "rend_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "ralentit_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+diff --git a/scripts/bdd/schemas/talents.schema.json b/scripts/bdd/schemas/talents.schema.json
+index d93c19f0f..550f5a65a 100644
+--- a/scripts/bdd/schemas/talents.schema.json
++++ b/scripts/bdd/schemas/talents.schema.json
+@@ -3,17 +3,12 @@
+  "title": "talents",
+  "type": "object",
+  "properties": {
+-  "points_au_niveau_1": {
++  "version": {
+    "type": "integer"
+   },
+-  "points_par_niveau": {
+-   "type": "integer"
+-  },
+-  "reprise": {
+-   "type": "boolean"
+-  },
+-  "toutes_les_branches": {
+-   "type": "boolean"
++  "niveaux_par_point": {
++   "type": "integer",
++   "minimum": 1
+   },
+   "arbres_enregistres": {
+    "type": "integer",
+@@ -31,6 +26,41 @@
+     "type": "integer"
+    }
+   },
++  "acquis_au_niveau": {
++   "type": "integer",
++   "minimum": 1
++  },
++  "acquis": {
++   "type": "array",
++   "items": {
++    "type": "object",
++    "properties": {
++     "nom": {
++      "type": "string"
++     },
++     "des_le_depart": {
++      "type": "boolean"
++     },
++     "agit_sur": {
++      "type": "array",
++      "items": {
++       "type": "string"
++      }
++     },
++     "multiplie": {
++      "type": "number"
++     },
++     "ajoute": {
++      "type": "number"
++     }
++    },
++    "required": [
++     "nom",
++     "agit_sur"
++    ],
++    "additionalProperties": false
++   }
++  },
+   "branches": {
+    "type": "array",
+    "items": {
+@@ -42,8 +72,11 @@
+      "nom": {
+       "type": "string"
+      },
+-     "tenue": {
+-      "type": "string"
++     "paliers": {
++      "type": "array",
++      "items": {
++       "type": "integer"
++      }
+      }
+     },
+     "required": [
+@@ -53,6 +86,18 @@
+     "additionalProperties": false
+    }
+   },
++  "choix": {
++   "type": "object",
++   "additionalProperties": {
++    "type": "string"
++   }
++  },
++  "mana_rendue": {
++   "type": "object",
++   "additionalProperties": {
++    "type": "number"
++   }
++  },
+   "talents": {
+    "type": "array",
+    "items": {
+@@ -76,27 +121,107 @@
+      "icone": {
+       "type": "string"
+      },
+-     "rangs": {
+-      "type": "integer"
++     "remplace": {
++      "type": "object"
++     },
++     "choix": {
++      "type": "string"
++     },
++     "demande": {
++      "type": "string"
+      },
+      "debloque": {
+       "type": "string"
+      },
+      "permet": {
+       "type": "string",
+-      "enum": ["retour", "charge_enchainee", "roulade_enchainee"]
++      "enum": [
++       "perforante",
++       "clouante",
++       "ricochet",
++       "roulade_enchainee",
++       "tir_en_roulant",
++       "souffle_explosif",
++       "brasier",
++       "grappe",
++       "bout_portant",
++       "serre",
++       "guetteur",
++       "carquois_vivant",
++       "sang_froid",
++       "tempete",
++       "barrage",
++       "fauchage",
++       "estoc",
++       "brise_garde",
++       "charge_enchainee",
++       "belier",
++       "aspirant",
++       "tornade",
++       "seisme",
++       "bourreau",
++       "renvoi",
++       "soif_de_sang",
++       "inebranlable",
++       "colosse",
++       "onde_de_choc",
++       "terre_brulee",
++       "foudre_en_chaine",
++       "foudre_vengeresse",
++       "retour",
++       "depart_explosif",
++       "eclat",
++       "absorbant",
++       "dernier_souffle",
++       "cinquieme",
++       "solitude",
++       "meteores_suivent",
++       "venin",
++       "eclaboussure",
++       "sang_vif",
++       "traversee",
++       "ombre",
++       "riposte",
++       "disparu",
++       "duel",
++       "feinte",
++       "piste",
++       "chasse_ouverte",
++       "frenesie",
++       "poignard_fidele",
++       "elan",
++       "garde_vive"
++      ]
+      },
+-     "agit_sur": {
++     "effets": {
+       "type": "array",
+       "items": {
+-       "type": "string"
++       "type": "object",
++       "properties": {
++        "agit_sur": {
++         "type": "array",
++         "items": {
++          "type": "string"
++         }
++        },
++        "multiplie": {
++         "type": "number"
++        },
++        "ajoute": {
++         "type": "number"
++        }
++       },
++       "required": [
++        "agit_sur"
++       ],
++       "additionalProperties": false
+       }
+      },
+-     "multiplie": {
+-      "type": "number"
+-     },
+-     "ajoute": {
+-      "type": "number"
++     "reglages": {
++      "type": "object",
++      "additionalProperties": {
++       "type": "number"
++      }
+      },
+      "pret": {
+       "type": "boolean"
+@@ -115,13 +240,15 @@
+   }
+  },
+  "required": [
+-  "points_au_niveau_1",
+-  "points_par_niveau",
+-  "reprise",
++  "version",
++  "niveaux_par_point",
+   "arbres_enregistres",
+   "depart",
+   "paliers",
++  "acquis_au_niveau",
++  "acquis",
+   "branches",
++  "choix",
+   "talents"
+  ],
+  "additionalProperties": false

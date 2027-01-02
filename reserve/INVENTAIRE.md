@@ -41,3 +41,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/talents-sicaire.patch` (277 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-talents-sicaire`.
 - **Étapes du travail** : Tests du Sicaire et des onglets : photos à part, et rien ne s accumule en ouvrant la fenêtre ; Test des onglets : reprendre un point sans maître d armes ; Sicaire : la mana rendue est une part de la barre, comme pour la mise à mort ; Test du Sicaire : un talent de trop dans la liste ; Documents : la branche du Sicaire ; Tests de la branche du Sicaire ; photos des onglets dessinées seulement au besoin ; Talents : la branche du Sicaire, des plaies et le dos de l ennemi ; Talents : un onglet par branche, et « Mon héros » qui réunit tout ce qui est pris ; Test de l arbre : la règle voulue est remise après chaque relecture des données ; Tests des talents : joués avec l ancienne règle, puis avec toutes les branches ; Document de la carte d essai refait ; Tests des talents : les deux anciens gardent la règle d avant, le nouveau part d un arbre vide.
+
+## talents-vrais-choix
+- **Quoi** : talents : de vrais choix pour la magie et le Sicaire.
+- **D'où** : `chantier-talents-vrais-choix`, commit 51c8e14948ffb04595dc56726ee133c2e16c3cf9.
+- **Essayé** : non, son auteur le dit.
+- **Changements** : `reserve/changements/talents-vrais-choix.patch` (672 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-talents-vrais-choix`.
+- **Étapes du travail** : Talents : la magie et le Sicaire, avec Mille coupures (en cours) ; Talents : fenêtre, tests et documents du nouvel arbre (en cours) ; Test de l épée : ses outils ; Talents : l épée et la branche commune (en cours) ; Test de l arc : le bon nom des contrôles ; Talents : vingt points, chacun un choix ; la branche de l arc (en cours).
