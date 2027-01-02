@@ -1,0 +1,19 @@
+{
+ "uid": "fa678bc3c94d40faa3554f6788c997c4",
+ "nom": "Elephant.E",
+ "auteur": "hident",
+ "compte": "hident",
+ "licence": "CC-BY 4.0",
+ "triangles": 953993,
+ "gestes": 1,
+ "likes": 3,
+ "vues_sketchfab": 54,
+ "adresse": "https://sketchfab.com/3d-models/fa678bc3c94d40faa3554f6788c997c4",
+ "tags": [],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 031)",
+ "sujet": "elephants",
+ "ou_dans_le_jeu": "éléphant harnaché d'un tapis et d'un bât : caravane d'un peuple lointain, animé",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

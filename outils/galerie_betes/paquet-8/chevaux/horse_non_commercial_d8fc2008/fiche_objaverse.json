@@ -1,0 +1,25 @@
+{
+ "uid": "d8fc2008026b4970964320c38a251217",
+ "nom": "Horse (Non-Commercial)",
+ "auteur": "Nyilonelycompany",
+ "compte": "Nyilonelycompany",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 31536,
+ "gestes": 1,
+ "likes": 135,
+ "vues_sketchfab": 6276,
+ "adresse": "https://sketchfab.com/3d-models/d8fc2008026b4970964320c38a251217",
+ "tags": [
+  "google",
+  "animals",
+  "myanmar",
+  "horse",
+  "nyilonelycompany"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 026)",
+ "sujet": "chevaux",
+ "ou_dans_le_jeu": "cheval de trait ou de selle à l'écurie, au pré ou attelé sur la route, animé",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

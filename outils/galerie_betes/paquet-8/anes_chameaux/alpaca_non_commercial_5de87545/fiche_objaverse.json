@@ -1,0 +1,25 @@
+{
+ "uid": "5de8754563254e34837ec4aacac8632e",
+ "nom": "Alpaca (Non-Commercial)",
+ "auteur": "Nyilonelycompany",
+ "compte": "Nyilonelycompany",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 21600,
+ "gestes": 1,
+ "likes": 38,
+ "vues_sketchfab": 1282,
+ "adresse": "https://sketchfab.com/3d-models/5de8754563254e34837ec4aacac8632e",
+ "tags": [
+  "animals",
+  "mammal",
+  "alpaca",
+  "myanmar",
+  "nyilonelycompany"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 015)",
+ "sujet": "anes_chameaux",
+ "ou_dans_le_jeu": "lama ou alpaga d'une caravane de marchands des montagnes, animé",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
