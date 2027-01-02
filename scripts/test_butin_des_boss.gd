@@ -160,6 +160,15 @@ func _vider_le_sac() -> void:
 			sac.retirer(cle, sac.compter(cle))
 
 
+# Tous niveaux et toutes raretés : le sac a été vidé de ces objets avant (_oublier_les_gains).
+func _dans_le_sac(id: String) -> int:
+	var combien := 0
+	for cle: String in _joueur().inventaire.vers_dictionnaire():
+		if cle.get_slice(":", 0) == id:
+			combien += _joueur().inventaire.compter(cle)
+	return combien
+
+
 func _bourses_de(qui: String, depuis: int) -> int:
 	return _lignes.slice(depuis).filter(func(l: String) -> bool: return "] reçu :" in l and qui in l).size()
 
@@ -340,8 +349,19 @@ func _butin_dragons() -> void:
 		await _secondes(0.5)
 	_verifier(await _jusqu_a(func() -> bool: return volant.situation == volant.Situation.CADAVRE, 30.0), "Vorndrak s'est écrasé")
 	# Ils tombent parfois côte à côte : le clic d'abord, il n'ouvre qu'un corps. F les viderait tous les deux.
+	var a_eux := {"Cethiel": GainsFixes.contenu(_joueur(), "ennemi:dragon_boss"), "Vorndrak": GainsFixes.contenu(_joueur(), "ennemi:vorndrak")}
+	var pieces: int = _joueur().inventaire.pieces
 	await _prendre(cethiel, "ennemi:dragon_boss", "clic")
 	await _prendre(volant.cible, "ennemi:vorndrak", "F")
+	await _touche_f()  # encore une fois : plus rien à prendre
+	await _secondes(0.3)
+	for qui: String in a_eux:
+		for voulu: Dictionary in a_eux[qui]:
+			if voulu["id"] == Butin.MONNAIE:
+				pieces += int(voulu["quantite"])
+				continue
+			_verifier(_dans_le_sac(voulu["id"]) == int(voulu["quantite"]), "les deux dragons fouillés : %s de %s, %d dans le sac" % [voulu["id"], qui, _dans_le_sac(voulu["id"])])
+	_verifier(_joueur().inventaire.pieces == pieces, "les deux dragons fouillés : leurs pièces une seule fois (%d, attendu %d)" % [_joueur().inventaire.pieces, pieces])
 	Horloge.imposee = 0
 
 
