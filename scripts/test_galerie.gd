@@ -710,7 +710,8 @@ func _sur_la_vraie_carte() -> void:
 	for ou: Vector3 in arene.eloignes:
 		if not root.get_node("Sauvegarde").position_valide(_heros_de_la_carte(), ou) or Vector2(ou.x - 114.0, ou.z - 54.0).length() < 30.0:
 			genes.append(ou.snappedf(0.1))
-	_verifier(arene.eloignes.size() == 4 and genes.is_empty(), "les postes éloignés sont sur un sol libre, loin de la gare : %s" % [arene.eloignes.map(func(v: Vector3) -> Vector3: return v.snappedf(0.1))])
+	# Leur nombre suit les postes de la carte : quatre au début, six depuis les lieux ajoutés autour.
+	_verifier(arene.eloignes.size() >= 4 and genes.is_empty(), "les postes éloignés sont sur un sol libre, loin de la gare (gênés : %s) : %s" % [genes, arene.eloignes.map(func(v: Vector3) -> Vector3: return v.snappedf(0.1))])
 	_verifier(pres > 13.0, "le poste d'ennemi le plus proche est à %.0f m du mur" % pres)
 	var chemins: Node = null
 	await _jusqu_a(func() -> bool: return get_nodes_in_group("navigations_ennemis").any(

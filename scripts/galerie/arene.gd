@@ -27,6 +27,8 @@ const SOUS_TERRE := 2.5         # m : la pierre descend sous le sol, quel que so
 const RONDE := 0.25             # s entre deux regards sur qui est là
 const LOIN := 25.0              # m au-delà du mur : ce qui était montré s'efface
 const REPOUSSE := 14.0          # m au-delà du mur : là où vont les postes d'ennemis trop proches
+const LOIN_DE_LA_GARE := 32.0   # m de son quai : aucun poste repoussé n'arrive plus près
+const PAS_DE_COTE := deg_to_rad(10.0)
 
 ## D'où le héros est venu par /galerie ; vide s'il est venu à pied.
 static var _venu_de := {}
@@ -172,10 +174,13 @@ func _passer(oui: bool) -> void:
 	_noter("le héros entre : à l'abri, les vagues attendent" if oui else "le héros sort : les vagues reprennent")
 
 
-# Les ennemis qui attendaient trop près attendent un peu plus loin, sur le sol.
+# Les ennemis qui attendaient trop près attendent un peu plus loin, sur le sol. Repoussés vers la
+# gare, ils tournent autour de l'arène jusqu'à en être assez loin.
 func _eloigner_les_postes() -> void:
 	await get_tree().physics_frame
 	var bord: float = mesures["rayon_m"] + mesures["mur_m"]
+	var gare := get_tree().get_first_node_in_group(&"gare")
+	var quai: Node3D = gare.get_node_or_null("Quai") if gare != null else null
 	for postes: Node in get_tree().get_nodes_in_group("postes_ennemis"):
 		for poste in postes._postes:
 			var ou: Vector3 = poste.transforme.origin
@@ -183,7 +188,14 @@ func _eloigner_les_postes() -> void:
 				continue
 			var vers := (ou - global_position) * Vector3(1, 0, 1)
 			# Chacun garde son écart avec les autres : ils ne se retrouvent pas au même point.
-			var neuf := ou + vers.normalized() * (REPOUSSE + bord - vers.length() + (vers.length() - bord + REPOUSSE) * 0.3)
+			vers = vers.normalized() * (REPOUSSE + bord + (vers.length() - bord + REPOUSSE) * 0.3)
+			var neuf := Vector3(global_position.x, ou.y, global_position.z) + vers
+			for essai in 35:
+				if quai == null or Vector2(neuf.x - quai.global_position.x, neuf.z - quai.global_position.z).length() >= LOIN_DE_LA_GARE:
+					break
+				# À droite, à gauche, chaque fois un pas plus loin.
+				var tour := PAS_DE_COTE * ceilf((essai + 1) / 2.0) * (1.0 if essai % 2 == 0 else -1.0)
+				neuf = Vector3(global_position.x, ou.y, global_position.z) + vers.rotated(Vector3.UP, tour)
 			var touche := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
 				neuf + Vector3.UP * 30.0, neuf + Vector3.DOWN * 30.0, Calques.DECOR))
 			if not touche.is_empty():
