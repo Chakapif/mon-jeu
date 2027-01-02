@@ -1,0 +1,71 @@
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index c0622335b..c30d3ef07 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -15,6 +15,7 @@
+ | `polices/cinzel` | The Cinzel Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
+ | `icones/` | voir `icones/CREDITS.md` | CC BY 3.0 | citer les auteurs dans le jeu distribué |
+ | `creatures/loup_gris` — « Gray Wolf: Textured 3D Model » (https://sketchfab.com/3d-models/191489fd583b4a729698c556c16cab9f), tête redressée ; squelette et gestes de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b), adaptés | itzKiiro (corps) ; Animal Animator (squelette et gestes) | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
++| `lieux/cote/carcasse.glb` — « Shipwreck » (https://sketchfab.com/3d-models/shipwreck-1bedc7892b9e4666b89c0d25cf2a6d1e), allégée, sans le sable du scan, taches claires teintées rouille. Détail dans `lieux/cote/License.txt` | bckface | CC-BY 4.0 | citer l'auteur, le titre, la page, la licence et les modifications, aussi dans le jeu distribué |
+ | `creatures/garm` — « Black Wolf – Pale-Eyed Fierce Dark Predator » (https://sketchfab.com/3d-models/d14d5e0957f5450eb025a18635bb0d77), fait par son auteur avec un outil d'IA : allégé, squelette et collier de fer ajoutés, poitrail et cou élargis, mèches de poil et yeux ajoutés ; ses gestes viennent de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b, https://animalanimator.com), recopiés sur son corps, et six autres en sont tirés | Pigcraft (le corps) ; Animal Animator (les gestes) | CC-BY 4.0 pour les deux | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
+ | `dragons/oeufs` — œuf fabriqué par nous, pierre de Poly Haven | nous | CC0 | aucune |
+ | `dragons/cethiel` | Drummyfish, d'après Cethiel | CC0 | aucune |
+diff --git a/scripts/bdd/data/essai/histoire/acte1b/lieux.json b/scripts/bdd/data/essai/histoire/acte1b/lieux.json
+index 062bcfeff..d66a7f780 100644
+--- a/scripts/bdd/data/essai/histoire/acte1b/lieux.json
++++ b/scripts/bdd/data/essai/histoire/acte1b/lieux.json
+@@ -20,7 +20,9 @@
+ 		"_epaves": "modele : l'épave du galion de The Dark Mod (CC BY-NC-SA 3.0, assets/the_dark_mod/epaves/LICENCE.txt), choisie : son allure est définitive. Déjà à l'échelle : long_m 0 la garde ; repeindre faux : elle garde ses images. x, z : autour du phare. penche_deg : couchée sur le flanc (32 à 38°). enfonce_m : dans le sable (les 2/5 de la coque).",
+ 		"epaves": [
+ 			{"modele": "res://assets/the_dark_mod/epaves/epave_proue.glb", "x": -17.0, "z": 16.0, "cap_deg": 25.0, "long_m": 0.0, "repeindre": false, "penche_deg": 36.0, "enfonce_m": 3.0},
+-			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0}
++			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0},
++			{"_carcasse": "« Shipwreck » de bckface (CC-BY 4.0, assets/lieux/cote/License.txt), choisie le 30/12 : la carcasse au pied du phare, sans le sable du scan (il n'y a pas de grève ici). suit_le_sol : elle prend la pente du terrain (sur sol_m) ; enfonce_m : son bas sous le sol, ses membrures dans la terre. Place et cap : choix provisoires.",
++				"modele": "res://assets/lieux/cote/carcasse.glb", "x": -10.0, "z": -6.0, "cap_deg": 75.0, "long_m": 0.0, "repeindre": false, "penche_deg": 0.0, "enfonce_m": 0.4, "suit_le_sol": true, "sol_m": 7.0}
+ 		],
+ 		"bois": [0.3, 0.27, 0.24],
+ 		"_matieres": "[image, relief, échelle] des matières du jeu, posées sur le monde. pierre : la tour ; muree : les pierres de la porte ; bois : la rampe (les épaves gardent leurs images).",
+diff --git a/scripts/histoire_acte1b/phare.gd b/scripts/histoire_acte1b/phare.gd
+index 0aa3c7f5f..24f964003 100644
+--- a/scripts/histoire_acte1b/phare.gd
++++ b/scripts/histoire_acte1b/phare.gd
+@@ -807,6 +807,8 @@ func _poser_les_epaves() -> void:
+ 		if epave != null:
+ 			posees += 1
+ 			epave.name = "Epave%d" % posees
++			_noter("phare : épave %s posée en %s, modèle %s" % [epave.name, get_node("/root/Debug").lieu(epave.global_position),
++				str(fiche.get("modele", "")).get_file() if ResourceLoader.exists(str(fiche.get("modele", ""))) else "absent, en planches"])
+ 	_noter("phare : %d épaves sur %d posées" % [posees, reglages["epaves"].size()])
+ 
+ 
+@@ -843,9 +845,30 @@ static func _poser_une_epave(fiche: Dictionary, bois: Material, repere: Node3D)
+ 	var sol: Variant = PlaceDeCombat.terrain(repere, Vector3(place.x, 80.0, place.z))
+ 	porteur.global_position = Vector3(place.x, (float(sol) if sol != null else place.y) - float(fiche["enfonce_m"]), place.z)
+ 	porteur.rotation = Vector3(0.0, deg_to_rad(float(fiche["cap_deg"])), deg_to_rad(float(fiche["penche_deg"])))
++	if fiche.get("suit_le_sol", false):
++		_suivre_le_sol(porteur, place, float(fiche.get("sol_m", 6.0)), float(fiche["enfonce_m"]))
+ 	return porteur
+ 
+ 
++# Un scan posé avec son sable : il prend la pente du terrain sous lui (quatre points à [param d]
++# mètres), à la hauteur moyenne, pour que le bord de son sable entre partout dans la grève.
++static func _suivre_le_sol(porteur: Node3D, place: Vector3, d: float, enfonce: float) -> void:
++	var h := {}
++	for cote: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
++		var y: Variant = PlaceDeCombat.terrain(porteur, Vector3(place.x, 80.0, place.z) + cote * d)
++		if y == null:
++			return
++		h[cote] = float(y)
++	var haut := Vector3(h[Vector3.LEFT] - h[Vector3.RIGHT], 2.0 * d, h[Vector3.FORWARD] - h[Vector3.BACK]).normalized()
++	var avant := porteur.global_basis.x
++	avant = (avant - haut * avant.dot(haut)).normalized()
++	porteur.global_basis = Basis(avant, haut, avant.cross(haut))
++	var moyenne := 0.0
++	for y: float in h.values():
++		moyenne += y / 4.0
++	porteur.global_position.y = moyenne - enfonce
++
++
+ static func _boite_de(racine: Node3D) -> AABB:
+ 	var boite := AABB()
+ 	var premiere := true

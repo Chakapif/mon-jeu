@@ -113,3 +113,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `scierie.glb` : « Sawmill in Trenta, Slovenia », par fotogram (https://sketchfab.com/fotogram),
   - de 8192 à 2048 (WebP), matière qui prend la lumière. Outil : `outils/poseur/scierie.py`.
   - `scierie_loin.glb` : sa version de loin, tirée de `scierie.glb` (même auteur, même licence) : allégée à
+
+## poseur-2-carcasse-2
+- **Quoi** : carcasse de bateau au pied du phare : pose et outil.
+- **D'où** : `chantier-poseur-2-carcasse-2`, commit f3eafdeb8c115ad57fd0028aca396f51cc3dd8f6.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/poseur-2-carcasse-2.patch` (71 lignes). À relire et reposer à la main, pas à appliquer tel quel.
