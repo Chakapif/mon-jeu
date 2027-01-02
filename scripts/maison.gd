@@ -93,6 +93,7 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("batiments_ouverts")  # ennemi.gd et vagues.gd appellent porte()
 	add_to_group("constructions")      # navigation_ennemis.gd
+	add_to_group(&"abris")             # pluie.gd
 	for modele: String in habits.modeles() if habits != null else [SOL, MUR, MUR_PORTE, CADRE, POTEAU]:
 		var dessin := MultiMeshInstance3D.new()
 		dessin.multimesh = MultiMesh.new()
@@ -155,6 +156,11 @@ func porte(point: Vector3) -> bool:
 		return false
 	var hauteur: float = point.y - plan.niveau(Plan.sol(case))
 	return (_fermees.has(case) and hauteur > -1.0) or (plan.a_un_toit(case) and hauteur > 3.0)
+
+
+## Vrai si [param point] est sous le toit : il n'y pleut pas (pluie.gd).
+func abrite(point: Vector3) -> bool:
+	return contient(point) and plan.a_un_toit(Plan.case_de(point))
 
 
 ## Vrai sur le plancher de la maison, close ou non.

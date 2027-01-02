@@ -48,6 +48,7 @@ func batir(la_fiche: Dictionary) -> void:
 	_poser_le_seuil()
 	_planter()
 	add_to_group(CONSTRUCTIONS)
+	add_to_group(&"abris")  # pluie.gd
 
 
 ## Le sol de la carte où le lieu est posé, pour porter la même herbe que lui.
@@ -224,6 +225,15 @@ func enfoui(point: Vector3) -> bool:
 	if ici.z > 0.0 and absf(ici.x) < float(fiche["couloir_m"][0]) / 2.0:
 		return false
 	return hauteur(r) > ici.y + 0.3
+
+
+## Vrai si [param point] est sous la terre, dans la salle ou le couloir : il n'y pleut pas (pluie.gd).
+func abrite(point: Vector3) -> bool:
+	var ici := to_local(point)
+	var r := Vector2(ici.x, ici.z).length()
+	if ici.y < -1.0 or r >= float(fiche["rayon_m"]) or hauteur(r) < ici.y + 1.0:
+		return false
+	return r < float(fiche["salle_m"]) or ici.z > 0.0 and absf(ici.x) < float(fiche["couloir_m"][0]) / 2.0
 
 
 # Fermé par-dessous : Godot ne taille que des volumes pleins.
