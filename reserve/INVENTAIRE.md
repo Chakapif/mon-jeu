@@ -98,3 +98,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-sauron-ombres-7`, commit 62b93c31d5889404f9f16097df25cb3a7e90ad87.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/sauron-ombres-7.patch` (208 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## butin-3
+- **Quoi** : expérience donnée une seule fois par victoire, sans hasard.
+- **D'où** : `chantier-butin-3`, commit 947ecaf1d690bf1b8b981d98cb7aec81a2607d97.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/butin-3.patch` (603 lignes). À relire et reposer à la main, pas à appliquer tel quel.

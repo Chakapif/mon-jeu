@@ -1,0 +1,603 @@
+diff --git a/scripts/bdd/data/essai/butin.json b/scripts/bdd/data/essai/butin.json
+index 058433268..12b855132 100644
+--- a/scripts/bdd/data/essai/butin.json
++++ b/scripts/bdd/data/essai/butin.json
+@@ -1,4 +1,27 @@
+ {
++	"sans_hasard": {
++		"ennemi_ordinaire": {"pieces": 25, "potion": "potion_vie", "potion_toutes_les": 10, "arme_blanche": true},
++		"sources": {
++			"ennemi:necromancien": {"objets": [{"objet": "grimoire", "rarete": "peu_commun"}], "pieces": 100, "experience": 800},
++			"ennemi:gobelin_voleur": {"objets": [{"objet": "gantelets", "rarete": "peu_commun"}], "experience": 400},
++			"ennemi:gardien_ogre": {"objets": [{"objet": "epaulieres", "rarete": "peu_commun"}], "pieces": 150, "experience": 800},
++			"ennemi:gardien_yeti": {"objets": [{"objet": "brassards", "rarete": "peu_commun"}], "pieces": 150, "experience": 800},
++			"ennemi:gardien_elementaire": {"objets": [{"objet": "anneau_esprit", "rarete": "peu_commun"}], "pieces": 150, "experience": 800},
++			"ennemi:gardien_geant": {"objets": [{"objet": "gemme", "rarete": "peu_commun"}], "pieces": 150, "experience": 800},
++			"ennemi:elephant_guerre": {"objets": [{"objet": "collier", "rarete": "peu_commun"}], "pieces": 100, "experience": 1000},
++			"ennemi:gardien_orages": {"objets": [{"objet": "cuirasse", "rarete": "rare"}], "pieces": 300, "experience": 4000},
++			"ennemi:garm": {"objets": [{"objet": "ecu", "rarete": "rare"}], "pieces": 300, "experience": 4500},
++			"ennemi:roi_du_tumulus": {"objets": [{"objet": "casque", "rarete": "rare"}], "pieces": 300, "experience": 5000},
++			"ennemi:seigneur_draugr": {"objets": [{"objet": "ceinturon", "rarete": "rare"}], "pieces": 300, "experience": 6000},
++			"ennemi:infernal": {"objets": [{"objet": "anneau_vie", "rarete": "rare"}], "experience": 3000},
++			"ennemi:dragon_boss": {"objets": [{"objet": "cape", "rarete": "epique"}], "pieces": 600, "experience": 9000},
++			"ennemi:vorndrak": {"objets": [{"objet": "cuirasse", "rarete": "epique"}], "experience": 11000},
++			"coffre:CoffreDepart": {"objets": [{"objet": "potion_vie", "quantite": 2}], "pieces": 100},
++			"coffre:CoffrePlaine": {"objets": [{"objet": "potion_mana", "quantite": 2}], "pieces": 150},
++			"coffre:CoffreChateau": {"objets": [{"objet": "potion_vie", "quantite": 3}], "pieces": 200},
++			"coffre:tour": {"objets": [{"objet": "potion_vie", "quantite": 2}, {"objet": "potion_mana", "quantite": 2}], "pieces": 400}
++		}
++	},
+ 	"cases_sac": 32,
+ 	"reduction_par_point_armure": 0.002,
+ 	"attente_potion_s": 10,
+diff --git a/scripts/gains_fixes.gd b/scripts/gains_fixes.gd
+new file mode 100644
+index 000000000..964e92a41
+--- /dev/null
++++ b/scripts/gains_fixes.gd
+@@ -0,0 +1,240 @@
++extends RefCounted
++## =============================================================================
++## gains_fixes.gd — Le butin sans hasard (carte d'essai et grand siège)
++## =============================================================================
++## Chaque source (un boss, un lieu, une quête, un coffre) donne toujours la même
++## chose, tant que CE héros ne l'a pas ramassée : chaque objet est gagné quand il est
++## pris, pas quand le boss meurt (un objet laissé sur le corps revient au combat
++## suivant). Un nouveau héros, après une mort, peut tout regagner ; le même, jamais
++## deux fois. Ce qui est déjà gagné est noté dans Joueur.gains_fixes (sauvegardé avec
++## la partie) : « ennemi:garm#0 », un objet ; « ennemi:garm », la source entière.
++## Un ennemi ordinaire laisse toujours autant de pièces, une potion toutes les N
++## victoires, et son arme blanche tant que le héros n'en a pas.
++##
++## Réglages : "sans_hasard" de butin.json ({} : éteint, le tirage d'avant).
++##   "sources": {"ennemi:garm": {"objets": [{"objet": "collier", "rarete": "epique"}],
++##              "pieces": 500, "experience": 4500}, ...}  — la clé : "ennemi:<id de pnjs.json>",
++##              "quete:<id>", "coffre:<nom>", "lieu:<id>".
++##              "objet": "arme" : l'arme du style que tient le héros (choix provisoire,
++##              en attendant de choisir arme, arc ou magie).
++##   "ennemi_ordinaire": {"pieces": n, "potion": id, "potion_toutes_les": n,
++##              "arme_blanche": vrai}
++##
++##     const GainsFixes := preload("res://scripts/gains_fixes.gd")
++
++const Butin := preload("res://scripts/butin.gd")
++const ARME := "arme"
++## La clé, dans un butin, de ce qu'il note en gagné une fois ramassé (pris()).
++const GAIN := "gain"
++## Noté à la première victoire (« ennemi:garm#vaincu ») : son expérience, une fois.
++const VAINCU := "#vaincu"
++
++
++## Ce que ce héros a gagné, dans [param donnees] (Joueur.vers_dictionnaire()). Rien
++## d'écrit tant qu'il n'a rien gagné : la partie reste celle d'avant.
++static func ecrire(joueur: Node, donnees: Dictionary) -> void:
++	if not joueur.gains_fixes.is_empty() or joueur.victoires_ordinaires > 0:
++		donnees["gains_fixes"] = {"sources": joueur.gains_fixes.duplicate(), "victoires": joueur.victoires_ordinaires}
++
++
++## Relit ce qu'écrit ecrire(). Une partie d'avant, ou un champ abîmé : rien de gagné,
++## et rien d'autre ne change.
++static func lire(joueur: Node, donnees: Dictionary) -> void:
++	var lus = donnees.get("gains_fixes")
++	joueur.gains_fixes = []
++	joueur.victoires_ordinaires = 0
++	if not lus is Dictionary:
++		return
++	if lus.get("sources") is Array:
++		joueur.gains_fixes = lus["sources"].filter(func(source) -> bool: return source is String)
++	var victoires = lus.get("victoires")
++	joueur.victoires_ordinaires = maxi(int(victoires), 0) if victoires is float or victoires is int else 0
++
++
++## Vrai sur une carte sans hasard dans le butin.
++static func actif() -> bool:
++	return not reglages().is_empty()
++
++
++static func reglages() -> Dictionary:
++	return Catalogue.reglages_butin().get("sans_hasard", {})
++
++
++## Vrai si [param source] a une ligne dans les réglages.
++static func connue(source: String) -> bool:
++	return reglages().get("sources", {}).has(source)
++
++
++## Vrai si ce héros a déjà gagné [param source] : tout ce qu'elle donne est ramassé (ou
++## elle est notée d'un bloc, noter()).
++static func deja(joueur: Node, source: String, modele := "") -> bool:
++	if joueur.gains_fixes.has(source):
++		return true
++	var ecrite := modele if modele != "" else source
++	if modele == "" and not connue(source) and source.get_slice_count(":") == 3:
++		ecrite = source.get_slice(":", 0) + ":" + source.get_slice(":", 1)  # « coffre:tour:Nord » : la ligne « coffre:tour »
++	if not connue(ecrite):
++		return false
++	var nombre := _nombre_de_butins(reglages()["sources"][ecrite])
++	for i in nombre:
++		if not joueur.gains_fixes.has(_cle_du_butin(source, i)):
++			return false
++	return nombre > 0
++
++
++## [param butin] (un de ceux de contenu()) vient d'être ramassé : noté comme gagné, lui
++## seul. Ce qui reste sur le corps ou dans le coffre se regagne.
++static func pris(joueur: Node, butin: Dictionary) -> void:
++	var cle := str(butin.get(GAIN, ""))
++	if cle == "" or joueur.gains_fixes.has(cle):
++		return
++	joueur.gains_fixes.append(cle)
++	_noter(joueur, "gagné une fois par ce héros, ramassé : %s (%s)" % [cle, decrire([butin])])
++	# Tout est pris : la source entière est notée, lisible même sans les réglages (l'accueil).
++	var source := cle.get_slice("#", 0)
++	if deja(joueur, source) and not joueur.gains_fixes.has(source):
++		joueur.gains_fixes.append(source)
++		_noter(joueur, "gagné une fois par ce héros : %s, tout est pris" % source)
++
++
++## Note [param source] comme gagnée par ce héros.
++static func noter(joueur: Node, source: String) -> void:
++	if not deja(joueur, source):
++		joueur.gains_fixes.append(source)
++		_noter(joueur, "gagné une fois par ce héros : %s" % source)
++
++
++## Ce que donne [param source] à [param joueur] (un boss vaincu) : des butins
++## {"id", "rarete", "quantite", "cle", "gain"} (la clé est l'objet exact, à ramasser tel
++## quel ; les pièces de monnaie n'en ont pas). Rien n'est noté ici : chacun l'est quand il
++## est ramassé (pris()). Déjà tout ramassé, ou inconnue : [].
++static func gagner(joueur: Node, source: String, modele := "") -> Array:
++	var butins := contenu(joueur, source, modele)
++	var ecrite := modele if modele != "" else source
++	var vaincu := source + VAINCU
++	if connue(ecrite) and not joueur.gains_fixes.has(source) and not joueur.gains_fixes.has(vaincu):
++		joueur.gains_fixes.append(vaincu)
++		var experience := int(reglages()["sources"][ecrite].get("experience", 0))
++		_noter(joueur, "laissé pour ce héros : %s → %s, + %d expérience (première victoire)" % [source, decrire(butins), experience])
++		if experience > 0:  # la première victoire : l'essentiel de ce que rapporte un boss
++			joueur.personnage.ajouter_experience(experience)
++	elif not butins.is_empty():
++		_noter(joueur, "laissé pour ce héros : %s → %s" % [source, decrire(butins)])
++	elif connue(ecrite):
++		_noter(joueur, "déjà gagné par ce héros : %s, rien de plus" % source)
++	return butins
++
++
++## Ce que donnerait [param source], sans la noter comme gagnée (un coffre fermé). Les
++## réglages sont ceux de [param modele] s'il est donné : quatre coffres de tour, une ligne.
++static func contenu(joueur: Node, source: String, modele := "") -> Array:
++	var ecrite := modele if modele != "" else source
++	if not connue(ecrite) or joueur.gains_fixes.has(source):
++		return []
++	var ligne: Dictionary = reglages()["sources"][ecrite]
++	var butins: Array = []
++	for ecrit: Dictionary in ligne.get("objets", []):
++		butins.append(objet(joueur, str(ecrit["objet"]), str(ecrit.get("rarete", Butin.RARETE_COMMUNE)),
++			int(ecrit.get("quantite", 1))))
++	if int(ligne.get("pieces", 0)) > 0:
++		butins.append(_pieces(int(ligne["pieces"])))
++	var restent: Array = []
++	for i in butins.size():
++		var cle := _cle_du_butin(source, i)
++		if not joueur.gains_fixes.has(cle):
++			butins[i][GAIN] = cle
++			restent.append(butins[i])
++	return restent
++
++
++static func _nombre_de_butins(ligne: Dictionary) -> int:
++	return ligne.get("objets", []).size() + (1 if int(ligne.get("pieces", 0)) > 0 else 0)
++
++
++# « ennemi:garm#0 » : le premier butin de la source, noté quand il est ramassé.
++static func _cle_du_butin(source: String, rang: int) -> String:
++	return "%s#%d" % [source, rang]
++
++
++## Ce que laisse l'ennemi [param pnj] (entrée de pnjs.json) : sa source s'il en a une
++## (une seule fois par héros, ensuite rien), sinon les gains d'un ennemi ordinaire. Toujours le même résultat pour le même héros au même moment.
++static func d_un_ennemi(joueur: Node, pnj: Dictionary) -> Array:
++	var source := "ennemi:" + str(pnj.get("id", ""))
++	if connue(source):  # déjà gagnée : plus rien, ses pièces de monnaie mises à part (corps_boss.gd)
++		return gagner(joueur, source)
++	var ordinaire: Dictionary = reglages().get("ennemi_ordinaire", {})
++	var butins: Array = []
++	if ordinaire.get("arme_blanche", false):
++		var sienne := _arme_portee(pnj)
++		if sienne != "" and not _a_deja(joueur, sienne):
++			butins.append(objet(joueur, sienne, Butin.RARETE_COMMUNE, 1))
++	if int(ordinaire.get("pieces", 0)) > 0:
++		butins.append(_pieces(int(ordinaire["pieces"])))
++	var toutes_les := int(ordinaire.get("potion_toutes_les", 0))
++	joueur.victoires_ordinaires += 1
++	if toutes_les > 0 and joueur.victoires_ordinaires % toutes_les == 0:
++		butins.append({"id": str(ordinaire["potion"]), "rarete": Butin.RARETE_COMMUNE, "quantite": 1,
++			"cle": str(ordinaire["potion"])})
++	_noter(joueur, "ennemi ordinaire %s, victoire %d : %s" % [pnj.get("id", "?"), joueur.victoires_ordinaires, decrire(butins)])
++	return butins
++
++
++## Le butin d'un objet donné tel quel : au niveau du héros, avec la tendance qui lui sert.
++## [param id] "arme" : l'arme du style qu'il tient.
++static func objet(joueur: Node, id: String, rarete: String, quantite: int) -> Dictionary:
++	if id == ARME:
++		id = _arme_du_style(joueur)
++	var cle := Butin.au_niveau(joueur, id, rarete)
++	return {"id": id, "rarete": rarete, "quantite": quantite, "cle": cle}
++
++
++## Le montant d'un intervalle [min, max] de pièces, sans hasard : le milieu.
++static func milieu(intervalle: Array) -> int:
++	return roundi((float(intervalle[0]) + float(intervalle[-1])) / 2.0)
++
++
++static func _pieces(montant: int) -> Dictionary:
++	return {"id": Butin.MONNAIE, "rarete": Butin.RARETE_COMMUNE, "quantite": montant}
++
++
++# La première arme que l'ennemi tient, d'après ses modèles ("objets_des_modeles").
++static func _arme_portee(pnj: Dictionary) -> String:
++	var modeles: Dictionary = Catalogue.reglages_butin().get("objets_des_modeles", {})
++	for porte in pnj.get("equipement", []):
++		var lus = modeles.get(str(porte["modele"]).get_file().get_basename(), [])
++		for id in lus if typeof(lus) == TYPE_ARRAY else [lus]:
++			if str(Catalogue.obtenir_objet(str(id)).get("emplacement", "")) == ARME:
++				return str(id)
++	return ""
++
++
++# Vrai si le héros porte ou range déjà cet objet, de n'importe quelle couleur.
++static func _a_deja(joueur: Node, id: String) -> bool:
++	if Butin.objet_possede(joueur.personnage.arme_de_combat())["id"] == id:
++		return true
++	for cle: String in joueur.inventaire.vers_dictionnaire():
++		if Butin.objet_possede(cle)["id"] == id:
++			return true
++	return false
++
++
++# L'arme de la même façon de se battre que celle qu'il tient (mêlée, tir, magie) : la
++# même, sinon l'épée.
++static func _arme_du_style(joueur: Node) -> String:
++	var tenue: String = joueur.personnage.arme_de_combat()
++	return Butin.objet_possede(tenue)["id"] if tenue != "" else "epee"
++
++
++## « collier:epique:42 ×1, 300 pièces » : ce que contient [param butins], pour le journal.
++static func decrire(butins: Array) -> String:
++	if butins.is_empty():
++		return "rien"
++	return ", ".join(butins.map(func(b: Dictionary) -> String:
++		return "%d pièces" % b["quantite"] if b["id"] == Butin.MONNAIE else "%s ×%d" % [b.get("cle", b["id"]), b["quantite"]]))
++
++
++# Une ligne au journal du jeu (catégorie « butin »).
++static func _noter(joueur: Node, texte: String) -> void:
++	var debug := joueur.get_node_or_null("/root/Debug")
++	if debug != null:
++		debug.noter("butin", "sans hasard, " + texte)
+diff --git a/scripts/progression_joueur.gd b/scripts/progression_joueur.gd
+index 6773e8eb3..e1912bab2 100644
+--- a/scripts/progression_joueur.gd
++++ b/scripts/progression_joueur.gd
+@@ -70,6 +70,10 @@ func _sur_pv_ennemi(pv: int, _pv_max: int, id_ennemi: int, niveaux: int,
+ 	_ennemis_comptes[id_ennemi] = true
+ 	if ennemi != null and ennemi.get("sans_recompense") == true:
+ 		return
++	var ecrits := niveaux
++	niveaux = roundi(niveaux * Catalogue.reglage("niveaux_par_ennemi"))  # 0 sur la carte d'essai
++	if niveaux < ecrits:
++		_journaliser("%s : %d niveau(x) non donné(s), niveaux_par_ennemi" % [famille, ecrits - niveaux])
+ 	_personnage.gagner_niveaux(niveaux)
+ 	# Un squelette donne un niveau entier : la part en plus se compte sur le suivant.
+ 	var en_plus: float = ennemi.gain_en_plus if ennemi != null and "gain_en_plus" in ennemi else 0.0
+diff --git a/scripts/test_butin_niveau.gd b/scripts/test_butin_niveau.gd
+index c750d684e..a8af8caac 100644
+--- a/scripts/test_butin_niveau.gd
++++ b/scripts/test_butin_niveau.gd
+@@ -382,7 +382,11 @@ func _tester_en_jeu() -> void:
+ 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+ 	await _images(2)
+ 	var niveau := p.obtenir_niveau()
+-	_verifier(corps.size() == 3 and niveau == 4, "trois squelettes battus : niveau %d" % niveau)
++	# Un niveau par squelette, multiplié par « niveaux_par_ennemi » : 0 sur la carte d'essai.
++	var attendu := 1 + roundi(3 * Catalogue.reglage("niveaux_par_ennemi"))
++	_verifier(corps.size() == 3 and niveau == attendu, "trois squelettes battus : niveau %d (attendu %d)" % [niveau, attendu])
++	if niveau < 4:
++		p.gagner_niveaux(4 - niveau)  # la suite se lit au niveau 4
+ 
+ 	# Deux corps vidés par le même F, puis un troisième : jamais deux fois pareil.
+ 	# Toutes de la tendance de l'épée : tirée au hasard, une peu commune d'une autre tendance
+diff --git a/scripts/test_gains_fixes.gd b/scripts/test_gains_fixes.gd
+new file mode 100644
+index 000000000..ab4821ccf
+--- /dev/null
++++ b/scripts/test_gains_fixes.gd
+@@ -0,0 +1,258 @@
++extends SceneTree
++## =============================================================================
++## test_gains_fixes.gd — Le butin sans hasard : chaque source, une fois par héros
++## =============================================================================
++##   godot --headless --path . -s res://scripts/test_gains_fixes.gd
++## Sans scène : les réglages de la carte d'essai, l'autoload Joueur, gains_fixes.gd.
++## - éteint sur la carte de jeu et sur Jeanzantest, allumé sur la carte d'essai et au siège ;
++## - une source donne sa pièce une fois à ce héros, jamais deux, et de nouveau à un
++##   nouveau héros ;
++## - un ennemi ordinaire : toujours autant, une potion toutes les N victoires, son arme
++##   blanche tant que le héros n'en a pas ;
++## - rien n'est tiré au sort : le hasard de Godot n'avance pas, et deux héros pareils
++##   reçoivent exactement la même chose ;
++## - une partie d'avant (sans « gains_fixes »), avec ses légendaires et son niveau, les garde.
++## Code de sortie 1 si un test échoue.
++
++const GainsFixes := preload("res://scripts/gains_fixes.gd")
++const CHEMIN := "user://test_gains_fixes.json"
++const Butin := preload("res://scripts/butin.gd")
++const PARTIE_D_AVANT := {
++	"personnage": {"nom": "Héros", "classe": "mj", "niveau": 42,
++		"equipement": {"arme": "epee:legendaire:40", "casque": "casque:legendaire:38"}},
++	"inventaire": {"hache:legendaire:30": 1, "arc:epique:41": 1}, "pieces": 1234,
++}
++
++var _echecs := 0
++var _joueur: Node
++var _journal: PackedStringArray = []
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _verifier(condition: bool, texte: String) -> void:
++	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
++	if not condition:
++		_echecs += 1
++
++
++func _lancer() -> void:
++	_joueur = root.get_node("Joueur")
++	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _journal.append(ligne))
++	_tester_les_cartes()
++	Catalogue.choisir_reglages("essai")
++	_joueur.reinitialiser()
++	_tester_une_fois_par_heros()
++	_tester_l_ennemi_ordinaire()
++	_tester_sans_hasard()
++	_tester_la_sauvegarde()
++	_tester_l_experience()
++	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
++	quit(1 if _echecs > 0 else 0)
++
++
++func _tester_les_cartes() -> void:
++	print("\n-- Où c'est allumé")
++	Catalogue.choisir_reglages("")
++	_verifier(not GainsFixes.actif(), "carte de jeu : le butin d'avant")
++	Catalogue.choisir_reglages("essai+jeanzantest")
++	_verifier(not GainsFixes.actif(), "Jeanzantest : le butin d'avant")
++	Catalogue.choisir_reglages("essai")
++	_verifier(GainsFixes.actif(), "carte d'essai : sans hasard")
++	var sources: Dictionary = GainsFixes.reglages()["sources"]
++	var violets := sources.values().filter(func(ligne: Dictionary) -> bool:
++		return ligne["objets"].any(func(o: Dictionary) -> bool: return o.get("rarete", Butin.RARETE_COMMUNE) == "epique"))
++	var emplacements := {}
++	for ligne: Dictionary in violets:
++		for o: Dictionary in ligne["objets"]:
++			if o.get("rarete", Butin.RARETE_COMMUNE) != "epique":
++				continue
++			var id: String = o["objet"]
++			emplacements[GainsFixes.ARME if id == GainsFixes.ARME else Catalogue.obtenir_objet(id)["emplacement"]] = true
++	_verifier(emplacements.size() == violets.size(), "chaque violet a son emplacement : %d violets, %d emplacements" % [violets.size(), emplacements.size()])
++	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
++		return ligne["objets"].all(func(o: Dictionary) -> bool: return o.get("rarete", Butin.RARETE_COMMUNE) != Butin.LEGENDAIRE)),
++		"aucune source ne donne de légendaire")
++	_verifier(sources.keys().all(func(source: String) -> bool:
++		return (not source.begins_with("ennemi:") or source == "ennemi:vorndrak"
++			or not Catalogue.obtenir_pnj(source.trim_prefix("ennemi:")).is_empty())),
++		"chaque ennemi source existe")
++	_verifier(sources.values().all(func(ligne: Dictionary) -> bool:
++		return ligne.get("objets", []).all(func(o: Dictionary) -> bool:
++			return o["objet"] == GainsFixes.ARME or not Catalogue.obtenir_objet(o["objet"]).is_empty())),
++		"chaque objet donné existe")
++	for nom: String in ["coffre:CoffreDepart", "coffre:CoffrePlaine", "coffre:CoffreChateau", "coffre:tour"]:
++		_verifier(GainsFixes.connue(nom), "%s a son contenu fixe" % nom)
++
++
++func _tester_une_fois_par_heros() -> void:
++	print("\n-- Une fois par héros")
++	var premiere := GainsFixes.gagner(_joueur, "ennemi:garm")
++	_verifier(premiere.size() == 2 and premiere[0]["cle"].begins_with("ecu:rare"),
++		"Garm donne son écu bleu et ses pièces : %s" % [premiere])
++	_verifier(Array(_journal).any(func(l: String) -> bool: return "laissé pour ce héros : ennemi:garm" in l and "ecu:rare" in l),
++		"le journal le dit, avec la pièce : %s" % [_journal[-1] if not _journal.is_empty() else "rien"])
++	_verifier(not GainsFixes.deja(_joueur, "ennemi:garm") and GainsFixes.gagner(_joueur, "ennemi:garm").size() == 2,
++		"rien de ramassé : il n'est pas gagné, son corps suivant porte encore tout")
++	GainsFixes.pris(_joueur, premiere[0])
++	_verifier(Array(_journal).any(func(l: String) -> bool: return "gagné une fois par ce héros, ramassé : ennemi:garm#0" in l),
++		"l'écu ramassé : gagné, au journal")
++	var reste := GainsFixes.gagner(_joueur, "ennemi:garm")
++	_verifier(reste.size() == 1 and reste[0]["id"] == Butin.MONNAIE and not GainsFixes.deja(_joueur, "ennemi:garm"),
++		"l'écu ne revient plus ; ses pièces, pas ramassées, si : %s" % [reste])
++	GainsFixes.pris(_joueur, reste[0])
++	_verifier(GainsFixes.deja(_joueur, "ennemi:garm"), "tout ramassé : gagné")
++	_verifier(GainsFixes.gagner(_joueur, "ennemi:garm").is_empty(), "le même héros ne le regagne pas")
++	_verifier(Array(_journal).any(func(l: String) -> bool: return "déjà gagné par ce héros : ennemi:garm" in l), "le journal dit aussi le refus")
++	var corps := {"id": "garm", "famille": "gardien"}
++	_verifier(GainsFixes.d_un_ennemi(_joueur, corps).is_empty(), "son corps, la deuxième fois, ne porte rien")
++	_joueur.reinitialiser()  # la mort : un nouveau héros
++	var encore := GainsFixes.gagner(_joueur, "ennemi:garm")
++	_verifier(encore.size() == 2 and encore[0]["id"] == "ecu", "un nouveau héros le regagne")
++	_verifier(GainsFixes.gagner(_joueur, "lieu:inconnu").is_empty(), "une source inconnue ne donne rien")
++	print("\n-- Un coffre de tour, une ligne pour quatre")
++	var nord := GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour")
++	_verifier(not nord.is_empty() and not GainsFixes.deja(_joueur, "coffre:tour:Nord", "coffre:tour"), "fermé, il montre son contenu sans être noté")
++	GainsFixes.pris(_joueur, nord[0])
++	var dedans := GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour")
++	_verifier(dedans.size() == nord.size() - 1 and dedans == nord.slice(1), "un objet pris : les autres restent dedans")
++	for butin: Dictionary in dedans:
++		GainsFixes.pris(_joueur, butin)
++	_verifier(GainsFixes.contenu(_joueur, "coffre:tour:Nord", "coffre:tour").is_empty()
++		and GainsFixes.deja(_joueur, "coffre:tour:Nord", "coffre:tour"), "vidé, il ne se remplit plus")
++	var cles := func(butins: Array) -> Array: return butins.map(func(b: Dictionary) -> String: return str(b.get("cle", b["id"])))
++	_verifier(cles.call(GainsFixes.contenu(_joueur, "coffre:tour:Sud", "coffre:tour")) == cles.call(nord), "la tour d'à côté a le même contenu, encore là")
++
++
++func _tester_l_ennemi_ordinaire() -> void:
++	print("\n-- Un ennemi ordinaire")
++	_joueur.reinitialiser()
++	var squelette := Catalogue.obtenir_pnj("squelette_guerrier")
++	var ordinaire: Dictionary = GainsFixes.reglages()["ennemi_ordinaire"]
++	var toutes_les := int(ordinaire["potion_toutes_les"])
++	var potions := 0
++	var armes := 0
++	for i in toutes_les * 3:
++		var laisse := GainsFixes.d_un_ennemi(_joueur, squelette)
++		if i < 2:
++			_verifier(laisse.any(func(o: Dictionary) -> bool: return o["id"] == Butin.MONNAIE and o["quantite"] == int(ordinaire["pieces"])),
++				"victoire %d : %d pièces" % [i + 1, int(ordinaire["pieces"])])
++		potions += laisse.filter(func(o: Dictionary) -> bool: return o["id"] == ordinaire["potion"]).size()
++		for o: Dictionary in laisse:
++			if str(Catalogue.obtenir_objet(o["id"]).get("emplacement", "")) == "arme":
++				armes += 1
++				_verifier(o["rarete"] == Butin.RARETE_COMMUNE, "son arme est blanche")
++				_joueur.inventaire.ajouter(o["cle"], 1)
++	_verifier(potions == 3, "une potion toutes les %d victoires : %d en %d" % [toutes_les, potions, toutes_les * 3])
++	_verifier(Array(_journal).any(func(l: String) -> bool: return "ennemi ordinaire squelette_guerrier, victoire %d" % (toutes_les * 3) in l),
++		"chaque victoire ordinaire a sa ligne au journal")
++	_verifier(armes == 1, "son arme blanche une fois, tant que le héros n'en a pas : %d" % armes)
++
++
++func _tester_sans_hasard() -> void:
++	print("\n-- Aucun tirage")
++	var vus: Array = []
++	for essai in 2:
++		_joueur.reinitialiser()
++		# Au niveau maximum : un niveau gagné joue son son, d'une hauteur au hasard ; ce n'est pas du butin.
++		_joueur.personnage.gagner_niveaux(Catalogue.niveau_max())
++		seed(1234)
++		var temoin := randi()
++		seed(1234)
++		var tout: Array = []
++		for pnj: Dictionary in Catalogue.lister_pnjs():
++			tout.append(GainsFixes.d_un_ennemi(_joueur, pnj))
++		for source: String in GainsFixes.reglages()["sources"]:
++			tout.append(GainsFixes.gagner(_joueur, source))
++		_verifier(randi() == temoin, "partie %d : le hasard de Godot n'a pas servi" % (essai + 1))
++		vus.append(var_to_str(tout))
++	_verifier(vus[0] == vus[1], "deux héros pareils reçoivent exactement la même chose")
++
++
++func _tester_la_sauvegarde() -> void:
++	print("\n-- Les parties existantes")
++	_joueur.reinitialiser()
++	_joueur.charger_dictionnaire(JSON.parse_string(JSON.stringify(PARTIE_D_AVANT)))
++	_verifier(_joueur.personnage.obtenir_niveau() == 42, "une partie d'avant garde son niveau")
++	_verifier(_joueur.personnage.arme_de_combat() == "epee:legendaire:40", "et son arme légendaire portée")
++	_verifier(_joueur.inventaire.vers_dictionnaire().has("hache:legendaire:30"), "et son légendaire du sac")
++	_verifier(_joueur.inventaire.pieces == 1234, "et son argent")
++	_verifier(_joueur.gains_fixes.is_empty(), "elle n'a encore rien gagné sans hasard : tout reste à gagner")
++	GainsFixes.noter(_joueur, "ennemi:roi_du_tumulus")  # sans son expérience : le niveau 42 reste à vérifier
++	var relue: Dictionary = _joueur.vers_dictionnaire()
++	_joueur.reinitialiser()
++	_joueur.charger_dictionnaire(relue)
++	_verifier(GainsFixes.deja(_joueur, "ennemi:roi_du_tumulus"), "ce qui est gagné se sauvegarde avec la partie")
++	_verifier(_joueur.personnage.arme_de_combat() == "epee:legendaire:40", "le légendaire est toujours là")
++	print("\n-- Le vrai fichier de partie")
++	var sauvegarde: Node = root.get_node("Sauvegarde")
++	var ancien: String = sauvegarde.chemin
++	sauvegarde.chemin = CHEMIN
++	_joueur.victoires_ordinaires = 7
++	_verifier(sauvegarde.sauvegarder(Vector3.ZERO, _joueur), "la partie s'écrit")
++	var relu: Node = (_joueur.get_script() as GDScript).new()
++	_verifier(sauvegarde.charger(relu)["reussite"], "et se relit")
++	_verifier(relu.gains_fixes == ["ennemi:roi_du_tumulus"] and relu.victoires_ordinaires == 7,
++		"ce qui est gagné et les victoires reviennent : %s, %d" % [relu.gains_fixes, relu.victoires_ordinaires])
++	# Relu d'un fichier, chaque pièce reçoit sa tendance (sauvegarde.gd) : on compare le début de la clé.
++	var sac: Array = relu.inventaire.vers_dictionnaire().keys()
++	_verifier(relu.personnage.obtenir_niveau() == 42 and relu.personnage.arme_de_combat().begins_with("epee:legendaire:40")
++		and sac.any(func(cle: String) -> bool: return cle.begins_with("hache:legendaire:30"))
++		and sac.any(func(cle: String) -> bool: return cle.begins_with("arc:epique:41")),
++		"le niveau, l'arme et le sac légendaires reviennent du fichier : niveau %d, %s, %s" % [relu.personnage.obtenir_niveau(),
++			relu.personnage.arme_de_combat(), sac])
++	relu.free()
++	# Une partie écrite avant ce système : aucun champ « gains_fixes ».
++	var texte := FileAccess.get_file_as_string(CHEMIN)
++	var lu: Dictionary = JSON.parse_string(texte)
++	_retirer_les_gains(lu)
++	var fichier := FileAccess.open(CHEMIN, FileAccess.WRITE)
++	fichier.store_string(JSON.stringify(lu))
++	fichier.close()
++	var ancienne: Node = (_joueur.get_script() as GDScript).new()
++	var resultat: Dictionary = sauvegarde.charger(ancienne)
++	_verifier(resultat["reussite"] and ancienne.gains_fixes.is_empty() and ancienne.personnage.obtenir_niveau() == 42
++		and ancienne.personnage.arme_de_combat().begins_with("epee:legendaire:40"),
++		"un fichier d'avant se relit : rien de gagné, niveau et légendaires gardés (%s)" % resultat.get("raison", ""))
++	ancienne.free()
++	DirAccess.remove_absolute(ProjectSettings.globalize_path(CHEMIN))
++	sauvegarde.chemin = ancien
++
++
++func _retirer_les_gains(valeur) -> void:
++	if valeur is Dictionary:
++		valeur.erase("gains_fixes")
++		for cle in valeur:
++			_retirer_les_gains(valeur[cle])
++
++
++func _tester_l_experience() -> void:
++	print("\n-- L'expérience")
++	Catalogue.choisir_reglages("")
++	_verifier(Catalogue.reglage("niveaux_par_ennemi") == 1.0, "carte de jeu : un ennemi donne encore ses niveaux")
++	Catalogue.choisir_reglages("essai+jeanzantest")
++	_verifier(Catalogue.reglage("niveaux_par_ennemi") == 1.0, "Jeanzantest aussi")
++	_verifier(int(Catalogue.obtenir_pnj("squelette_golem")["experience_donnee"]) == 0, "et Jeanzantest garde son expérience d'avant")
++	Catalogue.choisir_reglages("essai")
++	_verifier(Catalogue.reglage("niveaux_par_ennemi") == 0.0, "carte d'essai : plus aucun niveau donné par un ennemi")
++	_verifier(int(Catalogue.obtenir_pnj("squelette_guerrier")["experience_donnee"]) > 0, "un squelette rapporte un peu d'expérience")
++	_joueur.reinitialiser()
++	var avant := _total_d_experience()
++	GainsFixes.gagner(_joueur, "ennemi:garm")
++	var gagne := _total_d_experience() - avant
++	_verifier(gagne == int(GainsFixes.reglages()["sources"]["ennemi:garm"]["experience"]), "la première victoire sur Garm rapporte son expérience : %d" % gagne)
++	avant = _total_d_experience()
++	GainsFixes.gagner(_joueur, "ennemi:garm")
++	_verifier(_total_d_experience() == avant, "la deuxième, rien")
++
++
++# Toute l'expérience du héros, niveaux compris.
++func _total_d_experience() -> int:
++	var perso = _joueur.personnage
++	var total: int = perso.obtenir_experience()
++	for niveau in range(1, perso.obtenir_niveau()):
++		total += Catalogue.experience_requise(niveau)
++	return total
++
+diff --git a/scripts/test_lieu_orages.gd b/scripts/test_lieu_orages.gd
+index 912b152dd..5a1233efb 100644
+--- a/scripts/test_lieu_orages.gd
++++ b/scripts/test_lieu_orages.gd
+@@ -41,6 +41,7 @@ func _lancer() -> void:
+ 	Catalogue.choisir_reglages("essai")
+ 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+ 	Catalogue.obtenir_pnj("gardien_orages")["niveaux_donnes"] = 0  # tous les combats au même niveau
++	Catalogue.reglages_butin().get("sans_hasard", {}).get("sources", {}).get("ennemi:gardien_orages", {})["experience"] = 0  # sa première victoire aussi
+ 	root.get_node("Joueur").reinitialiser()
+ 	_monde = Node3D.new()
+ 	root.add_child(_monde)
+diff --git a/scripts/test_squelettes_varies.gd b/scripts/test_squelettes_varies.gd
+index 9bf56b221..efd37f0a9 100644
+--- a/scripts/test_squelettes_varies.gd
++++ b/scripts/test_squelettes_varies.gd
+@@ -118,8 +118,10 @@ func _tester_variante(id: String) -> void:
+ 	var niveau := personnage.obtenir_niveau()
+ 	e.subir_degats(e.pv_max)
+ 	await _images(2)
+-	_verifier(not e.est_vivant() and personnage.obtenir_niveau() == niveau + donnees["niveaux_donnes"],
+-		"%s : meurt et donne %d niveau(x)" % [id, donnees["niveaux_donnes"]])
++	# Multipliés par « niveaux_par_ennemi » : 0 sur la carte d'essai, plus aucun niveau par squelette.
++	var donnes := roundi(donnees["niveaux_donnes"] * Catalogue.reglage("niveaux_par_ennemi"))
++	_verifier(not e.est_vivant() and personnage.obtenir_niveau() == niveau + donnes,
++		"%s : meurt et donne %d niveau(x)" % [id, donnes])
+ 	e.free()
+ 
+ 
