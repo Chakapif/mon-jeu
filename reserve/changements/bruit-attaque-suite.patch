@@ -1,0 +1,952 @@
+diff --git a/outils/sons/choix.json b/outils/sons/choix.json
+index 48522965b..2d63ef85f 100644
+--- a/outils/sons/choix.json
++++ b/outils/sons/choix.json
+@@ -1139,5 +1139,376 @@
+    "remplace": true,
+    "morceaux": true
+   }
++ },
++ "porte_chateau_ouvre": {
++  "clips": [
++   [
++    "dev",
++    "402465"
++   ],
++   [
++    "dev",
++    "336888"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.75,aresample=44100,bass=g=4:f=110,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15,acompressor=threshold=-40dB:ratio=10:attack=2:release=200:makeup=8",
++  "duree_s": 3.5,
++  "jeu": {
++   "volume_db": 0,
++   "hauteur": 0.05,
++   "portee": 60
++  }
++ },
++ "porte_chateau_ferme": {
++  "clips": [
++   [
++    "dev",
++    "406197"
++   ],
++   [
++    "dev",
++    "339369"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.8,aresample=44100,bass=g=4:f=110,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 3,
++  "jeu": {
++   "volume_db": 0,
++   "hauteur": 0.05,
++   "portee": 70
++  }
++ },
++ "phare_feu_prend": {
++  "clips": [
++   [
++    "dev",
++    "386379"
++   ],
++   [
++    "dev",
++    "421882"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=5:f=100,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 4,
++  "jeu": {
++   "volume_db": 0,
++   "hauteur": 0.05,
++   "portee": 90
++  }
++ },
++ "navire_grince": {
++  "clips": [
++   [
++    "dev",
++    "411087"
++   ],
++   [
++    "dev",
++    "31006"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.8,aresample=44100,lowpass=f=3500,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15",
++  "duree_s": 8,
++  "boucle": true,
++  "jeu": {
++   "volume_db": -6,
++   "portee": 70
++  }
++ },
++ "navire_cloche": {
++  "clips": [
++   [
++    "dev",
++    "353233"
++   ],
++   [
++    "dev",
++    "200289"
++   ],
++   [
++    "dev",
++    "31107"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.7,aresample=44100,lowpass=f=3000,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 6,
++  "jeu": {
++   "volume_db": 2,
++   "hauteur": 0.03,
++   "portee": 160
++  }
++ },
++ "gardien_orages_eveil": {
++  "clips": [
++   [
++    "dev",
++    "431390"
++   ],
++   [
++    "dev",
++    "132929"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=2500,bass=g=5:f=90,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 4,
++  "jeu": {
++   "volume_db": 2,
++   "hauteur": 0.05,
++   "portee": 90
++  }
++ },
++ "gardien_orages_frappe": {
++  "clips": [
++   [
++    "dev",
++    "430977"
++   ],
++   [
++    "dev",
++    "232358"
++   ],
++   [
++    "dev",
++    "346695"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=5:f=90,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 2.5,
++  "jeu": {
++   "volume_db": 2,
++   "hauteur": 0.06,
++   "portee": 70
++  }
++ },
++ "garm_reveil": {
++  "clips": [
++   [
++    "dev",
++    "416862"
++   ],
++   [
++    "dev",
++    "416861"
++   ],
++   [
++    "dev",
++    "186673"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.7,aresample=44100,bass=g=4:f=110,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 3.5,
++  "jeu": {
++   "volume_db": 2,
++   "hauteur": 0.05,
++   "portee": 80
++  }
++ },
++ "garm_pas": {
++  "clips": [
++   [
++    "dev",
++    "388553"
++   ],
++   [
++    "dev",
++    "388552"
++   ],
++   [
++    "dev",
++    "346692"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=900,bass=g=5:f=80,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 0.7,
++  "jeu": {
++   "volume_db": -2,
++   "hauteur": 0.1,
++   "portee": 45
++  }
++ },
++ "dragon_se_pose": {
++  "clips": [
++   [
++    "dev",
++    "422751"
++   ],
++   [
++    "dev",
++    "388973"
++   ],
++   [
++    "dev",
++    "346694"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.55,aresample=44100,bass=g=5:f=90,aecho=0.8:0.6:55|95|160:0.35|0.25|0.15,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 2.5,
++  "jeu": {
++   "volume_db": 2,
++   "hauteur": 0.05,
++   "portee": 120
++  }
++ },
++ "ombre_apparait": {
++  "clips": [
++   [
++    "dev",
++    "271634"
++   ],
++   [
++    "dev",
++    "422863"
++   ],
++   [
++    "dev",
++    "392404"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=4000,aecho=0.8:0.7:180|320|520:0.4|0.3|0.2,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 2.5,
++  "jeu": {
++   "volume_db": -2,
++   "hauteur": 0.06,
++   "portee": 30
++  }
++ },
++ "garm_elan": {
++  "clips": [
++   [
++    "dev",
++    "422498"
++   ],
++   [
++    "dev",
++    "209075"
++   ],
++   [
++    "dev",
++    "390852"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=3500,bass=g=5:f=90,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 1.2,
++  "jeu": {
++   "volume_db": 0,
++   "hauteur": 0.06,
++   "portee": 60
++  }
++ },
++ "garm_griffe": {
++  "clips": [
++   [
++    "dev",
++    "398111"
++   ],
++   [
++    "dev",
++    "402238"
++   ],
++   [
++    "dev",
++    "394103"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.72,aresample=44100,lowpass=f=4000,bass=g=5:f=90,acompressor=threshold=-24dB:ratio=4:attack=5:release=250:makeup=2",
++  "duree_s": 0.7,
++  "jeu": {
++   "volume_db": -2,
++   "hauteur": 0.08,
++   "portee": 50
++  }
++ },
++ "navire_trappe_frappe": {
++  "clips": [
++   [
++    "dev",
++    "389798"
++   ],
++   [
++    "dev",
++    "144946"
++   ],
++   [
++    "dev",
++    "413270"
++   ]
++  ],
++  "filtre": "lowpass=f=1100,bass=g=4:f=120,aecho=0.6:0.5:40:0.3",
++  "duree_s": 1.0,
++  "jeu": {
++   "volume_db": -4,
++   "hauteur": 0.06,
++   "portee": 18
++  }
++ },
++ "sorcier_lances": {
++  "clips": [
++   [
++    "dev",
++    "395265"
++   ],
++   [
++    "dev",
++    "395264"
++   ],
++   [
++    "dev",
++    "395266"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.6,aresample=44100,lowpass=f=3000,bass=g=4:f=100,aecho=0.8:0.6:120|260:0.4|0.25",
++  "duree_s": 1.0,
++  "jeu": {
++   "volume_db": 0,
++   "hauteur": 0.06,
++   "portee": 60
++  }
++ },
++ "sorcier_cercle": {
++  "clips": [
++   [
++    "dev",
++    "394877"
++   ],
++   [
++    "dev",
++    "413220"
++   ],
++   [
++    "dev",
++    "59992"
++   ]
++  ],
++  "filtre": "areverse,asetrate=44100*0.55,aresample=44100,lowpass=f=2500,aecho=0.8:0.7:200|400:0.4|0.3",
++  "duree_s": 1.3,
++  "jeu": {
++   "volume_db": 0,
++   "hauteur": 0.05,
++   "portee": 60
++  }
++ },
++ "sorcier_griffe": {
++  "clips": [
++   [
++    "dev",
++    "59992"
++   ],
++   [
++    "dev",
++    "209126"
++   ],
++   [
++    "dev",
++    "395266"
++   ]
++  ],
++  "filtre": "asetrate=44100*0.55,aresample=44100,lowpass=f=3000,bass=g=5:f=90,aecho=0.8:0.6:90:0.35",
++  "duree_s": 0.9,
++  "jeu": {
++   "volume_db": 0,
++   "hauteur": 0.07,
++   "portee": 55
++  }
+  }
+ }
+\ No newline at end of file
+diff --git a/scripts/bdd/data/boss_final/sorcier.json b/scripts/bdd/data/boss_final/sorcier.json
+index 4e82a7d1b..f8170c86e 100644
+--- a/scripts/bdd/data/boss_final/sorcier.json
++++ b/scripts/bdd/data/boss_final/sorcier.json
+@@ -120,9 +120,9 @@
+ 	"sons": {
+ 		"rouge": "foudre_echo",
+ 		"jaune": "portail_grave_ouverture",
+-		"lances": "coup_puissant",
+-		"cercle": "coup_puissant",
+-		"griffe": "coup_puissant",
++		"lances": ["sorcier_lances", "coup_puissant"],
++		"cercle": ["sorcier_cercle", "coup_puissant"],
++		"griffe": ["sorcier_griffe", "coup_puissant"],
+ 		"implosion": "foudre",
+ 		"cri_implosion": "sauron_destruction",
+ 		"orbe": "foudre_echo",
+diff --git a/scripts/bdd/data/garm.json b/scripts/bdd/data/garm.json
+index c658ead67..d434bc343 100644
+--- a/scripts/bdd/data/garm.json
++++ b/scripts/bdd/data/garm.json
+@@ -23,6 +23,8 @@
+ 	"reveil_m": 10.0,
+ 	"reveil_tout_pres_m": 8.0,
+ 	"reveil_s": 2.4,
++	"_sons": "Évènements de sons.json ou des sons provisoires : son grondement quand il se lève, ses pas tous les pas_m mètres courus. Choix provisoires.",
++	"sons": {"reveil": "garm_reveil", "pas": "garm_pas", "pas_m": 2.6, "elan": "garm_elan", "griffe": "garm_griffe"},
+ 	"court_m_s": 12.0,
+ 	"aux_talons_m": 3.4,
+ 	"tourne_deg_s": 130,
+diff --git a/scripts/bdd/data/navire_fantome.json b/scripts/bdd/data/navire_fantome.json
+index 35e2390ec..30e51910c 100644
+--- a/scripts/bdd/data/navire_fantome.json
++++ b/scripts/bdd/data/navire_fantome.json
+@@ -3,7 +3,9 @@
+ 	"_couloir": "Il va de de_z à a_z, tout droit, à x. y_eau : la surface de la mer. greve : où l'on est reposé si un essai s'arrête à bord. cote_x : la ligne de la côte.",
+ 	"couloir": {"x": -146.0, "de_z": -190.0, "a_z": 45.0, "y_eau": -0.6, "vitesse": 2.0, "greve": [-112.0, -52.0], "cote_x": -128.0},
+ 	"_cloche": "coups : à quelles parts du trajet elle sonne. apres_planche_s : la première planche arrachée, elle sonne aussitôt, puis au plus tard tant de secondes après. sursis_s : du troisième coup au départ au large, où rester à bord, c'est être capturé : la mort. son : un évènement de sons.json, vide tant qu'il n'est pas fourni ; à chaque coup, un tiers des lanternes s'éteint et la brume se resserre.",
+-	"cloche": {"coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "", "place": [0.0, 6.8, 6.75]},
++	"_grince": "son : la boucle du bois et des cordages, accrochée au navire tant qu'il passe (vide : muet). Provisoire.",
++	"grince": {"son": "navire_grince"},
++	"cloche": {"coups": [0.5, 0.75, 1.0], "apres_planche_s": 25.0, "sursis_s": 8.0, "son": "navire_cloche", "place": [0.0, 6.8, 6.75]},
+ 	"_brume": "pres : ce qu'on voit sur la grève ; elle s'efface entre cote_x + pres_m et cote_x + loin_m, vers les terres. serre : par coup de cloche, la part de la vue qui reste. retombe_s : après lui. nuit : la part du ciel et du soleil qui reste (ciel_sombre.gd) ; un futur cycle jour et nuit n'a qu'à la reprendre là. sur_le_dome : la part de sa lumière que perd le dôme. bancs : des nappes hautes de haut_m, à x, sur toute la longueur de la mer.",
+ 	"brume": {
+ 		"couleur": [0.17, 0.215, 0.235], "debut_m": 6.0, "fin_m": 125.0, "opacite": 0.97, "sur_le_ciel": 0.97, "sur_le_dome": 0.9,
+@@ -49,8 +51,8 @@
+ 		"chute": {"annonce_s": 1.3, "rayon_m": 2.0, "part": 0.24, "chute_s": 0.35},
+ 		"harpon": {"annonce_s": 1.2, "de_m": 3.0, "a_m": 22.0, "recharge_s": 6.0, "vitesse": 30.0, "touche_m": 1.1, "part": 0.2, "tire_m": 4.0, "tenu_s": 3.5, "ouvert_x": 1.5, "ramene_s": 1.4}
+ 	},
+-	"_trappe": "L'écoutille clouée du pont arrière, avec des habitants du Nord dessous. planche_s : pour en arracher une. son : les coups frappés dessous, un évènement de sons.json, vide tant qu'il n'est pas fourni.",
+-	"trappe": {"place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": ""},
++	"_trappe": "L'écoutille clouée du pont arrière, avec des habitants du Nord dessous. planche_s : pour en arracher une. son : les coups frappés dessous (un son provisoire, carte d'essai), en même temps que les planches sautent ; ailleurs, rien.",
++	"trappe": {"place": [0.0, 5.56, -8.15], "portee_m": 2.6, "planche_s": 1.5, "frappe_toutes_les_s": 1.8, "son": "navire_trappe_frappe"},
+ 	"_captifs": "Combien, un toutes les entre_s. pnj : son corps (pnjs.json). chemin : dans le repère du navire, de l'écoutille au bastingage ; le dernier point est dans l'eau. terre : ensuite, [x, z] sur la côte. experience : pour chacun, en part de ce qu'il faut au héros pour monter d'un niveau.",
+ 	"captifs": {
+ 		"nombre": 3, "entre_s": 2.0, "pnj": "captif_du_nord", "vitesse": 6.0, "saut_s": 1.1, "experience": 0.1,
+diff --git a/scripts/bdd/data/sons_provisoires.json b/scripts/bdd/data/sons_provisoires.json
+index 5f102cfc0..bd40d3c87 100644
+--- a/scripts/bdd/data/sons_provisoires.json
++++ b/scripts/bdd/data/sons_provisoires.json
+@@ -185,6 +185,17 @@
+ 			"provisoire": true,
+ 			"volume_db": 0
+ 		},
++		"dragon_se_pose": {
++			"fichiers": [
++				"res://assets/sons/provisoires/dragon_se_pose_1.ogg",
++				"res://assets/sons/provisoires/dragon_se_pose_2.ogg",
++				"res://assets/sons/provisoires/dragon_se_pose_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 2,
++			"hauteur": 0.05,
++			"portee": 120
++		},
+ 		"forme_du_vide": {
+ 			"fichiers": [
+ 				"res://assets/sons/provisoires/forme_du_vide_1.ogg"
+@@ -229,6 +240,71 @@
+ 			"portee": 60,
+ 			"remplace": true
+ 		},
++		"gardien_orages_eveil": {
++			"fichiers": [
++				"res://assets/sons/provisoires/gardien_orages_eveil_1.ogg",
++				"res://assets/sons/provisoires/gardien_orages_eveil_2.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 2,
++			"hauteur": 0.05,
++			"portee": 90
++		},
++		"gardien_orages_frappe": {
++			"fichiers": [
++				"res://assets/sons/provisoires/gardien_orages_frappe_1.ogg",
++				"res://assets/sons/provisoires/gardien_orages_frappe_2.ogg",
++				"res://assets/sons/provisoires/gardien_orages_frappe_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 2,
++			"hauteur": 0.06,
++			"portee": 70
++		},
++		"garm_elan": {
++			"fichiers": [
++				"res://assets/sons/provisoires/garm_elan_1.ogg",
++				"res://assets/sons/provisoires/garm_elan_2.ogg",
++				"res://assets/sons/provisoires/garm_elan_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 0,
++			"hauteur": 0.06,
++			"portee": 60
++		},
++		"garm_griffe": {
++			"fichiers": [
++				"res://assets/sons/provisoires/garm_griffe_1.ogg",
++				"res://assets/sons/provisoires/garm_griffe_2.ogg",
++				"res://assets/sons/provisoires/garm_griffe_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": -2,
++			"hauteur": 0.08,
++			"portee": 50
++		},
++		"garm_pas": {
++			"fichiers": [
++				"res://assets/sons/provisoires/garm_pas_1.ogg",
++				"res://assets/sons/provisoires/garm_pas_2.ogg",
++				"res://assets/sons/provisoires/garm_pas_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": -2,
++			"hauteur": 0.1,
++			"portee": 45
++		},
++		"garm_reveil": {
++			"fichiers": [
++				"res://assets/sons/provisoires/garm_reveil_1.ogg",
++				"res://assets/sons/provisoires/garm_reveil_2.ogg",
++				"res://assets/sons/provisoires/garm_reveil_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 2,
++			"hauteur": 0.05,
++			"portee": 80
++		},
+ 		"malediction": {
+ 			"fichiers": [
+ 				"res://assets/sons/provisoires/malediction_1.ogg"
+@@ -248,6 +324,78 @@
+ 			"remplace": true,
+ 			"morceaux": true
+ 		},
++		"navire_cloche": {
++			"fichiers": [
++				"res://assets/sons/provisoires/navire_cloche_1.ogg",
++				"res://assets/sons/provisoires/navire_cloche_2.ogg",
++				"res://assets/sons/provisoires/navire_cloche_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 2,
++			"hauteur": 0.03,
++			"portee": 160
++		},
++		"navire_grince": {
++			"fichiers": [
++				"res://assets/sons/provisoires/navire_grince_1.ogg",
++				"res://assets/sons/provisoires/navire_grince_2.ogg"
++			],
++			"provisoire": true,
++			"volume_db": -6,
++			"portee": 70
++		},
++		"navire_trappe_frappe": {
++			"fichiers": [
++				"res://assets/sons/provisoires/navire_trappe_frappe_1.ogg",
++				"res://assets/sons/provisoires/navire_trappe_frappe_2.ogg",
++				"res://assets/sons/provisoires/navire_trappe_frappe_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": -4,
++			"hauteur": 0.06,
++			"portee": 18
++		},
++		"ombre_apparait": {
++			"fichiers": [
++				"res://assets/sons/provisoires/ombre_apparait_1.ogg",
++				"res://assets/sons/provisoires/ombre_apparait_2.ogg",
++				"res://assets/sons/provisoires/ombre_apparait_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": -2,
++			"hauteur": 0.06,
++			"portee": 30
++		},
++		"phare_feu_prend": {
++			"fichiers": [
++				"res://assets/sons/provisoires/phare_feu_prend_1.ogg",
++				"res://assets/sons/provisoires/phare_feu_prend_2.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 0,
++			"hauteur": 0.05,
++			"portee": 90
++		},
++		"porte_chateau_ferme": {
++			"fichiers": [
++				"res://assets/sons/provisoires/porte_chateau_ferme_1.ogg",
++				"res://assets/sons/provisoires/porte_chateau_ferme_2.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 0,
++			"hauteur": 0.05,
++			"portee": 70
++		},
++		"porte_chateau_ouvre": {
++			"fichiers": [
++				"res://assets/sons/provisoires/porte_chateau_ouvre_1.ogg",
++				"res://assets/sons/provisoires/porte_chateau_ouvre_2.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 0,
++			"hauteur": 0.05,
++			"portee": 60
++		},
+ 		"sauron_destruction": {
+ 			"fichiers": [
+ 				"res://assets/sons/provisoires/sauron_destruction_1.ogg"
+@@ -603,6 +751,39 @@
+ 			"provisoire": true,
+ 			"volume_db": -2
+ 		},
++		"sorcier_cercle": {
++			"fichiers": [
++				"res://assets/sons/provisoires/sorcier_cercle_1.ogg",
++				"res://assets/sons/provisoires/sorcier_cercle_2.ogg",
++				"res://assets/sons/provisoires/sorcier_cercle_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 0,
++			"hauteur": 0.05,
++			"portee": 60
++		},
++		"sorcier_griffe": {
++			"fichiers": [
++				"res://assets/sons/provisoires/sorcier_griffe_1.ogg",
++				"res://assets/sons/provisoires/sorcier_griffe_2.ogg",
++				"res://assets/sons/provisoires/sorcier_griffe_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 0,
++			"hauteur": 0.07,
++			"portee": 55
++		},
++		"sorcier_lances": {
++			"fichiers": [
++				"res://assets/sons/provisoires/sorcier_lances_1.ogg",
++				"res://assets/sons/provisoires/sorcier_lances_2.ogg",
++				"res://assets/sons/provisoires/sorcier_lances_3.ogg"
++			],
++			"provisoire": true,
++			"volume_db": 0,
++			"hauteur": 0.06,
++			"portee": 60
++		},
+ 		"tisseombre_abandon": {
+ 			"fichiers": [
+ 				"res://assets/sons/provisoires/tisseombre_abandon_1.ogg"
+diff --git a/scripts/boss_final/sorcier/sorcier_neant.gd b/scripts/boss_final/sorcier/sorcier_neant.gd
+index 086c56b06..8bf2d0f05 100644
+--- a/scripts/boss_final/sorcier/sorcier_neant.gd
++++ b/scripts/boss_final/sorcier/sorcier_neant.gd
+@@ -233,13 +233,10 @@ func bascule_s() -> float:
+ 	return float(reglages["bascule"]["toutes_les_s"][phase()])
+ 
+ 
+-## Vrai si le son est parti (un son provisoire n'existe que sur la carte d'essai).
++## Vrai si le son est parti (un son provisoire n'existe que sur la carte d'essai). Une liste
++## dans les données : le premier qui existe ici (le provisoire, sinon l'ancien).
+ func sonner(cle: String, point: Vector3) -> bool:
+-	var evenement: String = reglages["sons"].get(cle, "")
+-	var sons := get_node("/root/Sons")
+-	if evenement == "" or not sons.evenements.has(evenement):
+-		return false
+-	return sons.jouer(evenement, point) != null
++	return get_node("/root/Sons").jouer_premier(reglages["sons"].get(cle, ""), point) != null
+ 
+ 
+ ## Une ligne dans le journal de partie : « [boss final] Sorcier, phase 3 : neant rouge ».
+diff --git a/scripts/mondes/garm/garm.gd b/scripts/mondes/garm/garm.gd
+index 48ea8276a..2cc9154ae 100644
+--- a/scripts/mondes/garm/garm.gd
++++ b/scripts/mondes/garm/garm.gd
+@@ -160,6 +160,7 @@ func _physics_process(delta: float) -> void:
+ 			if _joueur != null and (_loin_de_l_anneau() < float(regles["reveil_m"]) or _vers_le_heros().length() < float(regles["reveil_tout_pres_m"])):
+ 				_changer(Garm.SE_LEVE, float(regles["reveil_s"]))
+ 				_changer_etat(Etat.ATTAQUE)
++				get_node("/root/Sons").jouer_ou(str(regles["sons"]["reveil"]), "", global_position)
+ 				corps.se_lever(_reste)
+ 		Garm.SE_LEVE:
+ 			_tourner_vers(_vers_le_heros(), delta)
+@@ -202,6 +203,7 @@ func _physics_process(delta: float) -> void:
+ 	velocity.y = chute
+ 	vitesse_voulue = velocity
+ 	move_and_slide()
++	_compter_les_pas()
+ 	if fait_quoi == Garm.GLISSE:
+ 		_voir_le_choc()
+ 	_tenir_a_la_chaine()
+@@ -209,6 +211,17 @@ func _physics_process(delta: float) -> void:
+ 	chaine.suivre(ficelle, delta, corps.collier())
+ 
+ 
++# Ses pas : un son tous les « pas_m » mètres courus (garm.json, « sons »), sol qui tremble.
++var _pas_dans := 0.0
++func _compter_les_pas() -> void:
++	if fait_quoi in [Garm.DORT, Garm.TOMBE] or not is_on_floor():
++		return
++	_pas_dans -= Vector2(get_real_velocity().x, get_real_velocity().z).length() * get_physics_process_delta_time()
++	if _pas_dans <= 0.0:
++		_pas_dans = float(regles["sons"]["pas_m"])
++		get_node("/root/Sons").jouer_ou(str(regles["sons"]["pas"]), "", global_position)
++
++
+ func _changer(nouveau: Garm, secondes := 0.0) -> void:
+ 	fait_quoi = nouveau
+ 	epargner("couché, il dort" if nouveau == Garm.DORT else "")  # ennemi.gd : ni ciblé, ni blessé, sans barre
+@@ -503,7 +516,7 @@ func _se_ramasser(delta: float) -> void:
+ 	_signe.suivre(clampf(_depuis / _annonce, 0.0, 1.0))
+ 	if _reste <= 0.0:
+ 		corps.tenir("bond" if _coup_nom == "bond" else "debout")
+-		get_node("/root/Sons").jouer("coup_brutal", global_position)
++		_son_du_coup("elan")
+ 		_changer(Garm.BOND, _vole)
+ 
+ 
+@@ -588,7 +601,7 @@ func _mordre(delta: float) -> void:
+ 	if _reste > 0.0:
+ 		return
+ 	_lacher_le_signe(true)
+-	get_node("/root/Sons").jouer("coup_brutal", global_position)
++	_son_du_coup("elan")
+ 	var combat := _joueur.get_node("CombatJoueur")
+ 	if vers.length() > float(fiche["portee_m"]) or absf(_joueur.global_position.y - global_position.y) > 2.2:
+ 		fait.emit("evite", "morsure")
+@@ -627,13 +640,18 @@ func _preparer_l_eventail(nom := "griffe") -> void:
+ 	_changer(Garm.GRIFFE, _annonce)
+ 
+ 
++# Son élan et ses griffes ont leur son (garm.json, « sons ») ; sans les sons provisoires, l'ancien coup.
++func _son_du_coup(quoi: String) -> void:
++	get_node("/root/Sons").jouer_ou(str(regles["sons"].get(quoi, "")), "coup_brutal", global_position)
++
++
+ func _griffer(delta: float) -> void:
+ 	_tourner_vers(_sens, delta, 500.0)
+ 	_signe.suivre(clampf(_depuis / _annonce, 0.0, 1.0))
+ 	if _reste > 0.0:
+ 		return
+ 	corps.mordre(0.1)
+-	get_node("/root/Sons").jouer("coup_brutal", global_position)
++	_son_du_coup("griffe")
+ 	var pouvoirs: Node = _joueur.get_node("CombatJoueur").pouvoirs if _joueur != null else null
+ 	if _joueur != null and _est_dans_la_zone(_joueur) and not (pouvoirs != null and pouvoirs.en_esquive()):
+ 		_blesser(_coup_nom, _sens)
+diff --git a/scripts/navire/trappe_clouee.gd b/scripts/navire/trappe_clouee.gd
+index 241fc082b..a1785dda2 100644
+--- a/scripts/navire/trappe_clouee.gd
++++ b/scripts/navire/trappe_clouee.gd
+@@ -73,14 +73,15 @@ func _physics_process(delta: float) -> void:
+ 		_arracher(planches.pop_back())
+ 
+ 
+-# Trois coups, un silence. Rien d'écrit : on le voit au bois qui saute.
++# Trois coups, un silence. Rien d'écrit : on le voit au bois qui saute, et on l'entend de près
++# (portée du son, sons_provisoires.json). La pause arrête ce compte avec le reste.
+ func _faire_frapper(delta: float) -> void:
+ 	_frappe_dans -= delta
+ 	if _frappe_dans > 0.0:
+ 		return
+ 	_frappe_dans = float(_fiche["frappe_toutes_les_s"]) * randf_range(0.8, 1.3)
+ 	if _fiche["son"] != "":
+-		get_node("/root/Sons").jouer(_fiche["son"], global_position)
++		get_node("/root/Sons").jouer_ou(_fiche["son"], "", global_position)
+ 	for planche in planches:
+ 		var pose: float = (planche.get_meta("place") as Vector3).y
+ 		var saute := planche.create_tween()
+diff --git a/scripts/sons.gd b/scripts/sons.gd
+index 569355da6..87f5f264e 100644
+--- a/scripts/sons.gd
++++ b/scripts/sons.gd
+@@ -383,6 +383,28 @@ func jouer(evenement: String, position = null) -> Node:
+ 	return lecteur
+ 
+ 
++## Joue [param evenement] s'il est dans la table (un son provisoire, là où ils sont posés),
++## sinon [param repli] ; sans l'un ni l'autre, rien, et une ligne au journal la première fois.
++## Le premier de [param choix] (un nom, ou une liste de noms) qui a un son ici : le
++## provisoire, sinon l'ancien. Aucun : rien, sans avertir (un emplacement encore vide).
++func jouer_premier(choix: Variant, position = null) -> Node:
++	for evenement in (choix if choix is Array else [choix]):
++		if str(evenement) != "" and evenements.has(str(evenement)):
++			return jouer(str(evenement), position)
++	return null
++
++
++func jouer_ou(evenement: String, repli: String, position = null) -> Node:
++	if evenements.has(evenement):
++		return jouer(evenement, position)
++	if repli != "":
++		return jouer(repli, position)
++	if not _avertis.has(evenement):
++		_avertis[evenement] = true
++		get_node("/root/Debug").noter("sons", "%s : pas de son ici (sons provisoires éteints), rien n'est joué" % evenement)
++	return null
++
++
+ # Trente coups portés ensemble demandent 90 sons, et chacun coûte une demi-milliseconde :
+ # au-delà de « sons_par_image », les suivants se tairaient l'un l'autre. 0 : aucune limite.
+ func _trop_dans_cette_image() -> bool:
+diff --git a/scripts/test_sons_histoire.gd b/scripts/test_sons_histoire.gd
+new file mode 100644
+index 000000000..c1817a3e0
+--- /dev/null
++++ b/scripts/test_sons_histoire.gd
+@@ -0,0 +1,143 @@
++extends SceneTree
++## Les moments forts de l'histoire ont leur son provisoire, entendu de sa source et jamais
++## deux fois le même : porte du château, feu du phare, navire (bois et cloche), gardien des
++## orages (éveil, coup), Garm (réveil, pas, élan, griffes), dragon qui se pose, ombre chez Sauron,
++## les coups sous la trappe clouée du navire, les lances, le cercle et la griffe du sorcier.
++## Puis Garm pour de vrai : il se lève en grondant, et ses pas font trembler la cour.
++##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . -s res://scripts/test_sons_histoire.gd
++
++const SONS := ["porte_chateau_ouvre", "porte_chateau_ferme", "phare_feu_prend", "navire_grince", "navire_cloche",
++	"gardien_orages_eveil", "gardien_orages_frappe", "garm_reveil", "garm_pas", "dragon_se_pose", "ombre_apparait",
++	"garm_elan", "garm_griffe", "navire_trappe_frappe", "sorcier_lances", "sorcier_cercle", "sorcier_griffe"]
++const COUR := "res://scenes/mondes/cour_de_garm.tscn"
++
++var _echecs := 0
++var _lignes: Array[String] = []
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _verifier(ok: bool, texte: String) -> void:
++	print(("[OK] " if ok else "[ECHEC] ") + texte)
++	if not ok:
++		_echecs += 1
++
++
++func _lire(chemin: String) -> Dictionary:
++	return JSON.parse_string(FileAccess.get_file_as_string(chemin))
++
++
++func _lancer() -> void:
++	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
++	_la_table()
++	_les_fiches()
++	await _jouer_ou()
++	await _garm()
++	print("=== %d échec(s) ===" % _echecs)
++	quit(1 if _echecs > 0 else 0)
++
++
++func _la_table() -> void:
++	print("\n-- La table --")
++	var provisoires: Dictionary = _lire("res://scripts/bdd/data/sons_provisoires.json")["evenements"]
++	for nom: String in SONS:
++		var fiche: Dictionary = provisoires.get(nom, {})
++		var fichiers: Array = fiche.get("fichiers", [])
++		_verifier(fichiers.size() >= 2 and fichiers.all(func(c: String) -> bool: return ResourceLoader.exists(c)),
++			"%s : %d variantes, toutes là" % [nom, fichiers.size()])
++		_verifier(float(fiche.get("portee", 0.0)) > 0.0, "%s s'entend de sa source, jusqu'à %s m" % [nom, fiche.get("portee")])
++
++
++func _les_fiches() -> void:
++	print("\n-- Les fiches qui les demandent --")
++	var navire := _lire("res://scripts/bdd/data/navire_fantome.json")
++	_verifier(navire["cloche"]["son"] == "navire_cloche" and navire["grince"]["son"] == "navire_grince", "le navire : sa cloche et son bois")
++	var phare: Dictionary = _lire("res://scripts/bdd/data/essai/histoire/acte1b/lieux.json")
++	_verifier(JSON.stringify(phare).contains("\"son\":\"phare_feu_prend\""), "le feu du phare qui prend")
++	var garm := _lire("res://scripts/bdd/data/garm.json")
++	_verifier(garm["sons"]["reveil"] == "garm_reveil" and garm["sons"]["pas"] == "garm_pas" and float(garm["sons"]["pas_m"]) > 1.0,
++		"Garm : son réveil et ses pas %s" % [garm["sons"]])
++	_verifier(garm["sons"].get("elan") == "garm_elan" and garm["sons"].get("griffe") == "garm_griffe", "Garm : son élan et ses griffes")
++	_verifier(navire["trappe"]["son"] == "navire_trappe_frappe", "le navire : les coups sous la trappe")
++	var sorcier: Dictionary = _lire("res://scripts/bdd/data/boss_final/sorcier.json")["sons"]
++	for cle: String in ["lances", "cercle", "griffe"]:
++		_verifier(sorcier[cle] == ["sorcier_" + cle, "coup_puissant"], "le sorcier, « %s » : son son, sinon l'ancien %s" % [cle, sorcier[cle]])
++
++
++func _jouer_ou() -> void:
++	print("\n-- Le son provisoire, sinon l'ancien --")
++	var sons := root.get_node("Sons")
++	Catalogue.choisir_reglages("essai")
++	await process_frame
++	await process_frame
++	_lignes.clear()
++	_verifier(sons.jouer_ou("garm_pas", "", Vector3(1.0, 0.0, 2.0)) != null, "carte d'essai : le son provisoire part")
++	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_pas en (1.0, 0.0, 2.0)")),
++		"situé, au journal %s" % [_lignes])
++	Catalogue.choisir_reglages("")
++	await process_frame
++	await process_frame
++	_lignes.clear()
++	_verifier(sons.jouer_ou("garm_pas", "", Vector3.ZERO) == null and sons.jouer_ou("garm_pas", "", Vector3.ZERO) == null,
++		"carte de jeu : rien")
++	_verifier(_lignes.filter(func(l: String) -> bool: return l.contains("garm_pas : pas de son ici")).size() == 1,
++		"et le journal le dit une fois %s" % [_lignes])
++	sons._dernier.clear()
++	var lecteur: Node = sons.jouer_ou("porte_chateau_ferme", "porte_ferme", Vector3.ZERO)
++	_verifier(lecteur != null and str(lecteur.stream.resource_path).contains("doorClose"), "la grande porte garde l'ancien son là-bas")
++	# Le sorcier : la liste de ses données, le premier qui existe ici.
++	_verifier(load("res://scripts/boss_final/sorcier/sorcier_neant.gd") != null, "le script du sorcier se lit")
++	sons._dernier.clear()
++	var ancien: Node = sons.jouer_premier(["sorcier_lances", "coup_puissant"], Vector3.ZERO)
++	_verifier(ancien != null and not str(ancien.stream.resource_path).contains("sorcier_lances"), "carte de jeu : ses lances gardent l'ancien coup")
++	_verifier(sons.jouer_premier(["", "rien_du_tout"], Vector3.ZERO) == null, "rien d'existant : rien")
++	Catalogue.choisir_reglages("essai")
++	await process_frame
++	await process_frame
++	sons._dernier.clear()
++	var neuf: Node = sons.jouer_premier(["sorcier_lances", "coup_puissant"], Vector3.ZERO)
++	_verifier(neuf != null and str(neuf.stream.resource_path).contains("sorcier_lances"), "carte d'essai : son son à lui")
++
++
++func _garm() -> void:
++	print("\n-- Garm se lève, puis court --")
++	root.get_node("Joueur").reinitialiser()
++	var monde := Node3D.new()
++	root.add_child(monde)
++	var heros: CharacterBody3D = load("res://scenes/player.tscn").instantiate()
++	monde.add_child(heros)
++	var cour: Node3D = load(COUR).instantiate()
++	monde.add_child(cour)
++	var garm: CharacterBody3D = cour.combat.garm
++	heros.global_position = Vector3(0.0, 0.2, 16.0)
++	for i in 30:
++		await physics_frame
++	_lignes.clear()
++	heros.global_position = Vector3(0.0, 0.2, 5.0)  # assez près : il se réveille
++	for i in 360:
++		root.get_node("Joueur").personnage.restaurer_tout()
++		if i % 60 == 0:  # le héros recule : Garm le suit, en courant
++			heros.global_position = garm.global_position + Vector3(0.0, 0.2, 9.0)
++		await physics_frame
++	var reveil := _lignes.filter(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_reveil en "))
++	var pas := _lignes.filter(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_pas en "))
++	_verifier(reveil.size() == 1, "il se lève en grondant, une fois %s" % [reveil])
++	_verifier(pas.size() >= 2, "ses pas s'entendent : %d en 6 s" % pas.size())
++	var fichiers := {}
++	var quel := RegEx.create_from_string("garm_pas_\\d\\.ogg")
++	for ligne: String in pas:
++		var trouve := quel.search(ligne)
++		if trouve != null:
++			fichiers[trouve.get_string()] = true
++	print("  pas joués : ", fichiers.keys())
++	# Son élan et ses griffes : leur son à eux, plus le coup brutal emprunté.
++	_lignes.clear()
++	root.get_node("Sons")._dernier.clear()
++	garm._son_du_coup("elan")
++	garm._son_du_coup("griffe")
++	_verifier(_lignes.any(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_elan en "))
++		and _lignes.any(func(l: String) -> bool: return l.begins_with("[sons] son provisoire : garm_griffe en ")),
++		"son élan et ses griffes ont leur son %s" % [_lignes.filter(func(l: String) -> bool: return l.contains("son provisoire"))])
++	monde.free()
