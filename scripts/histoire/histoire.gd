@@ -14,6 +14,7 @@ const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const SousTitre := preload("res://scripts/histoire/sous_titre.gd")
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
+const PlaceDUnMort := preload("res://scripts/histoire/place_d_un_mort.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -47,6 +48,7 @@ var _scripts := {}  # id d'étape -> nœud de son script
 var _ecoute: Node  # ecoute_du_jeu.gd : les vrais signaux du jeu
 var _cartes_ouvertes := 0
 var _caches := {}  # qui -> le nœud du mort, caché : son métier peut être repris
+var _places := {}  # qui -> ce qu'on lit à sa place (place_d_un_mort.gd)
 
 
 static func actif() -> bool:
@@ -751,10 +753,15 @@ func _cacher_les_morts() -> void:
 			pnj.process_mode = Node.PROCESS_MODE_DISABLED  # sa collision part avec lui
 			pnj.remove_from_group("pnj_amicaux")
 			get_node("/root/Debug").noter("histoire", "place vide : %s" % qui)
+			_places[qui] = PlaceDUnMort.poser(get_tree().current_scene, pnj,
+				Recit.personnages(deroulement.dossier)[qui].get("place", {}))
 
 
 # Il n'a pas bougé pendant qu'il était caché : sa place, son métier et sa boutique sont les siens.
 func _remontrer(pnj: Node3D, qui: String) -> void:
+	if is_instance_valid(_places.get(qui)):
+		_places[qui].queue_free()
+	_places.erase(qui)
 	var avant: Array = pnj.get_meta(&"histoire_avant", [Node.PROCESS_MODE_INHERIT, true])
 	pnj.remove_meta(&"histoire_avant")
 	pnj.process_mode = avant[0]
