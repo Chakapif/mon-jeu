@@ -278,3 +278,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/carte-du-nord.patch` (2421 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-carte-du-nord`.
 - **Étapes du travail** : Les terres du Nord : lac plus grand, berges douces, vraie neige et roche sans damier ; Les terres du Nord : routes en pente douce, ruines, pierres levées et colosse ; Les terres du Nord : une grande carte en cercle autour du lac ; Les systèmes suivent la carte ouverte : taille, places et données du monde ; Mondes : les systèmes peuvent lire leurs données selon le monde ouvert ; Mondes décrits par des données : relief, lieux, liste des cartes.
+
+## boss-sorcier
+- **Quoi** : le Sorcier : réglages de son combat.
+- **D'où** : `chantier-boss-sorcier`, commit 796073cf9b9745d2184e9f73ee82e1972a4637c3.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/boss-sorcier.patch` (239 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-boss-sorcier`.
+- **Étapes du travail** : Le Sorcier : la vue recule assez pour que sa tête reste sous sa barre de vie ; Boss final : la barre de vie du Sorcier part avec lui ; Pilote du Sorcier : évite les vrais fantômes, même pendant le gong ; BOSS_FINAL.md : les phases du Sorcier sont plus courtes en attendant ses nouvelles attaques ; Le Sorcier : jamais une attaque à parer trop près de celle d'un fantôme ; Le regard du Sorcier : il recule s'il est trop près, sinon la caméra le verrait encore de dos ; Le Sorcier : le passage s'ouvre toujours là où le joueur peut aller ; Pilote du Sorcier : contourne les armes, repart du bord d'un trou, et un test de ses trajets ; Fiche d'essai du boss final : le vrai Sorcier et deux de ses réglages ; Pilote du Sorcier : plus de boucle sans fin ni d'aller-retour devant un trou ; Pilote du Sorcier : il cherche d'où sauter ; une mort, une arme ou un élément perdu fait échouer le test ; Sorcier : la vue recule quand il grandit, la molette et la souris restent libres.

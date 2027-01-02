@@ -1,0 +1,239 @@
+diff --git a/BOSS_FINAL.md b/BOSS_FINAL.md
+index 0dfd3b0b7..419ce5ce5 100644
+--- a/BOSS_FINAL.md
++++ b/BOSS_FINAL.md
+@@ -73,6 +73,8 @@ Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre per
+ ### La durée
+ **Environ 23 minutes bien jouées** : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
+ 
++💡 **Pour l'instant, le Sorcier est plus court** : bien jouée, chacune de ses phases dure de 1 min 10 à 1 min 30, au lieu de 2 minutes. Au début, il n'a que deux attaques : plus long, il se répéterait. Quand ses nouvelles attaques seront là, sa vie sera calculée sur 180 s au lieu de 120 (`morceau_s`, dans `scripts/bdd/data/boss_final/ossature.json`).
++
+ ## Les règles générales
+ 
+ Elles valent pour les six combats. Il y en a peu, exprès : trop de variété rendrait le combat injouable.
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index b53dd8bc8..f04a5c00a 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -35,6 +35,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
+ | Ennemis qui s'entraident | jouable |
+ | Seize emplacements d'équipement | jouable |
+ | Gardiens des îles | jouable |
++| Gestes du boss final | jouable |
+ | Îles volantes | jouable |
+ | Sensation d'impact | jouable |
+ | Longue-vue : voler et viser | jouable |
+@@ -197,7 +198,7 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
+ 
+ **État** : en préparation (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
+ 
+-Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
++Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
+ 
+ - **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.
+ - **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.
+@@ -209,6 +210,8 @@ Le combat final, en construction : tout l'enchaînement est là, avec des manneq
+ | Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
+ | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
+ | Durée d'un cinquième de sa vie, joueur moyen (s) | 120 | 120 | `scripts/bdd/data/boss_final/ossature.json` |
++| Le Sorcier annonce chaque attaque (s) | 2.5 | 2.5 | `scripts/bdd/data/boss_final/sorcier.json` |
++| Le haut et le bas s'inversent toutes les (s) | 30 | 30 | `scripts/bdd/data/boss_final/sorcier.json` |
+ | Dernier duel (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
+ | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
+ 
+@@ -522,6 +525,25 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
+ | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
+ | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+ 
++## Gestes du boss final
++
++**État** : jouable (suivi : [#312](https://github.com/Chakapif/mon-jeu/issues/312))
++
++Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « bascule » : le haut et le bas s'inversent, un rayon efface le sol. « regard » : se retourner au gong. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.
++
++- **Où** : Très haut au-dessus de la carte : la commande y emmène, et ramène à la fin.
++- **Comment l'essayer** : Entrée, puis /geste bascule ou /geste regard ; /geste stop pour arrêter.
++- **Pour le mettre dans le jeu** : Rien à passer : ces essais servent à choisir. Le boss final reprendra les gestes gardés.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Bascule : secondes entre deux | 30 | 30 | `scripts/bdd/data/gestes/bascule.json` |
++| Bascule : durée du demi-tour (0 : d'un coup) | 1.4 | 1.4 | `scripts/bdd/data/gestes/bascule.json` |
++| Rayon : secondes entre deux | 20 | 20 | `scripts/bdd/data/gestes/bascule.json` |
++| Rayon : largeur du trou, en mètres | 4 | 4 | `scripts/bdd/data/gestes/bascule.json` |
++| Regard : tolérance autour du gong, en secondes | 0.4 | 0.4 | `scripts/bdd/data/gestes/regard.json` |
++| Regard : réussites pour finir | 3 | 3 | `scripts/bdd/data/gestes/regard.json` |
++
+ ## Îles volantes
+ 
+ **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 9446a1cec..ece86d102 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -79,10 +79,12 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Tour de guet ouverte (système `tour_ouverte`, `tour_ouverte.gd`, `scenes/tour_ouverte.tscn`) : salle ronde, escalier en colimaçon calculé par `escalier_colimacon.gd`, sommet plat. Mêmes règles que le donjon pour les ennemis.
+ - Portes qui s'ouvrent (`porte_battante.gd`, `scenes/porte_battante.tscn`) : `F` ouvre et referme, au donjon et à la tour. `F` y suit l'ordre commun de `touche_fouiller.gd`. Un clic droit bref fait comme `F` sur tout ce qui entre dans son `GROUPE` (coffre personnel, portes, canon). Les textes à portée viennent de `ToucheFouiller.invite()` : « Clic droit : … » sur la carte d'essai (`textes_clic_droit`), « F : … » sur la carte de jeu. `test_clic_droit_partout.gd` échoue si on en oublie un.
+ - Boss final (système `boss_final`, éteint, #300) : après la victoire sur le dragon volant, un portail noir s'ouvre au sommet des îles et mène au Sorcier, dans le Néant. `scripts/boss_final/ossature/combat_final.gd` décide de tout l'enchaînement ; les plateformes, les fantômes et le vrai Sorcier se branchent tout seuls dès que leur scène existe (`LISEZMOI.md` du même dossier). Règles partagées : `scripts/boss_final/commun/`. Nombres : `scripts/bdd/data/boss_final/`. Commandes d'essai, sans perte ni sauvegarde : `/phase`, `/plateforme`, `/element`, `/chrono`. `combat_joueur.gd` signale chaque coup porté (`coup_porte`).
++- Le Sorcier (`scripts/boss_final/sorcier/`) : `sorcier_neant.gd` décide QUAND (rythme, bascule, grands sorts, chute), chaque magie (`ombre.gd`, `vide.gd`, `neant.gd`) sait COMMENT. Une attaque = une fiche avec une « couleur » dans `sorcier.json` et ses fonctions `_annoncer_nom`, `_suivre_nom`, `_frapper_nom`. `pilote.gd` joue tout le combat (`test_boss_final_sorcier_pilote.gd`). `terrain.gd` remplace le disque du Néant par les deux dalles du geste « bascule » ; ce que le rayon efface ne revient pas de tout le combat. Quelle magie à quelle phase : `phases` dans `sorcier.json`. `combat_joueur.geler(sort, durée)` rend un sort inutilisable un moment.
+ - Vagues (`vagues.gd`, `vagues.json`) : chaque vague ajoute 10 % de vie et 5 % de dégâts, cinq fois moins après la vague 20, sans plafond (`Vagues.renfort()`, donné à l'ennemi par `renforcer()`). Toutes les dix vagues, des boss à la place des squelettes : la même hausse, comptée depuis la vague 10. Expérience et butin ne changent pas.
+ - Canon (`canon.gd`, `scenes/canon.tscn`, nœud `Essais/Canon`, réglages `canon.json`) au sommet de la tour de guet : clic droit ou `F` pour entrer, la souris vise, clic gauche pour partir. La courbe montrée et le vol viennent de `vol_plane.gd` (`prevoir()`, `tirer()`). Barrière de l'escalier des îles fermée : on ne peut ni viser les îles, ni y rester en planant depuis le canon.
+ - Piqué (système `pique`, dans `vol_plane.gd`, réglages `vol.json`) : en vol plané, avancer en regardant vers le bas (dès 25°) descend et accélère, vers le haut remonte en dépensant la vitesse. La jauge (`barre_vitesse.gd`, sous la mana) est la vitesse au-dessus de 20 m/s. On regagne au plus 70 % de la hauteur descendue : pas de vol infini. Le vol de combat ne change pas.
+ - Terminal de test : `Entrée`, puis `/aide`, `/vague 5`, `/kill`, `/immortel` (la vie s'arrête à 1) ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ; onglets privés avec « + », seul le premier va à l'assistant ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
++- Gestes du boss final (système `gestes_boss`) : `/geste bascule`, `/geste regard`, `/geste stop`. Un geste est une scène de `scenes/essais/gestes/`, créée au lancement à 600 m de haut et détruite à la fin ; ce qu'elle doit avoir est en tête de `gestes_boss.gd`. Pendant l'essai, la sauvegarde est suspendue (`Sauvegarde.suspendre()`), la mort devient un retour au départ (`Personnage.filet`), et tout est rendu à la fin.
+ 
+ Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
+ 
+diff --git a/README.md b/README.md
+index b11c7b2c5..9231943c1 100644
+--- a/README.md
++++ b/README.md
+@@ -72,7 +72,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
+ | (attaque lancée au clic droit, ou par un coup, un tir ou des poignards) | l'arme frappe seule la cible à portée toutes les 1 s, ou tire toutes les 2 s (carte d'essai) |
+ | B / C / J / M | sac / profil / journal de quête / carte |
+ | Échap | fermer le panneau ouvert ; sinon lâcher la cible ; sinon ouvrir le menu (reprendre, changer de carte, quitter) |
+-| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/kill`, `/immortel`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
++| Entrée | ouvrir le terminal, le jeu se met en pause : `/aide`, `/vague 5`, `/vague stop`, `/geste bascule`, `/kill`, `/immortel`, `/print` ou `/p` (`Tab` complète) ; la molette remonte dans les messages. « + » ajoute un onglet, double-clic pour le renommer ; l'onglet 1 est celui de l'assistant (carte d'essai ; partout avec `-- --terminal`) |
+ | F3 | capture d'écran, puis un commentaire facultatif : Entrée l'envoie, Échap envoie la capture seule (là où il y a le terminal) |
+ | F9 | couper ou remettre le son |
+ | F1 | interrupteurs et outils d'essai, aussi avec `/systeme` (carte d'essai) |
+diff --git a/TODO.md b/TODO.md
+index 60cece649..0a0aaa7f0 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -61,6 +61,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)
+ - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Que donner quand tout est légendaire ? Assez de légendaires dans les coffres (5 %) ? (#9)
+ - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
++- [ ] Carte d'essai : `/geste bascule` : amusant ? le demi-tour donne-t-il la nausée ? le violet se comprend-il sans lever la tête ?
++- [ ] Carte d'essai : `/geste regard` : amusant ? le gong est-il assez lourd et grave ? 0,4 s de tolérance, trop ou pas assez ?
+ - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
+ - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
+ - [ ] Carte d'essai : vent en vol : à écouter
+@@ -77,6 +79,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#274)
+ - [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)
+ - [ ] Carte d'essai : boss final, ossature avec des mannequins (système `boss_final`, éteint) : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
++- [ ] Carte d'essai : le Sorcier (`/phase 1` à `/phase 6`) : chaque attaque se comprend-elle du premier coup ? peut-on vraiment retourner ton ombre, la bascule et le regard contre lui ? trop dense, trop calme ?
+ 
+ ## Carte de jeu (Chakapif)
+ 
+diff --git a/scripts/bdd/data/boss_final/sorcier.json b/scripts/bdd/data/boss_final/sorcier.json
+new file mode 100644
+index 000000000..79f0de783
+--- /dev/null
++++ b/scripts/bdd/data/boss_final/sorcier.json
+@@ -0,0 +1,59 @@
++{
++	"_lisez_moi": "Le Sorcier dans le Néant (scripts/boss_final/sorcier/). Durées en secondes, distances en mètres, angles en degrés, « part » : part de 1. Les gestes de la bascule et du regard gardent leurs propres nombres (data/gestes/bascule.json et regard.json) ; « terrain » et « regard » ci-dessous remplacent ceux qui diffèrent.",
++	"phases": [
++		{ "_": "100 à 80 % : l'ombre", "magies": { "ombre": 1 }, "bascule": false, "grands": ["ombre"] },
++		{ "_": "80 à 60 % : le vide", "magies": { "vide": 3, "ombre": 1 }, "bascule": true, "grands": [] },
++		{ "_": "60 à 40 % : le néant", "magies": { "neant": 3, "vide": 1, "ombre": 1 }, "bascule": true, "grands": ["neant"] },
++		{ "_": "40 à 20 % : ombre et vide mélangées", "magies": { "ombre": 1, "vide": 1 }, "bascule": true, "grands": ["ombre"] },
++		{ "_": "20 à 0 % : les trois", "magies": { "ombre": 1, "vide": 1, "neant": 1 }, "bascule": true, "grands": ["neant", "ombre"] },
++		{ "_": "dernier duel : 10 s, un examen des dégâts, donc ni sceau ni bascule", "magies": { "ombre": 1, "vide": 1 }, "bascule": false, "grands": [] }
++	],
++	"rythme": {
++		"_": "Une attaque part dès que la précédente a touché : jamais plus de 2,5 s sans rien à faire. Un cycle : des rouges, puis une jaune. « rouges_par_cycle » : tirés au sort sans remise, jamais deux fois le même nombre de suite. « grand_apres_s » puis, au hasard entre les deux, « grand_toutes_les_s » : les grands sorts. « entre_deux_jaunes_s » : le bouclier dure 2 s puis met 5 s à revenir ; vaut aussi avec les jaunes des fantômes (« fantomes_jaunes »).",
++		"annonce_s": 2.5,
++		"debut_s": 1.0,
++		"rouges_par_cycle": [2, 3, 4],
++		"entre_deux_jaunes_s": 7.5,
++		"fantomes_jaunes": ["feu", "foudre"],
++		"grand_apres_s": 12.0,
++		"grand_toutes_les_s": [18.0, 26.0]
++	},
++	"bascule": { "toutes_les_s": 30.0, "annonce_s": 2.5, "fige_avant_s": 1.0, "retombe_s": 0.5 },
++	"deplacement": { "vitesse": 5.0, "distance": 5.0, "distance_par_metre": 0.5, "rayon_max": 21.0 },
++	"cause_de_chute_s": 3.0,
++	"camera": { "_": "Plus il est grand, plus la vue recule, pour garder sa tête à l'écran, sous sa barre de vie. La molette et la souris restent libres.", "des_m": 5.0, "recul_par_metre": 1.8, "vitesse": 4.0 },
++	"a_terre": { "duree_s": 8.0, "chute_s": 1.5 },
++	"couleurs": { "rouge": "#ff2a1f", "jaune": "#ffd21f", "ombre": "#1a0f2e", "vide": "#5b3dff" },
++	"_attaques": "Une fiche avec une « couleur » est une attaque, tirée au sort parmi celles de sa magie et de sa couleur : celle qui a le moins servi d'abord. En ajouter une : sa fiche ici, ses fonctions dans la magie (magie.gd).",
++	"ombre": {
++		"lances": { "couleur": "rouge", "nombre": 3, "ecart_deg": 24.0, "longueur": 14.0, "longueur_par_metre": 1.0, "largeur": 3.0, "hauteur": 2.5, "pas": 1.6, "erreur": ["eau", "lances"] },
++		"griffe": { "couleur": "jaune", "portee": 12.0, "portee_par_metre": 1.5, "rayon": 2.2, "erreur": ["eau", "griffe"] },
++		"ton_ombre": {
++			"_": "« part_sur_lui » : ce que ses coups font au Sorcier, par rapport à ceux du joueur. « coups_pour_tomber » : à ce nombre de coups reçus d'elle, il est à terre.",
++			"retard_s": 2.5, "duree_s": 12.0, "contact": 0.9, "part_sur_lui": 0.5, "coups_pour_tomber": 3, "largeur_du_tir": 1.2, "erreur": ["feu", "ombre"]
++		}
++	},
++	"vide": {
++		"implosion": { "couleur": "rouge", "rayon": 5.0, "portee_aspiration": 14.0, "aspiration": 4.0, "erreur": ["terre", "implosion"] },
++		"orbe": { "couleur": "jaune", "rayon": 0.9, "avale_a": 1.6, "retour_s": 0.5, "part_de_vie": 0.01, "erreur": ["terre", "orbe"] }
++	},
++	"neant": {
++		"rayon": { "couleur": "rouge", "toutes_les_s": 20.0 },
++		"sceau": { "couleur": "jaune", "duree_s": 10.0, "rayon": 2.2, "erreur": ["eau", "sceau"] },
++		"regard": { "distance": 12.0, "distance_par_metre": 0.8, "derriere_la_camera": 2.0, "trou": 4.0, "duree_s": 5.0 }
++	},
++	"terrain": { "_": "« saut_sur_m » : le trou qu'un joueur saute sans peine ; le passage s'ouvre toujours là où il peut aller.", "rayon_dalle_m": 25.0, "saut_sur_m": 6.0 },
++	"regard": {},
++	"sons": {
++		"rouge": "foudre_echo",
++		"jaune": "portail_grave_ouverture",
++		"lances": "coup_puissant",
++		"griffe": "coup_puissant",
++		"implosion": "foudre",
++		"orbe": "foudre_echo",
++		"rayon": "foudre",
++		"sceau": "portail_grave_fermeture",
++		"bascule_annonce": "portail_grave_ouverture",
++		"bascule": "foudre_echo"
++	}
++}
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index 297fcf21f..d33c9914f 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -38,5 +38,6 @@
+ 	"pique": true,
+ 	"longue_vue": true,
+ 	"textes_clic_droit": true,
+-	"attaque_1_zone": true
++	"attaque_1_zone": true,
++	"gestes_boss": true
+ }
+diff --git a/scripts/bdd/data/fiches_essais/boss_final.json b/scripts/bdd/data/fiches_essais/boss_final.json
+index bbb3a8b84..9109f32c1 100644
+--- a/scripts/bdd/data/fiches_essais/boss_final.json
++++ b/scripts/bdd/data/fiches_essais/boss_final.json
+@@ -1,7 +1,7 @@
+ {
+ 	"id": "boss_final",
+ 	"nom": "Boss final : le Sorcier dans le Néant",
+-	"description": "Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.",
++	"description": "Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.",
+ 	"ou": "Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.",
+ 	"lieu": null,
+ 	"comment": "L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.",
+@@ -27,6 +27,16 @@
+ 			"fichier": "scripts/bdd/data/boss_final/ossature.json",
+ 			"cle": "sorcier.morceau_s"
+ 		},
++		{
++			"nom": "Le Sorcier annonce chaque attaque (s)",
++			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
++			"cle": "rythme.annonce_s"
++		},
++		{
++			"nom": "Le haut et le bas s'inversent toutes les (s)",
++			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
++			"cle": "bascule.toutes_les_s"
++		},
+ 		{
+ 			"nom": "Dernier duel (s)",
+ 			"fichier": "scripts/bdd/data/boss_final/ossature.json",
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index b3efd5c40..8f477ef85 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -42,5 +42,6 @@
+ 	"longue_vue": false,
+ 	"textes_clic_droit": false,
+ 	"boss_final": false,
+-	"attaque_1_zone": false
++	"attaque_1_zone": false,
++	"gestes_boss": false
+ }
