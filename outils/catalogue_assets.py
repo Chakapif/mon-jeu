@@ -4,6 +4,7 @@
 Usage : python3 outils/catalogue_assets.py
 "Utilise" = le fichier est cite (chemin res://) par le jeu, ou par un fichier
 lui-meme utilise. Les tests et les scripts de outils/ ne comptent pas.
+Demande un reglage local : voir outils/banque/lignes_sautees.py.
 """
 import collections
 import json
@@ -11,9 +12,14 @@ import os
 import re
 import struct
 import subprocess
+import sys
 from urllib.parse import unquote
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RACINE, "outils", "banque"))
+import lignes_sautees  # noqa: E402
+
+saute = lignes_sautees.lire()
 MODELES = (".glb", ".gltf", ".fbx", ".obj", ".dae")
 IMAGES = (".png", ".jpg", ".svg", ".webp")
 SONS = (".ogg", ".wav", ".mp3")
@@ -128,7 +134,7 @@ def type_modele(chemin, nom):
 modeles = collections.defaultdict(lambda: {"formats": set(), "utilise": False})
 autres = collections.defaultdict(lambda: collections.defaultdict(list))
 for chemin in sorted(fichiers):
-    if not chemin.startswith(("assets/", "banque/")):
+    if not chemin.startswith(("assets/", "banque/")) or saute(chemin):
         continue
     base, ext = os.path.splitext(os.path.basename(chemin))
     ext = ext.lower()

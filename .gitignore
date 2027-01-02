@@ -9,3 +9,6 @@ build/
 
 # Cache de Python (outils/)
 __pycache__/
+
+# Réglages locaux des outils
+outils/**/*.local.txt

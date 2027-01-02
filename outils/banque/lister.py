@@ -4,12 +4,15 @@
 python3 outils/banque/lister.py              réécrit outils/banque/LISTE.md
 python3 outils/banque/lister.py --verifier   code 1 si la liste n'est plus à jour
 python3 outils/banque/lister.py --depuis origin/main   lit les SOURCES.md dans git (copie sans banque/)
+Demande un réglage local : voir lignes_sautees.py, à côté.
 """
 import argparse
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+import lignes_sautees
 
 DEPOT = Path(__file__).resolve().parents[2]
 SORTIE = DEPOT / "outils/banque/LISTE.md"
@@ -126,13 +129,14 @@ def sources(depuis):
 
 
 def ecrire(packs):
-    rangs = [r for pack, texte in packs.items() for r in lire_pack(pack, texte)]
+    saute = lignes_sautees.lire()
+    rangs = [r for pack, texte in packs.items() for r in lire_pack(pack, texte) if not saute(" ".join(r))]
     manque = sum(not r[2] or not r[3] for r in rangs)
     lignes = ["# Liste de la banque", "",
               "Écrite par `outils/banque/lister.py` d'après les `SOURCES.md` de `banque/` : ne pas la corriger à la main,",
               "corriger le `SOURCES.md` du pack puis relancer. Les modèles ne sont jamais listés ici que par leur nom ; la",
               "licence qui fait foi est celle de la page d'origine. Un « ? » : la source ne le dit pas, à lire.", "",
-              f"{len(packs)} packs, {len(rangs)} lignes, {manque} à compléter.", "",
+              f"{len({r[0] for r in rangs})} packs, {len(rangs)} lignes, {manque} à compléter.", "",
               "| Pack | Nom | Auteur | Licence | Lien |", "|---|---|---|---|---|"]
     for pack, nom, auteur, lic, lien in rangs:
         lignes.append("| " + " | ".join(x.replace("|", "/") or "?" for x in (f"`{pack}`", nom, auteur, lic, lien)) + " |")
