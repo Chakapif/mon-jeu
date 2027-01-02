@@ -57,3 +57,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/grand_siege/seigneur.gd`, `scripts/test_seigneur_du_siege.gd`.
 - **Changements** : `reserve/changements/siege-seigneur-2.patch` (76 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## train-d73
+- **Quoi** : siège : la foule et les soldats qui blessent ; trop cher pour l'image.
+- **D'où** : `chantier-train-d73`, commit d3d7376af8ea9d7cf363db5121f785c7ece2b0c7.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/mesurer_bataille.gd`, `reserve/autres-versions/chantier-train-d73/scripts/grand_siege/archer.gd`, `reserve/autres-versions/chantier-train-d73/scripts/grand_siege/flot.gd`, `reserve/autres-versions/chantier-train-d73/scripts/grand_siege/soldat_simple.gdshader`, `reserve/autres-versions/chantier-train-d73/scripts/test_flot_du_siege.gd`, `reserve/autres-versions/chantier-train-d73/scripts/test_soldats_du_siege.gd`.
+- **Changements** : `reserve/changements/train-d73.patch` (1646 lignes). À relire et reposer à la main, pas à appliquer tel quel.
