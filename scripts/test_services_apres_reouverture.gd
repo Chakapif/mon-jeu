@@ -119,6 +119,8 @@ func _sans_vendeur() -> Array[String]:
 
 
 func _etat() -> Dictionary:
+	# Le stock se tire à la première visite (fenetre_marchand.gd).
+	_joueur.marchand.renouveler_si_besoin(_joueur.quetes, RandomNumberGenerator.new(), _joueur.personnage.obtenir_niveau())
 	var gens: Array[String] = []
 	for pnj: Node in get_nodes_in_group("pnj_amicaux"):
 		if (pnj as Node3D).is_visible_in_tree():
