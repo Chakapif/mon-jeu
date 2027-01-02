@@ -1,0 +1,26 @@
+{
+ "uid": "93545b2c370c4152a4ada6471f84fb9d",
+ "nom": "Animal - 3D Scan - Pig",
+ "auteur": "3DSKScans",
+ "compte": "3DSKScans",
+ "licence": "CC-BY 4.0",
+ "triangles": 460762,
+ "gestes": 0,
+ "likes": 13,
+ "vues_sketchfab": 507,
+ "adresse": "https://sketchfab.com/3d-models/93545b2c370c4152a4ada6471f84fb9d",
+ "tags": [
+  "mesh",
+  "3d",
+  "texture",
+  "scan",
+  "zbrush",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 022)",
+ "sujet": "cochons",
+ "ou_dans_le_jeu": "marcassin naturalisé (vrai pelage rayé) : sous-bois, ou trophée chez un chasseur ; ne bouge pas, très beau",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

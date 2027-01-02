@@ -1,0 +1,28 @@
+{
+ "uid": "6d78fe9cec03483ba6d3e4ff30dc6265",
+ "nom": "Pig",
+ "auteur": "BojanBabic",
+ "compte": "bokadigimon",
+ "licence": "CC-BY 4.0",
+ "triangles": 34312,
+ "gestes": 1,
+ "likes": 125,
+ "vues_sketchfab": 5469,
+ "adresse": "https://sketchfab.com/3d-models/6d78fe9cec03483ba6d3e4ff30dc6265",
+ "tags": [
+  "body",
+  "pig",
+  "animals",
+  "props",
+  "skinned",
+  "animation3d",
+  "rigged-character",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 028)",
+ "sujet": "cochons",
+ "ou_dans_le_jeu": "cochon dans la porcherie ou la cour d'une ferme, animé",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

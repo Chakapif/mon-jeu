@@ -1,0 +1,25 @@
+{
+ "uid": "196bb78e6e6343888d09f468a6a9dbc7",
+ "nom": "Sheep-Test (Non-Commercial)",
+ "auteur": "Nyilonelycompany",
+ "compte": "Nyilonelycompany",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 85190,
+ "gestes": 2,
+ "likes": 50,
+ "vues_sketchfab": 3595,
+ "adresse": "https://sketchfab.com/3d-models/196bb78e6e6343888d09f468a6a9dbc7",
+ "tags": [
+  "sheep",
+  "animals",
+  "myanmar",
+  "animal",
+  "nyilonelycompany"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 038)",
+ "sujet": "moutons",
+ "ou_dans_le_jeu": "troupeau de moutons sur les collines, avec le berger ; laine épaisse, deux gestes",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
