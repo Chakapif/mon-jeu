@@ -232,3 +232,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-graines-des-boss`, commit ce7c32909f7d0d90058cb117b816f3af7eee26a4.
 - **Essayé** : non, son auteur le dit.
 - **Changements** : `reserve/changements/graines-des-boss.patch` (68 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## titres-statue
+- **Quoi** : photo de la statue.
+- **D'où** : `chantier-titres-statue`, commit 34ab10a03d74afc60a88084c9dd1f56a1a2b5001.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/titres-statue.patch` (60 lignes). À relire et reposer à la main, pas à appliquer tel quel.

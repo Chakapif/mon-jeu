@@ -1,0 +1,60 @@
+diff --git a/outils/photo_statue.gd b/outils/photo_statue.gd
+index 36a237027..1af9724c8 100644
+--- a/outils/photo_statue.gd
++++ b/outils/photo_statue.gd
+@@ -15,6 +15,7 @@ const PORTES := {"arme": "epee:rare", "bouclier": "ecu", "casque": "casque", "to
+ 
+ var _oeil := Camera3D.new()
+ var _clartes := {}
++var _statue: Node3D
+ 
+ 
+ func _initialize() -> void:
+@@ -25,6 +26,8 @@ func _lancer() -> void:
+ 	var args := OS.get_cmdline_user_args()
+ 	var dossier: String = args[0] if not args.is_empty() else "/tmp/"
+ 	root.size = TAILLE
++	# Le rendu logiciel est lent : rien ne se dessine pendant les attentes, seulement les photos.
++	RenderingServer.render_loop_enabled = false
+ 	root.get_node("Sauvegarde").actif = false
+ 	Catalogue.choisir_reglages("essai")
+ 	change_scene_to_file(CARTE)
+@@ -42,6 +45,8 @@ func _lancer() -> void:
+ 	var exploits: Node = get_first_node_in_group("exploits")
+ 	exploits._poser_la_statue()
+ 	var statue: Node3D = exploits.statue
++	_statue = statue
++	print("statue dressée : ", statue.global_position)
+ 	statue.visites.set_physics_process(false)
+ 	for toile in root.find_children("*", "CanvasLayer", true, false):
+ 		toile.visible = false
+@@ -58,12 +63,13 @@ func _lancer() -> void:
+ 			habitant = pnj
+ 	if habitant != null and statue.visites.faire_venir(habitant):
+ 		statue.visites.set_physics_process(true)
+-		for i in 60 * 30:
++		for i in 60 * 20:
+ 			await physics_frame
+ 			if statue.visites.etat == 2:  # REGARDE
+ 				break
+ 		await _attendre(1.5)
+ 		statue.visites.set_physics_process(false)
++		print("habitant : état %d, à %.1f m" % [statue.visites.etat, (habitant.global_position - pied).length()])
+ 	else:
+ 		print("aucun habitant n'est venu")
+ 	await _photo(dossier + "statue_loin.jpg", Vector3(64.0, 3.6, -8.0), pied + Vector3.UP * 2.0)
+@@ -99,9 +105,14 @@ func _faire_nuit(oui: bool) -> void:
+ func _photo(chemin: String, depuis: Vector3, vers: Vector3) -> void:
+ 	_oeil.make_current()
+ 	_oeil.look_at_from_position(depuis, vers)
++	RenderingServer.render_loop_enabled = true
++	var gravure: SubViewport = _statue.gravure
++	gravure.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # elle ne s'est pas dessinée, rendu coupé
+ 	for i in 6:
+ 		await process_frame
++	gravure.render_target_update_mode = SubViewport.UPDATE_DISABLED
+ 	await RenderingServer.frame_post_draw
++	RenderingServer.render_loop_enabled = false
+ 	var image := root.get_texture().get_image()
+ 	image.convert(Image.FORMAT_RGB8)
+ 	image.save_jpg(chemin, 0.88)
