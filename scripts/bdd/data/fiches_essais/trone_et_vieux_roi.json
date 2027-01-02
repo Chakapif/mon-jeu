@@ -22,6 +22,11 @@
 			"cle": "place"
 		},
 		{
+			"nom": "Sa taille (1 : 1,90 m debout)",
+			"fichier": "scripts/bdd/data/essai/osric.json",
+			"cle": "taille"
+		},
+		{
 			"nom": "Son geste (assis, debout)",
 			"fichier": "scripts/bdd/data/essai/osric.json",
 			"cle": "geste"

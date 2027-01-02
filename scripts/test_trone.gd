@@ -74,6 +74,7 @@ func _lancer() -> void:
 	_verifier(haut - SOL > 3.5 and haut - SOL < 4.5, "les pierres levées montent à %.1f m au-dessus du sol" % (haut - SOL))
 	var dossier := (trone.get_node("FormeDossier") as CollisionShape3D).shape as BoxShape3D
 	_verifier(dossier.size.y > 2.8 and dossier.size.y < 3.3, "un dossier de %.1f m, à la mesure du vieux roi assis" % dossier.size.y)
+	_verifier(dossier.size.x < 2.0, "et à sa carrure : %.2f m de large" % dossier.size.x)
 	var pierre: Material = trone.get("pierre")
 	var pose := pierre != null and pierre.resource_path == PIERRE_DE_LA_SALLE
 	for d: MeshInstance3D in dessins:
@@ -85,7 +86,7 @@ func _lancer() -> void:
 		plissees = plissees and d.material_override != null and d.visibility_range_end > 0.0 and d.get_aabb().size.z > 0.06
 	_verifier(plissees, "deux tentures plissées, de toile teinte (%d)" % tentures.size())
 	var assise: Vector3 = ici.call((trone.get_node("Assise") as Node3D).global_position)
-	_verifier(absf(assise.y - SOL - 1.03) < 0.05 and absf(assise.x) < 0.05, "l'assise à %.2f m du sol, au milieu, pour le vieux roi" % (assise.y - SOL))
+	_verifier(absf(assise.y - SOL - 1.146) < 0.05 and absf(assise.x) < 0.05, "l'assise à %.2f m du sol, au milieu, pour le vieux roi" % (assise.y - SOL))
 	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
 	var vers := func(a: Vector3, b: Vector3) -> Dictionary:
 		var de: Vector3 = batiment.to_global(a)
@@ -94,10 +95,10 @@ func _lancer() -> void:
 	_verifier(choc.get("collider") == trone, "en marchant vers lui, on bute sur le trône (%s)" % choc.get("collider"))
 	var vu: Dictionary = vers.call(Vector3(0, SOL + 1.6, 5.0), Vector3(0, SOL + 1.6, -5.5))
 	_verifier(vu.get("collider") == trone, "de la porte, on le voit en face, rien devant (%s)" % vu.get("collider"))
-	for x: float in [-0.27, 0.27]:  # sous ses pieds (geste « assis » : 0,40 à 0,47 m sous l'assise)
-		var pied: Dictionary = vers.call(Vector3(x, assise.y - 0.2, assise.z + 0.6), Vector3(x, SOL, assise.z + 0.6))
+	for x: float in [-0.32, 0.32]:  # sous ses semelles (geste « assis », à sa taille : 0,50 m sous l'assise)
+		var pied: Dictionary = vers.call(Vector3(x, assise.y - 0.2, assise.z + 0.72), Vector3(x, SOL, assise.z + 0.72))
 		var sous: float = ici.call(pied.get("position", Vector3.ZERO)).y if not pied.is_empty() else SOL
-		_verifier(pied.get("collider") == trone and assise.y - sous > 0.38 and assise.y - sous < 0.5,
+		_verifier(pied.get("collider") == trone and assise.y - sous > 0.46 and assise.y - sous < 0.54,
 			"ses pieds posent sur le marchepied, %.2f m sous l'assise" % (assise.y - sous))
 	var coffre := ici.call((donjon.get_node("PlaceCoffrePersonnel") as Node3D).global_position) as Vector3
 	_verifier(absf(coffre.x) > 3.0, "le coffre personnel est sur le côté, loin du trône (%s)" % coffre.snappedf(0.01))
