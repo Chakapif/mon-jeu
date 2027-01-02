@@ -1,0 +1,26 @@
+{
+ "uid": "48caf8a64509421b9d8845e8b95bdac1",
+ "nom": "Arctic Hare",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 29188,
+ "gestes": 0,
+ "likes": 7,
+ "vues_sketchfab": 536,
+ "adresse": "https://sketchfab.com/3d-models/48caf8a64509421b9d8845e8b95bdac1",
+ "tags": [
+  "rabbit",
+  "museum",
+  "hare",
+  "naturalhistory",
+  "arctic",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 026)",
+ "sujet": "petites_betes",
+ "ou_dans_le_jeu": "lièvre blanc d'hiver dans la neige du Nord : presque une bête de légende",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

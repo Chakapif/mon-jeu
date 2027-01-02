@@ -1,0 +1,25 @@
+{
+ "uid": "56e3d41fcab24b6699abf536419b7c47",
+ "nom": "American Crow",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 36674,
+ "gestes": 0,
+ "likes": 43,
+ "vues_sketchfab": 2195,
+ "adresse": "https://sketchfab.com/3d-models/56e3d41fcab24b6699abf536419b7c47",
+ "tags": [
+  "bird",
+  "crow",
+  "museum",
+  "naturalhistory",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 013)",
+ "sujet": "oiseaux",
+ "ou_dans_le_jeu": "corneille sur une clôture, un gibet ou un champ moissonné",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

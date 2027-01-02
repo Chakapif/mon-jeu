@@ -1,0 +1,24 @@
+{
+ "uid": "871a80f891c44ccebf1697d34a24c9db",
+ "nom": "Eastern Gray Squirrel",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 50688,
+ "gestes": 0,
+ "likes": 4,
+ "vues_sketchfab": 451,
+ "adresse": "https://sketchfab.com/3d-models/871a80f891c44ccebf1697d34a24c9db",
+ "tags": [
+  "squirrel",
+  "museum",
+  "naturalhistory",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 012)",
+ "sujet": "petites_betes",
+ "ou_dans_le_jeu": "écureuil sur une branche ou une souche de la forêt",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

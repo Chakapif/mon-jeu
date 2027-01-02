@@ -1,0 +1,26 @@
+{
+ "uid": "e0f2d244cdd74403a9a1796eb9951981",
+ "nom": "Ruffed Grouse",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 24508,
+ "gestes": 0,
+ "likes": 20,
+ "vues_sketchfab": 700,
+ "adresse": "https://sketchfab.com/3d-models/e0f2d244cdd74403a9a1796eb9951981",
+ "tags": [
+  "bird",
+  "museum",
+  "naturalhistory",
+  "grouse",
+  "ruffed",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 006)",
+ "sujet": "oiseaux",
+ "ou_dans_le_jeu": "gélinotte dans le sous-bois de la forêt du Nord",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

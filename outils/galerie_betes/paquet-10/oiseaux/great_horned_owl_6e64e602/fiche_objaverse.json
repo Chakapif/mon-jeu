@@ -1,0 +1,25 @@
+{
+ "uid": "6e64e602bc7447afacdf63669128f367",
+ "nom": "Great Horned Owl",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 44278,
+ "gestes": 0,
+ "likes": 17,
+ "vues_sketchfab": 1012,
+ "adresse": "https://sketchfab.com/3d-models/6e64e602bc7447afacdf63669128f367",
+ "tags": [
+  "owl",
+  "bird",
+  "museum",
+  "naturalhistory",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 036)",
+ "sujet": "oiseaux",
+ "ou_dans_le_jeu": "grand-duc sur un rocher ou une ruine, la nuit",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

@@ -1,0 +1,24 @@
+{
+ "uid": "687667d848954107b4302ef0393f82c2",
+ "nom": "American Badger",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 31586,
+ "gestes": 0,
+ "likes": 13,
+ "vues_sketchfab": 1120,
+ "adresse": "https://sketchfab.com/3d-models/687667d848954107b4302ef0393f82c2",
+ "tags": [
+  "museum",
+  "badger",
+  "naturalhistory",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 018)",
+ "sujet": "petites_betes",
+ "ou_dans_le_jeu": "blaireau devant son terrier, au pied d'un vieux chêne",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
