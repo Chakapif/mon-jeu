@@ -94,7 +94,7 @@
 		"coffre": {"faire": "Clic droit sur le coffre, puis glisse un objet.", "regarder": "Ce coffre survit à ta mort."},
 		"bois": {"faire": "Clic droit bref sur un tronc, tout près.", "regarder": "Le rythme."},
 		"pierre": {"faire": "Clic droit bref, tout contre.", "regarder": "Le rocher sert aussi d'abri."},
-		"depecer": {"faire": "Bats ces bêtes, fouille un corps, puis clic droit de nouveau, tout près. Choisis ce que tu gardes. Un mort, lui, ne se dépèce pas : ses os sont dans son butin.", "regarder": "Ce que tu gagnes vaut-il le temps passé ?"},
+		"depecer": {"faire": "Bats l'éléphant, fouille son corps, puis clic droit de nouveau, tout près. Choisis ce que tu gardes. Un mort, lui, ne se dépèce pas : ses os sont dans son butin.", "regarder": "Ce que tu gagnes vaut-il le temps passé ?"},
 		"forger": {"faire": "Choisis une pièce et une qualité, puis « Forger ». Bouger arrête le travail.", "regarder": "Comprends-tu ce qu'il te manque pour forger ?"},
 		"maison": {"faire": "Le bouton donne des bûches. 1 : sol, 2 : mur, 3 : porte, 4 : toit.", "regarder": "Poser et reprendre une pièce est-il simple ?"},
 		"lit": {"faire": "Loin des ennemis, quelques secondes.", "regarder": "La vie et la mana remontent."},

@@ -86,6 +86,12 @@ func _tester_la_liste() -> void:
 	for id: String in ["squelette_guerrier", "squelette_golem", "noye_gabier", "necromancien", "seigneur_draugr",
 			"roi_du_tumulus", "garde_du_tumulus", "veille_de_l_eglise", "gobelin_voleur", "gardien_geant", "infernal"]:
 		_verifier(id in morts, "%s n'est pas une bête" % id)
+	# Le bouton « Y aller » de la liste « À tester » mène près d'une bête posée sur la carte.
+	var lignes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/a_tester.json"))["listes"]["essai"]["lignes"]
+	var la: Array = lignes.filter(func(l: Dictionary) -> bool: return l["id"] == "depecer")[0].get("lieu", [])
+	var postes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/essai/elephants_guerre.json"))["postes"]
+	_verifier(la.size() == 3 and postes.any(func(p: Dictionary) -> bool: return Vector2(p["x"] - la[0], p["z"] - la[2]).length() < 30.0),
+		"« Y aller » mène près de l'éléphant (%s)" % [la])
 
 
 func _tester_un_mort() -> void:

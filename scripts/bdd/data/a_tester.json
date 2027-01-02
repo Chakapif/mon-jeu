@@ -612,8 +612,8 @@
 				},
 				{
 					"id": "depecer",
-					"texte": "Dépèce une bête : clic droit sur son corps fouillé",
-					"commande": "/ennemis_appeler dragonnet 2",
+					"texte": "Dépèce l'éléphant : clic droit sur son corps fouillé",
+					"lieu": [160.0, 1.0, 55.0],
 					"trace": "\\[metier\\] dépecé "
 				},
 				{
