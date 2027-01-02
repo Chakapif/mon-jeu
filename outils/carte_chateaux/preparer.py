@@ -84,8 +84,8 @@ def main():
         x = subprocess.run(['godot', '--headless', '--path', str(projet), '--import'], capture_output=True, text=True)
     erreurs = [l for l in (x.stdout + x.stderr).splitlines() if re.search('ERROR', l)]
     shutil.copy(ICI / 'paquet.gd', projet / 'paquet.gd')
-    y = subprocess.run(['godot', '--headless', '--path', str(projet), '-s', 'res://paquet.gd', '--', str(sortie / 'carte-chateaux.pck')], capture_output=True, text=True)
-    print('\n'.join(erreurs[:10])); print(y.stdout[-1500:])
+    y = subprocess.run(['godot', '--headless', '--path', str(projet), '-s', 'res://paquet.gd', '--', str(sortie / 'carte-chateaux.pck'), *[i for i in voulus if fiches[i].get('corps_simple')]], capture_output=True, text=True)
+    print('\n'.join(erreurs[:10])); print(y.stdout[-3000:], y.stderr[-1500:])
     (sortie / 'CREDITS.txt').write_text('\n'.join(credits) + '\n', encoding='utf-8')
     (sortie / 'bilan.json').write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding='utf-8')
     return y.returncode

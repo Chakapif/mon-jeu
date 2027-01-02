@@ -1,7 +1,7 @@
 {
-	"_lisez_moi": "D'où vient chaque modèle de la carte des châteaux, et ce qu'on en garde (preparer.py). « triangles » et « image » : au plus. Le nom de chaque modèle est son numéro dans la galerie. « tour » : degrés pour mettre l'entrée devant. Les archives sont dans la banque du serveur, jamais dans le dépôt.",
+	"_lisez_moi": "D'où vient chaque modèle de la carte des châteaux, et ce qu'on en garde (preparer.py). « triangles » et « image » : au plus. Le nom de chaque modèle est son numéro dans la galerie. « tour » : degrés pour mettre l'entrée devant. « loin » : faire aussi une version très simple ; « corps_simple » : c'est elle qui arrête le héros. Le velours rouge reste entier : allégé, son dossier se marquait de cassures. Les archives sont dans la banque du serveur, jamais dans le dépôt.",
 	"modeles": {
 		"bfc6d298": {"nom": "Le trône de bois à la rosace", "auteur": "Nils Folker", "licence": "CC-BY 4.0", "fichier": "$BANQUE/bee6468e1c3fa2ec/throne.zip", "triangles": 80000, "image": 2048},
-		"b85a9e4c": {"nom": "Le trône au velours rouge", "auteur": "Galaxy Abundant", "licence": "CC-BY 4.0", "fichier": "$BANQUE/7cf3958c7d7fc4f2/medieval_gothic_wooden_throne.zip", "triangles": 80000, "image": 2048}
+		"b85a9e4c": {"nom": "Le trône au velours rouge", "auteur": "Galaxy Abundant", "licence": "CC-BY 4.0", "fichier": "$BANQUE/7cf3958c7d7fc4f2/medieval_gothic_wooden_throne.zip", "triangles": 300000, "image": 2048, "loin": true, "corps_simple": true}
 	}
 }

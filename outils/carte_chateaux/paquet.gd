@@ -1,6 +1,7 @@
 extends SceneTree
 ## paquet.gd — Ferme les modèles importés par Godot en un .pck que la carte des châteaux ouvre (PCKPacker de Godot).
-##   godot --headless --path <petit projet> -s res://paquet.gd -- <fichier.pck>
+##   godot --headless --path <petit projet> -s res://paquet.gd -- <fichier.pck> [<identifiant>…]
+## Les identifiants cités : ce qui arrête le héros vient de leur version de loin, bien plus simple.
 ## Copie chaque .import et ce qu'il désigne dans .godot/imported : rien d'autre ne sert au jeu. Chaque modèle est
 ## rouvert et compté avant de fermer.
 
@@ -35,11 +36,9 @@ func _initialize() -> void:
 		var triangles := 0
 		var vues := {}
 		var boite := AABB()
-		var faces := PackedVector3Array()
 		for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 			var place := _place(maille, modele)
 			var sienne := place * maille.mesh.get_aabb()
-			faces.append_array(place * maille.mesh.get_faces())
 			boite = sienne if boite.size == Vector3.ZERO else boite.merge(sienne)
 			for i in maille.mesh.get_surface_count():
 				triangles += (maille.mesh as ArrayMesh).surface_get_array_index_len(i) / 3
@@ -53,13 +52,19 @@ func _initialize() -> void:
 		print("%s : %d triangles, %.1f Mo d'images sur la carte graphique" % [dossier, triangles, octets / 1e6])
 		tailles[dossier] = {"bas": [boite.position.x, boite.position.y, boite.position.z], "taille": [boite.size.x, boite.size.y, boite.size.z],
 			"triangles": triangles, "images_mo": snappedf(octets / 1e6, 0.1)}
-		modele.free()
 		if not dossier.ends_with("-loin"):  # ce qui arrête le héros : fait ici, le jeu n'a pas à relire le modèle
+			var faces := _faces(modele)
+			if dossier in OS.get_cmdline_user_args().slice(1):
+				var simple := (load(RACINE.path_join("%s-loin/%s-loin.gltf" % [dossier, dossier])) as PackedScene).instantiate()
+				faces = _faces(simple)
+				simple.free()
+			print("%s : %d triangles pour arrêter le héros" % [dossier, faces.size() / 3])
 			var corps := ConcavePolygonShape3D.new()
 			corps.set_faces(faces)
 			var ou := ici.path_join("corps.res")
 			manques += int(ResourceSaver.save(corps, ou, ResourceSaver.FLAG_COMPRESS) != OK)
 			paquet.add_file(ou, ou)
+		modele.free()
 	var liste := RACINE.path_join("modeles.json")
 	FileAccess.open(liste, FileAccess.WRITE).store_string(JSON.stringify(tailles, "\t"))
 	paquet.add_file(liste, liste)
@@ -67,6 +72,13 @@ func _initialize() -> void:
 		erreur = paquet.flush()
 	print("%s : %.1f Mo, %d manque(s), %s" % [but.get_file(), FileAccess.get_size(but) / 1e6, manques, error_string(erreur)])
 	quit(0 if erreur == OK and manques == 0 else 1)
+
+
+static func _faces(modele: Node) -> PackedVector3Array:
+	var faces := PackedVector3Array()
+	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		faces.append_array(_place(maille, modele) * maille.mesh.get_faces())
+	return faces
 
 
 # La place d'une maille dans son modèle : il n'est pas dans l'arbre, global_transform n'y répond pas.

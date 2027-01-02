@@ -10,8 +10,8 @@
 	],
 	"_modeles": "Un modèle de plus : une ligne ici, son nom est son numéro dans la galerie, et le modèle dans le paquet (outils/carte_chateaux). « hauteur_m » : sa hauteur entière, choisie pour qu'une porte, une marche ou un siège soit à la taille du héros (1,8 m) ; « mesure » dit laquelle. « tour_deg » le tourne. « accueil » : où se tient celui à qui l'on parle, [vers la droite, vers l'avant] depuis le milieu de la façade.",
 	"modeles": {
-		"bfc6d298": { "hauteur_m": 1.9, "mesure": "l'assise à 50 cm" },
-		"b85a9e4c": { "hauteur_m": 1.9, "mesure": "l'assise à 50 cm" }
+		"bfc6d298": { "hauteur_m": 2.5, "tour_deg": -90, "mesure": "l'assise à 50 cm environ, jugée sur photo ; c'est aussi la taille de l'auteur" },
+		"b85a9e4c": { "hauteur_m": 1.7, "mesure": "l'assise à 50 cm environ, jugée sur photo" }
 	},
 	"socle_m": 0.35,
 	"_accueil": "Ceux qui reçoivent devant les objets et les bâtiments, à tour de rôle.",
