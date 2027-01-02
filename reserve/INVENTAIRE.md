@@ -44,3 +44,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/photos_arches/arches_au_loin.gd`, `outils/photos_arches/arches_au_loin.tscn`.
 - **Changements** : `reserve/changements/portail-sauron-3.patch` (240 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## armes-5
+- **Quoi** : photo des menus.
+- **D'où** : `chantier-armes-5`, commit 5aaa7f6c53ad020792cf055fc44705511d1017ba.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/photo_menus.gd`.
