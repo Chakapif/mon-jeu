@@ -16,6 +16,13 @@ Après la version e du 31 décembre, la pré-alpha ne reçoit plus d'idée nouve
 
 Les corrections continuent d'entrer dans `main` au fur et à mesure : ce sont les idées nouvelles qui s'arrêtent, pas le travail.
 
-## Où on en est
+## Éléments à réunir pour la même version
 
-Aucun de ces points n'est encore vérifié de bout en bout. Les petits défauts qui n'empêchent pas de jouer sont dans [`TODO.md`](../TODO.md) : ils n'empêchent pas de finir la pré-alpha.
+La documentation de `main` à `57c05b01f` ne permet pas de déclarer ces cinq critères remplis. Conserver ensemble le nom de la version, le commit, la plateforme et le résultat de chaque parcours. Les journaux et les sauvegardes restent privés.
+
+- **Parcours et combats.** Les [données de progression](../scripts/bdd/data/essai/histoire/LISEZMOI.md) comprennent 18 numéros et une insertion 10b, soit 19 fichiers d’étape numérotés. Suivre leurs identifiants et leur ordre réel pour repérer une omission. [L’inventaire généré](inventaire_release.md) décrit les accès prévus.
+- **Fluidité.** Conserver la fréquence d’affichage et la plus longue interruption, notamment au retour du Grand Siège. Les [alertes du catalogue](performances.md) portent sur une portion du chargement. Une mesure sans fenêtre ne permet pas de conclure sur les 30 images par seconde.
+- **Reprise.** Comparer l’état avant fermeture et après réouverture, y compris au retour d’une visite. Les [règles de sauvegarde](../scripts/README_donnees.md) distinguent le compte partagé, la carte et la visite en cours.
+- **Aspect visuel.** Une liste de fichiers donne les ressources présentes. Il reste à examiner le résultat affiché avec les réglages de la [version distribuée](../outils/livraison/README.md).
+
+Le [suivi technique](../TODO.md#priorités-techniques) distingue les erreurs observées, les anciens signalements à confirmer et les pistes d’explication.
