@@ -183,3 +183,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-minuter-les-tests`, commit 64cdcf0cde4a8ba857bb6c4b6d5c985a7239ae96.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/tests_groupes/minuter.py`.
+
+## mesure-memoire-depart
+- **Quoi** : mémoire au départ.
+- **D'où** : `chantier-mesure-memoire-depart`, commit 9acc5b408c45ad2a832deadcd046d6a6d46e03cf.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/serveur/memoire_depart.gd`.
