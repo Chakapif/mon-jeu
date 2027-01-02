@@ -1,0 +1,71 @@
+{
+	"id": "siege_deux_temps",
+	"nom": "Le siège en deux temps : dix vagues au château",
+	"description": "Les vagues qui viennent d'elles-mêmes au château sont celles d'un siège : dix, chacune plus forte que la précédente, sans menu ni mise en garde, plus souvent qu'avant et toujours pour de bon. Quand l'une arrive, « Vague 3 sur 10 » s'affiche. Rien n'est réparé entre deux : un mur percé, une porte enfoncée ou un étal pillé le restent, même en quittant le jeu, jusqu'à ce qu'on les répare. Entre deux vagues, un recruteur dans la cour loue cinq mercenaires pour de l'or : ils tiennent la grande porte jusqu'à leur mort. À la dixième, la grande porte cède : un feu au fond de la cour fait partir vers la gorge (le grand siège), avec ce qui reste. Les mercenaires debout, les murs et les portes encore debout règlent la nuit : défenseurs, pierres, étais. Les feux d'alarme allumés amènent les cavaliers de l'aube.",
+	"ou": "Le château : les vagues arrivent d'un côté qui change à chaque fois. Le recruteur, un garde à l’armure rouge sombre, est dans la cour, à gauche en entrant, une fois le siège commencé ; le feu du repli au fond de la cour, une grande flamme au sol, qui n'apparaît qu'une fois la grande porte tombée.",
+	"lieu": [
+		64,
+		0.5,
+		-10
+	],
+	"commande": "/siege vague 1",
+	"comment": "Le siège commence avec la quête 10, ou par /siege vague 1 (ce bouton) ; avant, les vagues restent ordinaires. Entre deux vagues, clic droit sur le recruteur, deux fois, avec 40 pièces d'argent, ou /siege mercenaires. Laisser une vague enfoncer une porte, puis attendre la suivante : la porte est toujours à terre. /siege vague 10 : la grande porte cède ; puis clic droit sur le feu au fond de la cour.",
+	"trace": "\\[siège\\] (vague \\d+ sur \\d+ : elle est là|la dixième vague est là|mercenaires : cinq mercenaires recrutés|départ vers la gorge|gorge : la nuit est réglée)",
+	"reglages": [
+		{
+			"nom": "vagues du premier temps",
+			"fichier": "siege_deux_temps.json",
+			"cle": "vagues"
+		},
+		{
+			"nom": "d'une vague à la suivante, au plus tôt et au plus tard (s)",
+			"fichier": "siege_deux_temps.json",
+			"cle": "entre_s"
+		},
+		{
+			"nom": "ce qu'une vague du siège ne fait jamais",
+			"fichier": "siege_deux_temps.json",
+			"cle": "intentions_ecartees"
+		},
+		{
+			"nom": "la première vague, après (s)",
+			"fichier": "horloge_du_monde.json",
+			"cle": "evenements.vagues.premier_s"
+		},
+		{
+			"nom": "la porte qui cède à la dixième",
+			"fichier": "siege_deux_temps.json",
+			"cle": "cede"
+		},
+		{
+			"nom": "prix des cinq mercenaires (cuivre)",
+			"fichier": "siege_deux_temps.json",
+			"cle": "mercenaires.prix"
+		},
+		{
+			"nom": "vie que la pause leur rend (part)",
+			"fichier": "siege_deux_temps.json",
+			"cle": "mercenaires.entre_deux_vagues"
+		},
+		{
+			"nom": "mercenaires debout pour que tous nos défenseurs soient aux postes dans la gorge",
+			"fichier": "siege_deux_temps.json",
+			"cle": "gorge.deux_par_poste"
+		},
+		{
+			"nom": "pierres dans la gorge, murs tous intacts",
+			"fichier": "siege_deux_temps.json",
+			"cle": "gorge.pierres_au_plus"
+		},
+		{
+			"nom": "étais déjà posés dans la gorge, au plus",
+			"fichier": "siege_deux_temps.json",
+			"cle": "gorge.etais_au_plus"
+		}
+	],
+	"etat": "jouable",
+	"issue": 729,
+	"passer_au_jeu": "Il faudrait d'abord les vagues venues seules et le château qui se casse sur la carte de jeu : ajouter \"jeu\" aux lignes « horloge_du_monde », « chateau_cassable » et « siege_deux_temps » de scripts/bdd/data/systemes_reserves.json, et les mettre à true dans systemes.json. Le grand siège doit aussi s'ouvrir depuis la carte de jeu.",
+	"noeud": "",
+	"systeme": "siege_deux_temps"
+}

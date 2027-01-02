@@ -36,3 +36,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/photo_mine_du_siege.gd`, `scripts/grand_siege/mine.gd`, `scripts/test_mine_du_siege.gd`.
 - **Changements** : `reserve/changements/mine-du-siege-2.patch` (144 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## mine-du-siege-c39
+- **Quoi** : siège : les porteurs de mine, reprise avec essai vert.
+- **D'où** : `chantier-mine-du-siege-c39`, commit 9be3e852732f33d12c929f3450616e2fafc87d8c.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scenes/siege_deux_temps/mercenaire.tscn`, `scripts/bdd/data/fiches_essais/siege_deux_temps.json`, `scripts/bdd/data/siege_deux_temps.json`, `scripts/grand_siege/archer.gd`, `scripts/grand_siege/fleches.gd`, `scripts/grand_siege/flot.gd`, `scripts/grand_siege/pose_d_archer.gd`, `scripts/grand_siege/soldat_simple.gdshader`, `scripts/siege_deux_temps/LISEZMOI.md`, `scripts/siege_deux_temps/arrivee_gorge.gd`, `scripts/siege_deux_temps/compagnie.gd`, `scripts/siege_deux_temps/mercenaire.gd`, `scripts/siege_deux_temps/siege_deux_temps.gd`, `scripts/test_flot_du_siege.gd` et 6 autres.
+- **Changements** : `reserve/changements/mine-du-siege-c39.patch` (1464 lignes). À relire et reposer à la main, pas à appliquer tel quel.

@@ -1,0 +1,41 @@
+{
+	"_": "Le siège en deux temps (scripts/siege_deux_temps/, mode d'emploi LISEZMOI.md), carte d'essai seulement. CHOIX PROVISOIRES. Premier temps : les vagues venues seules (vague_seule.gd, horloge_du_monde.json) deviennent les vagues du siège, jusqu'à la dixième. Leur force suit leur numéro, comme avant (vagues.json). Murs, portes enfoncées et étals pillés gardent déjà leur état dans la partie (chateau_cassable.gd, etals_pilles.gd) : le siège n'en répare rien, on les répare soi-même (a_reparer.gd). vagues : combien en compte le premier temps. entre_s : d'une venue à la suivante, au hasard entre les deux, à la place de « entre_s » de horloge_du_monde.json ; la première garde son heure. intentions_ecartees : celles qu'une vague du siège ne prend pas (passer : elle ne vient pas ; eprouver : la moitié de la troupe), pour que chacune soit plus forte que la précédente. Une porte seulement abîmée se remet encore seule (se_refait_s de chateau_cassable.json) : seule une porte enfoncée reste à terre.",
+	"vagues": 10,
+	"_commence_avec_la_quete": "Le siège attend : il commence quand cette quête de l'histoire en est à l'étape commence_a_l_etape (ou plus loin), ou par /siege. Avant, les vagues venues seules restent ordinaires et rien n'est compté. Choix provisoire.",
+	"commence_avec_la_quete": "10_les_dix_vagues",
+	"commence_a_l_etape": "armee",
+	"entre_s": [300, 420],
+	"intentions_ecartees": ["passer", "eprouver"],
+	"_cede": "À l'arrivée de la dixième, cette porte (chateau_cassable.json) tombe, quoi qu'on ait fait.",
+	"cede": "GrandePorte",
+	"_repli": "Le repli vers la gorge, dès que la porte a cédé. point : x, y, z au sol, au fond de la cour ; un feu y brûle, et un clic droit à moins de portee_m fait partir. texte : ce qu'il propose.",
+	"repli": {"point": [114.0, 0.0, 0.0], "portee_m": 4.0, "texte": "se replier vers la gorge avec ceux qui restent"},
+	"_gorge": "Ce que l'état du château donne à la nuit de la gorge (arrivee_gorge.gd ; nuit.json n'est pas changé, seulement la copie de la nuit en cours). soldats : à chaque poste, tous les lanciers et archers de nuit.json si au moins deux_par_poste mercenaires sont debout au départ, sinon un de chaque. munitions : pierres au-dessus de la porte, pierres_au_plus fois la part des pans de mur intacts, au moins pierres_au_moins. preparatifs : un étai déjà posé à la porte de la gorge par porte du château encore debout, au plus etais_au_plus. Les feux d'alarme allumés comptent déjà pour les cavaliers de l'aube (charge.gd). phrase : ce que la nuit dit avant l'assaut, à la place de « Si cette porte cède, tu meurs » : une vraie mort, sans mise en garde.",
+	"gorge": {"deux_par_poste": 3, "pierres_au_plus": 3, "pierres_au_moins": 1, "etais_au_plus": 2, "phrase": "Tiens jusqu'à l'aube."},
+	"_mercenaires": "Les mercenaires (compagnie.gd, mercenaire.gd), repris de #877 sans la gardienne du grimoire. Corps réalistes déjà dans le jeu, aucun de dessin animé : le garde du grand siège (assets/grand_siege/garde, CC-BY 4.0, cité dans SOURCES.md) avec ses gestes à lui, chacun dans sa tenue ; repos, attaque, course, mort : les noms de leurs gestes ; taille_m (1,8 par défaut) : leur hauteur. teinte : la couleur de sa tenue (armure du garde) ; chacun la sienne, pour qu'on les reconnaisse. Le recruteur ne vient qu'une fois le siège commencé. prix : en cuivre (4000 = 40 argent), pour tout le groupe, jusqu'à la fin du siège ; tous tombés, on peut en payer d'autres. On ne recrute qu'entre deux vagues. vie : à la vague 1 ; vie_par_vague : ce que chaque vague ajoute. entre_deux_vagues : la part de vie que la pause leur rend. part_de_vie : ce qu'un coup enlève, en part de la vie totale de l'ennemi, multiplié par part_geant contre un éléphant ou un infernal. voit_m : ils s'éloignent d'autant de leur place pour se battre. attire_m : un ennemi de la vague à cette distance s'arrête pour le frapper (mission.gd). recul_de_la_porte_m : leur place, derrière la grande porte, dans la cour. place : [à droite, en arrière] de cette place. soin : part de la vie rendue ; au héros, soin_heros ; sous soigne_sous de sa vie, on est soigné. Leur vie au départ suit dans la partie.",
+	"mercenaires": {
+		"prix": 4000,
+		"vie_par_vague": 0.10,
+		"entre_deux_vagues": 0.5,
+		"part_geant": 0.15,
+		"voit_m": 14.0,
+		"suit_m": 4.0,
+		"recul_de_la_porte_m": 6.0,
+		"allure": 7.0,
+		"porte": "GrandePorte",
+		"recruteur": {"nom": "Le recruteur", "modele": "res://assets/grand_siege/garde/garde.glb", "repos": "attente", "teinte": "#7a2e2a", "position": [67.0, 0.0, -17.2], "cap_degres": -90},
+		"membres": [
+			{"nom": "Le bouclier", "modele": "res://assets/grand_siege/garde/garde.glb", "repos": "attente", "teinte": "#9aa0aa", "course": "course", "mort": "mort", "attaque": "coupe",
+				"vie": 900, "part_de_vie": 0.05, "cadence_s": 1.6, "delai_s": 0.6, "portee_m": 1.8, "attire_m": 7.0, "place": [0, 0]},
+			{"nom": "L'épée", "modele": "res://assets/grand_siege/garde/garde.glb", "repos": "attente", "teinte": "#7a5a3a", "course": "course", "mort": "mort", "attaque": "coupe",
+				"vie": 350, "part_de_vie": 0.12, "cadence_s": 1.3, "delai_s": 0.43, "portee_m": 1.8, "attire_m": 2.0, "place": [2, 1]},
+			{"nom": "La hache", "modele": "res://assets/grand_siege/garde/garde.glb", "repos": "attente", "teinte": "#3c3c44", "course": "course", "mort": "mort", "attaque": "coupe",
+				"vie": 450, "part_de_vie": 0.14, "cadence_s": 2.4, "delai_s": 0.83, "portee_m": 2.2, "autour_m": 2.5, "attire_m": 2.0, "place": [-2, 1]},
+			{"nom": "L'arc", "modele": "res://assets/grand_siege/garde/garde.glb", "repos": "attente", "teinte": "#5a7050", "course": "course", "mort": "mort", "attaque": "coupe", "fleche": true,
+				"vie": 250, "part_de_vie": 0.12, "cadence_s": 2.2, "delai_s": 0.3, "portee_m": 16.0, "attire_m": 1.5, "place": [1.5, 5]},
+			{"nom": "L'ancienne des bois", "femme": true, "modele": "res://assets/grand_siege/garde/garde.glb", "repos": "attente", "teinte": "#c9c2ad", "course": "course", "mort": "mort", "attaque": "coupe",
+				"vie": 250, "part_de_vie": 0.0, "cadence_s": 3.0, "delai_s": 0.6, "portee_m": 14.0, "attire_m": 1.5, "place": [-1.5, 5],
+				"soin": 0.12, "soin_heros": 0.03, "soigne_sous": 0.85}
+		]
+	}
+}
