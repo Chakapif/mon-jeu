@@ -1,8 +1,10 @@
 {
-	"_lisez_moi": "Osric, le vieux roi de la forteresse (scripts/osric/osric.gd, posé dans scenes/chateau_nord/grande_salle.tscn). Choix provisoires du poseur, 30/12 : sa place, son geste.",
+	"_lisez_moi": "Osric, le vieux roi de la forteresse (scripts/osric/osric.gd, posé dans scenes/chateau_nord/grande_salle.tscn). Choix provisoires : sa place, son geste (30/12), sa taille (02/01).",
 	"modele": "res://assets/osric/osric.glb",
-	"_place": "Dans le repère de la grande salle, l'origine du geste « assis » sur le dessus de l'assise. Le trône de pierre de terres-du-nord (outils/chateau_nord/trone_de_pierre.py) a le dessus de son assise à 1,99 m (0,58 m au-dessus de l'estrade, 1,03 m au-dessus du sol), son dossier à z -5,34 ; Osric s'y adosse, le dos vers -z, il regarde la porte (+z). Si le trône change, seule cette ligne change.",
-	"place": [0.0, 1.99, -5.01],
+	"_place": "Dans le repère de la grande salle, l'origine du geste « assis » sur le dessus de l'assise. Le trône de pierre de terres-du-nord (outils/chateau_nord/trone_de_pierre.py) a le dessus de son assise à 2,106 m (0,696 m au-dessus de l'estrade, 1,146 m au-dessus du sol), son dossier à z -5,34 ; Osric s'y adosse, le dos vers -z, il regarde la porte (+z). Si le trône change, seules cette ligne et « taille » changent.",
+	"place": [0.0, 2.106, -4.94],
+	"_taille": "1 : 1,90 m debout, à peine plus que le héros. Le trône est fait à sa mesure : même nombre dans outils/chateau_nord/trone_de_pierre.py (ROI), à relancer s'il change.",
+	"taille": 1.2,
 	"cap_deg": 0.0,
 	"_geste": "« assis » : immobile sur son trône jusqu'à la quête 11 ; « debout » : la pose d'origine, mains sur l'épée. L'épée du geste « assis » est faite pour une assise à 0,58 m du sol (outils/poseur/roi_gestes.py).",
 	"geste": "assis"

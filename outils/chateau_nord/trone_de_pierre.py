@@ -22,23 +22,24 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, "../../assets/chateau_nord/objets/trone_de_pierre.glb")
 SORTIE_TENTURES = os.path.join(ICI, "../../assets/chateau_nord/objets/tentures.glb")
 MARCHE = 0.15  # hauteur d'une marche
-MARCHEPIED = 0.12
-ASSISE = 0.58  # l'assise au-dessus de l'estrade : le geste « assis » d'Osric est fait pour elle
+ROI = 1.2  # la taille du vieux roi (data/essai/osric.json, « taille ») : son siège est à sa mesure
+MARCHEPIED = 0.163 * ROI
+ASSISE = 0.58 * ROI  # l'assise au-dessus de l'estrade : le geste « assis » d'Osric est fait pour elle
 # nom : largeur, profondeur, hauteur, centre (x, y, z)
 BLOCS = {
 	"marche_1": (6.6, 3.0, MARCHE, (0, -1.5, MARCHE * 0.5)),
 	"marche_2": (6.3, 2.65, MARCHE, (0, -1.325, MARCHE * 1.5)),
 	"marche_3": (5.9, 2.3, MARCHE, (0, -1.15, MARCHE * 2.5)),
-	"assise": (1.5, 0.6, ASSISE, (0, -0.85, 3 * MARCHE + ASSISE / 2)),  # peu profonde : ses genoux passent devant
-	"accoudoir_g": (0.4, 1.1, 0.85, (-0.95, -1.1, 3 * MARCHE + 0.425)),
-	"accoudoir_d": (0.4, 1.1, 0.85, (0.95, -1.1, 3 * MARCHE + 0.425)),
-	# Ses pieds pendent de 0,40 à 0,47 m sous l'assise (mesuré sur le geste « assis ») : le marchepied les
-	# porte, devant l'assise, sans toucher la pointe de l'épée (à 1,12 m du mur).
-	"marchepied": (1.1, 0.6, MARCHEPIED, (0, -1.5, 3 * MARCHE + MARCHEPIED / 2)),
+	"assise": (1.3, 0.62, ASSISE, (0, -0.86, 3 * MARCHE + ASSISE / 2)),  # peu profonde : ses genoux passent devant
+	"accoudoir_g": (0.34, 1.2, 1.0, (-0.77, -1.15, 3 * MARCHE + 0.5)),  # entre eux, 1,20 m : sa cape, sans plus
+	"accoudoir_d": (0.34, 1.2, 1.0, (0.77, -1.15, 3 * MARCHE + 0.5)),
+	# Ses semelles sont à 0,50 m sous l'assise (le geste « assis », à sa taille) : le marchepied les
+	# porte, devant l'assise, sans toucher la pointe de l'épée (à 1,24 m du mur).
+	"marchepied": (1.14, 0.72, MARCHEPIED, (0, -1.67, 3 * MARCHE + MARCHEPIED / 2)),
 }
 # Le dossier : son profil de face (x, z), tiré sur DOSSIER_PROFONDEUR vers l'arrière.
-DOSSIER = [(-1.15, 0.45), (1.15, 0.45), (1.15, 3.3), (0.8, 3.55), (0.4, 3.42), (0.0, 3.12),
-	(-0.4, 3.42), (-0.8, 3.58), (-1.15, 3.35)]
+DOSSIER = [(-0.94, 0.45), (0.94, 0.45), (0.94, 3.3), (0.65, 3.55), (0.33, 3.42), (0.0, 3.12),
+	(-0.33, 3.42), (-0.65, 3.58), (-0.94, 3.35)]
 DOSSIER_Y = (-0.05, -0.55)
 # Les pierres levées : largeur, profondeur, hauteur au-dessus de l'estrade, x, tour vers le siège (degrés).
 # Celle de droite est plus basse : l'escalier de la salle passe au-dessus.

@@ -3,7 +3,7 @@ extends Node3D
 ## osric.gd — Osric, le vieux roi, sur son trône au fond de la grande salle
 ## =============================================================================
 ## Posé dans scenes/chateau_nord/grande_salle.tscn (la Forteresse du Nord, carte d'essai).
-## Réglages : data/essai/osric.json (modèle, place, geste). Il ne bouge pas ;
+## Réglages : data/essai/osric.json (modèle, place, taille, geste). Il ne bouge pas ;
 ## on lui parle au clic droit (parler_au_roi.gd, son enfant « Parler »).
 ## Journal : « [osric] posé : … » une fois, ou « [osric] modèle absent : … ».
 
@@ -27,6 +27,7 @@ func _ready() -> void:
 		get_node("/root/Debug").noter("osric", "modèle absent : %s" % chemin)
 		return
 	modele = (load(chemin) as PackedScene).instantiate()
+	modele.scale = Vector3.ONE * float(reglages.get("taille", 1.0))
 	add_child(modele)
 	for dessin: GeometryInstance3D in modele.find_children("*", "GeometryInstance3D", true, false):
 		dessin.visibility_range_end = VU_M
@@ -37,5 +38,5 @@ func _ready() -> void:
 		# (fini, le lecteur s'arrêterait et oublierait son nom).
 		lecteur.play(geste, -1.0, 0.0)
 		lecteur.seek(maxf(lecteur.current_animation_length - 0.001, 0.0), true)
-	get_node("/root/Debug").noter("osric", "posé : %s, geste « %s », à %s dans la grande salle" % [
-		chemin.get_file(), geste if lecteur != null and lecteur.has_animation(geste) else "aucun", position])
+	get_node("/root/Debug").noter("osric", "posé : %s, geste « %s », taille %s, à %s dans la grande salle" % [
+		chemin.get_file(), geste if lecteur != null and lecteur.has_animation(geste) else "aucun", modele.scale.x, position])
