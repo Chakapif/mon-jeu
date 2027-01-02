@@ -138,9 +138,10 @@ func _sur_sa_route() -> void:
 		[_heros.get_rid(), _navire.pont.get_rid()])  # le sol, sans le navire qui passe au-dessus
 	var sol := _heros.get_world_3d().direct_space_state.intersect_ray(rayon)
 	_verifier(not sol.is_empty(), "il y a un sol devant la proue")
+	# La proue dépasse le pont de 4 m : il peut en être sorti dès la première image.
+	var depuis := _lignes.size()
 	_placer(Vector3(devant.x, (sol["position"].y if not sol.is_empty() else devant.y) + 0.1, devant.z))
 	await _secondes(0.5)
-	var depuis := _lignes.size()
 	var de_suite := 0
 	var pire := 0
 	var dedans := 0
