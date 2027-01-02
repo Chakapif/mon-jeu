@@ -14,7 +14,7 @@ const Ruines := preload("res://scripts/histoire/acte2a/ruines_sous_la_neige.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Passage := preload("res://scripts/boss_final/ossature/passage.gd")
 const NOM := "ArcheDeGnipa"
-const PRETE_M := 3.5  # m : revenu dedans, il faut s'en écarter avant qu'elle reprenne
+const PRETE_M := 2.0  # m : revenu dedans, il faut en sortir avant qu'elle reprenne ; elle prend à 1,6 m au plus
 
 var _arche: Node3D
 var _arche_prete := false
