@@ -12,3 +12,13 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `creatures/duelliste` — « Paladin » (https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9), os renommés, taille et textures réduites, armure et cape assombries en jeu, gestes de KayKit (CC0) recopiés | DJMaesen (compte bumstrum) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué
   - gestes.res : gestes de KayKit Character Animations (CC0), recopies sur ce corps par
 - **Origine** : le pont et le brasero sont faits par le projet (`outils/pont_pierre.py`).
+
+## boss-vieille-bete
+- **Quoi** : la vieille bête : éléphant géant qu'on escalade ; à montrer en plusieurs vues avant toute entrée.
+- **D'où** : `chantier-boss-vieille-bete`, commit a2157ddaddae4bb3119230b5f303a598374f945a.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/creatures/elephant_afrique/License.txt`, `assets/creatures/elephant_afrique/elephant_afrique.glb`, `assets/creatures/elephant_afrique/elephant_afrique.tscn`, `assets/creatures/elephant_afrique/elephant_afrique_oeil.webp`, `assets/creatures/elephant_afrique/elephant_afrique_peau.webp`, `assets/creatures/elephant_afrique/elephant_afrique_relief.webp`, `assets/creatures/elephant_afrique/elephant_afrique_rugosite.webp`, `assets/creatures/elephant_afrique/oeil.tres`, `assets/creatures/elephant_afrique/peau.tres`, `outils/elephant/alleger_elephant.py`, `outils/rendu/photo_vieille_bete.gd`, `scenes/essais/vieille_bete.tscn`, `scripts/bdd/data/fiches_essais/vieille_bete.json`, `scripts/bdd/data/vieille_bete.json` et 6 autres.
+- **Changements** : `reserve/changements/boss-vieille-bete.patch` (174 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `creatures/elephant_afrique` — « African Elephant Bull - Rigged & Animated » (https://sketchfab.com/3d-models/african-elephant-bull-rigged-animated-436483857ce84c77bd0f6c76fb3d4d2d, https://animalanimator.com, https://animalanimator.com/the-ultimate-african-elephant-for-animal-animators/) : allégé, à sa vraie taille, images réduites, une ombre simple ajoutée, noms raccourcis ; forme, peau et gestes tels quels (`outils/elephant/alleger_elephant.py`, détail dans `creatures/elephant_afrique/License.txt`) | Animal Animator | CC-BY 4.0 | citer l'auteur, le titre, la page, les deux liens, la licence et les modifications, aussi dans le jeu distribué
+  - L'éléphant d'Afrique (elephant_afrique.glb et les images elephant_afrique_*.webp)

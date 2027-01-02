@@ -1,0 +1,174 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 3ab4af8f1..82e0a2537 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -183,6 +183,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Infernal (`infernal.gd`, qui étend `ennemi.gd` ; `infernal_vue.gd` ; fiche `infernal` de `pnjs.json`) : il sort du cratère d'une météorite (`/infernal`). Coup annoncé 1,3 s devant lui, chaleur qui brûle qui reste collé, rien ne l'interrompt. Sur la carte d'essai (`infernal_sol_fendu`), le sol se fend sur de la braise au lieu de la zone rouge. Une carte en met dans ses vagues avec `renforts_vague`, `"arrivee": "meteorite"` et `ou` ([exemple](./scripts/README_donnees.md)), ou au hasard (`geants_vague`). `apparition.gd` crée un ennemi avec la scène de sa fiche. Infernal ou éléphant entre la caméra et le héros : on voit au travers (`geant_transparent.gd`, enfant de leur scène ; `geant_transparence` de `reglages.json`).
+ - Rochers à pousser (système `rochers_roulants`, réservé à la carte d'essai, `rochers_roulants.json`) : `rocher_roulant.gd` est un vrai corps physique de Godot (RigidBody3D), figé tant qu'on ne le frappe pas ; il écrase tout le monde, couche les arbres (`renverser()` dans `bucheron.gd`), fissure les murs cassables et rebondit sur les gros. `rocher_roulant_vue.gd` montre la poussière et le sillon, `rochers_roulants.gd` pose les quatre rochers et les remet à leur place. `/rocher`, `/rocher ici`.
+ - Plongeon (système `plongeon`, réservé à la carte d'essai, `plongeon.json`) : `plongeon.gd` prend la main pendant le vol plané (touche 1), ferme la voile, fonce sur l'ennemi visé et décide du choc ; la touche de saut, quand l'épée brille, relance le vol (`decoller()` de `vol_plane.gd`). `plongeon_vue.gd` montre, `trou_de_terre.gd` laisse un trou dans le sol. `/plongeon`.
++- La vieille bête (système `vieille_bete`, réservé à la carte d'essai, `vieille_bete.json`) : l'éléphant d'Afrique commun (`assets/creatures/elephant_afrique`, ses gestes tels quels) six fois plus grand que nature. `vieille_bete.gd` décide de sa route, de ses pas, de ses secousses et de sa fuite ; ses jambes et son dos sont des corps mobiles (AnimatableBody3D) qui suivent les os, on marche dessus. `vieille_bete_corde.gd` : grimper ; `vieille_bete_lance.gd` : tenir, enfoncer ou arracher une lance ; `vieille_bete_vue.gd` montre. Sans geste de mort, elle bascule sur le flanc. De loin : ombre simple (sa maille « Ombre »), gestes une image sur quatre au-delà de `loin_m`. Une allée ouverte pendant sa fuite ne repousse pas (`renverser()` dans `bucheron.gd`). `/bete`, `/bete amie`, `/bete devant`, `/bete neuve`.
+ - Canon (`canon.gd`, `scenes/canon.tscn`, nœud `Essais/Canon`, réglages `canon.json`) au sommet de la tour de guet : clic droit ou `F` pour entrer, la souris vise, clic gauche pour partir. La courbe montrée et le vol viennent de `vol_plane.gd` (`prevoir()`, `tirer()`). Barrière de l'escalier des îles fermée : un tir vers les îles, ou qui les frôle, est refusé, et y planer quand même tue (barrière de foudre, ci-dessus). Allure à part (`canon_realiste`, `habits_canon.gd`, `scenes/canon_realiste.tscn`) : fonte et bois usé, feu et fumée de poudre ; Jeanzantest garde l'ancienne.
+ - Piqué (système `pique`, dans `vol_plane.gd`, réglages `vol.json`) : en vol plané, avancer en regardant vers le bas (dès 25°) descend et accélère, vers le haut remonte en dépensant la vitesse. La jauge (`barre_vitesse.gd`, sous la mana) est la vitesse au-dessus de 20 m/s. On regagne au plus 70 % de la hauteur descendue : pas de vol infini. Sur la carte d'essai (`vol_combat_vif`, `vol_combat_vif.gd`), le regard seul suffit, en planeur comme en vol de combat ; Espace monte, X descend, et il faut deux appuis brefs sur Espace pour fermer la voile.
+ - Dégâts de chute (système `degats_de_chute`, `degats_de_chute.gd`) : sur la carte d'essai, la règle du game designer, choisie aussi par l'utilisateur : rien jusqu'à 10 m, puis 8 % de la vie maximale par mètre, donc la mort à partir de 22,5 m. Le vol ne blesse jamais (`VolPlane.actif()`), même s'il s'arrête contre un mur ; une voile fermée par le joueur, si. Tout nouveau moyen de voler passe par `VolPlane`. Chaque carte peut avoir sa règle (réglages `chute_*`, `chute_moins_pct` d'un objet) ; un geste qui rattrape une chute appelle `se_rattraper()`. Les ennemis, sauf les boss : réglage `chute_ennemis`, 0 partout (rien) ; 1 leur applique la même règle. Un ennemi tué ainsi compte comme tué par le joueur ; hors de la carte, il meurt et son corps revient au dernier sol touché, pour le butin.
+diff --git a/TODO.md b/TODO.md
+index e59985132..edc45c14f 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -123,6 +123,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : météorites (`Entrée`, puis `/meteorite`) : 2,5 s suffisent pour sortir de la zone ? un quart de la vie et 5 m de recul, assez ? une toutes les 90 s, trop souvent ?
+ - [ ] Carte d'essai : pousser un rocher du haut d'une colline (`Entrée`, puis `/rocher`) : la course du rocher donne envie de recommencer ? il écrase trop, ou pas assez ?
+ - [ ] Carte d'essai : plonger depuis le vol plané (`Entrée`, puis `/plongeon`, puis touche 1) : le rebond est faisable ? on enchaîne combien de plongeons ? trop fort contre un groupe ?
++- [ ] Carte d'essai : la vieille bête (`Entrée`, puis `/bete`) : on comprend qu'elle va se secouer ? enfoncer ou arracher les lances, qu'est-ce qui donne le plus envie ? la diriger (`/bete amie`) est amusant ?
+ - [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
+ - [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
+ - [ ] Carte d'essai : Cethiel et Vorndrak à deux (`/dragons`, `/dragons 2`, `/dragons 3`) : les attaques se lisent-elles, la place manque-t-elle, le tour est-il trop long ?
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index 0fe7382cf..779b1b234 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -18,6 +18,7 @@
+ | `polices/cinzel` | The Cinzel Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
+ | `icones/` | voir `icones/CREDITS.md` | CC BY 3.0 | citer les auteurs dans le jeu distribué |
+ | `creatures/loup_gris` — « Gray Wolf: Textured 3D Model » (https://sketchfab.com/3d-models/191489fd583b4a729698c556c16cab9f), tête redressée ; squelette et gestes de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b), adaptés | itzKiiro (corps) ; Animal Animator (squelette et gestes) | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
++| `creatures/elephant_afrique` — « African Elephant Bull - Rigged & Animated » (https://sketchfab.com/3d-models/african-elephant-bull-rigged-animated-436483857ce84c77bd0f6c76fb3d4d2d, https://animalanimator.com, https://animalanimator.com/the-ultimate-african-elephant-for-animal-animators/) : allégé, à sa vraie taille, images réduites, une ombre simple ajoutée, noms raccourcis ; forme, peau et gestes tels quels (`outils/elephant/alleger_elephant.py`, détail dans `creatures/elephant_afrique/License.txt`) | Animal Animator | CC-BY 4.0 | citer l'auteur, le titre, la page, les deux liens, la licence et les modifications, aussi dans le jeu distribué |
+ | `creatures/garm` — « Black Wolf – Pale-Eyed Fierce Dark Predator » (https://sketchfab.com/3d-models/d14d5e0957f5450eb025a18635bb0d77), fait par son auteur avec un outil d'IA : allégé, squelette et collier de fer ajoutés, poitrail et cou élargis, mèches de poil et yeux ajoutés ; ses gestes viennent de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b, https://animalanimator.com), recopiés sur son corps, et six autres en sont tirés | Pigcraft (le corps) ; Animal Animator (les gestes) | CC-BY 4.0 pour les deux | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
+ | `dragons/oeufs` — œuf fabriqué par nous, pierre de Poly Haven | nous | CC0 | aucune |
+ | `dragons/cethiel` | Drummyfish, d'après Cethiel | CC0 | aucune |
+diff --git a/outils/inventaire_release/inventaire.json b/outils/inventaire_release/inventaire.json
+index 7f5123089..ef0137796 100644
+--- a/outils/inventaire_release/inventaire.json
++++ b/outils/inventaire_release/inventaire.json
+@@ -74,6 +74,7 @@
+ 		{"genre": "boss", "id": "sorcier_du_neant", "nom": "Le sorcier du Néant, et ton ombre", "acces": "quete:17", "comment": "Aussi derrière le portail du sorcier.", "couvre": ["pnj:ton_ombre", "combat_final:sorcier", "systeme:meteores_boss", "systeme:gestes_boss"], "quete": 17, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "morvan", "nom": "Morvan", "acces": "quete:17", "couvre": [], "quete": 17, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "chevalier_du_pont", "nom": "Le chevalier du pont", "acces": "dehors", "comment": "Sa place est écrite dans le Nord seul ; sa fiche est sur la branche chantier-trains-boss-pont-labyrinthe, pas dans main.", "couvre": [], "quete": "", "etat": "plus tard", "etape": ""},
++		{"genre": "boss", "id": "vieille_bete", "nom": "La vieille bête (l'éléphant géant aux trois lances)", "acces": "aucun", "comment": "Carte d'essai seule (/bete) ; son corps attend l'avis de la galerie, sa place dans l'histoire un accord.", "couvre": ["systeme:vieille_bete"], "quete": "", "etat": "à réunir", "etape": ""},
+ 		{"genre": "boss", "id": "elephant_guerre", "nom": "L'éléphant de guerre, sauvage", "acces": "pied", "comment": "À l'est du château.", "couvre": ["pnj:elephant_guerre", "systeme:elephant_sauvage", "systeme:elephants_guerre", "systeme:elephant_demolit", "systeme:elephant_chemin_commun", "effet:elephant_sauvage"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "infernal", "nom": "L'infernal (le sol se fend)", "acces": "quete:13", "comment": "Deux sortent des cratères du lac pendant les dragons.", "couvre": ["pnj:infernal", "systeme:infernal_sol_fendu", "systeme:dragonnets", "effet:infernal_braises", "effet:infernal_brulure"], "quete": 13, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "gardes_des_feux", "nom": "Les gardes des feux (le fonceur, le souffleur)", "acces": "pied", "couvre": ["pnj:feux_fonceur", "pnj:feux_souffleur"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+diff --git a/scenes/essai.tscn b/scenes/essai.tscn
+index 3859dd592..0fbc9b708 100644
+--- a/scenes/essai.tscn
++++ b/scenes/essai.tscn
+@@ -30,6 +30,7 @@
+ [ext_resource type="Script" path="res://scripts/histoire/acte1a/acte1a.gd" id="histoire_acte1a"]
+ [ext_resource type="PackedScene" path="res://scenes/essais/epave.tscn" id="essai_epave"]
+ [ext_resource type="Script" path="res://scripts/titres/exploits.gd" id="exploits"]
++[ext_resource type="PackedScene" path="res://scenes/essais/vieille_bete.tscn" id="essai_vieille_bete"]
+ 
+ [node name="Main" instance=ExtResource("1_main")]
+ carte = "essai"
+@@ -109,3 +110,5 @@ script = ExtResource("histoire_acte1a")
+ 
+ [node name="Exploits" type="Node3D" parent="Essais"]
+ script = ExtResource("exploits")
++
++[node name="VieilleBete" parent="Essais" instance=ExtResource("essai_vieille_bete")]
+diff --git a/scripts/bdd/catalogue.gd b/scripts/bdd/catalogue.gd
+index 955756551..b62623ffd 100644
+--- a/scripts/bdd/catalogue.gd
++++ b/scripts/bdd/catalogue.gd
+@@ -69,6 +69,7 @@ const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
+ const CHEMIN_ROCHERS_ROULANTS := "res://scripts/bdd/data/rochers_roulants.json"
+ const CHEMIN_PLONGEON := "res://scripts/bdd/data/plongeon.json"
+ const CHEMIN_NECROMANCIEN := "res://scripts/bdd/data/necromancien.json"
++const CHEMIN_VIEILLE_BETE := "res://scripts/bdd/data/vieille_bete.json"
+ const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
+ const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
+ const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
+@@ -140,6 +141,7 @@ static var _meteorites: Dictionary = {}
+ static var _rochers_roulants: Dictionary = {}
+ static var _plongeon: Dictionary = {}
+ static var _necromancien: Dictionary = {}
++static var _vieille_bete: Dictionary = {}
+ static var _marchand: Dictionary = {}
+ static var _outils: Dictionary = {}
+ static var _qualites: Dictionary = {}  # celles des outils, par identifiant
+@@ -207,6 +209,7 @@ static func _assurer_chargement() -> void:
+ 	_rochers_roulants = _lire_reglages(CHEMIN_ROCHERS_ROULANTS, "rochers_roulants")
+ 	_plongeon = _lire_reglages(CHEMIN_PLONGEON, "plongeon")
+ 	_necromancien = _lire_reglages(CHEMIN_NECROMANCIEN, "necromancien")
++	_vieille_bete = _lire_reglages(CHEMIN_VIEILLE_BETE, "vieille_bete")
+ 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
+ 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
+ 	_qualites = {}
+@@ -852,6 +855,11 @@ static func reglages_rochers_roulants() -> Dictionary:
+ 	return _rochers_roulants
+ 
+ 
++static func reglages_vieille_bete() -> Dictionary:
++	_assurer_chargement()
++	return _vieille_bete
++
++
+ static func reglages_plongeon() -> Dictionary:
+ 	_assurer_chargement()
+ 	return _plongeon
+diff --git a/scripts/bdd/data/chat_lisible.json b/scripts/bdd/data/chat_lisible.json
+index 1e0969289..2478df057 100644
+--- a/scripts/bdd/data/chat_lisible.json
++++ b/scripts/bdd/data/chat_lisible.json
+@@ -43,6 +43,7 @@
+ 		"ennemis_appeler": {"famille": "combats", "exemple": "/ennemis_appeler squelette_guerrier 3", "systeme": "actions_essai"},
+ 		"ennemis_retirer": {"famille": "combats", "exemple": "/ennemis_retirer", "systeme": "actions_essai"},
+ 		"plongeon": {"famille": "combats", "exemple": "/plongeon", "systeme": "plongeon"},
++		"bete": {"famille": "combats", "hors_essai": true, "exemple": "/bete", "groupe": "appeler", "mots": {"bete": "/bete {suite}"}, "systeme": "vieille_bete", "phrase": "te dépose sur le dos de la vieille bête, l'éléphant géant qui fait le tour de la carte"},
+ 		"fantome": {"famille": "combats", "exemple": "/fantome", "systeme": "ton_fantome"},
+ 		"oeuf": {"famille": "combats", "exemple": "/oeuf", "groupe": "appeler", "mots": {"oeuf": "/oeuf"}, "systeme": "oeuf_dragon", "phrase": "un œuf de dragon, puis l'étape suivante à chaque fois : couvé, petit, grand, monté"},
+ 		"geste": {"famille": "combats", "hors_essai": true, "au_sol": true, "exemple": "/geste regard", "systeme": "gestes_boss"},
+@@ -201,6 +202,7 @@
+ 		"mur": [{"suite": "", "nom": "Frapper"}, {"suite": "reparer", "nom": "Tout réparer"}],
+ 		"porte": [{"suite": "", "nom": "Frapper"}, {"suite": "reparer", "nom": "Tout réparer"}],
+ 		"rocher": [{"suite": "", "nom": "Y aller"}, {"suite": "ici", "nom": "En poser un ici"}],
++		"bete": [{"suite": "", "nom": "Sur son dos"}, {"suite": "amie", "nom": "Sur son dos, apaisée"}, {"suite": "devant", "nom": "La voir venir"}, {"suite": "neuve", "nom": "Recommencer"}],
+ 		"meteorite": [{"suite": "", "nom": "Près de moi"}, {"suite": "ici", "nom": "Sur moi", "confirmer": "Elle peut te tuer."}],
+ 		"fantome": [{"suite": "", "nom": "Fantôme"}],
+ 		"ennemis_retirer": [{"suite": "", "nom": "Retirer ceux que j'ai appelés"}],
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index eb8c4d4ff..117a6f13e 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -158,6 +158,7 @@
+ 	"rochers_roulants": true,
+ 	"plongeon": true,
+ 	"loup_compagnon": true,
++	"vieille_bete": true,
+ 	"elephants_guerre": true,
+ 	"gobelin_voleur": true,
+ 	"lieu_feux": true,
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index 88a3afb02..d47b752a4 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -158,6 +158,7 @@
+ 	"vol_naturel": false,
+ 	"dragon_nomme": false,
+ 	"rochers_roulants": false,
++	"vieille_bete": false,
+ 	"lieu_orages": false,
+ 	"lieu_sorcier": false,
+ 	"essai_garm": false,
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index 054946845..6b79f323f 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -76,6 +76,7 @@
+ 	"plongeon": ["essai"],
+ 	"necromancien": ["essai"],
+ 	"oeuf_dragon": ["essai"],
++	"vieille_bete": ["essai"],
+ 	"chemins_ennemis": ["essai"],
+ 	"chemins_des_iles": ["essai"],
+ 	"ennemis_dans_les_tours": ["essai"],
+diff --git a/scripts/test_bulle.gd b/scripts/test_bulle.gd
+index 51e975ae2..b885677a4 100644
+--- a/scripts/test_bulle.gd
++++ b/scripts/test_bulle.gd
+@@ -50,6 +50,7 @@ const CONNUS := {
+ 	"sorts_talents.gd": "la téléportation de l'arbre de talents, sur la carte d'essai",
+ 	"stats_vitales.gd": "passe par personnage.gd (stats_vitales_joueur.gd)",
+ 	"tremplin.gd": "le joueur y entre de lui-même",
++	"vieille_bete.gd": "la secousse : jeter() s'arrête sous la bulle (test_vieille_bete.gd)",
+ 	"vol_mj.gd": "le vol de la longue-vue, que le joueur a choisi",
+ 	"vol_plane.gd": "le vol, que le joueur a choisi",
+ }

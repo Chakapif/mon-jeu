@@ -1,0 +1,326 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "vieille_bete",
+ "type": "object",
+ "properties": {
+  "_lisez_moi": {
+   "type": "string"
+  },
+  "modele": {
+   "type": "string"
+  },
+  "taille_du_modele": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "mailles": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  },
+  "ombre_simple": {
+   "type": "string"
+  },
+  "gestes": {
+   "type": "object",
+   "properties": {
+    "repos": {
+     "type": "string"
+    },
+    "marche": {
+     "type": "string"
+    },
+    "fuite": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "repos",
+    "marche",
+    "fuite"
+   ],
+   "additionalProperties": false
+  },
+  "ombre_entiere_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "loin_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "echelle": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "vitesse": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "foulee_m_s": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "foulee_fuite_m_s": {
+   "type": "number",
+   "minimum": 0.1
+  },
+  "virage_deg_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "attente_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "pied_leve": {
+   "type": "number",
+   "minimum": 0
+  },
+  "pied_pose": {
+   "type": "number",
+   "minimum": 0
+  },
+  "pied_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "souffle": {
+   "type": "number",
+   "minimum": 0
+  },
+  "recul_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "part_de_l_ennemi": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "part_du_gros": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "part_du_heros": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "nuque_z": {
+   "type": "number",
+   "minimum": 0
+  },
+  "empreinte_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "corde_du_sol_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "corde_portee_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "corde_vitesse": {
+   "type": "number",
+   "minimum": 0
+  },
+  "regarde_m": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": 1
+   }
+  },
+  "etape_atteinte_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "bord_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "niveau_eau": {
+   "type": "number"
+  },
+  "interdits": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "nom": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "z": {
+      "type": "number"
+     },
+     "rayon": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "nom",
+     "x",
+     "z",
+     "rayon"
+    ]
+   }
+  },
+  "parcours": {
+   "type": "array",
+   "minItems": 2,
+   "items": {
+    "type": "array",
+    "minItems": 2,
+    "maxItems": 2,
+    "items": {
+     "type": "number"
+    }
+   }
+  },
+  "evite_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vitesse_fuite": {
+   "type": "number",
+   "minimum": 0
+  },
+  "virage_fuite_deg_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "elan_m_s2": {
+   "type": "number",
+   "minimum": 0
+  },
+  "premiere_secousse_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "annonce_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "secousse_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "entre_secousses_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "reaction_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "part_secousse": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "jete_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "lances": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    }
+   }
+  },
+  "lance_portee_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "coups_par_lance": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "coup_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "arracher_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "fuite_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "chute_allure": {
+   "type": "number",
+   "minimum": 0
+  },
+  "experience": {
+   "type": "integer",
+   "minimum": 1
+  }
+ },
+ "required": [
+  "modele",
+  "taille_du_modele",
+  "mailles",
+  "ombre_simple",
+  "gestes",
+  "ombre_entiere_m",
+  "loin_m",
+  "echelle",
+  "vitesse",
+  "foulee_m_s",
+  "foulee_fuite_m_s",
+  "virage_deg_s",
+  "vitesse_fuite",
+  "virage_fuite_deg_s",
+  "elan_m_s2",
+  "attente_s",
+  "pied_leve",
+  "pied_pose",
+  "pied_m",
+  "souffle",
+  "recul_m",
+  "part_de_l_ennemi",
+  "part_du_gros",
+  "part_du_heros",
+  "premiere_secousse_s",
+  "annonce_s",
+  "secousse_s",
+  "entre_secousses_s",
+  "reaction_s",
+  "part_secousse",
+  "jete_m",
+  "lances",
+  "lance_portee_m",
+  "coups_par_lance",
+  "coup_s",
+  "arracher_s",
+  "fuite_s",
+  "chute_allure",
+  "experience",
+  "nuque_z",
+  "empreinte_s",
+  "corde_du_sol_m",
+  "corde_portee_m",
+  "corde_vitesse",
+  "regarde_m",
+  "etape_atteinte_m",
+  "bord_m",
+  "evite_m",
+  "niveau_eau",
+  "interdits",
+  "parcours"
+ ]
+}
