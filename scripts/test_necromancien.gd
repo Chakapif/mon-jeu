@@ -325,7 +325,9 @@ func _tester_crane() -> void:
 		_lui._crane_dans = 0.0
 		await _attendre(_incante(Magie.CRANE), 10.0)
 		await _attendre(func() -> bool: return not _fins.is_empty(), 3.0)
-		var perdu := 1.0 - float(_personnage.obtenir_pv()) / _personnage.obtenir_pv_max()
+		# Part de la vie du héros nu, comme les coups de tous les ennemis : la vie que porte
+		# l'équipement (Endurance) n'en change pas la part. Même mesure : test_gardien_etoile.gd.
+		var perdu := float(_personnage.obtenir_pv_max() - _personnage.obtenir_pv()) / _personnage.pv_max_sans_equipement()
 		_verifier(perdu > 0.2 and perdu < 0.27, "resté dedans, équipé pour son niveau : %.0f %% de la vie (force et part %s)" % [perdu * 100.0, vague])
 	_personnage.equipement.charger_dictionnaire(portes)
 	_personnage.restaurer_tout()
