@@ -1,0 +1,29 @@
+{
+ "uid": "ffeabdae926d4cf798cd82da55ebd222",
+ "nom": "Model 66A - Atlantic Sturgeon",
+ "auteur": "DigitalLife3D",
+ "compte": "DigitalLife3D",
+ "licence": "CC-BY 4.0",
+ "triangles": 21856,
+ "gestes": 1,
+ "likes": 243,
+ "vues_sketchfab": 13399,
+ "adresse": "https://sketchfab.com/3d-models/ffeabdae926d4cf798cd82da55ebd222",
+ "tags": [
+  "fish",
+  "biology",
+  "animals",
+  "photography",
+  "photogrammetry",
+  "3d",
+  "blender",
+  "animation",
+  "light"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 019)",
+ "sujet": "marins",
+ "ou_dans_le_jeu": "esturgeon pendu au fumoir du pêcheur, ou dans l'eau du fleuve",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

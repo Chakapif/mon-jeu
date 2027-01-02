@@ -1,0 +1,25 @@
+{
+ "uid": "916f5ac8df4849ed910d8b3f5ec455ef",
+ "nom": "Nepalese tribal mask",
+ "auteur": "Rigsters",
+ "compte": "rigsters",
+ "licence": "CC-BY 4.0",
+ "triangles": 123384,
+ "gestes": 0,
+ "likes": 231,
+ "vues_sketchfab": 4484,
+ "adresse": "https://sketchfab.com/3d-models/916f5ac8df4849ed910d8b3f5ec455ef",
+ "tags": [
+  "tribal",
+  "3d-scan",
+  "mask",
+  "nepal",
+  "photogrammetry"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 009)",
+ "sujet": "peuples",
+ "ou_dans_le_jeu": "masque d'un peuple lointain, chez un marchand d'objets rares ou dans un temple",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

@@ -1,0 +1,26 @@
+{
+ "uid": "ba482cf822e84d11950924b79ea8ed5b",
+ "nom": "King Crab",
+ "auteur": "Auckland Museum",
+ "compte": "aucklandmuseum",
+ "licence": "CC-BY 4.0",
+ "triangles": 257164,
+ "gestes": 0,
+ "likes": 206,
+ "vues_sketchfab": 8630,
+ "adresse": "https://sketchfab.com/3d-models/ba482cf822e84d11950924b79ea8ed5b",
+ "tags": [
+  "3d-scan",
+  "nz",
+  "newzealand",
+  "crab",
+  "museum",
+  "crustacean"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 006)",
+ "sujet": "marins",
+ "ou_dans_le_jeu": "crabe sur la plage aux épaves, entre les rochers, ou sur l'étal du port",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
