@@ -1,0 +1,23 @@
+{
+	"id": "herbe_legere",
+	"nom": "Herbe allégée (à mesurer)",
+	"description": "Éteinte : rien ne change. Allumée, l'herbe lit son image au niveau de détail que choisit Godot (au lieu d'un cran plus fin) et ses touffes perdent un rectangle dès 8 m (au lieu de 12) et deux dès 14 m (au lieu de 20). À mesurer au banc : ce que la carte graphique gagne, et si l'œil voit une différence.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"sans_bouton": "On l'allume dans F1, puis on relance la carte.",
+	"f1": "image/lumiere",
+	"comment": "F1 : allumer « Herbe allégée », relancer la carte, regarder l'herbe de près puis entre 8 et 20 m.",
+	"trace": "\\[image\\] herbe allégée :",
+	"reglages": [
+		{
+			"nom": "Les valeurs allégées",
+			"fichier": "scripts/bdd/data/sol_lande.json",
+			"cle": "legers.herbe"
+		}
+	],
+	"etat": "en préparation",
+	"issue": 1583,
+	"passer_au_jeu": "Seulement si le banc le prouve : le mettre à true dans scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "herbe_legere"
+}

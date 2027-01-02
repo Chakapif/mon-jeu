@@ -70,3 +70,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-decision-legere`, commit 398297b00c22b3ead81ec9d06cc4f5f24b0ce5ee.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/decision-legere.patch` (37 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## rendu-herbe
+- **Quoi** : sol et herbe de la lande allégés.
+- **D'où** : `chantier-rendu-herbe`, commit 0c92f2207ce90c3d257864301b08a05c582b910d.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/rendu/photo_legers.gd`, `scripts/bdd/data/fiches_essais/herbe_legere.json`, `scripts/bdd/data/fiches_essais/sol_leger.json`.
+- **Changements** : `reserve/changements/rendu-herbe.patch` (268 lignes). À relire et reposer à la main, pas à appliquer tel quel.

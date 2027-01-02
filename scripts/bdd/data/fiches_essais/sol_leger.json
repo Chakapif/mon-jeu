@@ -1,0 +1,23 @@
+{
+	"id": "sol_leger",
+	"nom": "Sol allégé au loin (à mesurer)",
+	"description": "Éteint : rien ne change. Allumé, au-delà de 40 m, les deux images de l'herbe rase du sol sont lues à leur couleur moyenne et son relief s'efface ; là, la couleur de l'herbe en couvre déjà 85 %. À mesurer au banc : ce que la carte graphique gagne, et si l'œil voit une différence.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"sans_bouton": "On l'allume dans F1, puis on relance la carte.",
+	"f1": "image/lumiere",
+	"comment": "F1 : allumer « Sol allégé au loin », relancer la carte, regarder la plaine au loin depuis le départ.",
+	"trace": "\\[image\\] sol allégé :",
+	"reglages": [
+		{
+			"nom": "Les valeurs allégées",
+			"fichier": "scripts/bdd/data/sol_lande.json",
+			"cle": "legers.sol"
+		}
+	],
+	"etat": "en préparation",
+	"issue": 1583,
+	"passer_au_jeu": "Seulement si le banc le prouve : le mettre à true dans scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "sol_leger"
+}

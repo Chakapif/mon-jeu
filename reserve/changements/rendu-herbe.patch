@@ -1,0 +1,268 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index 44f48be7a..b4ff2bd35 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -117,6 +117,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
+ | Le grand siège | jouable |
+ | Le gros coup du porteur de hache | jouable |
+ | Habitants réalistes | jouable |
++| Herbe allégée (à mesurer) | en préparation |
+ | Le héros est un rôdeur réaliste, en cape de laine | jouable |
+ | Le héros est un rôdeur encapuchonné | jouable |
+ | L'histoire : Là où rien ne meurt | jouable |
+@@ -215,6 +216,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
+ | Des sacs plus grands chez les marchands, jusqu'à 64 cases | jouable |
+ | Signes en fer forgé | jouable |
+ | Sol gris et herbe sèche | jouable |
++| Sol allégé au loin (à mesurer) | en préparation |
+ | Sons provisoires, en attendant les vrais | jouable |
+ | Force des sorts en % de l'attaque | jouable |
+ | Sorts de l'arbre : bouger et survivre | jouable |
+@@ -2070,6 +2072,20 @@ Maëlle, Gaspard, Isaure, Thibault et Roland ont de vrais visages et des habits
+ - **Comment l'essayer** : Parler à chacun, de près puis de loin. F1, décocher « Habitants réalistes » pour comparer avec les anciens.
+ - **Pour le mettre dans le jeu** : Ajouter "jeu" à "habitants_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "habitants_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+ 
++## Herbe allégée (à mesurer)
++
++**État** : en préparation (suivi : [#1583](https://github.com/Chakapif/mon-jeu/issues/1583))
++
++Éteinte : rien ne change. Allumée, l'herbe lit son image au niveau de détail que choisit Godot (au lieu d'un cran plus fin) et ses touffes perdent un rectangle dès 8 m (au lieu de 12) et deux dès 14 m (au lieu de 20). À mesurer au banc : ce que la carte graphique gagne, et si l'œil voit une différence.
++
++- **Où** : Partout sur la carte d'essai.
++- **Comment l'essayer** : F1 : allumer « Herbe allégée », relancer la carte, regarder l'herbe de près puis entre 8 et 20 m.
++- **Pour le mettre dans le jeu** : Seulement si le banc le prouve : le mettre à true dans scripts/bdd/data/essai/systemes.json.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Les valeurs allégées | { "biais": 0.0, "allegee": [8.0, 14.0] } | { "biais": 0.0, "allegee": [8.0, 14.0] } | `scripts/bdd/data/sol_lande.json` |
++
+ ## Le héros est un rôdeur réaliste, en cape de laine
+ 
+ **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+@@ -2364,7 +2380,7 @@ Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la da
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+ |---|---|---|---|
+ | où il est (m) | -108 | -108 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+-| secondes de coups pour l'abattre | 40 | 40 | `scripts/bdd/data/pnjs.json` |
++| secondes de coups pour l'abattre | 60 | 60 | `scripts/bdd/data/pnjs.json` |
+ | vitesse du roi (m/s) | 5.2 | 5.2 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+ | temps pour sortir du grand coup (s) | 1.05 | 1.05 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+ | dégâts du grand coup, en part de la vie | 0.45 | 0.45 | `scripts/bdd/data/lieux_vivants/tumulus.json` |
+@@ -3789,6 +3805,20 @@ Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montag
+ | Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
+ | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
+ 
++## Sol allégé au loin (à mesurer)
++
++**État** : en préparation (suivi : [#1583](https://github.com/Chakapif/mon-jeu/issues/1583))
++
++Éteint : rien ne change. Allumé, au-delà de 40 m, les deux images de l'herbe rase du sol sont lues à leur couleur moyenne et son relief s'efface ; là, la couleur de l'herbe en couvre déjà 85 %. À mesurer au banc : ce que la carte graphique gagne, et si l'œil voit une différence.
++
++- **Où** : Partout sur la carte d'essai.
++- **Comment l'essayer** : F1 : allumer « Sol allégé au loin », relancer la carte, regarder la plaine au loin depuis le départ.
++- **Pour le mettre dans le jeu** : Seulement si le banc le prouve : le mettre à true dans scripts/bdd/data/essai/systemes.json.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Les valeurs allégées | { "simple_m": 40.0 } | { "simple_m": 40.0 } | `scripts/bdd/data/sol_lande.json` |
++
+ ## Sons provisoires, en attendant les vrais
+ 
+ **État** : jouable (suivi : [#251](https://github.com/Chakapif/mon-jeu/issues/251))
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index 6bd845b78..d7a16a80d 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -104,6 +104,8 @@
+ 	"pays_du_nord": true,
+ 	"nature_lande": true,
+ 	"sol_lande": true,
++	"herbe_legere": false,
++	"sol_leger": false,
+ 	"dome_magique": true,
+ 	"tours_du_dome": true,
+ 	"tours_du_nord": true,
+diff --git a/scripts/bdd/data/sol_lande.json b/scripts/bdd/data/sol_lande.json
+index 0060fbe17..c9cef814a 100644
+--- a/scripts/bdd/data/sol_lande.json
++++ b/scripts/bdd/data/sol_lande.json
+@@ -34,5 +34,10 @@
+ 		"rides": "rides.png", "trouble": 1.5, "vent": [0.30, 0.18, 1.0],
+ 		"eau_claire": [0.14, 0.145, 0.125, 1.0], "eau_profonde": [0.028, 0.04, 0.045, 0.97],
+ 		"reflet_bas": [0.22, 0.22, 0.27], "reflet_haut": [0.11, 0.095, 0.16]
++	},
++	"_legers": "À MESURER au banc 2, rien n'est allumé : systèmes herbe_legere et sol_leger (carte d'essai, éteints). herbe : biais 0, l'image de l'herbe lue au niveau de détail que choisit Godot au lieu d'un cran plus fin (-1), quatre fois moins de points de l'image lus par pixel de brin ; allegee : deux rectangles sur trois au-delà de 8 m au lieu de 12, un au-delà de 14 m au lieu de 20. sol : simple_m, au-delà, les deux images de l'herbe rase à leur couleur moyenne et sans relief (là, la couleur de l'herbe en couvre déjà 85 %).",
++	"legers": {
++		"herbe": { "biais": 0.0, "allegee": [8.0, 14.0] },
++		"sol": { "simple_m": 40.0 }
+ 	}
+ }
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index 36751ccaa..9fe07ce50 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -114,6 +114,8 @@
+ 	"muraille": false,
+ 	"nature_lande": false,
+ 	"sol_lande": false,
++	"herbe_legere": false,
++	"sol_leger": false,
+ 	"dome_magique": false,
+ 	"tours_du_dome": false,
+ 	"tours_du_nord": false,
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index 62c9f43bc..a072e4857 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -54,6 +54,8 @@
+ 	"metiers": ["essai"],
+ 	"nature_lande": ["essai"],
+ 	"sol_lande": ["essai"],
++	"herbe_legere": ["essai"],
++	"sol_leger": ["essai"],
+ 	"muraille": ["essai"],
+ 	"traverser_personnages": ["essai"],
+ 	"nage": ["essai"],
+diff --git a/scripts/herbe_lande.gdshader b/scripts/herbe_lande.gdshader
+index b37435f8c..446e93ed9 100644
+--- a/scripts/herbe_lande.gdshader
++++ b/scripts/herbe_lande.gdshader
+@@ -20,6 +20,7 @@ uniform vec4 zone_relief = vec4(-251.25, -251.25, 502.5, 502.5); // de même pou
+ uniform vec3 oeil;
+ uniform float cote = 56.0;      // côté du tapis (m)
+ uniform float taille = 0.95;
++uniform float biais = -1.0;    // le niveau de détail de l'image : -1, un peu plus net que Godot ; 0, celui de Godot
+ uniform vec2 allegee = vec2(12.0, 20.0); // au-delà, une touffe n'a plus que deux rectangles sur trois, puis un (m)
+ uniform vec3 teinte = vec3(1.0);
+ uniform vec3 teinte_sol = vec3(0.1); // le pied prend la couleur de la terre
+@@ -101,7 +102,7 @@ void vertex() {
+ 	COLOR.rgb *= mix(0.75, 1.2, m.a) * mix(0.85, 1.15, b);
+ }
+ void fragment() {
+-	vec4 c = texture(image, UV, -1.0); // un peu plus net que ce que Godot choisirait
++	vec4 c = texture(image, UV, biais); // -1 : un peu plus net que ce que Godot choisirait
+ 	// Les brins partent de hauteurs différentes et se séparent vers le pied : jamais de barre posée sur le sol.
+ 	float brin = alea(vec2(floor(UV.x * 260.0), 3.0));
+ 	if (pied > 0.72 + 0.28 * brin || c.a < 0.46 + 0.35 * smoothstep(0.60, 0.95, pied)) { discard; }
+diff --git a/scripts/panneau_f1.gd b/scripts/panneau_f1.gd
+index 310106f66..22d6e05e9 100644
+--- a/scripts/panneau_f1.gd
++++ b/scripts/panneau_f1.gd
+@@ -74,7 +74,9 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
+ 	"infernal_sol_fendu": "Infernal : le sol se fend sous ses poings (sinon la zone rouge)",
+ 	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
+ 	"maison_attaquee": "Maison attaquée par les ennemis",
+-	"ombres_au_loin": "Ombres du soleil allégées au loin"}
++	"ombres_au_loin": "Ombres du soleil allégées au loin",
++	"herbe_legere": "Herbe allégée (à mesurer)",
++	"sol_leger": "Sol allégé au loin (à mesurer)"}
+ const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
+ 
+ static var _annonce := ""  # à dire une fois la carte rechargée
+diff --git a/scripts/sol_lande.gd b/scripts/sol_lande.gd
+index d21ab6502..7a107096f 100644
+--- a/scripts/sol_lande.gd
++++ b/scripts/sol_lande.gd
+@@ -47,8 +47,17 @@ func _ready() -> void:
+ 		return
+ 	var racine := owner if carte.is_empty() else get_node(carte)
+ 	var terrain := racine.get_node("Terrain")
+-	var matiere_sol := _matiere(SOL, reglages["sol"])
+-	_matiere_herbe = _matiere(HERBE, reglages["herbe"])
++	var sol: Dictionary = reglages["sol"].duplicate()
++	var touffes: Dictionary = reglages["herbe"].duplicate()
++	# Les versions allégées, à mesurer au banc avant de les garder (sol_lande.json, « legers »).
++	if Catalogue.systeme_actif("sol_leger"):
++		sol.merge(reglages["legers"]["sol"], true)
++		get_node("/root/Debug").noter("image", "sol allégé : %s" % JSON.stringify(reglages["legers"]["sol"]))
++	if Catalogue.systeme_actif("herbe_legere"):
++		touffes.merge(reglages["legers"]["herbe"], true)
++		get_node("/root/Debug").noter("image", "herbe allégée : %s" % JSON.stringify(reglages["legers"]["herbe"]))
++	var matiere_sol := _matiere(SOL, sol)
++	_matiere_herbe = _matiere(HERBE, touffes)
+ 	for teinte: String in ["paille", "vert_gris"]:  # au-delà du tapis, le sol continue l'herbe
+ 		matiere_sol.set_shader_parameter(teinte, _matiere_herbe.get_shader_parameter(teinte))
+ 	var monde_de_donnees := terrain.has_method("habiller")
+diff --git a/scripts/sol_lande.gdshader b/scripts/sol_lande.gdshader
+index 027b88fca..6ee934628 100644
+--- a/scripts/sol_lande.gdshader
++++ b/scripts/sol_lande.gdshader
+@@ -34,6 +34,9 @@ uniform float relief = 0.9;
+ uniform vec3 herbe_loin = vec3(0.17, 0.13, 0.08); // couleur moyenne de l'herbe
+ uniform vec3 paille = vec3(1.0);    // les mêmes que l'herbe (sol_lande.gd les recopie)
+ uniform vec3 vert_gris = vec3(1.0);
++// Sol allégé (système sol_leger) : au-delà de « simple_m » (0 : jamais), les deux images de l'herbe
++// rase sont lues à leur couleur moyenne et le relief s'efface ; là, la couleur de l'herbe couvre déjà 85 %.
++uniform float simple_m = 0.0;
+ uniform float herbe_fin = 28.0; // là où s'arrête le tapis d'herbe (m)
+ uniform float niveau_eau = -1000.0; // l'eau mouille le sol jusqu'à « berge » mètres au-dessus
+ uniform float berge = 0.38;
+@@ -48,13 +51,19 @@ varying vec3 nm;
+ void vertex() { monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = MODEL_NORMAL_MATRIX * NORMAL; }
+ vec3 regler(vec3 c, vec4 r) { float g = dot(c, vec3(0.3, 0.59, 0.11)); return max(mix(vec3(g), c, r.w), 0.0) * r.rgb; }
+ // La même image, tournée et décalée autrement dans chaque plaque : aucun carreau ne revient en rangées, et
+-// rien ne s'étire. La deuxième lecture ne se fait qu'à la limite de deux plaques, et suit le grain.
++// rien ne s'étire. À la limite de deux plaques, les deux lectures se fondent en suivant le grain : pour
++// l'herbe et la roche, une carte graphique ancienne paie les deux partout (2,3 ms par image, mesuré le 30/12).
+ vec3 lire(sampler2D image, vec2 uv, vec2 dx, vec2 dy, mat2 t1, mat2 t2, vec4 decale, float bord) {
+ 	vec3 x = textureGrad(image, t1 * uv + decale.xy, t1 * dx, t1 * dy).rgb;
+ 	if (bord < 0.01) { return x; }
+ 	vec3 y = textureGrad(image, t2 * uv + decale.zw, t2 * dx, t2 * dy).rgb;
+ 	return mix(x, y, smoothstep(0.25, 0.75, bord + dot(y - x, vec3(0.6)) * 4.0 * bord * (1.0 - bord)));
+ }
++// La terre et les touffes au loin : une seule lecture. À la limite, chaque point prend l'une ou l'autre
++// plaque, au grain. L'herbe garde son fondu : sans lui, de près, un bord net courait entre deux plaques.
++vec3 une(sampler2D image, vec2 uv, vec2 dx, vec2 dy, mat2 t, vec2 decale) {
++	return textureGrad(image, t * uv + decale, t * dx, t * dy).rgb;
++}
+ // Les bosses de la plaque la plus présente, remises droites.
+ vec3 bosses(sampler2D image, vec2 uv, vec2 dx, vec2 dy, mat2 t, vec2 decale) {
+ 	vec3 r = textureGrad(image, t * uv + decale, t * dx, t * dy).xyz * 2.0 - 1.0;
+@@ -93,6 +102,9 @@ void fragment() {
+ 	mat2 t1 = mat2(vec2(co.x, si.x), vec2(-si.x, co.x)), t2 = mat2(vec2(co.y, si.y), vec2(-si.y, co.y));
+ 	mat2 tr = bord > 0.5 ? t2 : t1;
+ 	vec2 dr = bord > 0.5 ? decale.zw : decale.xy;
++	bool autre = bord > 0.5 + (texture(variation, p / 2.3).r - 0.5) * 1.6; // pour la terre et les touffes
++	mat2 th = autre ? t2 : t1;
++	vec2 dh = autre ? decale.zw : decale.xy;
+ 	vec3 mx = dFdx(monde), my = dFdy(monde);
+ 	float pente = 1.0 - n.y;
+ 	float gris = (1.0 - smoothstep(0.05, 0.16, brun)) * (1.0 - smoothstep(0.02, 0.12, vert)); // le haut des montagnes
+@@ -101,23 +113,24 @@ void fragment() {
+ 	bool que_roche = roc > 0.95 && m.r < 0.01;
+ 	vec3 col = vec3(0.0), rel = vec3(0.0, 0.0, 1.0);
+ 	float ha = 0.0, hb = 0.13;
++	bool simple = simple_m > 0.0 && length(VERTEX) > simple_m;
+ 	if (!que_roche) {
+ 		vec2 px = mx.xz, py = my.xz;
+-		vec3 ia = lire(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, t1, t2, decale, bord);
+-		vec3 ib = lire(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, t1, t2, decale, bord);
++		vec3 ia = simple ? textureLod(sol_a, p / tailles.x, 12.0).rgb : lire(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, t1, t2, decale, bord);
++		vec3 ib = simple ? textureLod(sol_b, p / tailles.y, 12.0).rgb : lire(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, t1, t2, decale, bord);
+ 		ha = dot(ia, vec3(0.5));
+ 		hb = dot(ib, vec3(0.5));
+ 		// herbe / feuilles
+ 		float w = smoothstep(-0.18, 0.18, m.a - (1.0 - part_b) + (large - 0.5) * 0.35 + (hb - ha) * 0.4);
+ 		col = mix(regler(ia, reglage_a), regler(ib, reglage_b), w);
+ 		col *= mix(0.62, 1.38, large * 0.5 + large2 * 0.5);
+-		rel = bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, tr, dr) * (1.0 - w * 0.6);
++		rel = simple ? vec3(0.0, 0.0, 1.0) : bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, tr, dr) * (1.0 - w * 0.6);
+ 		// terre : pentes, bords usés, rives
+ 		float t = clamp(1.0 - smoothstep(0.02, 0.16, vert) + m.b * 0.75, 0.0, 1.0);
+ 		vec3 it = vec3(0.0);
+ 		float besoin_t = max(t, m.r);
+ 		if (besoin_t > 0.02) {
+-			it = lire(terre, p / tailles.z, px / tailles.z, py / tailles.z, t1, t2, decale, bord);
++			it = une(terre, p / tailles.z, px / tailles.z, py / tailles.z, th, dh);
+ 			float ht = dot(it, vec3(0.5));
+ 			float kt = smoothstep(0.32, 0.68, t + (ht - ha) * 0.8);
+ 			float sable = smoothstep(0.75, 0.95, s) * smoothstep(0.02, 0.1, brun) * step(monde.y, 0.4);
+@@ -182,7 +195,7 @@ void fragment() {
+ 	if (monde_de_donnees) { au_loin *= 1.0 - smoothstep(0.15, 0.30, pente); } // pas sur une paroi
+ 	if (au_loin > 0.01) { // mêmes taches de paille et de vert gris que l'herbe, et des touffes serrées
+ 		float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
+-		vec2 touffes = lire(variation, tourne * p / 9.0, tourne * mx.xz / 9.0, tourne * my.xz / 9.0, t1, t2, decale, bord).rg;
++		vec2 touffes = une(variation, tourne * p / 9.0, tourne * mx.xz / 9.0, tourne * my.xz / 9.0, th, dh).rg;
+ 		vec3 loin = herbe_loin * region * mix(paille, vert_gris, smoothstep(0.2, 0.8, tache + touffes.g - 0.5));
+ 		loin *= mix(0.45, 1.5, touffes.r) * mix(0.75, 1.25, large * 0.5 + large2 * 0.5) * mix(0.6, 1.5, smoothstep(0.03, 0.32, hb));
+ 		col = mix(col, loin, au_loin * 0.85);
