@@ -141,3 +141,13 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - 1. hollow.glb : « Hollow Warrior – Cursed Empty Knight Armor », par Pigcraft, fait avec Tripo.
   - https://sketchfab.com/3d-models/hollow-warrior-cursed-empty-knight-armor-56328a8ca69f422bbc64fa9ec2906488
   - Crédit obligatoire, aussi dans le jeu distribué. Modèle modifié : allégé de 2 millions à 20 000 triangles, images réduites de 4096 à 1024, morceaux réunis, os et gestes de KayKit (CC0) recopiés sur ses os, épée tenue par la main gauche, morts posées au sol, version simple ajoutée pour le lointain (outils/chevaliers/chaine.py, fiche outils/chevaliers/fiches/hollow.json).
+
+## poseur-4-ville-de-garm
+- **Quoi** : arche sombre à l'échelle de la ville de Garm.
+- **D'où** : `chantier-poseur-4-ville-de-garm`, commit faf95cdbb7a9f75def214b8d2cbaca9cd595f82d.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/lieux/ville_de_garm/SOURCES.md`, `assets/lieux/ville_de_garm/arche_sombre.glb`, `assets/lieux/ville_de_garm/arche_sombre_loin.glb`, `outils/poseur/preparer.py`, `scripts/test_ville_de_garm_pierres.gd`.
+- **Changements** : `reserve/changements/poseur-4-ville-de-garm.patch` (12 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `lieux/ville_de_garm/arche_sombre.glb` et `_loin` — « Ancient arch » (https://sketchfab.com/3d-models/ancient-arch-499ca58b5f8f4d59bb0109e43e570a85), mise à l'échelle de la ville, images réduites | Marsy | CC-BY 4.0 | citer auteur, titre, page, licence et modifications
+  - `arche_sombre.glb` | Ancient arch | Marsy (https://sketchfab.com/Olexandr.Dotsenko) | https://sketchfab.com/3d-models/ancient-arch-499ca58b5f8f4d59bb0109e43e570a85 | CC-BY 4.0 | 43,6 × 8,1 m, 26 m de haut ; passage de 16,3 m sur 20,5 m

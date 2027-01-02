@@ -1,0 +1,12 @@
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index 21f95d7dc..08ff42e16 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -85,6 +85,7 @@
+ | `armes_heros/marteau` — « War hammer » (https://sketchfab.com/3d-models/a93db43f956f440b840b5c93708f0281), mis à la taille, images réduites, manche aminci, acier refait (martelé, sombre) avec une matière de Poly Haven (CC0) par `outils/armes/marteler.py` | Danila (danila_) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `lieux/tombe_du_geant/geant_assis` — os de BodyParts3D (http://lifesciencedb.jp/bp3d/), agrandis, assis dans une autre pose, réunis et allégés | The Database Center for Life Science | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
+ | `lieux/village_abandonne/duppel_06`, `_10`, `_12`, `_17`, `_palissade` — « Museum Village Düppel », House 6, 10, 12, 17 et House 1 Palisade (pages dans `lieux/village_abandonne/SOURCES.md`), allégées, images réduites | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
++| `lieux/ville_de_garm/arche_sombre.glb` et `_loin` — « Ancient arch » (https://sketchfab.com/3d-models/ancient-arch-499ca58b5f8f4d59bb0109e43e570a85), mise à l'échelle de la ville, images réduites | Marsy | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
+ | `gare/klamath.glb`, `gare/klamath-tender.glb` — « Klamath & Hoppow Valley RR number 10 » (https://sketchfab.com/3d-models/00626c8d16c54450809ca54d6e1b5afd), coupée en deux voitures, allégée, trous bouchés, couleurs assombries, inscriptions effacées, roues détachées | Petra54 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `gare/wagon-1922.glb` — le wagon de « 1922 Steam locomotive with wooden carriage » (https://sketchfab.com/3d-models/ce9da6585a3d4ae0b4f7f8a827ba87c7), séparé de sa machine, allégé, plancher ajouté, couleurs éteintes | laszlog | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `gare/halle_chaume.glb` — « Museum Village Düppel - House 12 » (https://sketchfab.com/3d-models/85e3f7af143d4611beb923ff7f1c0fe9), allégée, redressée, sol du relevé coupé, un peu réduite | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
