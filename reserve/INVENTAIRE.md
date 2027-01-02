@@ -163,3 +163,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/test_boss_final_sorcier_pilote_duel_1.gd`, `scripts/test_boss_final_sorcier_pilote_duel_2.gd`, `scripts/test_boss_final_sorcier_pilote_duel_3.gd`, `scripts/test_boss_final_sorcier_pilote_duel_4.gd`, `scripts/test_boss_final_sorcier_pilote_duel_5.gd`.
 - **Changements** : `reserve/changements/tests-efficaces-pilote.patch` (89 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## tests-efficaces-tumulus
+- **Quoi** : le tumulus joué en morceaux.
+- **D'où** : `chantier-tests-efficaces-tumulus`, commit 22d6699d61d3f5ea58b3b75770e2a51b2f2646b2.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/test_lieu_tumulus_maladroit_1.gd`, `scripts/test_lieu_tumulus_maladroit_2.gd`, `scripts/test_lieu_tumulus_pilote.gd`.
+- **Changements** : `reserve/changements/tests-efficaces-tumulus.patch` (55 lignes). À relire et reposer à la main, pas à appliquer tel quel.
