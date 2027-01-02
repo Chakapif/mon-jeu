@@ -1,0 +1,42 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://scripts/mondes/ciel_boreal.gdshader" id="1_ciel"]
+[ext_resource type="Texture2D" path="res://assets/mondes/gnipa/bruit.webp" id="2_bruit"]
+
+[sub_resource type="ShaderMaterial" id="Ciel"]
+shader = ExtResource("1_ciel")
+shader_parameter/bruit = ExtResource("2_bruit")
+shader_parameter/zenith = Color(0.05, 0.11, 0.21, 1)
+shader_parameter/horizon = Color(0.21, 0.32, 0.44, 1)
+shader_parameter/aurore_bas = Color(0.3, 0.96, 0.66, 1)
+shader_parameter/aurore_haut = Color(0.34, 0.5, 0.86, 1)
+shader_parameter/aurore = 1.0
+shader_parameter/lune_vers = Vector3(-0.64, 0.42, 0.64)
+shader_parameter/lune_couleur = Color(0.87, 0.94, 1, 1)
+shader_parameter/vitesse = 1.0
+
+[sub_resource type="Sky" id="Voute"]
+sky_material = SubResource("Ciel")
+process_mode = 2
+radiance_size = 1
+
+[resource]
+background_mode = 2
+sky = SubResource("Voute")
+ambient_light_source = 2
+ambient_light_color = Color(0.36, 0.5, 0.7, 1)
+ambient_light_sky_contribution = 0.35
+ambient_light_energy = 0.75
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 1.1
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.03
+glow_hdr_threshold = 1.05
+fog_enabled = true
+fog_light_color = Color(0.3, 0.42, 0.55, 1)
+fog_density = 0.0065
+fog_sky_affect = 0.12
+fog_height = 9.0
+fog_height_density = 0.045

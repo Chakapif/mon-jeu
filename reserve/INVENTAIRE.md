@@ -47,3 +47,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `lieux/…/roches/tronc_mort.glb` | https://polyhaven.com/a/dead_tree_trunk_02 | Poly Haven | CC0
   - `grotte/…/roches/paroi_ecailles.glb` | https://polyhaven.com/a/mountainside | Poly Haven | CC0
   - `grotte/…/roches/stalactites.glb`, `stalagmites.glb`, `colonne.glb` | faits ici par `outils-copies/concretions.py`, aucun modèle extérieur | le projet | CC0
+
+## gnipa
+- **Quoi** : monde de glace : réglages et terrain propres au monde.
+- **D'où** : `chantier-gnipa`, commit 19381ee6db64c72c473aa9e71ac67d5372932c20.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/mondes/gnipa/SOURCES.md`, `assets/mondes/gnipa/ambiance.tres`, `scripts/mondes/terrain_du_monde.gd`, `scripts/mondes/terrain_glace.gdshader`.
+- **Changements** : `reserve/changements/gnipa.patch` (1245 lignes). À relire et reposer à la main, pas à appliquer tel quel.

@@ -1,0 +1,1245 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index c631abf73..4e559c820 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -116,6 +116,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Terminal de test : `Entrée`, puis `/aide`, `/vague 5`, `/kill`, `/immortel` (la vie s'arrête à 1) ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ; onglets privés avec « + », seul le premier va à l'assistant ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
+ - Liste des essais (`F2`, à droite de l'écran, `liste_a_tester.gd`) : elle se coche seule quand l'essai est fait, ou d'un clic. Avec `--terminal`, elle montre ce qu'il y a à tester (`messages/a_tester.jsonl`), sinon les fiches jouables ([détail](./scripts/README_debug.md)).
+ - Porte de l'assistant (système `actions_essai`, réservé à cette carte) : avec `--terminal`, l'assistant lit et change la partie ouverte, par un serveur MCP ([mode d'emploi](./outils/porte_mcp/LISEZMOI.md)). `porte_mcp.gd` reçoit, `actions_essai.gd` agit. Les mêmes actions s'écrivent au chat (`/heros`, `/objet_donner`, `/teleporter`…) : une action de plus s'ajoute par `Commandes.ajouter()` (`commandes_terminal.gd`), nulle part ailleurs.
++- Autres mondes (`/monde gnipa`, puis `/monde` seul pour revenir) : `scripts/mondes/passage_monde.gd` pose une scène à 2 km du centre, y emmène le héros, cache et arrête la carte de départ, puis remet tout en place. Un monde = une entrée de `scripts/bdd/data/mondes.json`, une scène `scenes/mondes/<nom>.tscn` et un dossier `scripts/bdd/data/mondes/<nom>/`. Gnipa, le premier : sur la glace bleue, ce qui est poussé part trois fois plus loin (`sol_glissant.gd`, lu par `controles_ennemi.gd` et `bousculade.gd` ; 1 partout ailleurs). Son arène attend un boss : `gnipa.boss_present(boss)`.
+ 
+ Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
+ 
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index 8eadd14d1..43b43f088 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -27,5 +27,6 @@ Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est
+ comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
+ Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
+ Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
++Le décor de Gnipa (`mondes/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
+ Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
+ wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
+diff --git a/outils/mondes/gnipa_relief.gd b/outils/mondes/gnipa_relief.gd
+new file mode 100644
+index 000000000..136853009
+--- /dev/null
++++ b/outils/mondes/gnipa_relief.gd
+@@ -0,0 +1,141 @@
++extends SceneTree
++## =============================================================================
++## gnipa_relief.gd — Fabrique le relief du monde de glace « gnipa »
++## =============================================================================
++##   godot --headless --path . -s outils/mondes/gnipa_relief.gd
++## Écrit, au format commun des mondes (un pixel par mètre) :
++##   assets/mondes/gnipa/relief.exr    hauteurs en mètres
++##   assets/mondes/gnipa/matieres.png  rouge terre, vert roche, bleu végétation,
++##                                     alpha neige ; rien des quatre = glace bleue
++## Le plan du monde est ici : un belvédère au sud, un toboggan de glace, un fjord
++## gelé coupé de crevasses, une montée, puis la cour ronde devant la caverne.
++## x va vers l'est, z vers le sud, 0,0 est au milieu du fjord.
++
++const COTE := 320
++const DOSSIER := "res://assets/mondes/gnipa/"
++
++const HAUT_BELVEDERE := 44.0
++const HAUT_FJORD := 8.0
++const HAUT_COUR := 18.0
++const FOND_CREVASSE := -17.0
++
++const COUR := Vector2(0, -72)
++const RAYON_COUR := 28.0
++
++## Deux crevasses en travers du fjord. Chacune laisse un passage à un bout, et se
++## saute d'un dash bien placé.
++const CREVASSES := [
++	[[Vector2(-44, 4), Vector2(-26, -1), Vector2(-9, 2), Vector2(6, -3), Vector2(15, -2)], 2.5],
++	[[Vector2(-13, -17), Vector2(2, -15), Vector2(17, -19), Vector2(44, -14)], 2.3],
++]
++
++var _gros := FastNoiseLite.new()
++var _fin := FastNoiseLite.new()
++var _cretes := FastNoiseLite.new()
++
++
++func _initialize() -> void:
++	_regler(_gros, 11, 0.018, 4)
++	_regler(_fin, 12, 0.11, 3)
++	_regler(_cretes, 13, 0.0085, 4)
++	_cretes.fractal_type = FastNoiseLite.FRACTAL_RIDGED
++	var n := COTE + 1
++	var relief := Image.create_empty(n, n, false, Image.FORMAT_RF)
++	var matieres := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
++	for j in n:
++		for i in n:
++			var p := Vector2(i - COTE / 2.0, j - COTE / 2.0)
++			relief.set_pixel(i, j, Color(_hauteur(p), 0, 0))
++	for j in n:
++		for i in n:
++			matieres.set_pixel(i, j, _matiere(Vector2(i - COTE / 2.0, j - COTE / 2.0), _pente(relief, i, j)))
++	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DOSSIER))
++	var e1 := relief.save_exr(DOSSIER + "relief.exr", true)
++	var e2 := matieres.save_png(DOSSIER + "matieres.png")
++	print("relief %s, matières %s, %d x %d" % [error_string(e1), error_string(e2), n, n])
++	quit(0 if e1 == OK and e2 == OK else 1)
++
++
++func _regler(bruit: FastNoiseLite, graine: int, frequence: float, octaves: int) -> void:
++	bruit.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
++	bruit.seed = graine
++	bruit.frequency = frequence
++	bruit.fractal_octaves = octaves
++
++
++# Distance au bord de ce qui se parcourt : négative dedans.
++func _bord(p: Vector2) -> float:
++	# Rien de droit dans une montagne : hors de la cour, le tracé ondule.
++	var libre := smoothstep(0.0, 9.0, p.distance_to(COUR) - RAYON_COUR)
++	p += Vector2(_gros.get_noise_2dv(p), _gros.get_noise_2dv(p + Vector2(300, 90))) * 13.0 * libre
++	var fjord := (p - Vector2(0, 17)).abs() - Vector2(17, 16)
++	return [
++		p.distance_to(Vector2(0, 118)) - 13.0,
++		_au_segment(p, Vector2(0, 112), Vector2(4, 86)) - 5.0,
++		_au_segment(p, Vector2(4, 86), Vector2(-3, 52)) - 5.5,
++		Vector2(maxf(fjord.x, 0), maxf(fjord.y, 0)).length() + minf(maxf(fjord.x, fjord.y), 0) - 23.0,
++		_au_segment(p, Vector2(2, -18), Vector2(0, -48)) - 7.5,
++		p.distance_to(COUR) - RAYON_COUR,
++		_au_segment(p, COUR + Vector2(0, -RAYON_COUR + 2), COUR + Vector2(0, -46)) - 6.0,
++	].min() + _fin.get_noise_2dv(p * 0.7) * 1.6 * libre
++
++
++func _au_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
++	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
++
++
++func _plancher(z: float) -> float:
++	if z > 40.0:
++		# Le toboggan : raide au départ, il s'adoucit en arrivant sur le fjord.
++		return lerpf(HAUT_FJORD, HAUT_BELVEDERE, smoothstep(0.0, 1.0, clampf((z - 48.0) / 58.0, 0, 1)))
++	return lerpf(HAUT_COUR, HAUT_FJORD, smoothstep(0.0, 1.0, clampf((z + 46.0) / 24.0, 0, 1)))
++
++
++func _hauteur(p: Vector2) -> float:
++	var bord := _bord(p)
++	var plancher := _plancher(p.y)
++	var h := plancher
++	# Des congères, sauf dans la cour (plate : on s'y bat) et sur la glace du toboggan.
++	var calme := smoothstep(RAYON_COUR + 6.0, RAYON_COUR - 2.0, p.distance_to(COUR))
++	calme = maxf(calme, smoothstep(46.0, 56.0, p.y) * smoothstep(112.0, 104.0, p.y) * 0.8)
++	h += (maxf(_gros.get_noise_2dv(p * 1.6), 0.0) * 1.3 * smoothstep(-9.0, -1.0, bord) + _fin.get_noise_2dv(p) * 0.16) * (1.0 - calme)
++	if bord > 0.0:
++		# La paroi : un pied raide, puis la montagne.
++		var pied := (12.0 + 6.0 * _gros.get_noise_2dv(p * 0.8)) * smoothstep(0.0, 6.0, bord)
++		var pente := maxf(bord - 5.0, 0.0)
++		# De grandes arêtes, puis des vires : la paroi monte par marches.
++		var masse := pente * (0.70 + 0.55 * _gros.get_noise_2dv(p * 0.45)) + (_cretes.get_noise_2dv(p) * 0.5 + 0.5) * minf(pente * 0.9, 46.0)
++		var marche := 9.0
++		var etage := floorf(masse / marche) + smoothstep(0.35, 0.95, fposmod(masse / marche, 1.0))
++		h += pied + lerpf(masse, etage * marche, 0.55) + _fin.get_noise_2dv(p * 0.8) * minf(bord * 0.25, 1.3)
++	for crevasse: Array in CREVASSES:
++		h = lerpf(h, minf(h, FOND_CREVASSE), _dans_la_crevasse(p, crevasse) * smoothstep(3.0, -1.0, bord))
++	return clampf(h, -19.0, 170.0)
++
++
++func _dans_la_crevasse(p: Vector2, crevasse: Array) -> float:
++	var d := INF
++	for i in crevasse[0].size() - 1:
++		d = minf(d, _au_segment(p, crevasse[0][i], crevasse[0][i + 1]))
++	d += _fin.get_noise_2dv(p * 0.9) * 0.9
++	return smoothstep(crevasse[1] + 0.35, crevasse[1] - 0.35, d)
++
++
++func _pente(relief: Image, i: int, j: int) -> float:
++	var a := relief.get_pixel(maxi(i - 1, 0), j).r - relief.get_pixel(mini(i + 1, COTE), j).r
++	var b := relief.get_pixel(i, maxi(j - 1, 0)).r - relief.get_pixel(i, mini(j + 1, COTE)).r
++	return Vector2(a, b).length() / 2.0
++
++
++func _matiere(p: Vector2, pente: float) -> Color:
++	var bord := _bord(p)
++	var taches := _gros.get_noise_2dv(p * 2.2) + _fin.get_noise_2dv(p * 0.8) * 0.35
++	# La glace bleue : le toboggan, le milieu du fjord, et des plaques dans la cour.
++	var glace := smoothstep(-1.5, -4.0, bord) * smoothstep(38.0, 48.0, p.y) * smoothstep(110.0, 105.0, p.y)
++	glace = maxf(glace, smoothstep(-6.0, -11.0, bord + (taches + 0.12) * 26.0) * smoothstep(-30.0, -20.0, p.y) * smoothstep(60.0, 48.0, p.y))
++	var au_centre := p.distance_to(COUR)
++	glace = maxf(glace, smoothstep(0.02, 0.18, taches + 0.16) * smoothstep(RAYON_COUR - 3.0, RAYON_COUR - 8.0, au_centre))
++	for crevasse: Array in CREVASSES:
++		glace = maxf(glace, _dans_la_crevasse(p, crevasse))
++	var roche := smoothstep(1.0, 1.7, pente) * (1.0 - glace)
++	return Color(0, roche, 0, (1.0 - glace) * (1.0 - roche))
+diff --git a/scenes/mondes/gnipa.tscn b/scenes/mondes/gnipa.tscn
+new file mode 100644
+index 000000000..1511e46db
+--- /dev/null
++++ b/scenes/mondes/gnipa.tscn
+@@ -0,0 +1,45 @@
++[gd_scene format=3]
++
++[ext_resource type="Script" path="res://scripts/mondes/gnipa.gd" id="1_gnipa"]
++[ext_resource type="PackedScene" path="res://scenes/coffre.tscn" id="2_coffre"]
++
++[node name="Gnipa" type="Node3D"]
++script = ExtResource("1_gnipa")
++
++[node name="Arrivee" type="Marker3D" parent="."]
++transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 44, 114)
++
++[node name="Retour" type="Marker3D" parent="."]
++transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 44, 122)
++
++[node name="Boss" type="Marker3D" parent="."]
++transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 18, -90)
++
++[node name="Lune" type="DirectionalLight3D" parent="."]
++transform = Transform3D(0.7071, 0.2988, -0.6409, 0, 0.9063, 0.4226, 0.7071, -0.2988, 0.6409, 0, 60, 0)
++light_color = Color(0.7, 0.83, 1, 1)
++light_energy = 0.95
++light_specular = 0.8
++shadow_enabled = true
++shadow_blur = 1.3
++directional_shadow_mode = 0
++directional_shadow_pancake_size = 80.0
++directional_shadow_max_distance = 75.0
++
++[node name="Decor" type="Node3D" parent="."]
++
++[node name="Arene" type="Node3D" parent="."]
++
++[node name="Anneau" type="Marker3D" parent="Arene"]
++transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, -72)
++
++[node name="Navire" type="Node3D" parent="."]
++
++[node name="Feu" type="Marker3D" parent="Navire"]
++transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.5, 8.35, 20)
++
++[node name="Mort" type="Marker3D" parent="Navire"]
++transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 8.35, 18.6)
++
++[node name="Coffre" parent="Navire" instance=ExtResource("2_coffre")]
++transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 9.2, 22)
+diff --git a/scripts/bdd/data/mondes.json b/scripts/bdd/data/mondes.json
+new file mode 100644
+index 000000000..6030bba34
+--- /dev/null
++++ b/scripts/bdd/data/mondes.json
+@@ -0,0 +1,10 @@
++{
++	"_": "Les autres mondes, atteints par un portail (scripts/mondes/passage_monde.gd). scene : le monde ; place : où on le pose, loin de la carte (m) ; ambiance : ciel et brume, réglés depuis son sol ; portail : couleur du retour.",
++	"gnipa": {
++		"nom": "Gnipa",
++		"scene": "res://scenes/mondes/gnipa.tscn",
++		"place": [2000, 0, 0],
++		"ambiance": "res://assets/mondes/gnipa/ambiance.tres",
++		"portail": { "couleur": "#9fd4ff" }
++	}
++}
+diff --git a/scripts/bdd/data/mondes/gnipa/lieux.json b/scripts/bdd/data/mondes/gnipa/lieux.json
+new file mode 100644
+index 000000000..b8908caac
+--- /dev/null
++++ b/scripts/bdd/data/mondes/gnipa/lieux.json
+@@ -0,0 +1,86 @@
++[
++	{"modele": "res://assets/mondes/gnipa/menhir-1.glb", "x": 10.4, "z": -66.0, "dans": "Arene", "nom": "Pierre1", "cap": 53, "penche": [0.2, -0.7], "matiere": "pierre", "bloque": [1.0, 5.2]},
++	{"modele": "res://assets/mondes/gnipa/menhir-2.glb", "x": 0.0, "z": -60.0, "dans": "Arene", "nom": "Pierre2", "cap": 3, "penche": [0.6, -2.2], "matiere": "pierre", "bloque": [1.0, 5.2]},
++	{"modele": "res://assets/mondes/gnipa/menhir-3.glb", "x": -10.4, "z": -66.0, "dans": "Arene", "nom": "Pierre3", "cap": -74, "penche": [1.7, -1.2], "matiere": "pierre", "bloque": [1.0, 5.2]},
++	{"modele": "res://assets/mondes/gnipa/menhir-1.glb", "x": -10.4, "z": -78.0, "dans": "Arene", "nom": "Pierre4", "cap": -127, "penche": [2.5, -0.1], "matiere": "pierre", "bloque": [1.0, 5.2]},
++	{"modele": "res://assets/mondes/gnipa/menhir-2.glb", "x": -0.0, "z": -84.0, "dans": "Arene", "nom": "Pierre5", "cap": -171, "penche": [-0.1, 0.7], "matiere": "pierre", "bloque": [1.0, 5.2]},
++	{"modele": "res://assets/mondes/gnipa/menhir-3.glb", "x": 10.4, "z": -78.0, "dans": "Arene", "nom": "Pierre6", "cap": -250, "penche": [0.7, 1.8], "matiere": "pierre", "bloque": [1.0, 5.2]},
++	{"modele": "res://assets/mondes/gnipa/strates.glb", "x": -10.5, "z": -99, "y": 17.5, "cap": 24, "taille": 1.0, "penche": [0, 0], "bloque": "forme", "nom": "Gueule1"},
++	{"modele": "res://assets/mondes/gnipa/strates.glb", "x": 11, "z": -98.5, "y": 17.5, "cap": -26, "taille": [1.05, 1.0, 1.0], "penche": [0, 0], "bloque": "forme", "nom": "Gueule2"},
++	{"modele": "res://assets/mondes/gnipa/blocs.glb", "x": 0, "z": -104, "y": 25.2, "cap": 4, "taille": 1.05, "penche": [0, 0], "bloque": "forme", "nom": "Linteau"},
++	{"modele": "res://assets/mondes/gnipa/fracturee.glb", "x": -22, "z": -105, "y": 21, "cap": 20, "taille": 1.5, "penche": [0, 0], "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/fracturee.glb", "x": 24, "z": -107, "y": 20, "cap": -24, "taille": 1.6, "penche": [0, 0], "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/ecailles.glb", "x": -7.5, "z": -112, "y": 16.5, "cap": 72, "taille": 1.05, "penche": [0, 0], "bloque": "forme", "matiere": "grotte", "nom": "Grotte"},
++	{"modele": "res://assets/mondes/gnipa/ecailles.glb", "x": 7.5, "z": -113, "y": 16.5, "cap": -74, "taille": 1.05, "penche": [0, 0], "bloque": "forme", "matiere": "grotte", "nom": "Grotte"},
++	{"modele": "res://assets/mondes/gnipa/ecailles.glb", "x": -6.5, "z": -126, "y": 16.5, "cap": 64, "taille": 1.1, "penche": [0, 0], "bloque": "forme", "matiere": "grotte", "nom": "Grotte"},
++	{"modele": "res://assets/mondes/gnipa/ecailles.glb", "x": 5.5, "z": -129, "y": 16.5, "cap": -50, "taille": 1.2, "penche": [0, 0], "bloque": "forme", "matiere": "grotte", "nom": "Grotte"},
++	{"modele": "res://assets/mondes/gnipa/voute.glb", "x": -14, "z": -119, "y": 27.5, "cap": 90, "taille": 1.0, "penche": [90, 0], "bloque": "forme", "matiere": "grotte", "nom": "Voute"},
++	{"modele": "res://assets/mondes/gnipa/rochers-1.glb", "x": -8.5, "z": -95.6, "y": 17.65, "cap": 70, "taille": 1.5, "penche": [4, 0], "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-2.glb", "x": 9.5, "z": -95.4, "y": 17.65, "cap": 100, "taille": 1.6, "penche": [-4, 0], "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/fracturee.glb", "x": -47, "z": 40, "cap": 92, "taille": [1.5, 1.8, 1.4], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/ecailles.glb", "x": -47, "z": 6, "cap": 86, "taille": [1.3, 1.35, 1.2], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/blocs.glb", "x": -44, "z": -14, "cap": 70, "taille": [1.6, 1.9, 1.4], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/ecailles.glb", "x": 47, "z": 34, "cap": -92, "taille": [1.4, 1.3, 1.2], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/fracturee.glb", "x": 47, "z": 8, "cap": -86, "taille": [1.5, 1.9, 1.4], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/strates.glb", "x": 44, "z": -16, "cap": -66, "taille": [2.2, 2.1, 1.7], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/strates.glb", "x": -25, "z": -35, "cap": 36, "taille": [2.0, 2.0, 1.6], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/blocs.glb", "x": 26, "z": -36, "cap": -38, "taille": [1.5, 1.9, 1.4], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/fracturee.glb", "x": -35, "z": -66, "cap": 88, "taille": [1.2, 1.6, 1.2], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/ecailles.glb", "x": -30, "z": -90, "cap": 58, "taille": [1.2, 1.25, 1.2], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/ecailles.glb", "x": 35, "z": -64, "cap": -90, "taille": [1.3, 1.3, 1.2], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/blocs.glb", "x": 31, "z": -88, "cap": -60, "taille": [1.6, 1.9, 1.4], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/blocs.glb", "x": -24, "z": 57, "cap": 150, "taille": [1.4, 1.6, 1.2], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/strates.glb", "x": 24, "z": 59, "cap": -152, "taille": [1.9, 1.8, 1.5], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/strates.glb", "x": -17, "z": 112, "cap": 72, "taille": [1.3, 1.1, 1.2], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/grise.glb", "x": 18, "z": 110, "cap": -76, "taille": [1.2, 1.3, 1.2], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/fracturee.glb", "x": 2, "z": 133, "cap": 178, "taille": [1.0, 1.2, 1.0], "enfonce": 3, "bloque": "forme", "nom": "Paroi"},
++	{"modele": "res://assets/mondes/gnipa/rideau.glb", "x": -40, "z": 26, "cap": 86, "taille": [1.5, 1.6, 1.5], "matiere": "glace", "enfonce": 0.6, "nom": "CascadeGelee", "bloque": [2.6, 9]},
++	{"modele": "res://assets/mondes/gnipa/rideau.glb", "x": 40, "z": 22, "cap": -88, "taille": [1.5, 1.6, 1.5], "matiere": "glace", "enfonce": 0.6, "nom": "CascadeGelee", "bloque": [2.6, 9]},
++	{"modele": "res://assets/mondes/gnipa/rideau.glb", "x": -28, "z": -78, "cap": 80, "taille": [1.5, 1.6, 1.5], "matiere": "glace", "enfonce": 0.6, "nom": "CascadeGelee", "bloque": [2.6, 9]},
++	{"modele": "res://assets/mondes/gnipa/rideau.glb", "x": 17, "z": 53, "cap": -160, "taille": [1.5, 1.6, 1.5], "matiere": "glace", "enfonce": 0.6, "nom": "CascadeGelee", "bloque": [2.6, 9]},
++	{"modele": "res://assets/mondes/gnipa/pic.glb", "x": -30, "z": -3, "cap": 40, "taille": 1.0, "enfonce": 0.4, "nom": "Pic", "bloque": "forme"},
++	{"modele": "res://assets/mondes/gnipa/pic.glb", "x": 25, "z": -19, "cap": 200, "taille": 1.15, "enfonce": 0.4, "nom": "Pic", "bloque": "forme"},
++	{"modele": "res://assets/mondes/gnipa/pic.glb", "x": -37, "z": -4, "cap": 120, "taille": 1.3, "enfonce": 0.4, "nom": "Pic", "bloque": "forme"},
++	{"modele": "res://assets/mondes/gnipa/pic.glb", "x": 34, "z": -20, "cap": 310, "taille": 0.8, "enfonce": 0.4, "nom": "Pic", "bloque": "forme"},
++	{"modele": "res://assets/mondes/gnipa/pic.glb", "x": 29, "z": 3, "cap": 75, "taille": 0.7, "enfonce": 0.4, "nom": "Pic", "bloque": "forme"},
++	{"modele": "res://assets/mondes/gnipa/rochers-1.glb", "x": -9.5, "z": 116, "taille": 0.9, "cap": 7, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-2.glb", "x": 10, "z": 114, "taille": 1.03, "cap": 32, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-2.glb", "x": -8, "z": 104, "taille": 0.75, "cap": 302, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-1.glb", "x": 13, "z": 40, "taille": 1.0, "cap": 15, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-2.glb", "x": -12, "z": 45, "taille": 0.96, "cap": 137, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-1.glb", "x": 27, "z": 22, "taille": 1.39, "cap": 198, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-2.glb", "x": 31, "z": 36, "taille": 1.36, "cap": 218, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-1.glb", "x": -33, "z": 2, "taille": 1.27, "cap": 295, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-2.glb", "x": 29, "z": -8, "taille": 1.19, "cap": 68, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-1.glb", "x": -32, "z": -15, "taille": 0.97, "cap": 49, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-2.glb", "x": -10, "z": -30, "taille": 0.73, "cap": 253, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-1.glb", "x": 10, "z": -27, "taille": 0.75, "cap": 344, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-2.glb", "x": -27, "z": -60, "taille": 0.99, "cap": 320, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/rochers-1.glb", "x": 27, "z": -58, "taille": 1.18, "cap": 215, "enfonce": 0.35, "bloque": "forme", "nom": "Eboulis"},
++	{"modele": "res://assets/mondes/gnipa/tronc.glb", "x": 6, "z": 41, "cap": 28, "penche": [0, 3], "taille": 1.2, "nom": "Bois"},
++	{"modele": "res://assets/mondes/gnipa/tronc.glb", "x": -15, "z": 24, "cap": 100, "taille": 1.4, "nom": "Bois"},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 6.1, "z": 42.7, "taille": 0.86, "cap": 14, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 25.7, "z": 49.3, "taille": 0.85, "cap": 83, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 14.3, "z": -1.2, "taille": 0.76, "cap": 292, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": -20.8, "z": 37.2, "taille": 0.78, "cap": 145, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 10.0, "z": 10.7, "taille": 0.61, "cap": 34, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": -6.4, "z": -14.5, "taille": 0.57, "cap": 212, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 26.8, "z": -22.6, "taille": 0.81, "cap": 23, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": -8.8, "z": 18.6, "taille": 0.76, "cap": 142, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": -13.7, "z": -20.2, "taille": 0.8, "cap": 16, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 32.3, "z": 47.8, "taille": 0.57, "cap": 134, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": -24.8, "z": -22.8, "taille": 1.0, "cap": 160, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": -10.1, "z": -15.5, "taille": 1.0, "cap": 192, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 10.4, "z": 19.3, "taille": 0.77, "cap": 317, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 34.0, "z": 35.7, "taille": 0.55, "cap": 324, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 15.9, "z": -7.9, "taille": 0.58, "cap": 132, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": -35.2, "z": 5.6, "taille": 0.78, "cap": 10, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": -8.9, "z": 18.8, "taille": 0.45, "cap": 324, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 9.2, "z": 9.4, "taille": 0.86, "cap": 180, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 7.8, "z": -4.8, "taille": 0.72, "cap": 301, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 33.4, "z": -6.9, "taille": 0.69, "cap": 303, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 7.3, "z": -12.5, "taille": 0.49, "cap": 189, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/bloc.glb", "x": 24.8, "z": -5.9, "taille": 0.94, "cap": 53, "enfonce": 0.2},
++	{"modele": "res://assets/mondes/gnipa/navire.glb", "x": -22, "z": 20, "dans": "Navire", "nom": "Coque", "cap": 24, "penche": [0, 0], "matiere": "bois", "enfonce": 0.55, "bloque": "forme"},
++	{"modele": "res://assets/mondes/gnipa/linceul.glb", "x": -23, "z": 18.6, "dans": "Navire", "nom": "Linceul", "y": 8.35, "cap": 40, "matiere": "linceul"}
++]
+diff --git a/scripts/bdd/data/mondes/gnipa/monde.json b/scripts/bdd/data/mondes/gnipa/monde.json
+new file mode 100644
+index 000000000..616608116
+--- /dev/null
++++ b/scripts/bdd/data/mondes/gnipa/monde.json
+@@ -0,0 +1,33 @@
++{
++	"_": "Gnipa, le monde de glace (scripts/mondes/gnipa.gd). Mètres, secondes, degrés. x vers l'est, z vers le sud, 0,0 au milieu du fjord. Tout est provisoire.",
++	"terrain": { "centre": [0, 0], "cote_m": 320, "pas_m": 1.0, "_zone": "Où marchent les ennemis : coin x, y, z, puis largeur, hauteur, longueur.", "zone_des_chemins": [-56, 2, -112, 112, 48, 246] },
++	"_chaine": "La grande chaîne du décor : de, à, creux au milieu (m). taille 1 : un maillon de 2,7 m.",
++	"chaine": { "taille": 1.0, "portees": [[[-62, 66, -34], [0, 27, -104], 9.0], [[0, 27, -104], [58, 58, -66], 5.0]] },
++	"_lueurs_caverne": "Lumières rouges au fond de la caverne (m).",
++	"lueurs_caverne": [ { "x": -2.5, "y": 20.4, "z": -108, "couleur": "#ff8433", "force": 13.0, "portee": 18 }, { "x": 2, "y": 20.6, "z": -121, "couleur": "#ff7a2e", "force": 15.0, "portee": 24 } ],
++	"_regle": "Sur la glace bleue, ce qui est poussé part « glisse » fois plus loin (sorts, chocs, coups). Projeté contre une pierre ou une paroi en glissant, un ennemi perd « choc_part » de sa vie maximale, en plus d'être étourdi (controles.json). Dans une crevasse, un ennemi meurt et le héros perd « crevasse_part » de sa vie, remis au bord ; jamais au point d'en mourir.",
++	"regle": { "glisse": 3.0, "choc_part": 0.25, "crevasse_part": 0.2, "crevasse_y": -5.0 },
++	"message": "Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin.",
++	"_ennemis": "Peu nombreux et solides : vie et force multiplient la fiche de pnjs.json. groupe : le journal note quand un groupe entier est vaincu.",
++	"ennemis": [
++		{ "groupe": "fjord", "id": "squelette_hache", "x": -5, "z": 27, "vie": 2.2, "force": 1.3 },
++		{ "groupe": "fjord", "id": "squelette_hache_bouclier", "x": 6, "z": 22, "vie": 2.2, "force": 1.3 },
++		{ "groupe": "crevasses", "id": "squelette_guerrier", "x": -12, "z": -9, "vie": 2.4, "force": 1.4 },
++		{ "groupe": "crevasses", "id": "squelette_hache", "x": 10, "z": -10, "vie": 2.4, "force": 1.4 },
++		{ "groupe": "montee", "id": "squelette_hache_bouclier", "x": -4, "z": -36, "vie": 3.0, "force": 1.5 },
++		{ "groupe": "montee", "id": "squelette_bretteur", "x": 4, "z": -38, "vie": 3.0, "force": 1.5 }
++	],
++	"_mort_assis": "Le mort du navire : il dit une phrase par clic, dans l'ordre, puis recommence à « reprend_a ».",
++	"mort_assis": {
++		"portee_m": 3.5,
++		"duree_s": 6.0,
++		"reprend_a": 3,
++		"phrases": [
++			"Approche. Le feu ne me réchauffe plus, il peut servir à un autre.",
++			"Nous étions trente à la rame. La glace s'est refermée en une nuit.",
++			"La chaîne que tu vois là-haut ne retient pas la montagne. Elle retient ce qui dort dessous.",
++			"On ne tue pas une bête pareille au fer. On la fait tourner autour des six pierres, jusqu'à ce que sa chaîne la tienne.",
++			"Quand la chaîne se tendra, passe derrière une pierre. Ne cours pas vers la porte."
++		]
++	}
++}
+diff --git a/scripts/mondes/gnipa.gd b/scripts/mondes/gnipa.gd
+new file mode 100644
+index 000000000..e2ff20574
+--- /dev/null
++++ b/scripts/mondes/gnipa.gd
+@@ -0,0 +1,465 @@
++extends Node3D
++## =============================================================================
++## gnipa.gd — Gnipa, le monde de glace : fjord gelé, navire mort, cour des pierres
++## =============================================================================
++## Atteint par un portail (passage_monde.gd), qui appelle entrer(), sortir() et
++## retour_permis(). Tout ce qui se règle est dans data/mondes/gnipa/ : la règle, les
++## ennemis et les phrases du mort dans monde.json, les pierres et rochers dans
++## lieux.json. Le relief vient de outils/mondes/gnipa_relief.gd.
++##
++## La règle du lieu : sur la glace bleue, ce qui est poussé part trois fois plus loin
++## (sol_glissant.gd). Contre une pierre, le choc blesse ; dans une crevasse, l'ennemi
++## est perdu. Le héros, lui, court et dashe comme ailleurs.
++##
++## La cour (nœud Arene) attend son boss : « Anneau » au centre, « Pierre1 » à
++## « Pierre6 » en cercle, une par nœud pour pouvoir tomber. Qui pose le boss appelle
++## boss_present(boss) : le portail de retour s'éteint jusqu'à sa mort.
++
++const Terrain := preload("res://scripts/mondes/terrain_du_monde.gd")
++const SolGlissant := preload("res://scripts/mondes/sol_glissant.gd")
++const Apparition := preload("res://scripts/apparition.gd")
++const Controles := preload("res://scripts/controles_ennemi.gd")
++const Chemins := preload("res://scripts/mondes/chemins_du_monde.gd")
++const MortAssis := preload("res://scripts/mondes/mort_assis.gd")
++const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
++
++const DONNEES := "res://scripts/bdd/data/mondes/gnipa/"
++const IMAGES := "res://assets/mondes/gnipa/"
++const RONDE := 0.1            # secondes entre deux regards sur les crevasses
++const BORD_SUR := 2.5         # m : plus près d'un trou, ce n'est pas un endroit sûr
++
++var regle: Dictionary
++var terrain: Terrain
++var navigation: Node
++var ennemis: Array = []
++var mort_assis: MortAssis
++
++var _donnees: Dictionary
++var _heros: CharacterBody3D
++var _boss: Node = null
++var _sur := Vector3.INF       # dernier endroit solide du héros, loin des trous
++var _avant_ronde := 0.0
++var _matieres := {}           # une seule matière par sorte de pierre
++var _groupes := {}            # groupe d'ennemis -> combien restent
++
++
++func _ready() -> void:
++	add_to_group(SolGlissant.GROUPE)
++	_donnees = _lire("monde.json")
++	regle = _donnees["regle"]
++	terrain = Terrain.new()
++	terrain.name = "Terrain"
++	add_child(terrain)
++	terrain.construire((load(IMAGES + "relief.exr") as Texture2D).get_image(),
++		(load(IMAGES + "matieres.png") as Texture2D).get_image(), _matiere_du_sol())
++	_poser_les_lieux(_lire("lieux.json"))
++	_poser_au_sol($Arrivee)
++	_poser_au_sol($Retour)
++	_poser_au_sol($Boss)
++	_tendre_la_chaine()
++	_allumer_le_feu()
++	_allumer_la_caverne()
++	_faire_neiger()
++	mort_assis = MortAssis.new()
++	mort_assis.reglages = _donnees["mort_assis"]
++	$Navire/Mort.add_child(mort_assis)
++	var zone: Array = _donnees["terrain"]["zone_des_chemins"]
++	navigation = Chemins.new(self, AABB(Vector3(zone[0], zone[1], zone[2]), Vector3(zone[3], zone[4], zone[5])))
++	add_child(navigation)
++
++
++func _lire(fichier: String) -> Variant:
++	return JSON.parse_string(FileAccess.get_file_as_string(DONNEES + fichier))
++
++
++# --- Ce que passage_monde.gd appelle --------------------------------------------
++
++func entrer(heros: CharacterBody3D) -> void:
++	_heros = heros
++	_sur = heros.global_position
++	_faire_naitre_les_ennemis()
++	heros.get_node("Ciblage").message(str(_donnees["message"]), 7.0)
++
++
++func sortir(_qui: CharacterBody3D) -> void:
++	_heros = null
++
++
++## Tant que le boss vit, on ne repart pas.
++func retour_permis() -> bool:
++	return _boss == null or not is_instance_valid(_boss) or not _boss.est_vivant()
++
++
++## Le boss de la cour vient d'entrer en scène.
++func boss_present(boss: Node) -> void:
++	_boss = boss
++
++
++# --- La règle -------------------------------------------------------------------
++
++## Pour sol_glissant.gd.
++func glisse_a(point: Vector3) -> float:
++	var ici := to_local(point)
++	return float(regle["glisse"]) if terrain.glace(ici.x, ici.z) > 0.5 else 1.0
++
++
++func _physics_process(delta: float) -> void:
++	if _heros == null:
++		return
++	_avant_ronde -= delta
++	if _avant_ronde > 0.0:
++		return
++	_avant_ronde = RONDE
++	for ennemi in ennemis:
++		if is_instance_valid(ennemi) and ennemi.est_vivant() and _dans_un_trou(ennemi):
++			_perdre(ennemi)
++	if _dans_un_trou(_heros):
++		_repecher()
++	elif _heros.is_on_floor() and _loin_d_un_trou(_heros.global_position):
++		_sur = _heros.global_position
++
++
++func _dans_un_trou(corps: Node3D) -> bool:
++	return to_local(corps.global_position).y < float(regle["crevasse_y"])
++
++
++func _loin_d_un_trou(point: Vector3) -> bool:
++	var ici := to_local(point)
++	for sens: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
++		var a := Vector2(ici.x, ici.z) + sens * BORD_SUR
++		if terrain.hauteur(a.x, a.y) < float(regle["crevasse_y"]) + 6.0:
++			return false
++	return true
++
++
++# Son corps est remonté au bord : son butin reste à portée.
++func _perdre(ennemi: CharacterBody3D) -> void:
++	_noter("%s tombe dans une crevasse" % _debug().id_de(ennemi))
++	ennemi.global_position = ennemi.get_meta("sur", ennemi.poste)
++	ennemi.velocity = Vector3.ZERO
++	ennemi.reset_physics_interpolation()
++	_debug().annoncer_coup("crevasse")
++	ennemi.subir_degats(ennemi.personnage.obtenir_pv())
++
++
++func _repecher() -> void:
++	var personnage: Personnage = get_node("/root/Joueur").personnage
++	var perte := mini(roundi(personnage.obtenir_pv_max() * float(regle["crevasse_part"])), personnage.obtenir_pv() - 1)
++	_noter("le héros tombe dans une crevasse : %d PV, remis au bord" % -perte)
++	OutilsJoueur.poser(_heros, Transform3D(_heros.camera_rig.global_basis.orthonormalized(), _sur))
++	if perte > 0:
++		_debug().annoncer_coup("crevasse")
++		personnage.modifier_pv(-perte)
++
++
++# Projeté contre une pierre ou la paroi : la glace rend le choc bien plus rude.
++func _sur_choc(contre: Node, ennemi: CharacterBody3D) -> void:
++	if not contre is StaticBody3D or not ennemi.est_vivant():
++		return
++	var controles := Controles.de(ennemi)
++	if glisse_a(ennemi.global_position) <= 1.0 and controles._duree_pousse <= float(controles._regles["repousser"]["duree_s"]):
++		return
++	var montant := roundi(ennemi.pv_max * float(regle["choc_part"]))
++	_noter("%s heurte la pierre en glissant : %d dégâts" % [_debug().id_de(ennemi), montant])
++	_debug().annoncer_coup("choc sur la glace")
++	ennemi.subir_degats(montant)
++
++
++# --- Les ennemis ----------------------------------------------------------------
++
++func _faire_naitre_les_ennemis() -> void:
++	for fiche: Dictionary in _donnees["ennemis"]:
++		var ennemi := Apparition.creer(fiche["id"])
++		var x: float = fiche["x"]
++		var z: float = fiche["z"]
++		ennemi.position = Vector3(x, terrain.hauteur(x, z) + 0.1, z)
++		add_child(ennemi)
++		ennemi._navigation = navigation
++		ennemi.renforcer(float(fiche["vie"]), float(fiche["force"]))
++		ennemi.reapparition = 0.0
++		ennemi.set_meta("sur", ennemi.global_position)
++		ennemis.append(ennemi)
++		var groupe: String = fiche["groupe"]
++		_groupes[groupe] = int(_groupes.get(groupe, 0)) + 1
++		ennemi.mort.connect(_sur_mort.bind(groupe))
++		var controles := Controles.de(ennemi)
++		if controles != null:
++			controles.choc.connect(_sur_choc.bind(ennemi))
++			controles.commence.connect(func(quoi: String, _duree: float) -> void:
++				if quoi == "repousser":
++					ennemi.set_meta("sur", ennemi.global_position))
++
++
++func _sur_mort(groupe: String) -> void:
++	_groupes[groupe] -= 1
++	if _groupes[groupe] == 0:
++		_noter("le groupe « %s » est vaincu" % groupe)
++
++
++# --- Le décor -------------------------------------------------------------------
++
++func _poser_au_sol(repere: Node3D) -> void:
++	repere.position.y = terrain.hauteur(repere.position.x, repere.position.z)
++
++
++# lieux.json : « modele », « x », « z », puis « cap », « taille », « enfonce » (m sous
++# le sol), « penche » [x, z], « matiere » (pierre, bois, fer, glace, scan, grotte) et
++# « bloque » (cylindre [rayon, hauteur], ou « forme » : le maillage lui-même).
++func _poser_les_lieux(lieux: Array) -> void:
++	for fiche: Dictionary in lieux:
++		var parent := get_node(str(fiche.get("dans", "Decor"))) as Node3D
++		var modele := (load(str(fiche["modele"])) as PackedScene).instantiate() as Node3D
++		modele.name = fiche.get("nom", "Rocher")
++		var x: float = fiche["x"]
++		var z: float = fiche["z"]
++		var penche: Array = fiche.get("penche", [0, 0])
++		var taille = fiche.get("taille", 1.0)
++		var t: Vector3 = Vector3.ONE * taille if taille is float else Vector3(taille[0], taille[1], taille[2])
++		modele.basis = Basis.from_euler(Vector3(deg_to_rad(penche[0]), deg_to_rad(fiche.get("cap", 0.0)), deg_to_rad(penche[1]))).scaled_local(t)
++		parent.add_child(modele)
++		modele.global_position = to_global(Vector3(x, float(fiche.get("y", terrain.hauteur(x, z))) - float(fiche.get("enfonce", 0.0)), z))
++		_habiller(modele, str(fiche.get("matiere", "scan")))
++		if fiche.has("bloque"):
++			_bloquer(modele, fiche["bloque"])
++
++
++func _habiller(modele: Node3D, matiere: String) -> void:
++	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
++		for k in maille.mesh.get_surface_count():
++			maille.set_surface_override_material(k, _matiere(matiere, maille.mesh.surface_get_material(k)))
++
++
++func _bloquer(modele: Node3D, bloque: Variant) -> void:
++	var corps := StaticBody3D.new()
++	var porte := CollisionShape3D.new()
++	if bloque is Array:
++		var cylindre := CylinderShape3D.new()
++		cylindre.radius = bloque[0]
++		cylindre.height = bloque[1]
++		porte.shape = cylindre
++		porte.position.y = bloque[1] / 2.0 - 0.5
++		corps.add_child(porte)
++		modele.add_child(corps)
++		return
++	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
++		var faces := maille.global_transform * maille.mesh.get_faces()
++		var forme := ConcavePolygonShape3D.new()
++		forme.set_faces(faces)
++		porte.shape = forme
++		corps.add_child(porte)
++		corps.top_level = true  # les faces sont déjà à leur place dans le monde
++		modele.add_child(corps)
++		corps.global_transform = Transform3D.IDENTITY
++		return
++
++
++func _image(nom: String) -> Texture2D:
++	return load(IMAGES + nom + ".webp")
++
++
++func _bruit() -> Texture2D:
++	return load(IMAGES + "bruit.webp")
++
++
++func _matiere_du_sol() -> ShaderMaterial:
++	var m := ShaderMaterial.new()
++	m.shader = load("res://scripts/mondes/terrain_glace.gdshader")
++	for nom: String in ["neige", "neige_relief", "roche", "roche_relief", "glace", "glace_relief"]:
++		m.set_shader_parameter(nom, _image(nom))
++	m.set_shader_parameter("bruit", _bruit())
++	return m
++
++
++func _matiere(sorte: String, d_origine: Material) -> ShaderMaterial:
++	var scan := sorte in ["scan", "grotte"]
++	var cle: Variant = [sorte, d_origine if scan else null]
++	if _matieres.has(cle):
++		return _matieres[cle]
++	var m := ShaderMaterial.new()
++	if scan:
++		m.shader = load("res://scripts/mondes/scan_neige.gdshader")
++		var o := d_origine as BaseMaterial3D
++		m.set_shader_parameter("couleur", o.albedo_texture)
++		m.set_shader_parameter("relief", o.normal_texture)
++		if sorte == "grotte":  # à l'abri : pas de neige, pierre plus sombre
++			m.set_shader_parameter("dessus", 2.0)
++			m.set_shader_parameter("teinte", Color(0.42, 0.42, 0.44))
++	else:
++		m.shader = load("res://scripts/mondes/piece_neige.gdshader")
++		var fiche: Array = {
++			"pierre": ["roche", Color(2.1, 2.2, 2.35), 2.6, 0.9, 0.0, 0.62],
++			"bois": ["bois", Color(0.66, 0.58, 0.53), 1.8, 0.85, 0.0, 0.66],
++			"fer": ["fer", Color(0.34, 0.31, 0.30), 1.4, 0.6, 0.5, 0.70],
++			"glace": ["glace", Color(0.42, 0.56, 0.66), 2.2, 0.32, 0.0, 0.86],
++			"linceul": ["linceul", Color(0.30, 0.31, 0.33), 0.9, 0.95, 0.0, 0.72],
++		}[sorte]
++		for bout: Array in [["corps", fiche[0]], ["corps_relief", fiche[0] + "_relief"]]:
++			m.set_shader_parameter(bout[0], _image(bout[1]))
++		m.set_shader_parameter("teinte", fiche[1])
++		m.set_shader_parameter("metres", fiche[2])
++		m.set_shader_parameter("rugueux", fiche[3])
++		m.set_shader_parameter("metal", fiche[4])
++		m.set_shader_parameter("dessus", fiche[5])
++	m.set_shader_parameter("neige", _image("neige"))
++	m.set_shader_parameter("bruit", _bruit())
++	_matieres[cle] = m
++	return m
++
++
++# La grande chaîne : de la montagne jusqu'à la gueule de la caverne. Un décor, on ne
++# la touche pas.
++func _tendre_la_chaine() -> void:
++	var fiche: Dictionary = _donnees["chaine"]
++	var maille := _premiere_maille(load(IMAGES + "maillon.glb"))
++	for portee: Array in fiche["portees"]:
++		var a := Vector3(portee[0][0], portee[0][1], portee[0][2])
++		var b := Vector3(portee[1][0], portee[1][1], portee[1][2])
++		var creux: float = portee[2]
++		var taille: float = fiche["taille"]
++		var n := int(a.distance_to(b) * (1.0 + creux * creux * 0.0004) / (1.97 * taille))
++		var maillons := MultiMesh.new()
++		maillons.transform_format = MultiMesh.TRANSFORM_3D
++		maillons.mesh = maille
++		maillons.instance_count = n
++		var avant := a
++		for i in n:
++			var t := float(i + 1) / n
++			var p := a.lerp(b, t) + Vector3.DOWN * creux * 4.0 * t * (1.0 - t)
++			var axe := (p - avant).normalized()
++			var cote := axe.cross(Vector3.UP).normalized()
++			# Un maillon à plat, le suivant debout.
++			var tour := (0.0 if i % 2 else PI / 2.0) + sin(i * 1.7) * 0.15
++			var base := Basis(axe, cote.cross(axe), cote).rotated(axe, tour)
++			maillons.set_instance_transform(i, Transform3D(base.scaled_local(Vector3.ONE * taille), (p + avant) / 2.0))
++			avant = p
++		var noeud := MultiMeshInstance3D.new()
++		noeud.name = "Chaine"
++		noeud.multimesh = maillons
++		noeud.material_override = _matiere("fer", null)
++		$Decor.add_child(noeud)
++
++
++static func _premiere_maille(scene: PackedScene) -> Mesh:
++	var racine := scene.instantiate()
++	var maille := (racine.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
++	racine.free()
++	return maille
++
++
++# Une lueur rouge au fond : quelque chose respire là-dedans.
++func _allumer_la_caverne() -> void:
++	for fiche: Dictionary in _donnees["lueurs_caverne"]:
++		var lueur := OmniLight3D.new()
++		lueur.name = "Lueur"
++		lueur.position = Vector3(fiche["x"], fiche["y"], fiche["z"])
++		lueur.light_color = Color(str(fiche["couleur"]))
++		lueur.light_energy = fiche["force"]
++		lueur.omni_range = fiche["portee"]
++		$Decor.add_child(lueur)
++
++
++# Le feu du navire : la seule flamme du monde.
++func _allumer_le_feu() -> void:
++	var feu := $Navire/Feu as Node3D
++	var lumiere := OmniLight3D.new()
++	lumiere.light_color = Color(1.0, 0.56, 0.24)
++	lumiere.light_energy = 3.2
++	lumiere.omni_range = 11.0
++	lumiere.position.y = 0.9
++	feu.add_child(lumiere)
++	var vacille := create_tween().set_loops()
++	for force: float in [2.6, 3.5, 2.9, 3.7, 3.0]:
++		vacille.tween_property(lumiere, "light_energy", force, 0.13)
++	for couche: Array in [[26, 0.55, 0.75, Color(1.0, 0.45, 0.12), 0.5], [12, 1.6, 0.05, Color(1.0, 0.62, 0.25), 1.7]]:
++		var flammes := CPUParticles3D.new()
++		var carre := QuadMesh.new()
++		carre.size = Vector2.ONE * couche[2]
++		var m := StandardMaterial3D.new()
++		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
++		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
++		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
++		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
++		m.billboard_keep_scale = true
++		m.vertex_color_use_as_albedo = true
++		m.albedo_texture = _lueur()
++		carre.material = m
++		flammes.mesh = carre
++		flammes.amount = couche[0]
++		flammes.lifetime = couche[1]
++		flammes.preprocess = couche[1]
++		flammes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
++		flammes.emission_sphere_radius = 0.20
++		flammes.direction = Vector3.UP
++		flammes.spread = 12.0
++		flammes.gravity = Vector3.ZERO
++		flammes.initial_velocity_min = couche[4]
++		flammes.initial_velocity_max = couche[4] * 2.0
++		var degrade := Gradient.new()
++		degrade.colors = PackedColorArray([Color(couche[3], 0.0), Color(couche[3], 0.55), Color(couche[3].darkened(0.5), 0.0)])
++		degrade.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
++		flammes.color_ramp = degrade
++		var taille := Curve.new()
++		taille.add_point(Vector2(0, 0.6))
++		taille.add_point(Vector2(0.3, 1.0))
++		taille.add_point(Vector2(1, 0.15))
++		flammes.scale_amount_curve = taille
++		flammes.position.y = 0.15
++		feu.add_child(flammes)
++
++
++static func _lueur() -> GradientTexture2D:
++	var degrade := Gradient.new()
++	degrade.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)])
++	degrade.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
++	var image := GradientTexture2D.new()
++	image.gradient = degrade
++	image.fill = GradientTexture2D.FILL_RADIAL
++	image.fill_from = Vector2(0.5, 0.5)
++	image.fill_to = Vector2(0.5, 0.0)
++	image.width = 64
++	image.height = 64
++	return image
++
++
++# La neige suit le héros : une boîte de flocons, jamais tout le monde.
++func _faire_neiger() -> void:
++	var neige := GPUParticles3D.new()
++	neige.name = "Neige"
++	neige.amount = 900
++	neige.lifetime = 6.0
++	neige.preprocess = 6.0
++	neige.local_coords = false
++	neige.visibility_aabb = AABB(Vector3(-30, -20, -30), Vector3(60, 40, 60))
++	var regles := ParticleProcessMaterial.new()
++	regles.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
++	regles.emission_box_extents = Vector3(24, 1, 24)
++	regles.direction = Vector3(0.5, -1, 0.15)
++	regles.spread = 14.0
++	regles.gravity = Vector3.ZERO
++	regles.initial_velocity_min = 1.8
++	regles.initial_velocity_max = 3.4
++	neige.process_material = regles
++	var flocon := QuadMesh.new()
++	flocon.size = Vector2.ONE * 0.05
++	var m := StandardMaterial3D.new()
++	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
++	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
++	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
++	m.albedo_color = Color(0.85, 0.92, 1.0, 0.75)
++	m.albedo_texture = _lueur()
++	flocon.material = m
++	neige.draw_pass_1 = flocon
++	add_child(neige)
++
++
++func _process(_delta: float) -> void:
++	if _heros != null:
++		$Neige.global_position = _heros.global_position + Vector3.UP * 11.0
++
++
++func _debug() -> Node:
++	return get_node("/root/Debug")
++
++
++func _noter(texte: String) -> void:
++	_debug().noter("gnipa", texte)
+diff --git a/scripts/test_monde_gnipa.gd b/scripts/test_monde_gnipa.gd
+new file mode 100644
+index 000000000..5c46dc687
+--- /dev/null
++++ b/scripts/test_monde_gnipa.gd
+@@ -0,0 +1,400 @@
++extends SceneTree
++## =============================================================================
++## test_monde_gnipa.gd — Le voyage vers Gnipa, sa règle de glace, et rien ailleurs
++## =============================================================================
++##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_monde_gnipa.gd
++## Avec la vraie carte d'essai et la commande /monde. Après « -- », le nom d'une ou
++## plusieurs parties : ailleurs, regle, crevasse, mort, chemins, traversee, retour.
++
++const Cartes := preload("res://scripts/cartes.gd")
++const Commandes := preload("res://scripts/commandes_terminal.gd")
++const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
++const SolGlissant := preload("res://scripts/mondes/sol_glissant.gd")
++const Bousculade := preload("res://scripts/bousculade.gd")
++const Controles := preload("res://scripts/controles_ennemi.gd")
++
++var _echecs := 0
++var _scene: Node
++var _heros: CharacterBody3D
++var _passage: Node
++var _gnipa: Node3D
++var _lignes: Array[String] = []  # le journal de partie
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _lancer() -> void:
++	print("=== Gnipa, le monde de glace ===")
++	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _lignes.append(ligne))
++	var demandees := OS.get_cmdline_user_args()
++	var veut := func(partie: String) -> bool: return demandees.is_empty() or partie in demandees
++	if veut.call("ailleurs"):
++		for carte: String in ["jeu", "jeanzantest", "essai"]:
++			await _rien_ne_change(carte)
++	await _ouvrir("essai")
++	await _aller()
++	for partie: Array in [["regle", _regle], ["crevasse", _crevasses], ["mort", _mort_assis],
++			["chemins", _chemins], ["traversee", _traversee], ["retour", _retour]]:
++		if veut.call(partie[0]):
++			await partie[1].call()
++	print("=== %d échec(s) ===" % _echecs)
++	quit(1 if _echecs > 0 else 0)
++
++
++func _verifier(condition: bool, texte: String) -> void:
++	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
++	if not condition:
++		_echecs += 1
++
++
++func _ouvrir(carte: String) -> void:
++	var chemin: String = Cartes.CARTES[carte]["scene"]
++	change_scene_to_file(chemin)
++	while current_scene == null or current_scene.scene_file_path != chemin:
++		await process_frame
++	_scene = current_scene
++	for i in 10:
++		await physics_frame
++	_heros = _scene.get_node("Player")
++
++
++func _pas(combien: int) -> void:
++	for i in combien:
++		await physics_frame
++
++
++func _attendre(condition: Callable, secondes: float) -> bool:
++	for i in int(secondes * 60.0):
++		if condition.call():
++			return true
++		await physics_frame
++	return condition.call()
++
++
++# Vrai si une ligne du journal de partie contient ce texte depuis le début du test.
++func _trace(cherche: String) -> void:
++	_verifier(_lignes.any(func(ligne: String) -> bool: return cherche in ligne), "au journal : « %s »" % cherche)
++
++
++# --- Les trois cartes sans le voyage --------------------------------------------
++
++# La poussée des ennemis et la bousculade du héros passent par du code partagé : sans
++# monde de glace, la distance et la durée sont celles d'avant.
++func _rien_ne_change(carte: String) -> void:
++	print("-- %s, sans voyage" % carte)
++	await _ouvrir(carte)
++	_verifier(get_nodes_in_group(SolGlissant.GROUPE).is_empty(), "aucun sol glissant")
++	_verifier(_scene.get_node_or_null(PassageMonde.NOM) == null, "aucun passage posé d'avance")
++	_verifier(SolGlissant.facteur(_heros) == 1.0, "le facteur vaut 1")
++	_verifier(Bousculade.bousculer(_heros, Vector3.RIGHT, 3.0), "le héros peut être bousculé")
++	var etat := _heros.get_node(Bousculade.NOM)
++	_verifier(etat._elan.is_equal_approx(Vector3.RIGHT * 3.0) and etat._duree == Bousculade.DUREE,
++		"bousculé de 3 m en %.2f s, comme avant" % Bousculade.DUREE)
++	var ennemis := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
++		return e.has_method("repousser") and Controles.de(e) != null and e.est_vivant() and e.repoussable())
++	if ennemis.is_empty():
++		print("  (les contrôles n'existent pas sur cette carte)")
++		return
++	var controles := Controles.de(ennemis[0])
++	controles.repousser(Vector3.RIGHT, 5.0)
++	_verifier(is_equal_approx(controles._metres, 5.0) and is_equal_approx(controles._duree_pousse,
++		controles._regles["repousser"]["duree_s"]), "un ennemi repoussé de 5 m l'est de 5 m, dans le même temps")
++
++
++# --- Aller ------------------------------------------------------------------------
++
++func _aller() -> void:
++	print("-- Aller")
++	_verifier("inconnu" in Commandes.executer("/monde nullepart"), "un monde inconnu est refusé, avec les noms proches")
++	var avant := _heros.global_position
++	var visible_avant: bool = _scene.get_node("Chateau").visible
++	_passage = PassageMonde.de(_heros)
++	var partis := []
++	_passage.parti.connect(func(_h: Node3D, nom: String) -> void: partis.append(nom))
++	_verifier("En route" in Commandes.executer("/monde gnipa"), "/monde gnipa répond")
++	_verifier(await _attendre(func() -> bool: return _passage.ailleurs() and not _passage._en_route, 20.0), "le voyage se finit")
++	_gnipa = _passage.monde
++	_verifier(partis == ["gnipa"], "le signal « parti » est donné une fois")
++	_verifier(visible_avant and not _scene.get_node("Chateau").visible \
++		and _scene.get_node("Terrain").process_mode == Node.PROCESS_MODE_DISABLED, "la carte de départ est cachée et arrêtée")
++	_verifier(_heros.visible and _heros.can_process(), "le héros, lui, est là")
++	_verifier(not _scene.get_node("BulleEnnemis").can_process(), "les ennemis de la carte attendent, arrêtés")
++	_verifier(_camera().environment != null, "le ciel du monde est posé")
++	await _pas(60)
++	_verifier(_heros.is_on_floor() and _heros.global_position.distance_to(_gnipa.get_node("Arrivee").global_position) < 1.5,
++		"il est debout sur le sol, à l'arrivée")
++	_verifier(_passage._sortie.origin.distance_to(avant) < 1.0, "le point de retour est retenu")
++	_verifier(not Commandes.executer("/monde gnipa").contains("En route"), "on ne part pas deux fois")
++	_verifier(_gnipa.ennemis.size() == _gnipa._donnees["ennemis"].size(), "les %d ennemis sont là" % _gnipa.ennemis.size())
++	for nom in ["Arrivee", "Retour", "Boss"]:
++		_verifier(_gnipa.get_node_or_null(nom) is Marker3D, "repère %s" % nom)
++	var centre := _gnipa.get_node("Arene/Anneau") as Node3D
++	for i in range(1, 7):
++		var pierre := _gnipa.get_node_or_null("Arene/Pierre%d" % i) as Node3D
++		var ecart: float = 0.0 if pierre == null else Vector2(pierre.global_position.x - centre.global_position.x, pierre.global_position.z - centre.global_position.z).length()
++		_verifier(absf(ecart - 12.0) < 0.3, "pierre %d à 12 m du centre (%.1f)" % [i, ecart])
++	_trace("[monde] arrivé dans « gnipa »")
++	_trace("[monde] départ refusé vers « gnipa » : déjà en voyage")
++
++
++func _camera() -> Camera3D:
++	return _heros.camera_rig.spring_arm.get_node("Camera3D")
++
++
++# --- La règle ---------------------------------------------------------------------
++
++func _regle() -> void:
++	print("-- La glace")
++	var terrain: Node = _gnipa.terrain
++	_verifier(terrain.glace(0, 20) > 0.5, "le milieu du fjord est de la glace vive")
++	_verifier(terrain.glace(0, 118) < 0.5, "le belvédère est de la neige")
++	var ennemi: CharacterBody3D = _gnipa.ennemis[0]
++	_calmer(ennemi)
++	# À découvert : loin de tout, sur la neige puis sur la glace.
++	var distances := {}
++	for lieu: Array in [["neige", Vector2(0, 119)], ["glace", Vector2(0, 30)]]:
++		_placer(ennemi, lieu[1])
++		await _pas(30)
++		var depart := ennemi.global_position
++		var c := Controles.de(ennemi)
++		c._repetitions.clear()
++		c.repousser(Vector3.FORWARD if lieu[0] == "glace" else Vector3.RIGHT, 3.0, false)
++		await _attendre(func() -> bool: return not c.repousse(), 4.0)
++		distances[lieu[0]] = Vector2(ennemi.global_position.x - depart.x, ennemi.global_position.z - depart.z).length()
++		await _pas(60)
++	_verifier(absf(distances["neige"] - 3.0) < 0.5, "sur la neige, 3 m restent 3 m (%.1f)" % distances["neige"])
++	_verifier(absf(distances["glace"] - 9.0) < 1.0, "sur la glace, 3 m deviennent 9 m (%.1f)" % distances["glace"])
++	# Contre une pierre levée de la cour, en glissant : on cherche un côté pris par la glace.
++	var essai := _pierre_sur_la_glace()
++	_verifier(not essai.is_empty(), "une pierre de la cour est bordée de glace")
++	if essai.is_empty():
++		return
++	_placer(ennemi, essai[0])
++	await _pas(30)
++	var pv: int = ennemi.personnage.obtenir_pv()
++	Controles.de(ennemi)._repetitions.clear()
++	var d: Vector2 = (essai[1] - essai[0]).normalized()
++	Controles.de(ennemi).repousser(Vector3(d.x, 0, d.y), 4.0)
++	await _pas(120)
++	var perdu: int = pv - ennemi.personnage.obtenir_pv()
++	_verifier(perdu == roundi(ennemi.pv_max * 0.25), "projeté dessus, il perd un quart de sa vie (%d sur %d)" % [perdu, ennemi.pv_max])
++	_trace("heurte la pierre en glissant")
++
++
++# [d'où pousser, vers où], ou rien : 6 m de glace presque plate devant une pierre.
++func _pierre_sur_la_glace() -> Array:
++	var terrain: Node = _gnipa.terrain
++	for i in range(1, 7):
++		var ici := _gnipa.to_local(_gnipa.get_node("Arene/Pierre%d" % i).global_position)
++		var vers := Vector2(ici.x, ici.z)
++		for tour in 16:
++			var sens := Vector2.from_angle(TAU * tour / 16.0)
++			var bon := true
++			for metre in range(2, 8):
++				var la := vers + sens * metre
++				bon = bon and terrain.glace(la.x, la.y) > 0.5 and absf(terrain.hauteur(la.x, la.y) - terrain.hauteur(vers.x, vers.y)) < 1.0
++			if bon:
++				return [vers + sens * 6.5, vers]
++	return []
++
++
++# Il reste planté, sans attaquer, et tient bon.
++func _calmer(ennemi: CharacterBody3D) -> void:
++	ennemi.vitesse = 0.001
++	ennemi.portee_attaque = 0.0
++	ennemi.distance_detection = 0.0
++	ennemi.pv_max = 100000
++	ennemi.personnage.definir_pv_max(100000)
++	ennemi.personnage.definir_pv(100000)
++
++
++func _placer(corps: CharacterBody3D, ou: Vector2) -> void:
++	corps.global_position = _gnipa.to_global(Vector3(ou.x, _gnipa.terrain.hauteur(ou.x, ou.y) + 0.1, ou.y))
++	corps.velocity = Vector3.ZERO
++	corps.reset_physics_interpolation()
++
++
++# --- Les crevasses ----------------------------------------------------------------
++
++func _crevasses() -> void:
++	print("-- Les crevasses")
++	var trou := Vector2.INF
++	var fin := Vector2.ZERO  # son bord sud, là où la glace y mène
++	for x in range(-20, 21):
++		for z in range(-24, 12):
++			if trou == Vector2.INF and _gnipa.terrain.hauteur(x, z) < -10.0:
++				fin = Vector2(x, z)
++				while _gnipa.terrain.hauteur(fin.x, fin.y) < 4.0:
++					fin.y += 0.5
++				if _gnipa.terrain.glace(x, fin.y + 1.0) > 0.5 and _gnipa.terrain.glace(x, fin.y + 4.0) > 0.5:
++					trou = Vector2(x, z)
++	_verifier(trou != Vector2.INF, "une crevasse coupe le fjord")
++	for autre: CharacterBody3D in _gnipa.ennemis:
++		_calmer(autre)  # sinon l'un d'eux frappe le héros pendant la mesure
++	# Poussé pour de vrai, depuis la glace du bord sud ; le héros est assez près pour
++	# qu'il soit éveillé.
++	var ennemi: CharacterBody3D = _gnipa.ennemis[1]
++	var morts := []
++	ennemi.mort.connect(func() -> void: morts.append(true))
++	_placer(_heros, fin + Vector2(3, 12))
++	_placer(ennemi, fin + Vector2(0, 4))  # à 4 m du bord : 3 m de poussée n'y mènent qu'en glissant
++	await _pas(30)
++	Controles.de(ennemi)._repetitions.clear()
++	Controles.de(ennemi).repousser(Vector3.FORWARD, 3.0)
++	await _pas(240)
++	_verifier(morts.size() == 1, "un ennemi poussé dedans meurt, une fois (%d ; il est en %s)" % [morts.size(),
++		_gnipa.to_local(ennemi.global_position) if is_instance_valid(ennemi) else "corps retiré"])
++	_verifier(_gnipa.to_local(ennemi.global_position).y > 5.0 if is_instance_valid(ennemi) else true, "son corps est remonté au bord")
++	# Le héros.
++	var personnage: Personnage = root.get_node("Joueur").personnage
++	personnage.definir_pv(personnage.obtenir_pv_max())
++	_placer(_heros, Vector2(20, 30))
++	await _pas(60)
++	var bord := _heros.global_position
++	_heros.global_position = _gnipa.to_global(Vector3(trou.x, 7.0, trou.y))
++	_heros.reset_physics_interpolation()
++	await _pas(150)
++	_verifier(_heros.global_position.distance_to(bord) < 2.0, "le héros qui y tombe est remis au bord")
++	var attendu := personnage.obtenir_pv_max() - roundi(personnage.obtenir_pv_max() * 0.2)
++	_verifier(absi(personnage.obtenir_pv() - attendu) <= personnage.obtenir_pv_max() * 0.03, "il perd un cinquième de sa vie (%d sur %d)" % [personnage.obtenir_pv(), personnage.obtenir_pv_max()])
++	personnage.definir_pv(2)
++	_heros.global_position = _gnipa.to_global(Vector3(trou.x, 7.0, trou.y))
++	_heros.reset_physics_interpolation()
++	await _pas(120)
++	_verifier(personnage.est_vivant(), "presque mort, il n'en meurt pas")
++	personnage.definir_pv(personnage.obtenir_pv_max())
++	_trace("[gnipa] le héros tombe dans une crevasse")
++	_verifier(_lignes.any(func(ligne: String) -> bool: return "tombe dans une crevasse" in ligne and not "le héros" in ligne),
++		"au journal : l'ennemi tombe dans une crevasse")
++
++
++# --- Le mort du navire -------------------------------------------------------------
++
++func _mort_assis() -> void:
++	print("-- Le mort du navire")
++	var mort: Node3D = _gnipa.mort_assis
++	_verifier(not mort.clic_droit(), "de loin, il se tait")
++	_heros.global_position = mort.global_position + Vector3(1.6, 0.6, 0)
++	_heros.reset_physics_interpolation()
++	await _pas(20)
++	var dites := []
++	mort.a_parle.connect(func(numero: int) -> void: dites.append(numero))
++	for i in 7:
++		mort.clic_droit()
++	_verifier(dites == [0, 1, 2, 3, 4, 3, 4], "une phrase par clic, puis il reprend (%s)" % [dites])
++	var coffre := _gnipa.get_node("Navire/Coffre") as Node3D
++	_verifier(coffre.is_in_group("coffres") and coffre.global_position.distance_to(mort.global_position) < 8.0, "un coffre est à bord")
++	_trace("[gnipa] le mort du navire parle : phrase 1 sur 5")
++
++
++# --- Les chemins --------------------------------------------------------------------
++
++func _chemins() -> void:
++	print("-- Les chemins des ennemis")
++	var carte: Node = _gnipa.navigation
++	_verifier(await _attendre(func() -> bool: return carte.est_prete(), 60.0), "la carte des chemins est calculée (%d ms)" % carte.duree_calcul_ms)
++	var de := _au_sol(Vector2(0, 30))
++	for but: Array in [["la cour", Vector2(0, -50)], ["le belvédère", Vector2(0, 114)]]:
++		_verifier(carte.mene_a(de, _au_sol(but[1])), "un ennemi du fjord sait rejoindre %s" % but[0])
++	var route: PackedVector3Array = carte.chemin(de, _au_sol(Vector2(0, -50)))
++	var plus_bas := INF
++	for point in route:
++		plus_bas = minf(plus_bas, point.y)
++	_verifier(plus_bas > 4.0, "sans passer par le fond d'une crevasse (point le plus bas : %.1f m)" % plus_bas)
++
++
++# --- À pied -------------------------------------------------------------------------
++
++# Le vrai héros, la touche d'avancer enfoncée, comme un joueur : par le milieu des
++# passages, de l'arrivée à la gueule de la caverne. Rien ne doit l'arrêter.
++const PROMENADE := [Vector2(0, 60), Vector2(0, 30), Vector2(22, 8), Vector2(22, -8), Vector2(0, -9), Vector2(-19, -10),
++	Vector2(-19, -22), Vector2(0, -34), Vector2(6, -56), Vector2(6, -84), Vector2(0, -92), Vector2(0, -101)]
++
++
++func _traversee() -> void:
++	print("-- La traversée à pied")
++	for autre: CharacterBody3D in _gnipa.ennemis:
++		if is_instance_valid(autre) and autre.est_vivant():
++			_calmer(autre)
++	var de := _gnipa.get_node("Arrivee") as Node3D
++	_placer(_heros, Vector2(de.position.x, de.position.z))
++	await _pas(30)
++	var route := PROMENADE.map(_au_sol)
++	var chutes := _lignes.filter(func(l: String) -> bool: return "le héros tombe" in l).size()
++	var etape := 0
++	var images := 0
++	var metres := 0.0
++	var avant := _heros.global_position
++	Input.action_press("avancer")
++	while etape < route.size() and images < 60 * 90:
++		var reste := Vector2(route[etape].x - _heros.global_position.x, route[etape].z - _heros.global_position.z)
++		if reste.length() < 1.2:
++			etape += 1
++			continue
++		_heros.cap = atan2(reste.x, reste.y)
++		_heros.camera_rig.rotation.y = _heros.cap + PI
++		await physics_frame
++		images += 1
++		metres += _heros.global_position.distance_to(avant)
++		avant = _heros.global_position
++	Input.action_release("avancer")
++	await _pas(5)
++	_verifier(etape == route.size(), "le héros va à pied de l'arrivée au seuil de la caverne (%.0f m en %.0f s, étape %d sur %d, il est en %s)" % [
++		metres, images / 60.0, etape, route.size(), _gnipa.to_local(_heros.global_position).round()])
++	_verifier(_lignes.filter(func(l: String) -> bool: return "le héros tombe" in l).size() == chutes, "sans tomber une seule fois")
++	_verifier(_heros.is_on_floor(), "il finit debout sur le sol")
++
++
++func _au_sol(ou: Vector2) -> Vector3:
++	return _gnipa.to_global(Vector3(ou.x, _gnipa.terrain.hauteur(ou.x, ou.y), ou.y))
++
++
++# --- Revenir ------------------------------------------------------------------------
++
++class FauxBoss extends Node:
++	var vivant := true
++	func est_vivant() -> bool:
++		return vivant
++
++
++func _retour() -> void:
++	print("-- Revenir")
++	var boss := FauxBoss.new()
++	root.add_child(boss)
++	_gnipa.boss_present(boss)
++	await _pas(3)
++	_verifier(_passage.portail.verrouille, "boss vivant : le portail de retour est éteint")
++	boss.vivant = false
++	await _pas(3)
++	_verifier(not _passage.portail.verrouille, "boss mort : il se rallume")
++	boss.free()
++	# Tombé sous le monde.
++	_heros.global_position = _gnipa.to_global(Vector3(0, -25, 0))
++	_heros.reset_physics_interpolation()
++	await _pas(5)
++	_verifier(_heros.global_position.distance_to(_gnipa.get_node("Arrivee").global_position) < 2.0, "tombé sous le monde, il est remis à l'arrivée")
++	# À pied, par le portail.
++	var sortie: Vector3 = _passage._sortie.origin
++	var revenus := []
++	_passage.revenu.connect(func(_h: Node3D, nom: String) -> void: revenus.append(nom))
++	_heros.global_position = _gnipa.get_node("Retour").global_position + Vector3.UP * 0.2
++	_heros.reset_physics_interpolation()
++	_verifier(await _attendre(func() -> bool: return not _passage.ailleurs() and not _passage._en_route, 10.0), "traverser le portail ramène")
++	_verifier(revenus == ["gnipa"], "le signal « revenu » est donné une fois")
++	_verifier(_heros.global_position.distance_to(sortie) < 1.5, "au point de départ")
++	_verifier(_scene.get_node("Chateau").visible and _scene.get_node("Terrain").process_mode == Node.PROCESS_MODE_INHERIT, "la carte de départ est revenue, et repart")
++	_verifier(_camera().environment == null, "avec son ciel")
++	_trace("[monde] revenu de « gnipa »")
++	await _pas(5)
++	_verifier(get_nodes_in_group(SolGlissant.GROUPE).is_empty() and SolGlissant.facteur(_heros) == 1.0, "la glace est restée là-bas")
++	# Emporté ailleurs (mort, retour au départ) pendant un second voyage.
++	Commandes.executer("/monde gnipa")
++	await _attendre(func() -> bool: return _passage.ailleurs() and not _passage._en_route, 20.0)
++	OutilsPoser.poser(_heros, Transform3D(Basis.IDENTITY, sortie))
++	await _pas(5)
++	_verifier(not _passage.ailleurs() and _scene.get_node("Chateau").visible, "ramené au départ par autre chose, la carte revient seule")
++
++
++const OutilsPoser := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
