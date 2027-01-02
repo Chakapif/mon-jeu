@@ -1,0 +1,13 @@
+# images et textures : refaites par outils-copies/roche-jeu.py et pour-le-jeu.py, aussi sur le serveur
+*.webp
+*.jpg
+*.jpeg
+*.png
+# intermédiaires
+ruban.json
+__pycache__/
+*.pyc
+*.import
+*.log
+*.txt
+photos_*/
