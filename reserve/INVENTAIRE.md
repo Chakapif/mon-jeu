@@ -79,3 +79,12 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `bougeoir.glb` | « Wooden Candlestick », https://polyhaven.com/a/wooden_candlestick | Josh Dean (Poly Haven) | CC0 | allégé de 212 992 à 1 500 triangles, images en 512
 - **Origine** : la table et la porte de The Dark Mod (licence SA) ne sont pas reprises.
 - **Pas repris** : `assets/village_vide/LICENCE_THE_DARK_MOD.txt`, `assets/village_vide/porte.glb`, `assets/village_vide/table.glb`.
+
+## plus-de-cartoon-11
+- **Quoi** : quête 3 : autre vaisselle de Poly Haven (assiette, bol, bougeoir, gobelet, tabouret).
+- **D'où** : `chantier-plus-de-cartoon-11`, commit 6e75b4a1fe15fd75fd0f89faeb386b75d6d1b6dd.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/objets/village_assiette.glb`, `assets/objets/village_bol.glb`, `assets/objets/village_bougeoir.glb`, `assets/objets/village_gobelet.glb`, `assets/objets/village_tabouret.glb`, `outils/plus_de_cartoon/prendre_polyhaven.py`, `scripts/bdd/data/essai/histoire/objets_du_village.json`.
+- **Changements** : `reserve/changements/plus-de-cartoon-11.patch` (142 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - - **Le village vide** (quête 3), tous de Poly Haven, CC0 (licence et auteurs lus sur leurs pages et sur api.polyhaven.com le 31 décembre 2026) : `village_tabouret.glb`, « Wooden Stool 01 » de Kuutti Siitonen (https://polyhaven.com/a/wooden_stool_01) ; `village_assiette.glb`, « Carved Wooden Plate » de Jan Martens (https://polyhaven.com/a/carved_wooden_plate) ; `village_gobelet.glb`, un des « Brass Goblets » de Tina (https://polyhaven.com/a/brass_goblets) ; `village_bol.glb`, « Wooden Bowl 02 » de Kuutti Siitonen (https://polyhaven.com/a/wooden_bowl_02) ; `village_bougeoir.glb`, « Wooden Candlestick » de Josh Dean (https://polyhaven.com/a/wooden_candlestick), allégé à 4000 triangles. Images réduites à 512 pixels par `outils/plus_de_cartoon/prendre_polyhaven.py`.

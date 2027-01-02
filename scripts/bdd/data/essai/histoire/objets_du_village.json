@@ -1,0 +1,8 @@
+{
+	"_lisez_moi": "Les objets du village vide (quête 3), à la place des boîtes et des cylindres : un modèle par chose, de Poly Haven (assets/objets/SOURCES.md). Les places et les noms des nœuds restent ceux de village_vide.gd et d'acte1a.json. « echelle » : la taille du modèle d'origine ramenée à celle d'un vrai ; « couche_m » : la hauteur de son axe quand il est renversé sur le flanc.",
+	"assiette": {"modele": "res://assets/objets/village_assiette.glb", "echelle": 0.9},
+	"gobelet": {"modele": "res://assets/objets/village_gobelet.glb", "echelle": 0.6, "couche_m": 0.045},
+	"bol": {"modele": "res://assets/objets/village_bol.glb"},
+	"tabouret": {"modele": "res://assets/objets/village_tabouret.glb", "couche_m": 0.21},
+	"bougeoir": {"modele": "res://assets/objets/village_bougeoir.glb"}
+}
