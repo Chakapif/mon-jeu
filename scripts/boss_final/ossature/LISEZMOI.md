@@ -1,9 +1,11 @@
 # Ossature du boss final
 
-Tout l'enchaînement du combat (`combat_final.gd`). Les classes communes sont décrites dans `../commun/LISEZMOI.md`. Nombres : `scripts/bdd/data/boss_final/ossature.json`.
+[combat_final.gd](combat_final.gd) orchestre les phases. Les [classes communes](../commun/LISEZMOI.md) portent les règles partagées et [ossature.json](../../bdd/data/boss_final/ossature.json) fournit les réglages.
 
-## Brancher un module : rien à écrire ici
-Dès que la scène existe, elle remplace le mannequin :
+## Chargement des modules
+
+Les cinq couples plateforme et fantôme (air, eau, feu, terre, foudre) et le Sorcier sont présents sur `main`. Les mannequins servent de solution de repli. Si l’un d’eux apparaît, vérifier d’abord le chemin, puis le contenu du paquet exporté.
+
 - `scenes/boss_final/<élément>/plateforme.tscn` (hérite de `PlateformeElement`)
 - `scenes/boss_final/<élément>/fantome.tscn` (hérite de `Fantome`)
 - `scenes/boss_final/sorcier/sorcier.tscn` (hérite de `SorcierCombat`)
@@ -34,7 +36,7 @@ Le système est réservé à la carte d'essai (`scripts/bdd/data/systemes_reserv
 Pendant tout le combat, le moins possible : ni minicarte, ni grande carte. Depuis une plateforme, le Néant est caché et le Sorcier ne se vise plus.
 
 ## Essayer
-Allumer `boss_final` (F1), recharger la carte, puis dans le terminal : `/phase 1` à `6`, `/plateforme feu`, `/element eau`, `/chrono`, `/phase 0`. Rien n'est perdu ni sauvegardé.
+Sur la carte d’essai, [le réglage par défaut](../../bdd/data/essai/systemes.json) active déjà `boss_final`. Pour isoler une phase dans une version avec terminal, utiliser `/phase 1` à `6`, `/plateforme feu`, `/element eau` ou `/chrono`. Sortir avec `/phase 0`. Ce mode d’essai ne valide pas le mécanisme de reprise d’un combat normal.
 
 `/boucle griffe` (ou lances, croix, cercle, deux_griffes, implosion, rayon, orbe, sceau, et ses grands sorts : ombre, regard) : Sauron seul refait cette attaque en boucle, avec son annonce et sa pause du vrai combat, `/immortel` allumé. Ni esprit, ni fantôme, ni bascule, ni autre grand sort, ni changement de phase (à son plancher, il reprend sa vie). Le sol tombe comme en vrai ; quelques secondes après (« entrainement » d'ossature.json), tout repart d'une dalle entière, et une chute relance l'essai, sans mourir. Un bouton par attaque dans la liste « À tester ». `/phase 0` pour en sortir. (Choix provisoires.)
 

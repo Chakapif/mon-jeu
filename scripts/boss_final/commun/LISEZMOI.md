@@ -34,8 +34,11 @@ func _sur_chute(joueur: Node3D) -> void:
 - **Changer de monde** : `Rafale.poser(joueur, teinte, vient_s, tient_s, part_s)` (`rafale.gd`) couvre la vue de sable ou de brume, puis se déchire. Rien sur l'écran : une bulle autour du héros.
 - **Quitter le jeu** : la marque `quitter_tue` est tenue par l'ossature : on revient avant le combat. Ne pas y toucher.
 
-## Les voix : un emplacement vide, des noms fixes
-L'utilisateur fournira les sons. Jusque-là, silence : chaque phrase laisse seulement son nom au journal de partie, `[boss final] voix prévue : air/chute_1`. Ni texte à l'écran à la place, ni réglage pour en afficher. Depuis le 30/12, une voix de synthèse peut servir en provisoire (Supertonic 3 ou Pocket TTS, dite comme telle dans les crédits), en attendant les vraies.
+## Voix provisoires et fichiers absents
+
+Les [voix de synthèse présentes dans le dépôt](../../../assets/voix/boss_final/CREDITS.md) sont recensées dans `voix.provisoires` de [commun.json](../../bdd/data/boss_final/commun.json). Conserver le chemin de chaque enregistrement lors d’un remplacement et mettre à jour cette liste et les crédits.
+
+[voix_esprits.gd](voix_esprits.gd) écrit « voix prévue » avant de chercher le fichier. Cette ligne seule ne prouve donc pas que le son a été joué. Une voix prioritaire peut en interrompre une autre. Le lecteur cherche aussi à éviter deux lectures consécutives de la même phrase et peut rester silencieux faute de variante.
 
 Un fichier par phrase : `assets/voix/boss_final/<esprit>/<nom>_<n>.ogg` (ou `.wav`, `.mp3`). Il suffit de le déposer là. `<n>` va de 1 à 3, du premier indice au plus clair ; s'il manque un indice, le précédent est rejoué.
 

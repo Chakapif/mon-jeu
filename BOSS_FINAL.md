@@ -1,7 +1,7 @@
 # Boss final : le Sorcier et le Néant
 
 Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, pour la carte d'essai.**
-Le combat est en construction et reste éteint. Les cinq esprits et le Sorcier **restent seulement sur la carte d'essai**. Aucune autre carte ne peut les allumer, même si elle reprend ses réglages (`scripts/bdd/data/systemes_reserves.json`).
+Sur `main`, [les réglages de la carte d’essai](scripts/bdd/data/essai/systemes.json) activent `boss_final`. La [réservation](scripts/bdd/data/systemes_reserves.json) limite ce système à `essai`, même si une autre carte reprend ses données. Le [Grand Siège](scripts/bdd/data/mondes/grand_siege/systemes.json) le désactive explicitement.
 
 **Comment lire ce document**
 - Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé**.
@@ -129,7 +129,7 @@ Plus on avance, plus on a d'esprits avec soi : un seul chez le Kraken, quatre ch
 ### Ils parlent, et c'est le seul guide
 Après chaque erreur, l'esprit explique ce qui n'allait pas, à sa façon, **à voix haute et jamais par écrit**. C'est ainsi qu'on apprend le combat.
 **La voix seule, pour tout le monde** : aucun réglage n'affiche les indices à l'écran.
-L'utilisateur fournira les voix à la fin du travail. D'ici là, les esprits se taisent.
+Les [voix provisoires](assets/voix/boss_final/CREDITS.md) et leur remplacement sont décrits dans le [guide technique](scripts/boss_final/commun/LISEZMOI.md).
 
 - Trois indices par erreur, de plus en plus clairs : une remarque, puis un vrai indice, puis exactement quoi faire. Le troisième aussi se dit avec des mots. Qui ne se trompe pas n'entend rien.
 - 💡 Une phrase courte, dite pendant la punition, jamais pendant qu'il faut réagir. Environ 60 phrases en tout.
@@ -373,25 +373,9 @@ Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes
 
 ## La réalisation
 
-Carte d'essai seulement. Tout le combat dépend d'un seul interrupteur, `boss_final`, éteint tant que tout n'est pas prêt. On commence avec des formes simples, les vrais modèles viennent après.
+Les [scènes](scenes/boss_final/) des cinq plateformes, de leurs fantômes et du Sorcier sont présentes. Le [guide de l’ossature](scripts/boss_final/ossature/LISEZMOI.md) décrit les interfaces, les solutions de repli et la reprise après interruption. Les [réglages](scripts/bdd/data/boss_final/) séparent les paramètres de chaque module des règles partagées dans [commun.json](scripts/bdd/data/boss_final/commun.json).
 
-Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches marquées « à venir » n'existaient pas encore quand ce document a été écrit, leur nom peut changer.
-
-| Étape | Ce qu'on fait | Branche |
-|---|---|---|
-| 1. Les gestes | quatre petits essais séparés : la dalle qui se retourne et le regard ; le courant et la lave | `chantier-gestes-neant`, `chantier-gestes-eau-feu` |
-| 2. L'ossature | tout le combat du début à la fin, avec des mannequins à la place des minibosses | `chantier-boss-ossature` |
-| 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | à venir |
-| 4. Le Griffon | | `chantier-boss-air` |
-| 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
-| 6. Le Phénix | la lave, la boucle, les trois vies, l'œuf et son fantôme | `chantier-boss-feu` |
-| 7. Le Ver géant | | `chantier-boss-terre` |
-| 8. L'Élémentaire | les portes, les six passages, les quatre morceaux, le grand circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)), puis `chantier-foudre-portes` |
-| 9. L'habillage | les voix, le gong, les modèles, la fin, l'arme du Néant | à venir |
-
-**Il faut d'abord** : étourdir, repousser et le dash toutes les 2 s (`chantier-ca-cogne`, [#291](https://github.com/Chakapif/mon-jeu/issues/291)), et la nouvelle règle des dégâts ([#293](https://github.com/Chakapif/mon-jeu/pull/293)). Sans elle, l'arme ne compte presque pas dans l'examen des 80 %.
-
-**Où changer les chiffres** : dans `scripts/bdd/data/boss_final/`, un fichier par partie, qui arrive avec chaque branche. Les règles partagées (15 %, 25 %, 80 %, 2,5 s de répit) sont dans `commun.json`. Aucun nombre ne doit être écrit dans le code.
+La présence de ces fichiers ne valide ni le déroulement complet ni les performances. Les points ci-dessous restent des observations à recueillir. Les anciens jalons de fabrication sont conservés dans [l’historique du document](https://github.com/Chakapif/mon-jeu/blob/57c05b01f/BOSS_FINAL.md#la-réalisation).
 
 **Ce qui peut mal tourner**
 - La dalle qui se retourne peut donner la nausée, le regard dépend de la caméra, et le dos du Ver bouge sous les pieds. Les deux premiers font partie des essais de l'étape 1. Chacun aura une solution de repli.
@@ -400,7 +384,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 
 ### À regarder en essayant
 
-- [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
+- [ ] L’ossature et le chargement des scènes : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
 - [ ] Le Kraken (`/plateforme eau`) : frapper un oursin au rythme de ses recharges, reconnaître de loin le courant fort, voir les courants changer quand ses tentacules frappent, résister quand il aspire, conduire de mémoire dans l'encre
 - [ ] Le Phénix (`/plateforme feu`) : les trois gestes se lisent-ils (rouge au dash, jaune au bouclier, ras du sol en sautant) ? Voit-on d'où il viendra avant son coup d'aile ? 4 s pour l'enfermer après la parade, est-ce assez ? Le vrai parmi les trois, l'aile en feu à sauter, les flammes autour de l'œuf
 - [ ] L'Élémentaire de foudre (`/plateforme foudre`) : les signes des portes font-ils réfléchir, sans bloquer trop longtemps ? Distingue-t-on la boule pleine de l'anneau vide ? Lequel des six passages est trop dur, ou trop facile ? Voit-on quand dasher pour que deux morceaux se percutent ? Le grand circuit se lit-il d'en bas ?
