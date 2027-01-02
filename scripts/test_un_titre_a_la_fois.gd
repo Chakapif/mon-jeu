@@ -9,7 +9,8 @@ extends SceneTree
 ## leurs noms, leurs textes et l'heure. Un titre qui passe sur un texte en filant à sa place ne
 ## compte pas : il ne s'y écrit pas. Le même titre deux fois à l'écran en même temps non plus.
 ## Puis un objectif qui change pendant qu'on ramasse du butin et qu'on gagne un niveau : « Niveau 2 »
-## se range dessous, et les lignes du butin sous lui.
+## se range dessous, et les lignes du butin sous lui. Avec un écran, « -- --image=vue.png » garde
+## ce moment-là.
 
 const DUREE_S := 30.0  # de jeu, après l'ouverture de la carte
 const BUTIN_S := 24.0  # et à cette heure-là, du butin sous « Nouvel objectif »
@@ -44,6 +45,7 @@ func _lancer() -> void:
 	var photo := false
 	var butin := false
 	var niveau := false
+	var vue := false
 	while temps < DUREE_S:
 		await process_frame
 		images += 1
@@ -61,6 +63,11 @@ func _lancer() -> void:
 			ramasse.message("Trouvé : Potion de vie (commun)", Color.WHITE)
 			root.get_node("Joueur").personnage.gagner_niveaux(1)
 			niveau = root.find_children("MessageNiveau", "Label", true, false)[0].is_visible_in_tree()
+		if butin and not vue and temps >= BUTIN_S + 1.0:
+			vue = true
+			for argument in OS.get_cmdline_user_args():
+				if argument.begins_with("--image="):
+					root.get_texture().get_image().save_png(argument.trim_prefix("--image="))
 		var textes := _textes_visibles()
 		if not photo and textes.any(func(t: Label) -> bool: return t.text.begins_with("Quête 1")):
 			photo = true
