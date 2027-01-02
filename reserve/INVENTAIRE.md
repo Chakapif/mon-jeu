@@ -16,3 +16,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `filon.glb` : les cristaux | faits par nous | — | celle du jeu
   - `pioche_fer.glb` | [Pick Axe](https://www.thebasemesh.com/asset/pick-axe), habillée du fer et du bois de l'enclume | The Base Mesh | CC0 1.0
   - `ciseau.glb` | [Chisel](https://www.thebasemesh.com/asset/chisel), habillé de même | The Base Mesh | CC0 1.0
+
+## metiers
+- **Quoi** : forgeron, équarrisseur : gestes et fenêtres des métiers, première version.
+- **D'où** : `chantier-metiers`, commit 4e0d0430027cdcf67ab46cff49abb0b8f5347b5f.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/metiers.patch` (227 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-metiers`.
+- **Étapes du travail** : Forgeron : un vrai marteau en main (Poly Haven, CC0), et les documents de l'essai ; Métiers : fichiers d'import, et le dépeçage dans le test des traces ; Métiers : test, fiche d'essai et documents ; Forgeron : retremper à l'enclume une pièce qu'on porte ; Équarrisseur : dépecer un corps, la dernière frappe décide de la matière ; Métiers : les matières, leurs icônes et tous les réglages.
