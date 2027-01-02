@@ -1,0 +1,26 @@
+{
+ "uid": "b856c4f123694de3814645223fa3147a",
+ "nom": "Малый лебедь | Small swan",
+ "auteur": "darwinmuseum.ru",
+ "compte": "darwinmuseum.ru",
+ "licence": "CC-BY 4.0",
+ "triangles": 131230,
+ "gestes": 0,
+ "likes": 38,
+ "vues_sketchfab": 1932,
+ "adresse": "https://sketchfab.com/3d-models/b856c4f123694de3814645223fa3147a",
+ "tags": [
+  "bird",
+  "birds",
+  "museum",
+  "small-swan",
+  "cygnus-columbianus",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 024)",
+ "sujet": "petits_oiseaux",
+ "ou_dans_le_jeu": "cygne sur le lac ou la rivière près du château",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

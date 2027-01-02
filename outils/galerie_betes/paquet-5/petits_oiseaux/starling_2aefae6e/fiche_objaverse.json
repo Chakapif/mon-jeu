@@ -1,0 +1,22 @@
+{
+ "uid": "2aefae6ec2e84abe83d4710c47515c85",
+ "nom": "Starling",
+ "auteur": "Virtual Museums of Małopolska",
+ "compte": "WirtualneMuzeaMalopolski",
+ "licence": "CC0",
+ "triangles": 328190,
+ "gestes": 0,
+ "likes": 47,
+ "vues_sketchfab": 646,
+ "adresse": "https://sketchfab.com/3d-models/2aefae6ec2e84abe83d4710c47515c85",
+ "tags": [
+  "bird",
+  "nature"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 004)",
+ "sujet": "petits_oiseaux",
+ "ou_dans_le_jeu": "étourneau sur un toit, une clôture ou un arbre du village",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

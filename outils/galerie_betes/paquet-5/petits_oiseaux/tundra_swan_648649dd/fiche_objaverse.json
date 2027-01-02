@@ -1,0 +1,25 @@
+{
+ "uid": "648649dd1f6045b09e00153a06cf8826",
+ "nom": "Tundra Swan",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 46931,
+ "gestes": 0,
+ "likes": 29,
+ "vues_sketchfab": 1045,
+ "adresse": "https://sketchfab.com/3d-models/648649dd1f6045b09e00153a06cf8826",
+ "tags": [
+  "bird",
+  "swan",
+  "museum",
+  "naturalhistory",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 038)",
+ "sujet": "petits_oiseaux",
+ "ou_dans_le_jeu": "cygne au bord de l'eau, sur la rive d'un étang",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

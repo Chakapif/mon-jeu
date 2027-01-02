@@ -1,0 +1,28 @@
+{
+ "uid": "dac4865000874fa3804d7ddde5a7375f",
+ "nom": "Pintail Duck",
+ "auteur": "ryanbair",
+ "compte": "ryanbair",
+ "licence": "CC-BY 4.0",
+ "triangles": 1999915,
+ "gestes": 0,
+ "likes": 1,
+ "vues_sketchfab": 196,
+ "adresse": "https://sketchfab.com/3d-models/dac4865000874fa3804d7ddde5a7375f",
+ "tags": [
+  "iphone",
+  "hunting",
+  "duck",
+  "taxidermy",
+  "realitycapture",
+  "photogrammetry",
+  "3dscan",
+  "3dmodeling"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 000)",
+ "sujet": "volaille",
+ "ou_dans_le_jeu": "canard pilet naturalisé au bord de l'étang du village, ou chez le chasseur",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

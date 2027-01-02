@@ -1,0 +1,25 @@
+{
+ "uid": "50f4ace96846465f85f2e9a9f5c84453",
+ "nom": "Canada Goose",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 47820,
+ "gestes": 0,
+ "likes": 45,
+ "vues_sketchfab": 2249,
+ "adresse": "https://sketchfab.com/3d-models/50f4ace96846465f85f2e9a9f5c84453",
+ "tags": [
+  "bird",
+  "museum",
+  "goose",
+  "naturalhistory",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 038)",
+ "sujet": "volaille",
+ "ou_dans_le_jeu": "oie sauvage au bord du lac ou dans la cour de la ferme",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

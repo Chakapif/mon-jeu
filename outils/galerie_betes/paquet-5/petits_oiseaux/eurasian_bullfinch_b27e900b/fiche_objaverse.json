@@ -1,0 +1,24 @@
+{
+ "uid": "b27e900bf389457299d7dd13db7592cd",
+ "nom": "Eurasian bullfinch",
+ "auteur": "Virtual Museums of Małopolska",
+ "compte": "WirtualneMuzeaMalopolski",
+ "licence": "CC0",
+ "triangles": 316830,
+ "gestes": 0,
+ "likes": 35,
+ "vues_sketchfab": 470,
+ "adresse": "https://sketchfab.com/3d-models/b27e900bf389457299d7dd13db7592cd",
+ "tags": [
+  "bird",
+  "nature",
+  "wildlife",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 052)",
+ "sujet": "petits_oiseaux",
+ "ou_dans_le_jeu": "bouvreuil sur une branche en hiver, près d'une maison du Nord",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
