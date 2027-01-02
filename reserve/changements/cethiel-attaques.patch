@@ -1,0 +1,285 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index 0cce58b0d..1f4ec4979 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -146,7 +146,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
+ 
+ **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+ 
+-Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
++Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge, en visant là où le joueur va être ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
+ 
+ - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
+ - **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
+@@ -156,9 +156,11 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
+ |---|---|---|---|
+ | Points de vie | 1500 | 1500 | `scripts/bdd/data/pnjs.json` |
+ | Niveaux gagnés | 3 | 3 | `scripts/bdd/data/pnjs.json` |
+-| Étourdissement | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | `scripts/bdd/data/pnjs.json` |
+-| Souffle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 3.0, "portee": 22.0, "demi_angle": 45.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
+-| Charge | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5 } | `scripts/bdd/data/pnjs.json` |
++| Étourdissement | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0, "portee_max_m": 3.0 } | `scripts/bdd/data/pnjs.json` |
++| Souffle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 2.6, "annonce_etourdi": 3.0, "verrou_avant": 1.4, "portee": 22.0, "demi_angle": 45.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
++| Charge | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | { "annonce": 2.0, "verrou_avant": 1.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5 } | `scripts/bdd/data/pnjs.json` |
++| Long souffle | — | { "annonce": 2.0, "verrou_avant": 1.0, "portee": 45.0, "demi_angle": 9.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
++| Si le joueur reste loin | — | { "au_dela_m": 10.0, "pendant_s": 4.0, "pause": 1.0 } | `scripts/bdd/data/pnjs.json` |
+ | Météorites | voir le fichier | voir le fichier | `scripts/bdd/data/boss_meteores.json` |
+ | Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "liste": "armes", "poids": 4.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
+ | Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
+@@ -470,18 +472,20 @@ Le mana remonte bien plus vite, même en combat.
+ 
+ **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+ 
+-Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.
++Juste après un mur de feu du dragon volant (sans lui, une attaque sur quatre) : des zones rouges paraissent sur la route du joueur, puis des météorites mortelles. Les dernières laissent des dragonnets.
+ 
+ - **Où** : Contre Cethiel, au bord du lac.
+-- **Comment l'essayer** : Attaquer Cethiel et sortir des zones rouges.
++- **Comment l'essayer** : Attaquer Cethiel et changer de direction quand une zone rouge paraît devant soi.
+ - **Pour le mettre dans le jeu** : Mettre "meteores_boss": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+ |---|---|---|---|
+-| Une attaque sur | 4 | 4 | `scripts/bdd/data/boss_meteores.json` |
++| Sans mur de feu, une attaque sur | 4 | 4 | `scripts/bdd/data/boss_meteores.json` |
+ | Météorites | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
+ | Rayon d'une zone (m) | 3 | 3 | `scripts/bdd/data/boss_meteores.json` |
+-| Temps pour s'écarter (s) | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
++| Temps pour s'écarter (s) | 2.5 | 2.5 | `scripts/bdd/data/boss_meteores.json` |
++| Temps entre deux salves (s) | 15 | 15 | `scripts/bdd/data/boss_meteores.json` |
++| Dragonnets par salve | 2 | 2 | `scripts/bdd/data/boss_meteores.json` |
+ 
+ ## 1000 points de vie et de mana
+ 
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 22b82cb1c..68c457b5e 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -60,7 +60,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Seize emplacements d'équipement (`equipement_16`, `emplacements.json`) : l'armure est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent de la vie ou de la mana au maximum. Clic droit dans le profil (`C`) : enlever.
+ - Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
+ - Mort du héros : il tombe, l'écran devient noir avec « Tu es mort », puis tout repart de zéro : partie neuve et carte rechargée au départ. Seule la partie `compte` de la sauvegarde reste : le coffre personnel. Les squelettes abattus volent en morceaux.
+-- Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
++- Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, long souffle étroit (45 m) et météorites (`boss_meteores.json`), qui suivent un mur de feu du dragon volant et laissent deux dragonnets (`dragonnet.gd`). Elle vise là où le joueur va être (`course_joueur.gd`, clé `visee`) et réagit s'il reste loin (clé `loin`) ; `test_boss_adresse.gd` mesure, avec un joueur simulé, qui est touché et la durée du combat, à l'arc et à l'épée. Sur la carte de jeu, ses attaques ne changent pas. Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
+ - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`). Le dragon volant vaincu, les îles restent, mais plus aucun monstre n'y vient et les ponts sont ouverts (`veiller()`).
+ - Coffre personnel (`F`, dans le donjon, 100 cases) : son contenu survit à la mort, même quand elle efface la partie. Le sac se range en glissant ses objets.
+ - Un objet glissé hors du sac tombe au sol et se reprend comme du butin (`objets_au_sol.gd`) ; la mort l'efface.
+diff --git a/scripts/bdd/data/boss_meteores.json b/scripts/bdd/data/boss_meteores.json
+index 2b46ab900..9c2675a10 100644
+--- a/scripts/bdd/data/boss_meteores.json
++++ b/scripts/bdd/data/boss_meteores.json
+@@ -1,13 +1,18 @@
+ {
+-	"_lisez_moi": "Météorites du boss (système « meteores_boss »). Une attaque sur « une_sur » : « nombre » boules, zones de « rayon » m à « dispersion » m au plus du joueur, impact après « annonce » s. Valeurs provisoires : le game designer tranche.",
++	"_lisez_moi": "Météorites du boss (système « meteores_boss »). La salve part juste après un mur de feu du dragon volant (au plus « perimee_s » après), à « repos_s » d'écart au moins ; sans mur depuis « sans_mur_s », une attaque sur « une_sur ». « nombre » zones de « rayon » m, une toutes les « intervalle » s, sur la route du joueur, dont « au_hasard » à « dispersion » m au plus de lui. Chacune explose « annonce » s après être apparue. « dragonnets » : les « par_salve » dernières en laissent un chacune, « vivants_max » à la fois ; « vie_s » : secondes qu'un joueur moyen met à en abattre un ; « degats_part » : part de la vie du joueur, avant armure. Valeurs provisoires : le game designer tranche.",
+ 	"une_sur": 4,
++	"repos_s": 15.0,
++	"perimee_s": 3.0,
++	"sans_mur_s": 12.0,
+ 	"nombre": 5,
++	"au_hasard": 2,
+ 	"rayon": 3.0,
+ 	"marge_joueur": 0.2,
+ 	"dispersion": 10.0,
+-	"crachat": 0.4,
+-	"annonce": 5.0,
+-	"intervalle": 0.3,
++	"crachat": 0.2,
++	"annonce": 2.5,
++	"intervalle": 0.5,
++	"dragonnets": {"par_salve": 2, "vivants_max": 4, "vie_s": 2.0, "degats_part": 0.02, "echelle": 0.9, "hauteur_m": 0.4},
+ 	"son_crachat": "boule_de_feu",
+ 	"son_impact": "boule_de_feu_impact"
+ }
+diff --git a/scripts/bdd/data/essai/pnjs.json b/scripts/bdd/data/essai/pnjs.json
+index 492590a85..02934e891 100644
+--- a/scripts/bdd/data/essai/pnjs.json
++++ b/scripts/bdd/data/essai/pnjs.json
+@@ -35,9 +35,12 @@
+ 			"enchainements_avant_charge": 2,
+ 			"duree_relever": 2.5,
+ 			"duree_cadavre": 0,
+-			"pied": {"annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0},
+-			"souffle": {"annonce": 3.0, "portee": 22.0, "demi_angle": 45, "duree": 0.8, "marge_joueur": 0.3},
+-			"charge": {"annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5},
++			"visee": {"lissage_s": 0.2, "avance_max_m": 25.0},
++			"loin": {"au_dela_m": 10.0, "pendant_s": 4.0, "pause": 1.0},
++			"pied": {"annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0, "portee_max_m": 3.0},
++			"souffle": {"annonce": 2.6, "annonce_etourdi": 3.0, "verrou_avant": 1.4, "portee": 22.0, "demi_angle": 45, "duree": 0.8, "marge_joueur": 0.3},
++			"souffle_long": {"annonce": 2.0, "verrou_avant": 1.0, "portee": 45.0, "demi_angle": 9, "duree": 0.8, "marge_joueur": 0.3},
++			"charge": {"annonce": 2.0, "verrou_avant": 1.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5},
+ 			"animations": {},
+ 			"pas_marche_m_s": 2.4,
+ 			"sons": {"pied": "impact", "souffle": "boule_de_feu", "charge": "coup_puissant"},
+diff --git a/scripts/bdd/data/fiches_essais/boss_dragon.json b/scripts/bdd/data/fiches_essais/boss_dragon.json
+index 428f387db..4d14bc2c4 100644
+--- a/scripts/bdd/data/fiches_essais/boss_dragon.json
++++ b/scripts/bdd/data/fiches_essais/boss_dragon.json
+@@ -1,7 +1,7 @@
+ {
+  "id": "boss_dragon",
+  "nom": "Boss : le dragon Cethiel",
+- "description": "Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.",
++ "description": "Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge, en visant là où le joueur va être ; il tue en un coup. À la manche 10, le sorcier s'en mêle.",
+  "ou": "Autour du lac, au nord-ouest du château (crâne sur les cartes).",
+  "lieu": [
+   139.5,
+@@ -35,6 +35,16 @@
+    "fichier": "scripts/bdd/data/pnjs.json",
+    "cle": "dragon_boss.boss.charge"
+   },
++  {
++   "nom": "Long souffle",
++   "fichier": "scripts/bdd/data/pnjs.json",
++   "cle": "dragon_boss.boss.souffle_long"
++  },
++  {
++   "nom": "Si le joueur reste loin",
++   "fichier": "scripts/bdd/data/pnjs.json",
++   "cle": "dragon_boss.boss.loin"
++  },
+   {
+    "nom": "Météorites",
+    "fichier": "scripts/bdd/data/boss_meteores.json",
+diff --git a/scripts/bdd/data/fiches_essais/meteores_boss.json b/scripts/bdd/data/fiches_essais/meteores_boss.json
+index eae4692ef..a3ba3ab67 100644
+--- a/scripts/bdd/data/fiches_essais/meteores_boss.json
++++ b/scripts/bdd/data/fiches_essais/meteores_boss.json
+@@ -1,13 +1,13 @@
+ {
+ 	"id": "meteores_boss",
+ 	"nom": "Météorites de Cethiel",
+-	"description": "Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.",
++	"description": "Juste après un mur de feu du dragon volant (sans lui, une attaque sur quatre) : des zones rouges paraissent sur la route du joueur, puis des météorites mortelles. Les dernières laissent des dragonnets.",
+ 	"ou": "Contre Cethiel, au bord du lac.",
+ 	"lieu": null,
+-	"comment": "Attaquer Cethiel et sortir des zones rouges.",
++	"comment": "Attaquer Cethiel et changer de direction quand une zone rouge paraît devant soi.",
+ 	"reglages": [
+ 		{
+-			"nom": "Une attaque sur",
++			"nom": "Sans mur de feu, une attaque sur",
+ 			"fichier": "scripts/bdd/data/boss_meteores.json",
+ 			"cle": "une_sur"
+ 		},
+@@ -25,6 +25,16 @@
+ 			"nom": "Temps pour s'écarter (s)",
+ 			"fichier": "scripts/bdd/data/boss_meteores.json",
+ 			"cle": "annonce"
++		},
++		{
++			"nom": "Temps entre deux salves (s)",
++			"fichier": "scripts/bdd/data/boss_meteores.json",
++			"cle": "repos_s"
++		},
++		{
++			"nom": "Dragonnets par salve",
++			"fichier": "scripts/bdd/data/boss_meteores.json",
++			"cle": "dragonnets.par_salve"
+ 		}
+ 	],
+ 	"etat": "jouable",
+diff --git a/scripts/bdd/schemas/pnjs.schema.json b/scripts/bdd/schemas/pnjs.schema.json
+index 9479265f8..1849b3ce2 100644
+--- a/scripts/bdd/schemas/pnjs.schema.json
++++ b/scripts/bdd/schemas/pnjs.schema.json
+@@ -264,6 +264,9 @@
+        },
+        "duree_etourdi": {
+         "type": "number"
++       },
++       "portee_max_m": {
++        "type": "number"
+        }
+       },
+       "additionalProperties": false,
+@@ -290,6 +293,12 @@
+        },
+        "marge_joueur": {
+         "type": "number"
++       },
++       "verrou_avant": {
++        "type": "number"
++       },
++       "annonce_etourdi": {
++        "type": "number"
+        }
+       },
+       "additionalProperties": false,
+@@ -453,6 +462,76 @@
+      },
+      "corps_arriere": {
+       "type": "number"
++     },
++     "souffle_long": {
++      "type": "object",
++      "properties": {
++       "annonce": {
++        "type": "number"
++       },
++       "portee": {
++        "type": "number"
++       },
++       "demi_angle": {
++        "type": "number"
++       },
++       "duree": {
++        "type": "number"
++       },
++       "marge_joueur": {
++        "type": "number"
++       },
++       "verrou_avant": {
++        "type": "number"
++       },
++       "annonce_etourdi": {
++        "type": "number"
++       }
++      },
++      "additionalProperties": false,
++      "required": [
++       "annonce",
++       "portee",
++       "demi_angle",
++       "duree",
++       "verrou_avant"
++      ]
++     },
++     "visee": {
++      "type": "object",
++      "properties": {
++       "lissage_s": {
++        "type": "number"
++       },
++       "avance_max_m": {
++        "type": "number"
++       }
++      },
++      "additionalProperties": false,
++      "required": [
++       "lissage_s",
++       "avance_max_m"
++      ]
++     },
++     "loin": {
++      "type": "object",
++      "properties": {
++       "au_dela_m": {
++        "type": "number"
++       },
++       "pendant_s": {
++        "type": "number"
++       },
++       "pause": {
++        "type": "number"
++       }
++      },
++      "additionalProperties": false,
++      "required": [
++       "au_dela_m",
++       "pendant_s",
++       "pause"
++      ]
+      }
+     },
+     "additionalProperties": false,

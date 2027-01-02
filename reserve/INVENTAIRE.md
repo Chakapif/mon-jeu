@@ -91,3 +91,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/runes.patch` (484 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-runes`.
 - **Étapes du travail** : test: /kill attend le nom Vorndrak ; fix: la morsure du dragonnet se compte sans la vie de l'équipement, comme celle des boss ; test : le joueur des runes a vraiment l'épée en main ; liste des essais à jour ; feat: les runes de Cethiel et de Vorndrak punissent les tirs de loin ; docs: nouvelles attaques de Cethiel ; feat: les météorites suivent le mur de feu et laissent des dragonnets ; feat: Cethiel vise là où le joueur va être et ne le laisse plus tirer de loin.
+
+## cethiel-attaques
+- **Quoi** : attaques d'adresse de Cethiel.
+- **D'où** : `chantier-cethiel-attaques`, commit 3cb26020e620ccfe6b2ede7d8d67f5509a784788.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/cethiel-attaques.patch` (285 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-cethiel-attaques`.
+- **Étapes du travail** : fix: la morsure du dragonnet se compte sans la vie de l'équipement, comme celle des boss ; docs: nouvelles attaques de Cethiel ; feat: les météorites suivent le mur de feu et laissent des dragonnets ; feat: Cethiel vise là où le joueur va être et ne le laisse plus tirer de loin.
