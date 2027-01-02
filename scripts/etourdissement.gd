@@ -39,6 +39,7 @@ var _calque: CanvasLayer
 var _jauge: ProgressBar      # le temps qui reste, à la place des secondes écrites
 var _total := 0.0
 var _vue: VueTroublee
+var _ailleurs := false       # une scène montre autre chose : ni image trouble, ni mot, ni jauge
 var _passe := 0.0            # secondes depuis le début
 var _lecteur: AnimationPlayer
 var _squelette: Skeleton3D
@@ -83,6 +84,14 @@ static func lever(joueur: Node) -> void:
 	if etat != null and etat.restant > 0.0:
 		etat.restant = 0.0
 		etat._finir()
+
+
+## Une scène tient la vue loin du héros ([param oui]) : rien à l'écran, l'étourdissement continue.
+static func vue_ailleurs(joueur: Node, oui: bool) -> void:
+	var etat := joueur.get_node_or_null(NOM)
+	if etat != null and etat._ailleurs != oui:
+		etat._ailleurs = oui
+		etat._afficher()
 
 
 ## Trois étoiles en rond, à faire tourner au-dessus d'une tête (héros, ennemis).
@@ -219,6 +228,11 @@ func _finir() -> void:
 
 func _afficher() -> void:
 	if _texte == null:
+		return
+	if _ailleurs:
+		_calque.visible = false
+		if _vue != null:
+			_vue.troubler(0.0, 0.0)
 		return
 	if _jauge != null:  # aucun mot dans le combat final : la jauge suffit
 		_texte.text = "Étourdi"

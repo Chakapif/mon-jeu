@@ -58,6 +58,7 @@ void fragment() {
 	if (colle > 0.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) < colle) {
 		discard;
 	}
-	float vu_de_pres = sillons > 0 ? mix(1.0, 4.0, pres * pres) : 1.0;  // on passe au milieu d'eux : des os, plus des ombres
-	ALBEDO = COLOR.rgb * clarte * vu_de_pres * (0.65 + 0.5 * dos) * recue + lisere * bord * mix(0.10, 0.60, pres) * debout;
+	// On passe au milieu d'eux : des os, plus des ombres ; le ciel éclaire aussi le côté sans lune.
+	float vu_de_pres = sillons > 0 ? pres * pres : 0.0;
+	ALBEDO = COLOR.rgb * clarte * mix(1.0, 7.0, vu_de_pres) * (0.65 + 0.5 * dos) * (recue + ambiance * vu_de_pres) + lisere * bord * mix(0.10, 0.60, pres) * debout;
 }

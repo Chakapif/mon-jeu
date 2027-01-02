@@ -102,6 +102,7 @@ func _tout() -> void:
 	await _jusqu_a(func() -> bool: return Navigation.pour(_nuit).est_prete(), 120.0)
 	_joueur.personnage.immortel = true  # l'essai regarde la charge, pas le combat
 	await _d_un_bout_a_l_autre()
+	await _le_cavalier_seul()
 	await _frapper_en_selle()
 	await _les_sorts_en_selle()
 	await _arriver_en_planant()
@@ -163,6 +164,34 @@ func _d_un_bout_a_l_autre() -> void:
 	suivi.sort()
 	_verifier(not -1 in places and suivi == places, "les moments dans l'ordre : %s" % [places])
 	_verifier(await _jusqu_a(func() -> bool: return _d.phase == Phase.FINIE, 5.0) and not _nuit.vraie_mort(), "elle finit, et l'essai ne coûte rien")
+
+
+# --- Le cavalier seul -----------------------------------------------------------------------------------
+
+# Il paraît pendant que le héros est étourdi : rien à l'écran que lui, grand et net.
+func _le_cavalier_seul() -> void:
+	print("-- Le cavalier seul, pendant qu'on est étourdi --")
+	await _au_moment()
+	await _jusqu_a(func() -> bool: return _d.phase == Phase.COR, 150.0)
+	_verifier(_nuit.etat_porte.phrase() == "", "au cor, plus aucune consigne à l'écran (« %s »)" % _nuit.etat_porte.phrase())
+	await _jusqu_a(func() -> bool: return _d._depuis > float(_d.reglages["cor"]["attend_s"]) - 0.5, 20.0)
+	_joueur.personnage.immortel = false
+	_heros().get_node("CombatJoueur").intouchable = false
+	Etourdissement.appliquer(_heros(), 6.0)
+	_joueur.personnage.immortel = true
+	var etat: Node = _heros().get_node("Etourdissement")
+	_verifier(etat.restant > 5.0 and etat._calque.visible, "il est étourdi, et ça se voit")
+	_verifier(await _jusqu_a(func() -> bool: return is_instance_valid(_d._oeil), 5.0), "la vue part vers la crête")
+	await _secondes(float(_d.reglages["cor"]["tourne_s"]) + float(_d.reglages["cor"]["serre_s"]) + 0.2)
+	_verifier(Etourdissement.est_etourdi(_heros()) and not etat._calque.visible and (etat._vue == null or not etat._vue.visible),
+		"toujours étourdi, mais l'image est nette, sans mot ni jauge")
+	_verifier(_nuit.etat_porte.phrase() == "", "aucune consigne quand il paraît")
+	var pieds: Vector3 = _nuit.charge.premier()
+	var haut: float = absf(_d._oeil.unproject_position(pieds).y - _d._oeil.unproject_position(pieds + Vector3.UP * 5.5).y) / root.get_visible_rect().size.y
+	_verifier(haut > 0.25 and haut < 0.6, "le cavalier et sa bannière prennent %.0f %% de la hauteur de l'écran" % (haut * 100.0))
+	await _jusqu_a(func() -> bool: return _d._vue_rendue, 6.0)
+	_verifier(not etat._ailleurs and etat._calque.visible == (etat.restant > 0.0), "la vue rendue, son étourdissement se revoit s'il dure")
+	await _dit("la nuit est tenue", 40.0)
 
 
 # --- Frapper en selle -------------------------------------------------------------------------------

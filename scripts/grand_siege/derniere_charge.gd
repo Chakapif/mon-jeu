@@ -23,6 +23,7 @@ const Herse := preload("res://scripts/grand_siege/herse.gd")
 const Troupe := preload("res://scripts/grand_siege/troupe_a_cheval.gd")
 const Cheval := preload("res://scripts/grand_siege/cheval_du_heros.gd")
 const Roi := preload("res://scripts/grand_siege/roi_a_cheval.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const Cris := preload("res://scripts/cris_du_chef.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
@@ -546,6 +547,7 @@ func _sonner_le_cor(pourquoi: String) -> void:
 	nuit.noter("encerclés depuis %.0f s, %d cavaliers debout avec %s ; %s : le cor sonne" % [_depuis, debout.size(), roi, pourquoi])
 	_depuis = 0.0
 	_objectif = ""
+	nuit.etat_porte.dire("")  # « Tiens » n'a plus cours : quelqu'un vient, l'écran est à lui
 	# L'aube n'attend plus : elle vient avec la charge de la crête.
 	nuit.suite.aube_repoussee += nuit.heure + float(nuit.reglages["charge"]["complete"]["avant_l_aube_s"]) - nuit.suite.aube_s()
 	nuit.charge.commencer()
@@ -676,13 +678,14 @@ func _tourner_la_vue(_delta: float) -> void:
 		_oeil.fov = sienne.fov
 		_oeil.make_current()
 		nuit.noter("la vue se tourne vers la crête")
+	Etourdissement.vue_ailleurs(lui, true)  # étourdi en bas, on voit quand même nettement celui d'en haut
 	var crete: Vector3 = nuit.charge.premier() + Vector3.UP * 2.6
 	var recul := (lui.global_position - crete).slide(Vector3.UP).normalized() * float(c["recule_m"])
 	var la_haut := Transform3D(Basis.IDENTITY, lui.global_position + recul + Vector3.UP * float(c["monte_m"])).looking_at(crete)
 	var part := smoothstep(0.0, tourne, t) * (1.0 - smoothstep(tourne + float(c["regarde_s"]), tourne * 2.0 + float(c["regarde_s"]), t))
 	_oeil.global_transform = sienne.global_transform.interpolate_with(la_haut, part)
 	# Elle part large, puis se resserre sur lui : on le reconnaît, lui et sa bannière.
-	var serre := smoothstep(tourne * 0.5, tourne + 0.9, t)
+	var serre := smoothstep(tourne * 0.5, tourne + float(c["serre_s"]), t)
 	_oeil.fov = lerpf(sienne.fov, lerpf(float(c["champ_deg"]), float(c["champ_serre_deg"]), serre), part)
 
 
@@ -690,6 +693,8 @@ func _rendre_la_vue() -> void:
 	_vue_rendue = true
 	if not is_instance_valid(_oeil):
 		return
+	if nuit.heros() != null:
+		Etourdissement.vue_ailleurs(nuit.heros(), false)
 	if _oeil.current:
 		(nuit.heros().camera_rig.find_children("*", "Camera3D", true, false)[0] as Camera3D).make_current()
 	_oeil.queue_free()
