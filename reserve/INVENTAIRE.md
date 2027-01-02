@@ -130,3 +130,14 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - 1. aeldric.glb : « AELDRIC // The Silver Oathblade », par Atahan3D.
   - https://sketchfab.com/3d-models/aeldric-the-silver-oathblade-9225975259e34b7eb19108e4ee9bef71
   - Crédit obligatoire, aussi dans le jeu distribué. Modèle modifié : allégé de 2 millions à 20 000 triangles, images réduites à 1024, morceaux réunis, os et gestes de KayKit (CC0) recopiés sur ses os, épée tenue par la main droite, morts posées au sol, version simple ajoutée pour le lointain (outils/chevaliers/chaine.py, fiche outils/chevaliers/fiches/aeldric.json).
+
+## poseur-5-hollow
+- **Quoi** : armure vide, pour les morts du vieux roi.
+- **D'où** : `chantier-poseur-5-hollow`, commit 29b940e60f4fca5828ed65ab170e7546d5ba42c9.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/creatures/chevaliers-morts/License.txt`, `assets/creatures/chevaliers-morts/hollow.glb`, `outils/chevaliers/fiches/hollow.json`, `scripts/test_chevalier_creux.gd`.
+- **Changements** : `reserve/changements/poseur-5-hollow.patch` (52 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - 1. hollow.glb : « Hollow Warrior – Cursed Empty Knight Armor », par Pigcraft, fait avec Tripo.
+  - https://sketchfab.com/3d-models/hollow-warrior-cursed-empty-knight-armor-56328a8ca69f422bbc64fa9ec2906488
+  - Crédit obligatoire, aussi dans le jeu distribué. Modèle modifié : allégé de 2 millions à 20 000 triangles, images réduites de 4096 à 1024, morceaux réunis, os et gestes de KayKit (CC0) recopiés sur ses os, épée tenue par la main gauche, morts posées au sol, version simple ajoutée pour le lointain (outils/chevaliers/chaine.py, fiche outils/chevaliers/fiches/hollow.json).

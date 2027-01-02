@@ -1,0 +1,52 @@
+diff --git a/outils/benkei/ossature.py b/outils/benkei/ossature.py
+index 1fc9fa4bb..cc487e9dd 100644
+--- a/outils/benkei/ossature.py
++++ b/outils/benkei/ossature.py
+@@ -12,6 +12,7 @@ for o in list(bpy.data.objects):
+ if len(O)>1:
+     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in O]; bpy.context.view_layer.objects.active=O[0]; bpy.ops.object.join(); O=[bpy.context.view_layer.objects.active]
+ P=np.concatenate([np.array([v.co for v in o.data.vertices]) for o in O]); lo,hi=P.min(0),P.max(0); h=(hi[2]-lo[2])/T.get('part',1); c=np.array([(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,lo[2]-T.get('bas',0)*h]); H=T.get('hauteur',1.8)
++if T.get('deja_place'): c=np.zeros(3); h=H   # déjà debout au milieu, pieds à zéro, à sa hauteur (outils/chevaliers/chaine.py) : une arme qui dépasse ne le décentre plus
+ for o in O:
+     V=np.array([v.co for v in o.data.vertices]); V=(V-c)/h*H; o.data.vertices.foreach_set('co',V.astype('f').ravel()); o.data.update()
+ J=T['articulations']; pt=lambda k,s=1:Vector((J[k][0]*s*H,-J[k][2]*H,J[k][1]*H))
+diff --git a/outils/chevaliers/chaine.py b/outils/chevaliers/chaine.py
+index 92c63f9c1..435e9e2d8 100644
+--- a/outils/chevaliers/chaine.py
++++ b/outils/chevaliers/chaine.py
+@@ -174,7 +174,11 @@ def loin(f):
+     for nom, voulu in L.PARTS.items():
+         try: P, F, U, W = L.corps(j, o, nom)
+         except ValueError: continue
+-        V, G, uv, N, X = L.simplifier(P, F, U, W, voulu, nom == 'corps'); morceaux.append((V, G + k, uv, N, X)); k += len(V); avant += len(F)
++        for essai in (voulu, int(voulu * 1.4), int(voulu * 1.8)):   # un maillage en miettes (Tripo) ne descend pas si bas : on accepte un peu plus
++            try: V, G, uv, N, X = L.simplifier(P, F, U, W, essai, nom == 'corps'); break
++            except SystemExit: dire('loin :', nom, 'pas assez simplifié à', essai, 'triangles, encore')
++        else: sys.exit('[chaine] ÉCHEC : version loin impossible')
++        morceaux.append((V, G + k, uv, N, X)); k += len(V); avant += len(F)
+     V, G, uv, N, X = (np.concatenate(x) for x in zip(*morceaux)); L.ajouter(j, o, V, G, uv, N, X); L.ecrire(f, j, o); dire('loin :', avant, '->', len(G), 'triangles')
+ 
+ 
+diff --git a/outils/chevaliers/chaine_blender.py b/outils/chevaliers/chaine_blender.py
+index 89326b568..a06ced3d1 100644
+--- a/outils/chevaliers/chaine_blender.py
++++ b/outils/chevaliers/chaine_blender.py
+@@ -44,6 +44,9 @@ def preparer(entree, sortie, fiche, mesures, planche):
+     P = points(o); lo, hi = P.min(0), P.max(0); h = (hi[2] - lo[2]) / F.get('part', 1)
+     c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]); P = (P - c) / h * H
+     o.data.vertices.foreach_set('co', P.astype('f4').ravel()); o.data.update()
++    if F.get('centrer', True):   # le milieu du buste, pas celui de la boîte : une épée qui dépasse d'un côté ne décentre pas les os
++        b = (P[:, 2] > .6 * H) & (P[:, 2] < .85 * H); d = np.array([np.median(P[b, 0]), np.median(P[b, 1]), 0.]) if b.sum() > 50 else np.zeros(3)
++        P = P - d; o.data.vertices.foreach_set('co', P.astype('f4').ravel()); o.data.update(); print('CENTRÉ de', d.round(3).tolist(), 'm', flush=True)
+     voulu, n = int(F.get('triangles', 20000)), sum(len(p.vertices) - 2 for p in o.data.polygons)
+     if n > voulu * 1.1:   # gltfpack s'arrête aux coutures des images : Blender finit le travail
+         d = o.modifiers.new('d', 'DECIMATE'); d.ratio = voulu / n; d.use_collapse_triangulate = True; bpy.context.view_layer.objects.active = o
+@@ -52,7 +55,7 @@ def preparer(entree, sortie, fiche, mesures, planche):
+     G = np.c_[P[:, 0], P[:, 2], -P[:, 1]] / H
+     J = deviner(G); J.update({k: v for k, v in F.get('articulations', {}).items()})
+     for k, v in J.items(): J[k] = [round(float(x), 4) for x in v]
+-    m = {'hauteur': H, 'articulations': J, 'durete': F.get('durete', 6), 'lissage': F.get('lissage', 6)}
++    m = {'hauteur': H, 'deja_place': True, 'articulations': J, 'durete': F.get('durete', 6), 'lissage': F.get('lissage', 6)}
+     for k in ('rayons', 'rigides', 'pieces', 'jupe', 'teinte'):
+         if k in F: m[k] = F[k]
+     json.dump(m, open(mesures, 'w'), indent=1); print('ARTICULATIONS', json.dumps(J), flush=True)
