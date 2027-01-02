@@ -1,0 +1,270 @@
+diff --git a/scripts/bulle_ennemis.gd b/scripts/bulle_ennemis.gd
+index ecbf10b22..95cb77333 100644
+--- a/scripts/bulle_ennemis.gd
++++ b/scripts/bulle_ennemis.gd
+@@ -349,6 +349,22 @@ func _creer(poste: Poste, anime := true) -> void:
+ 		fondu.tween_property(piece, "transparency", 0.0, DUREE_FONDU)
+ 
+ 
++## Tous à leur poste, entiers, comme quand la carte s'ouvre : la quête est à refaire
++## (histoire/relever_sur_place.gd).
++func tout_remettre() -> void:
++	for poste in _postes:
++		if is_instance_valid(poste.noeud):
++			poste.noeud.free()
++		poste.noeud = null
++		poste.vivant = true
++		poste.pv = -1
++		poste.retour_dans = -1.0
++		poste.id_partie = ""
++		poste.fuit = false
++	_a_suivre.clear()
++	_marge = 0.0
++
++
+ ## Le héros est redevenu faible : ceux qui sont là repartent entiers, à sa force du
+ ## moment (elle est fixée à l'apparition). Recréés un par image, comme d'habitude.
+ func remettre_a_la_force() -> void:
+diff --git a/scripts/histoire/acte1a/nuit.gd b/scripts/histoire/acte1a/nuit.gd
+index b848b2dd2..68f46b806 100644
+--- a/scripts/histoire/acte1a/nuit.gd
++++ b/scripts/histoire/acte1a/nuit.gd
+@@ -40,6 +40,15 @@ func _process(delta: float) -> void:
+ 	acte.noter("nuit : %s" % ("elle tombe sur la forteresse" if voulue else "le jour se lève"))
+ 
+ 
++# Retirée en pleine nuit, la carte restant là (relever_sur_place.gd) : le jour est rendu tel qu'il était.
++func _exit_tree() -> void:
++	if _tween != null:
++		_tween.kill()
++	if is_instance_valid(_soleil) and _monde != null:
++		for cle: String in _jour:
++			(_soleil if cle == "light_energy" else _monde).set(cle, _jour[cle])
++
++
+ func _trouver() -> bool:
+ 	if _soleil != null and is_instance_valid(_soleil):
+ 		return true
+diff --git a/scripts/histoire/acte1a/porte.gd b/scripts/histoire/acte1a/porte.gd
+index ec3a22d53..6b2491b98 100644
+--- a/scripts/histoire/acte1a/porte.gd
++++ b/scripts/histoire/acte1a/porte.gd
+@@ -38,6 +38,7 @@ var _serie := false      # une vague simple lancée par nous
+ var _roland_vient := false
+ var _place_de_roland := Transform3D()
+ var _roland_loin := false
++var _marche: Tween        # son aller, ou son retour
+ var _j_appelle := false  # pendant notre appel : la vague qui se compose est la nôtre
+ var _cote_dit := false
+ var _visee := ""         # ce que vise la vague, tel que l'objectif le dit
+@@ -362,6 +363,17 @@ func _faire_venir_roland() -> void:
+ 	acte.noter("la porte : l'aube, Roland vient vers le héros, %d m" % roundi(loin))
+ 
+ 
++# Retiré de la carte qui reste (relever_sur_place.gd) : il est à sa place tout de suite.
++func _exit_tree() -> void:
++	if _marche != null:
++		_marche.kill()
++	var r := roland() if _place_de_roland != Transform3D() else null
++	if r != null:
++		r.global_transform = _place_de_roland
++		if r.has_method("courir"):
++			r.courir(false)
++
++
+ func _ramener_roland() -> void:
+ 	var r := roland()
+ 	_roland_loin = false
+@@ -380,6 +392,7 @@ func _marcher(r: Node3D, but: Vector3, regard: Vector3, fin := Transform3D()) ->
+ 	if r.has_method("courir"):
+ 		r.courir(true, vitesse)
+ 	var tween := r.create_tween()
++	_marche = tween
+ 	tween.tween_property(r, "global_position", but, duree)
+ 	tween.tween_callback(func() -> void:
+ 		if r.has_method("courir"):
+diff --git a/scripts/histoire/acte4/le_nord_s_endort.gd b/scripts/histoire/acte4/le_nord_s_endort.gd
+index fc2adc70e..f93dcf6c5 100644
+--- a/scripts/histoire/acte4/le_nord_s_endort.gd
++++ b/scripts/histoire/acte4/le_nord_s_endort.gd
+@@ -132,6 +132,8 @@ func _aider() -> void:
+ 
+ func _exit_tree() -> void:
+ 	_rendre_l_objectif()
++	if is_instance_valid(_cible):  # posée sur elle, qui reste quand la carte reste (relever_sur_place.gd)
++		_cible.queue_free()
+ 
+ 
+ # Vrai s'il y avait une aide à retirer.
+diff --git a/scripts/histoire/histoire.gd b/scripts/histoire/histoire.gd
+index 67e2f9dbb..621b7dff9 100644
+--- a/scripts/histoire/histoire.gd
++++ b/scripts/histoire/histoire.gd
+@@ -163,6 +163,17 @@ func carte_ouverte() -> void:
+ 	carte_rouverte.emit(get_tree().current_scene)
+ 
+ 
++## La carte va être remise en place sans être rechargée (relever_sur_place.gd) : les scripts d'étape et les
++## décors s'en vont, comme avec une carte qu'on quitte. carte_ouverte() les refera.
++func retirer_de_la_carte() -> void:
++	_lever_le_secours()
++	for noeud: Variant in _scripts.values() + _decors.values():
++		if is_instance_valid(noeud) and noeud is Node:
++			(noeud as Node).free()
++	_scripts.clear()
++	_decors.clear()
++
++
+ # Le héros est mort : les phrases qui attendaient leur tour et le combat en pause étaient d'avant.
+ func _oublier_ce_qui_se_disait() -> void:
+ 	_file_phrases.clear()
+diff --git a/scripts/retour_au_spawn.gd b/scripts/retour_au_spawn.gd
+index 3a20be9ec..526d53d4f 100644
+--- a/scripts/retour_au_spawn.gd
++++ b/scripts/retour_au_spawn.gd
+@@ -5,8 +5,9 @@ extends Node
+ ## Points de vie et mana repartent au maximum. Rien n'est perdu, sauf ce que la
+ ## carte demande de perdre (data/systemes.json) :
+ ##   "tout_perdu_a_la_mort"        partie neuve et carte rechargée (sauvegarde.gd) ;
+-##   "quete_refaite_a_la_mort"     il se relève au château, la quête en cours à refaire, et la
+-##                                 carte rechargée (data/mort.json, histoire/refaire_la_quete.gd) ;
++##   "quete_refaite_a_la_mort"     il se relève au château, la quête en cours à refaire (data/mort.json,
++##                                 histoire/refaire_la_quete.gd). La carte reste, remise en place derrière
++##                                 le noir (histoire/relever_sur_place.gd) ; rechargée depuis le grand siège ;
+ ##   "niveaux_perdus_a_la_mort",
+ ##   "equipement_perdu_a_la_mort"  cela seulement, la carte reste.
+ ##
+@@ -40,6 +41,7 @@ const JournalObjets := preload("res://scripts/journal_objets.gd")
+ const Signes := preload("res://scripts/signes/signes.gd")
+ const Lit := preload("res://scripts/lit_de_maison.gd")
+ const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
++const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
+ const GROUPE := &"retour_au_spawn"
+ ## L'écran noir de la mort, tant qu'il existe (voir aussi prechauffage.gd).
+ const GROUPE_ECRAN := &"ecran_mort"
+@@ -70,6 +72,8 @@ var _revenu := false   # au noir : le joueur est déjà au point de départ
+ var _retenu := false   # il reste au sol : un écran attend le joueur
+ var _perdue := false   # partie neuve, ou remise au début de la quête, déjà écrite : la carte va se recharger
+ var _a_refaire := false  # une quête était en cours : elle recommence
++var _sur_place := false   # relevé au château sans recharger la carte (relever_sur_place.gd)
++var _en_travaux := false  # la carte se remet en place derrière le noir
+ var _recharge := false  # la carte part : l'écran noir est pour la suivante
+ var _voile: ColorRect
+ var _texte: Label
+@@ -81,6 +85,8 @@ func _ready() -> void:
+ 	_depart = _corps.global_position
+ 	_personnage.pv_change.connect(_sur_pv_change)
+ 	_reprendre_l_ecran()
++	if Refaire.actif():
++		SurPlace.retenir.call_deferred(_corps.get_parent())
+ 
+ 
+ # La carte est quittée en pleine scène : l'écran noir part avec elle.
+@@ -142,6 +148,7 @@ func _perdre_la_partie() -> void:
+ 	if _perdue:
+ 		_noter_la_perte("mort, partie perdue")
+ 		return
++	_sur_place = SurPlace.possible(get_tree(), sauvegarde, regles())
+ 	_a_refaire = not Refaire.en_cours(get_node("/root/Joueur").quetes.vers_dictionnaire()).is_empty()
+ 	_perdue = sauvegarde.revenir_au_chateau(_point_de_depart())
+ 
+@@ -289,7 +296,7 @@ func _physics_process(delta: float) -> void:
+ 			if not _revenu:
+ 				if _temps >= NOIR_AVANT_RETOUR:
+ 					_revenir()
+-			elif _temps >= Catalogue.reglage("mort_noir_s") \
++			elif not _en_travaux and _temps >= Catalogue.reglage("mort_noir_s") \
+ 					and get_tree().get_first_node_in_group("prechauffage") == null:
+ 				_noter("retour après la mort : %d ms de noir, %s" % [
+ 					Time.get_ticks_msec() - int(_voile.get_meta("noir_depuis")), get_node("/root/Debug").possessions()])
+@@ -311,7 +318,9 @@ func _assombrir(part: float) -> void:
+ func _revenir(en_fermant := false) -> void:
+ 	_revenu = true
+ 	if _perdue:
+-		if not en_fermant:
++		if not en_fermant and _sur_place:
++			_relever_sur_place()
++		elif not en_fermant:
+ 			_recharge = true
+ 			get_node("/root/Sauvegarde").recommencer()
+ 		return
+@@ -326,6 +335,25 @@ func _revenir(en_fermant := false) -> void:
+ 	au_noir.emit()
+ 
+ 
++# La carte reste. L'image suivante attend qu'elle soit remise en place.
++func _relever_sur_place() -> void:
++	_en_travaux = true
++	au_noir.emit()
++	await get_node("/root/Sauvegarde").relever_sur_place()
++	if not is_inside_tree():
++		return
++	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
++	if lecteur != null:
++		if lecteur.has_animation(REPOS):
++			lecteur.play(REPOS, 0.0)
++			lecteur.advance(0.0)
++		_corps.reprendre_animation()
++	get_node("/root/Debug").annoncer_soin(_personnage, "retour après la mort")
++	_personnage.restaurer_tout()
++	_perdue = false
++	_en_travaux = false
++
++
+ # La carte vient d'être rechargée derrière le noir : la scène continue ici, et
+ # le temps déjà passé dans le noir compte.
+ func _reprendre_l_ecran() -> void:
+@@ -396,7 +424,8 @@ func _dire_la_suite() -> void:
+ 	_texte.text = textes["titre"]
+ 	if textes["chateau"].has(sauvegarde.visite.get("de", sauvegarde.carte)):
+ 		_ligne_dessous("Suite", "%s %s" % [textes["releve"], textes["quete"]] if _a_refaire else str(textes["releve"]), 24, SOUS_LE_TITRE)
+-	_ligne_dessous("Monde", textes["monde"], 18, TOUT_EN_BAS)
++	if not _sur_place:
++		_ligne_dessous("Monde", textes["monde"], 18, TOUT_EN_BAS)
+ 
+ 
+ func _ligne_dessous(nom: String, texte: String, taille: int, plus_bas: float) -> void:
+diff --git a/scripts/sauvegarde.gd b/scripts/sauvegarde.gd
+index b6452c4c7..2c8071d57 100644
+--- a/scripts/sauvegarde.gd
++++ b/scripts/sauvegarde.gd
+@@ -62,6 +62,7 @@ const FormesGardees := preload("res://scripts/formes_gardees.gd")
+ const HistoireDuCompte := preload("res://scripts/histoire/histoire_du_compte.gd")
+ const MaitreDuJeu := preload("res://scripts/maitre_du_jeu.gd")
+ const Refaire := preload("res://scripts/histoire/refaire_la_quete.gd")
++const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
+ 
+ const VOISINE_M := 6.0  # une place enregistrée dans le décor se remplace par une autre, à cette distance au plus
+ const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
+@@ -452,6 +453,17 @@ func _relever() -> void:
+ 	_recharger(false, true)
+ 
+ 
++## Comme recommencer(), sans recharger la carte (histoire/relever_sur_place.gd).
++func relever_sur_place() -> void:
++	var apres := _a_relever
++	_a_relever = {}
++	await SurPlace.relever(get_tree(), apres)
++	actif = apres["actif"]
++	if actif:
++		_minuterie.start()
++		demander_sauvegarde()
++
++
+ func _prendre_la_partie(joueur: Joueur, apres: Dictionary) -> void:
+ 	joueur.charger_dictionnaire(apres["joueur"])
+ 	get_node("/root/Debug").annoncer_soin(joueur.personnage, "retour après la mort")
+diff --git a/scripts/test_mort_au_chateau.gd b/scripts/test_mort_au_chateau.gd
+index b8b38fecc..3610c66c4 100644
+--- a/scripts/test_mort_au_chateau.gd
++++ b/scripts/test_mort_au_chateau.gd
+@@ -215,6 +215,9 @@ func _comparer(avant: Dictionary, quoi: String) -> void:
+ 			_:
+ 				if str(apres[cle]) != str(avant[cle]):
+ 					ecarts.append("%s : %s au lieu de %s" % [cle, str(apres[cle]).left(200), str(avant[cle]).left(200)])
++	if apres["niveau"] != avant["niveau"] or str(apres["experience"]) != str(avant["experience"]):  # qui l'a donné : le journal le sait
++		for ligne: String in _lignes:
++			print("        ", ligne.left(200))
+ 	_verifier(ecarts.is_empty(), "%s : niveau, équipement, sac, or, talents, coffre, maison et quêtes finies sont gardés %s" % [quoi, ecarts])
+ 
+ 

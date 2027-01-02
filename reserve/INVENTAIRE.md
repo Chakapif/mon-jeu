@@ -151,3 +151,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/chargements/combat.json`.
 - **Changements** : `reserve/changements/lecture-d-avance-2.patch` (335 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## c-mort-sans-recharger
+- **Quoi** : mourir sans recharger la carte (voir aussi #1948).
+- **D'où** : `chantier-c-mort-sans-recharger`, commit 65cf021f30d54fe8504e719278af80af6e7cb530.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `reserve/autres-versions/chantier-c-mort-sans-recharger/scripts/histoire/relever_sur_place.gd`, `reserve/autres-versions/chantier-c-mort-sans-recharger/scripts/test_mort_sur_place.gd`.
+- **Changements** : `reserve/changements/c-mort-sans-recharger.patch` (270 lignes). À relire et reposer à la main, pas à appliquer tel quel.
