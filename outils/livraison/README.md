@@ -2,6 +2,10 @@
 
 Le trajet à suivre est celui du code de `main`. [fabriquer.py](fabriquer.py) produit les archives. [release.py](release.py) prépare ensuite les fichiers de diffusion. La [version testeur](../version_testeur/LISEZMOI.md) a son propre script Windows et ses propres réglages.
 
+## Image à la première ouverture
+
+L’export démarre par défaut en Compatibility. Le choix automatique de qualité tient compte du nom de la carte graphique et de la capacité de la RAM du système. Un profil existant peut conserver un ancien réglage. Avant de comparer l’image avec F5, relever le périphérique, la qualité, la vue 3D et les ombres. Voir [les différences de rendu](../../docs/rendu.md).
+
 ## Avant de fabriquer
 
 - Partir d’un worktree complet et propre. La sélection s’appuie sur les chemins suivis par Git, puis lit les fichiers du répertoire courant du projet. Des modifications locales sur ces chemins peuvent donc partir dans une archive. Relever le commit et la version voulue.
