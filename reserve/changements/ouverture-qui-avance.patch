@@ -1,0 +1,442 @@
+diff --git a/scripts/accueil.gd b/scripts/accueil.gd
+index dccbec103..395b17914 100644
+--- a/scripts/accueil.gd
++++ b/scripts/accueil.gd
+@@ -9,6 +9,8 @@ extends Control
+ ## sur la carte de jeu.
+ 
+ const Cartes := preload("res://scripts/cartes.gd")
++const ChargementCarte := preload("res://scripts/chargement_carte.gd")
++const Barre := preload("res://scripts/barre_de_chargement.gd")
+ 
+ ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
+ static var _saut_fait := false
+@@ -118,4 +120,9 @@ func choisir(carte: String) -> void:
+ 	# Le texte doit s'afficher avant le long chargement de la carte.
+ 	for i in 2:
+ 		await get_tree().process_frame
++	if not ChargementCarte.liste(carte).is_empty():
++		var barre := Barre.new()
++		chargement.add_child(barre)
++		barre.position.y += 40.0  # sous le texte
++		await ChargementCarte.lire(get_tree(), carte, Cartes.CARTES[carte]["scene"], barre.avancer)
+ 	get_tree().change_scene_to_file(Cartes.CARTES[carte]["scene"])
+diff --git a/scripts/bdd/data/fiches_essais/effets_prepares.json b/scripts/bdd/data/fiches_essais/effets_prepares.json
+index 6ccf665aa..25990fc20 100644
+--- a/scripts/bdd/data/fiches_essais/effets_prepares.json
++++ b/scripts/bdd/data/fiches_essais/effets_prepares.json
+@@ -1,14 +1,15 @@
+ {
+ 	"id": "effets_prepares",
+-	"nom": "Effets préparés pendant le chargement",
+-	"description": "Contre les arrêts de l'image en plein combat : les portails et les acteurs de la vague 10, les zones d'attaque des gardiens des îles et le décor vu à la longue-vue sont dessinés une première fois derrière l'écran « Chargement… ». Le chargement dure un peu plus longtemps.",
++	"nom": "Ouverture qui avance, effets préparés",
++	"description": "Contre l'écran figé à l'ouverture, puis les arrêts de l'image en plein combat : les fichiers se lisent en tâche de fond, le décor se dessine une première fois par petits lots, et les portails de la vague 10, les zones des gardiens et la vue de la longue-vue aussi. Une barre avance pendant ce temps.",
+ 	"ou": "Partout sur la carte d'essai.",
+ 	"lieu": null,
+-	"comment": "Dès le début de la partie, ouvrir la longue-vue, puis taper /vague 10 : l'image ne doit plus s'arrêter plusieurs secondes. F1 l'éteint ; à comparer après avoir fermé puis relancé le jeu, car une matière déjà vue reste prête.",
++	"comment": "À l'accueil, choisir la carte d'essai : la barre doit avancer presque tout le temps. Puis ouvrir la longue-vue et taper /vague 10 : l'image ne doit plus s'arrêter plusieurs secondes. F1 l'éteint ; à comparer après avoir fermé puis relancé le jeu, car une matière déjà vue reste prête.",
+ 	"reglages": [],
+ 	"etat": "jouable",
+ 	"issue": 130,
+ 	"passer_au_jeu": "Ajouter \"jeu\" à \"effets_prepares\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+ 	"noeud": "",
+-	"systeme": "effets_prepares"
++	"systeme": "effets_prepares",
++	"trace": "\\[carte\\] effets préparés d'avance"
+ }
+diff --git a/scripts/evenement_manche.gd b/scripts/evenement_manche.gd
+index f9d2fcc6d..59a2eab47 100644
+--- a/scripts/evenement_manche.gd
++++ b/scripts/evenement_manche.gd
+@@ -368,14 +368,15 @@ func _commencer() -> void:
+ 	_reprendre_le_cycle()
+ 
+ 
+-## Derrière l'écran de chargement (prechauffage_effets.gd), pas en plein jeu.
+-func preparer_d_avance() -> void:
++## Derrière l'écran de chargement (prechauffage_effets.gd), pas en plein jeu. [param montrer]
++## reçoit ce qu'il faut dessiner, et le dessine à son rythme.
++func preparer_d_avance(montrer: Callable) -> void:
+ 	if not _fiche.is_empty():
+-		_prechauffer()
++		await _prechauffer(montrer)
+ 
+ 
+ ## Pendant la chasse : tout ce qui paraîtra est dessiné une fois, hors de vue.
+-func _prechauffer() -> void:
++func _prechauffer(montrer := Callable()) -> void:
+ 	if _prechauffage != null:
+ 		return
+ 	_prechauffage = PrechauffageEvenement.new()
+@@ -385,7 +386,7 @@ func _prechauffer() -> void:
+ 		var acteur := _acteur(nom)
+ 		if acteur != null:
+ 			modeles.append(acteur)
+-	_prechauffage.preparer(modeles)
++	await _prechauffage.preparer(modeles, montrer)
+ 
+ 
+ ## Aucun repère sur les cartes pour les acteurs, le temps de l'évènement.
+diff --git a/scripts/iles_volantes.gd b/scripts/iles_volantes.gd
+index f2f08b700..9722340e1 100644
+--- a/scripts/iles_volantes.gd
++++ b/scripts/iles_volantes.gd
+@@ -120,6 +120,9 @@ func _prechauffer() -> void:
+ 	add_child(temoins)
+ 	for i in 30:
+ 		await get_tree().process_frame
++	# Dessinés par petits lots, leur tour peut venir plus tard (premiere_vue.gd).
++	while get_tree().get_first_node_in_group("prechauffage") != null:
++		await get_tree().process_frame
+ 	temoins.queue_free()
+ 
+ 
+diff --git a/scripts/prechauffage.gd b/scripts/prechauffage.gd
+index 12da03d01..4ee52544f 100644
+--- a/scripts/prechauffage.gd
++++ b/scripts/prechauffage.gd
+@@ -10,13 +10,16 @@ extends CanvasLayer
+ ##
+ ## Ne couvre que ce qui est visible depuis le point de départ : un effet qui
+ ## n'existe pas encore (sort, montée de niveau) se compile à sa première vue.
+-## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie.
++## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie, et le décor avant ce
++## tour : par petits lots, avec une barre qui avance.
+ 
+ ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
+ const DIRECTIONS := 4
+ const Effets := preload("res://scripts/prechauffage_effets.gd")
++const Barre := preload("res://scripts/barre_de_chargement.gd")
+ 
+ var pivot: Node3D
++var _barre: Barre
+ 
+ 
+ func _ready() -> void:
+@@ -34,6 +37,10 @@ func _ready() -> void:
+ 	fond.color = Color.BLACK
+ 	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
+ 	add_child(fond)
++	if Catalogue.systeme_actif(Effets.SYSTEME):
++		_barre = Barre.new("Chargement…")
++		add_child(_barre)
++		return
+ 	var texte := Label.new()
+ 	texte.text = "Chargement…"
+ 	texte.set_anchors_preset(Control.PRESET_FULL_RECT)
+@@ -47,6 +54,10 @@ func _prechauffer() -> void:
+ 	get_viewport().disable_3d = true
+ 	for i in 2:
+ 		await get_tree().process_frame
++	if Catalogue.systeme_actif(Effets.SYSTEME):
++		await Effets.preparer(get_viewport().get_camera_3d(), func(part: float) -> void:
++			if _barre != null:
++				_barre.avancer(part))
+ 	get_viewport().disable_3d = false
+ 	var depart := pivot.rotation.y
+ 	for i in DIRECTIONS:
+@@ -55,6 +66,4 @@ func _prechauffer() -> void:
+ 		for j in 2:
+ 			await get_tree().process_frame
+ 	pivot.rotation.y = depart
+-	if Catalogue.systeme_actif(Effets.SYSTEME):
+-		await Effets.preparer(pivot)
+ 	queue_free()
+diff --git a/scripts/prechauffage_effets.gd b/scripts/prechauffage_effets.gd
+index 6639f5c0e..7768ba6db 100644
+--- a/scripts/prechauffage_effets.gd
++++ b/scripts/prechauffage_effets.gd
+@@ -1,38 +1,54 @@
+ extends RefCounted
+ ## =============================================================================
+-## prechauffage_effets.gd — Derrière l'écran « Chargement… », ce qui paraîtra plus tard
++## prechauffage_effets.gd — Derrière l'écran « Chargement… », tout se dessine une fois
+ ## =============================================================================
+-## Système « effets_prepares ». Complète prechauffage.gd, qui ne dessine que ce qu'on voit du
+-## départ. Une matière se prépare à son premier dessin, et tout le jeu l'attend : jusqu'à
+-## plusieurs secondes en plein combat. Ici, chacune est dessinée une fois pendant le chargement :
++## Système « effets_prepares ». Une matière se prépare à son premier dessin, et tout le jeu
++## l'attend : jusqu'à plusieurs secondes en plein combat. Ici, chacune est dessinée une fois
++## pendant le chargement, par petits lots (premiere_vue.gd) pour que la barre avance :
++##   - le décor, comme on le voit au départ et derrière soi ;
+ ##   - les acteurs, les portails et le feu de la vague 10 (prechauffage_evenement.gd) ;
+ ##   - les zones des gardiens des îles, de l'annonce au coup (effets_zone/choc.gd) ;
+ ##   - le décor sans brouillard, comme le montre la longue-vue : ses matières ont alors une
+ ##     autre version.
++## Les deux derniers une seule fois par lancement du jeu : à la carte suivante, ils sont prêts.
+ 
+ const SYSTEME := "effets_prepares"
+ const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+ const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+ const Gardien := preload("res://scripts/gardien.gd")
++const PremiereVue := preload("res://scripts/premiere_vue.gd")
+ const GARDIENS := "res://scripts/bdd/data/gardiens_iles.json"
+ const ANNONCE := 12   # images : le sol se découpe dans un fil à part, il faut lui laisser le temps
+ const COUP := 8
+ const DEVANT_M := 10.0
+-const DIRECTIONS := 4
++const PARTS := [0.0, 0.5, 0.75, 0.8, 1.0]  # où en est la barre au début de chaque étape
+ 
++static var deja_fait := false
+ 
+-## [param pivot] : celui de la caméra. Rend la main quand tout a été dessiné.
+-static func preparer(pivot: Node3D) -> void:
+-	var arbre := pivot.get_tree()
+-	var camera := pivot.get_viewport().get_camera_3d()
+-	if camera == null:
++
++## [param dire] reçoit la part faite, de 0 à 1. Rend la main quand tout a été dessiné.
++static func preparer(du_jeu: Camera3D, dire := Callable()) -> void:
++	if du_jeu == null:
+ 		return
++	var arbre := du_jeu.get_tree()
+ 	var debut := Time.get_ticks_msec()
++	var vue := PremiereVue.new(du_jeu)
++	arbre.current_scene.add_child(vue)
++	var etape := func(n: int) -> Callable:
++		return func(part: float) -> void:
++			if dire.is_valid():
++				dire.call(lerpf(PARTS[n], PARTS[n + 1], part))
++	await vue.montrer(PremiereVue.dessins(arbre.current_scene), etape.call(0))
+ 	for evenement in arbre.get_nodes_in_group("evenement_manche"):
+-		evenement.preparer_d_avance()
+-	await _zones(arbre, camera)
+-	if Catalogue.systeme_actif("longue_vue"):
+-		await _sans_brouillard(arbre, pivot, camera)
++		await evenement.preparer_d_avance(func(temoins: Node) -> void:
++			await vue.montrer(PremiereVue.dessins(temoins), etape.call(1)))
++	if not deja_fait:
++		await _zones(arbre, du_jeu)
++		etape.call(2).call(1.0)
++		if Catalogue.systeme_actif("longue_vue"):
++			await _sans_brouillard(arbre, vue, etape.call(3))
++		deja_fait = true
++	vue.finir()
+ 	arbre.root.get_node("Debug").noter("carte", "effets préparés d'avance en %d ms" % (Time.get_ticks_msec() - debut))
+ 
+ 
+@@ -53,30 +69,28 @@ static func _zones(arbre: SceneTree, camera: Camera3D) -> void:
+ 		arbre.current_scene.add_child(effet)
+ 		effet.annoncer(Transform3D(Basis.IDENTITY, ici), sol[0], sol[1], ici + Vector3.RIGHT * 2.0)
+ 		effets.append(effet)
+-	for i in ANNONCE:
+-		await arbre.process_frame
++	for i in ANNONCE + COUP:
+ 		for effet in effets:
+-			effet.suivre(float(i) / ANNONCE)
+-	for effet in effets:
+-		effet.frapper()
+-	for i in COUP:
++			if not is_instance_valid(effet):
++				continue
++			if i < ANNONCE:
++				effet.suivre(float(i) / ANNONCE)
++			elif i == ANNONCE:
++				effet.frapper()
++			for dessin: GeometryInstance3D in effet.find_children("*", "GeometryInstance3D", true, false):
++				dessin.layers |= PremiereVue.LOT
+ 		await arbre.process_frame
+ 	for effet in effets:
+ 		if is_instance_valid(effet):
+ 			effet.queue_free()
+ 
+ 
+-static func _sans_brouillard(arbre: SceneTree, pivot: Node3D, camera: Camera3D) -> void:
++static func _sans_brouillard(arbre: SceneTree, vue: SubViewport, dire: Callable) -> void:
+ 	var monde := arbre.current_scene.get_node_or_null("WorldEnvironment") as WorldEnvironment
+ 	if monde == null or not monde.environment.fog_enabled:
+ 		return
+-	var avant := camera.environment
+-	var depart := pivot.rotation.y
+-	camera.environment = monde.environment.duplicate()
+-	camera.environment.fog_enabled = false
+-	for i in DIRECTIONS:
+-		pivot.rotation.y = depart + i * TAU / DIRECTIONS
+-		for j in 2:
+-			await arbre.process_frame
+-	pivot.rotation.y = depart
+-	camera.environment = avant
++	var avant: Environment = vue.camera.environment
++	vue.camera.environment = monde.environment.duplicate()
++	vue.camera.environment.fog_enabled = false
++	await vue.montrer(PremiereVue.dessins(arbre.current_scene), dire)
++	vue.camera.environment = avant
+diff --git a/scripts/prechauffage_evenement.gd b/scripts/prechauffage_evenement.gd
+index 2775afdbe..8bdae9eb1 100644
+--- a/scripts/prechauffage_evenement.gd
++++ b/scripts/prechauffage_evenement.gd
+@@ -22,8 +22,9 @@ const DISTANCE := 40.0
+ const SOUS_LE_JOUEUR := 8.0
+ 
+ 
+-## "modeles" : les acteurs dont les formes et les matières sont à préparer.
+-func preparer(modeles: Array) -> void:
++## "modeles" : les acteurs dont les formes et les matières sont à préparer. "montrer" : qui
++## dessine les témoins, par petits lots (premiere_vue.gd) ; sinon, la caméra du jeu.
++func preparer(modeles: Array, montrer := Callable()) -> void:
+ 	await get_tree().process_frame
+ 	var camera := get_viewport().get_camera_3d()
+ 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+@@ -44,8 +45,11 @@ func preparer(modeles: Array) -> void:
+ 	add_child(sorcier)
+ 	sorcier.scale = Vector3.ONE * 0.1
+ 	EffetsSorts.eclair(self, lieu, lieu + Vector3.RIGHT * 0.3)
+-	for i in IMAGES:
+-		await get_tree().process_frame
++	if montrer.is_valid():
++		await montrer.call(self)
++	else:
++		for i in IMAGES:
++			await get_tree().process_frame
+ 	# Les matières sont prêtes ; les lumières, elles, n'ont plus à exister.
+ 	for lampe in find_children("*", "OmniLight3D", true, false):
+ 		lampe.free()
+diff --git a/scripts/premiere_vue.gd b/scripts/premiere_vue.gd
+new file mode 100644
+index 000000000..83a41a426
+--- /dev/null
++++ b/scripts/premiere_vue.gd
+@@ -0,0 +1,86 @@
++extends SubViewport
++## =============================================================================
++## premiere_vue.gd — Dessine le décor pour la première fois, par petits lots
++## =============================================================================
++## Une matière se prépare à son premier dessin, et tout le jeu l'attend. Toutes à la fois, à
++## l'ouverture d'une carte, elles figeaient l'écran plus de dix secondes. Cette petite vue à
++## part regarde le même monde, mais seulement quelques dessins par image : l'écran de
++## chargement continue d'avancer. Posée par prechauffage_effets.gd, la vue du jeu éteinte.
++
++const LOT := 1 << 18         # calque d'affichage à elle seule
++const PARTOUT := 16384.0     # mètres de marge : dessiné où qu'il soit
++const VITE_MS := 40.0
++const LENT_MS := 150.0
++const LOT_MIN := 4           # jamais un par un : mille images de plus coûteraient plus que l'à-coup évité
++const LOT_MAX := 256
++
++var camera := Camera3D.new()
++var _soleils := {}  # chaque soleil -> ce qui lui faisait de l'ombre
++
++
++func _init(du_jeu: Camera3D) -> void:
++	name = "PremiereVue"
++	size = Vector2i(64, 64)
++	world_3d = du_jeu.get_world_3d()
++	render_target_update_mode = SubViewport.UPDATE_ALWAYS
++	camera.cull_mask = LOT
++	camera.far = du_jeu.far
++	camera.environment = du_jeu.environment
++	camera.transform = du_jeu.global_transform
++	add_child(camera)
++
++
++func _ready() -> void:
++	camera.make_current()
++	# L'ombre a sa propre version de chaque matière : elle suit les mêmes lots.
++	for soleil: DirectionalLight3D in get_tree().current_scene.find_children("*", "DirectionalLight3D", true, false):
++		_soleils[soleil] = soleil.shadow_caster_mask
++		soleil.shadow_caster_mask = LOT
++
++
++## Rend leurs ombres aux soleils, et s'en va.
++func finir() -> void:
++	for soleil in _soleils:
++		if is_instance_valid(soleil):
++			soleil.shadow_caster_mask = _soleils[soleil]
++	_soleils.clear()
++	queue_free()
++
++
++## Ce qui se dessine sous [param racine].
++static func dessins(racine: Node) -> Array[Node]:
++	return racine.find_children("*", "GeometryInstance3D", true, false).filter(
++		func(d: GeometryInstance3D) -> bool: return d.is_visible_in_tree() and d.layers != 0)
++
++
++## Un lot par image, plus gros tant que c'est rapide. [param dire] : la part faite, de 0 à 1.
++func montrer(quoi: Array[Node], dire: Callable) -> void:
++	var fait := 0
++	var taille := LOT_MIN
++	# Ce que coûte une image sans rien de plus : sur une machine lente, ce n'est pas la faute du lot.
++	await get_tree().process_frame
++	var vide := Time.get_ticks_usec()
++	await get_tree().process_frame
++	var rien_ms := (Time.get_ticks_usec() - vide) / 1000.0
++	while fait < quoi.size():
++		var lot := quoi.slice(fait, fait + taille)
++		var avant := []
++		for dessin in lot:
++			if is_instance_valid(dessin):
++				avant.append([dessin, dessin.layers, dessin.extra_cull_margin])
++				dessin.layers |= LOT
++				dessin.extra_cull_margin = PARTOUT
++		var debut := Time.get_ticks_usec()
++		await get_tree().process_frame
++		var ms := (Time.get_ticks_usec() - debut) / 1000.0 - rien_ms
++		for un: Array in avant:
++			if is_instance_valid(un[0]):
++				un[0].layers = un[1]
++				un[0].extra_cull_margin = un[2]
++		fait += lot.size()
++		if ms < VITE_MS:
++			taille = mini(taille * 2, LOT_MAX)
++		elif ms > LENT_MS:
++			@warning_ignore("integer_division")
++			taille = maxi(taille / 2, LOT_MIN)
++		dire.call(minf(float(fait) / quoi.size(), 1.0))
+diff --git a/scripts/test_effets_prepares.gd b/scripts/test_effets_prepares.gd
+index d48f4c6f3..56d296cd7 100644
+--- a/scripts/test_effets_prepares.gd
++++ b/scripts/test_effets_prepares.gd
+@@ -60,7 +60,20 @@ func _preparer() -> void:
+ 	var camera := root.get_viewport().get_camera_3d()
+ 	var air := camera.environment
+ 	_chocs = 0
+-	await Effets.preparer(pivot)
++	var decor := current_scene.find_children("*", "GeometryInstance3D", true, false)
++	var calques := decor.map(func(d: GeometryInstance3D) -> Array: return [d.layers, d.extra_cull_margin])
++	var soleils := current_scene.find_children("*", "DirectionalLight3D", true, false)
++	var ombres := soleils.map(func(s: DirectionalLight3D) -> int: return s.shadow_caster_mask)
++	var parts: Array[float] = []
++	Effets.deja_fait = false
++	await Effets.preparer(camera, func(part: float) -> void: parts.append(part))
++	_verifier(parts.size() > 10 and is_equal_approx(parts[-1], 1.0), "la barre avance par petits pas, jusqu'au bout (%d)" % parts.size())
++	var changes := 0
++	for i in decor.size():
++		if is_instance_valid(decor[i]) and [decor[i].layers, decor[i].extra_cull_margin] != calques[i]:
++			changes += 1
++	_verifier(changes == 0, "le décor se dessine comme avant (%d dessins, %d changés)" % [decor.size(), changes])
++	_verifier(soleils.map(func(s: DirectionalLight3D) -> int: return s.shadow_caster_mask) == ombres, "et les soleils ont leurs ombres")
+ 	_verifier(_deja_prets().size() == 1, "la vague 10 est préparée")
+ 	_verifier(_chocs == 4, "une zone par gardien (%d)" % _chocs)
+ 	for i in 3:
+diff --git a/scripts/tour_du_dome.gd b/scripts/tour_du_dome.gd
+index 3cf158739..e6110e3d0 100644
+--- a/scripts/tour_du_dome.gd
++++ b/scripts/tour_du_dome.gd
+@@ -24,6 +24,8 @@ const SCENE_COFFRE := preload("res://scenes/coffre.tscn")
+ 
+ ## Les quatre tours sont la même : le modèle et le mur ne sont percés qu'une fois.
+ static var _deja_perces := {}
++## Leur cristal aussi : son enveloppe est longue à calculer. [maillage, étirement, hauteur] -> points.
++static var _cristaux := {}
+ 
+ 
+ # Avant tout le monde : la porte construit son battant dès qu'elle est prête.
+@@ -92,11 +94,11 @@ func _amincir_le_cristal() -> void:
+ 	var haut := (sommet - pied) / taille.size.y
+ 	cristal.scale = Vector3(rayon_cristal / large, haut, rayon_cristal / large)
+ 	cristal.position.y = pied - taille.position.y * haut
+-	var forme := cristal.mesh.create_convex_shape(true, true)
+-	var points := forme.points
+-	for i in points.size():
+-		points[i] = cristal.transform * points[i]
+-	forme.points = points
++	var cle := [cristal.mesh, cristal.transform]
++	if not _cristaux.has(cle):
++		_cristaux[cle] = cristal.transform * cristal.mesh.create_convex_shape(true, true).points
++	var forme := ConvexPolygonShape3D.new()
++	forme.points = _cristaux[cle]
+ 	var collision := CollisionShape3D.new()
+ 	collision.name = "CollisionCristal"  # voir collisions_gardees
+ 	collision.shape = forme

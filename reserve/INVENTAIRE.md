@@ -36,3 +36,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : non, son auteur le dit.
 - **Fichiers** : `outils/lister_chargement.gd`, `scripts/chargement_carte.gd`, `scripts/chargements/essai.json`.
 - **Changements** : `reserve/changements/mondes-sans-arret.patch` (531 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## ouverture-qui-avance
+- **Quoi** : ouverture : la barre avance, les premiers dessins par lots.
+- **D'où** : `chantier-ouverture-qui-avance`, commit 523b235ff78e06a783e600e35cbdb391b256682f.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-ouverture-qui-avance/scripts/chargement_carte.gd`.
+- **Changements** : `reserve/changements/ouverture-qui-avance.patch` (442 lignes). À relire et reposer à la main, pas à appliquer tel quel.
