@@ -47,11 +47,17 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
-# Ce que donne la fiche : une liste de dictionnaires (vide s'il n'y a rien).
+# Ce que donne la fiche : une liste de dictionnaires (vide s'il n'y a rien), sans l'or.
 func _dons(fiche: Dictionary) -> Array:
 	var dons: Variant = fiche.get("donne", {})
 	return (dons if dons is Array else [dons]).filter(func(d: Variant) -> bool:
-		return d is Dictionary and not d.is_empty())
+		return d is Dictionary and not d.is_empty() and not d.has("pieces"))
+
+
+# L'or que donne la fiche (« pieces »), droit dans la bourse.
+func _or(fiche: Dictionary) -> int:
+	var dons: Variant = fiche.get("donne", {})
+	return (dons if dons is Array else [dons]).reduce(func(total: int, d: Dictionary) -> int: return total + int(d.get("pieces", 0)), 0)
 
 
 func _finir(d: Deroulement, joueur, fiche: Dictionary) -> void:
@@ -76,8 +82,7 @@ func _tester_les_dix_huit() -> void:
 		var notes: Array[String] = []
 		d.note.connect(notes.append)
 		var dons := _dons(fiche).filter(func(don: Dictionary) -> bool: return d.verifie(don.get("si", {})))
-		var or_donne: int = dons.reduce(func(total: int, don: Dictionary) -> int: return total + int(don.get("pieces", 0)), 0)
-		dons = dons.filter(func(don: Dictionary) -> bool: return not don.has("pieces"))
+		var or_donne := _or(fiche)
 		var bourse: int = joueur.inventaire.pieces
 		_finir(d, joueur, fiche)
 		_verifier(joueur.inventaire.pieces == bourse + or_donne, "quête %d : %d pièces dans la bourse" % [numero, or_donne])
