@@ -20,6 +20,8 @@ var _heros: Personnage
 ## À la place du journal de combat, ouvert seulement avec --debug.
 class Journal extends Node:
 	var coups := []
+	func suivre(_ennemi: Node) -> void:  # debug_ennemis.gd le lui demande pour chaque ennemi
+		pass
 	func noter_coup_recu(brut: int) -> void:
 		coups.append(brut)
 	func noter_parade() -> void:

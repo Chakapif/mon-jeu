@@ -14,6 +14,10 @@ const FOND_SOMBRE := Color("#1a1a1f")
 class Journal extends Node:
 	var lignes: Array = []
 
+	# Le panneau « À tester » y lit le nom du fichier du journal.
+	func chemin_a_cote(debut: String, fin: String) -> String:
+		return "user://logs/%sessai%s" % [debut, fin]
+
 	func info(categorie: String, message: String) -> void:
 		lignes.append("[%s] %s" % [categorie, message])
 
@@ -265,6 +269,10 @@ func _tester_une_trouvaille() -> void:
 	var reglages := Catalogue.reglages_outils()
 	var chance: float = reglages["chance_sur_un_corps"]
 	var parts: Dictionary = reglages["trouvailles"]
+	var butins := Catalogue.reglages_butin()
+	var sans_hasard: Dictionary = butins.get("sans_hasard", {})
+	_verifier(not sans_hasard.is_empty(), "la carte d'essai n'a pas de butin au hasard : aucun outil trouvé (gains_fixes.gd)")
+	butins["sans_hasard"] = {}  # la trouvaille ne sert que là où le butin se tire au hasard
 	_sac.charger_dictionnaire({"pioche": 1, "hache_bucheron": 1})
 	await _contre(_rochers()[0], 2.0)
 	for toujours: bool in [false, true]:
@@ -277,12 +285,14 @@ func _tester_une_trouvaille() -> void:
 		ennemi.subir_degats(1000000)
 		await _secondes(0.2)
 		ennemi.butin = {"id": "potion_vie", "rarete": "commun", "quantite": 2}
+		ennemi.autres_butins = []  # ni son argent ni ses os : la chance se tire pour chaque objet pris
 		var potions := _sac.compter("potion_vie")
 		_verifier(butin.fouiller(ennemi) and _sac.compter("potion_vie") == potions + 2, "le butin du corps est pris")
 		_verifier(sol._objets().size() == (1 if toujours else 0),
 			"un outil par terre, en plus" if toujours else "sans la chance, rien de plus")
 	reglages["chance_sur_un_corps"] = chance
 	reglages["trouvailles"] = parts
+	butins["sans_hasard"] = sans_hasard
 	if sol._objets().is_empty():
 		return
 	var objet: Node3D = sol._objets()[0]

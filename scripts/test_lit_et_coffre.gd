@@ -32,6 +32,7 @@ func _lancer() -> void:
 	Catalogue.forcer_systeme("lit_et_coffre", true)
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_prendre_la_carte()
+	await _images(30)  # en s'ouvrant, la carte pose le héros au départ : après seulement, l'essai le place
 	if not await _verifier_le_terrain():
 		quit(1)
 		return
@@ -206,6 +207,10 @@ func _tester_la_mort_et_le_lit() -> void:
 	var lit: Node3D = _maison._corps[Plan.meuble(_coin + Vector2i(1, 0))]
 	var retour: Node = _joueur.get_node("RetourAuSpawn")
 	_verifier(_auto.position_valide(_joueur, lit.lever()), "il y a la place de se lever")
+	_verifier(retour._point_de_depart().is_equal_approx(_auto.ou_se_relever(_scene.get_node("SpawnPoint").global_position))
+		and not retour._point_de_depart().is_equal_approx(lit.lever()), "la règle du jeu : une mort ramène au château, même avec un lit")
+	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)  # la règle d'avant, où l'on repart du lit
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	_verifier(retour._point_de_depart().is_equal_approx(lit.lever()), "on repart du lit")
 	_verifier(Maison.Lit.pour_repartir(_joueur).is_equal_approx(lit.lever()), "sans y avoir dormi : c'est le lit de sa maison")
 	var lever: Vector3 = lit.lever()
@@ -228,5 +233,5 @@ func _tester_ailleurs() -> void:
 	Catalogue.revenir_aux_differences()
 	for carte: String in Cartes.CARTES:
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-		_verifier(Catalogue.systeme_actif("lit_et_coffre") == (carte == "essai"), "%s : %s" % [carte, "allumé" if carte == "essai" else "éteint"])
+		_verifier_le_systeme("lit_et_coffre", carte)
 	await process_frame

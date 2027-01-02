@@ -7,6 +7,7 @@ extends SceneTree
 ## « /vague stop ».
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_corps_boss.gd
 
+const Butin := preload("res://scripts/butin.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const Metiers := preload("res://scripts/metiers.gd")
 const FICHIER := "user://test_corps_boss.json"
@@ -187,6 +188,7 @@ func _ordinaire() -> void:
 # --- Outils -------------------------------------------------------------------
 
 func _jusqu_au_combat() -> void:
+	_donnees.gains_fixes.clear()  # un boss ne donne son butin qu'une fois par partie (gains_fixes.gd) : ici, il tombe cinq fois
 	await _commande("/vague 10")
 	_verifier(await _attendre(func(): return _ev.est_la_manche()), "la vague 10 commence")
 	_ev.allure = 0.05
@@ -235,23 +237,42 @@ func _se_fouille(corps: Variant, nom: String) -> void:
 			and not modele.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s : son corps se voit" % nom)
 	_approcher(corps)
 	await _images(5)
-	var pris: Dictionary = corps.butin
+	var pris: Dictionary = corps.butin.duplicate()
+	# Un mort laisse aussi ses os, et son argent, qui va dans la bourse (equarrisseur.gd, butin.gd).
+	var attendu := {}
+	var autres: Array = corps.autres_butins if "autres_butins" in corps else []  # le dragon volant n'en a pas
+	for reste: Dictionary in [pris] + autres:
+		if reste["id"] != Butin.MONNAIE:
+			attendu[reste["cle"]] = attendu.get(reste["cle"], 0) + int(reste["quantite"])
+	var total: int = attendu.values().reduce(func(a, b): return a + b, 0)
+	var deja: int = _donnees.inventaire.compter(pris["cle"])
 	var avant: int = _donnees.inventaire.vers_dictionnaire().values().reduce(func(a, b): return a + b, 0)
 	var fouille: bool = _butin.fouiller(corps)
 	var apres: int = _donnees.inventaire.vers_dictionnaire().values().reduce(func(a, b): return a + b, 0)
-	_verifier(fouille and apres == avant + 1, "%s : fouillé, %s %s dans le sac" % [nom, pris.get("id"), pris.get("rarete")])
+	_verifier(fouille and pris["quantite"] == 1 and _donnees.inventaire.compter(pris["cle"]) == deja + 1,
+		"%s : fouillé, %s %s dans le sac" % [nom, pris.get("id"), pris.get("rarete")])
+	_verifier(apres == avant + total, "%s : tout ce qu'il portait, rien de plus %s" % [nom, attendu])
+	_verifier(absf(_joueur.global_position.y - ici.y) < 3.0, "%s : le héros est au même étage que le corps" % nom)
 	# Un corps fouillé reste le temps de le dépecer si les métiers sont là (metiers.json).
 	await _secondes(Metiers.corps_fouille_s() + 2.0)
 	_verifier(not _la(corps) and (apparence == null or not is_instance_valid(apparence)
 			or not apparence.is_visible_in_tree()), "%s : il part peu après la fouille" % nom)
 
 
-# Au plus près du corps, là où mène un chemin à pied depuis le point de départ.
+# Au plus près du corps, là où mène un chemin à pied depuis le point de départ. Sur une île, où le
+# héros s'est battu : à côté du corps, sur le même sol.
 func _approcher(corps: Node3D) -> void:
 	var depart: Node3D = _carte.get_node("SpawnPoint")
 	var route: PackedVector3Array = load("res://scripts/navigation_ennemis.gd").pour(corps).chemin(
 			depart.global_position, corps.global_position)
-	_joueur.global_position = route[-1] + Vector3.UP * 0.2
+	var place := route[-1]
+	if corps.global_position.y - place.y > 3.0:
+		for i in 8:
+			var ici := _sol(corps.global_position + Vector3(2.0, 2.0, 0.0).rotated(Vector3.UP, i * TAU / 8.0))
+			if absf(ici.y - corps.global_position.y) < 1.0:
+				place = ici
+				break
+	_joueur.global_position = place + Vector3.UP * 0.2
 	_joueur.velocity = Vector3.ZERO
 
 

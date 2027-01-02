@@ -2557,7 +2557,7 @@ Un clic droit sur un lit : le héros s'allonge et retrouve toute sa vie et sa ma
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
 
-Deux meubles pour ta maison, un seul de chaque. Le lit : on s'y repose entre deux combats. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Détruit, il ne perd rien : reconstruis-le, tout y est encore. Celui du château n'est jamais touché.
+Deux meubles pour ta maison, un seul de chaque. Le lit : on s'y repose entre deux combats, vie et mana rendues ; après une mort, on se relève au château, pas au lit. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Détruit, il ne perd rien : reconstruis-le, tout y est encore. Celui du château n'est jamais touché.
 
 - **Où** : Dans la maison que tu construis (touche H).
 - **Comment l'essayer** : H, puis 5 pour le lit et 6 pour le coffre, sur un sol déjà posé. R les tourne. Pour le lit : perdre un peu de vie, puis s'y allonger. Pour le coffre : y ranger un objet sans valeur, attirer deux squelettes dans la maison et rester près d'eux.
@@ -2966,7 +2966,7 @@ Pose devant toi un à quatre modèles du jeu, à leur vraie taille, tournés ver
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affiche, puis il revient au départ. 3 à 4 secondes, plus le temps de recharger la carte. Les fenêtres ouvertes se ferment pour ne pas cacher la chute.
+Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affiche, puis il se relève au château. 3 à 4 secondes, plus le temps de recharger la carte. Les fenêtres ouvertes se ferment pour ne pas cacher la chute.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se laisser battre par des squelettes.

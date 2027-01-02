@@ -1,7 +1,7 @@
 {
 	"id": "lit_et_coffre",
 	"nom": "Un lit et un coffre chez toi",
-	"description": "Deux meubles pour ta maison, un seul de chaque. Le lit : on s'y repose entre deux combats. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Détruit, il ne perd rien : reconstruis-le, tout y est encore. Celui du château n'est jamais touché.",
+	"description": "Deux meubles pour ta maison, un seul de chaque. Le lit : on s'y repose entre deux combats, vie et mana rendues ; après une mort, on se relève au château, pas au lit. Le coffre : le même contenu que celui du château. Si des ennemis entrent, un sur deux s'en prend au coffre. Frappe-le pour qu'il revienne sur toi. Détruit, il ne perd rien : reconstruis-le, tout y est encore. Celui du château n'est jamais touché.",
 	"ou": "Dans la maison que tu construis (touche {construire}).",
 	"lieu": null,
 	"f1": "construction/maison",

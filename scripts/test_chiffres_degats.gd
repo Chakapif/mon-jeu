@@ -25,6 +25,9 @@ class FauxJournal:
 	var lignes: Array
 	func info(categorie: String, message: String) -> void:
 		lignes.append("[%s] %s" % [categorie, message])
+	# L'historique des ennemis (debug_historique.gd) écrit dans un fichier à côté de celui de la partie.
+	func chemin_a_cote(debut: String, fin: String) -> String:
+		return "user://logs/%sessai%s" % [debut, fin]
 
 
 func _initialize() -> void:

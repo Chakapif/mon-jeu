@@ -1,7 +1,7 @@
 {
 	"id": "mort_animee",
 	"nom": "Mort du héros",
-	"description": "Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affiche, puis il revient au départ. 3 à 4 secondes, plus le temps de recharger la carte. Les fenêtres ouvertes se ferment pour ne pas cacher la chute.",
+	"description": "Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affiche, puis il se relève au château. 3 à 4 secondes, plus le temps de recharger la carte. Les fenêtres ouvertes se ferment pour ne pas cacher la chute.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Se laisser battre par des squelettes.",
