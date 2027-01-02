@@ -1,0 +1,1036 @@
+diff --git a/scripts/bdd/data/effets_heros.json b/scripts/bdd/data/effets_heros.json
+index cf20fa141..5b192b983 100644
+--- a/scripts/bdd/data/effets_heros.json
++++ b/scripts/bdd/data/effets_heros.json
+@@ -27,7 +27,7 @@
+ 	"_adresse": "Effets esquive_parfaite, main_vive (sort immédiat), a_bout_… (ennemi à achever, selon « matieres ») et mise_a_mort : scripts/signes_adresse.gd.",
+ 	"_course": "La poussière sous ses pas quand il court.",
+ 	"course": { "vie_s": 0.6, "taille_m": 0.7, "couleur": "a89c86", "opacite": 0.28, "image": "res://assets/effets/particules/smoke_05.png" },
+-	"_effets": "eclatement : un choc sans feu ni foudre, réglé pour un rayon de 2 m et agrandi avec lui (beaux_sorts.gd). glissade : celui qu'un coup repousse ; dash et dash_arrivee : le départ et le freinage d'une esquive ; choc_sol : une arme, un saut ou un corps qui heurte le sol ou un mur. vers_haut relève la gerbe ; rebours la renvoie d'où vient le coup. Allure voulue : réaliste et sobre. Une lame sur un os arrache surtout des éclats et de la poussière ; sur un bouclier, des étincelles.",
++	"_effets": "impact_os_piqure et impact_os_rouvrir_plaies : les deux coups du Sicaire, sans débris, car les os cassés viennent de esquilles_os.gd. eclatement : un choc sans feu ni foudre, réglé pour un rayon de 2 m et agrandi avec lui (beaux_sorts.gd). glissade : celui qu'un coup repousse ; dash et dash_arrivee : le départ et le freinage d'une esquive ; choc_sol : une arme, un saut ou un corps qui heurte le sol ou un mur. vers_haut relève la gerbe ; rebours la renvoie d'où vient le coup. Allure voulue : réaliste et sobre. Une lame sur un os arrache surtout des éclats et de la poussière ; sur un bouclier, des étincelles.",
+ 	"effets": {
+ 		"impact_os": {
+ 			"eclat": { "duree_s": 0.07, "taille_m": 0.45, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.55 },
+@@ -41,6 +41,16 @@
+ 			"debris": { "nombre": 20, "vitesse_m_s": [3.0, 9.0], "ouverture_degres": 60.0, "vie_s": [0.6, 1.2], "taille_m": [0.04, 0.12], "couleur": "c9bfa6", "vers_haut": 0.8 },
+ 			"poussiere": { "nombre": 9, "vitesse_m_s": [1.0, 4.0], "ouverture_degres": 75.0, "vie_s": [0.4, 0.8], "taille_m": [0.7, 1.4], "couleur": "b3a88f", "opacite": 0.45, "image": "res://assets/effets/particules/smoke_05.png", "vers_haut": 0.2 }
+ 		},
++		"impact_os_piqure": {
++			"eclat": { "duree_s": 0.07, "taille_m": 0.45, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.55 },
++			"etincelles": { "nombre": 4, "vitesse_m_s": [3.0, 9.0], "ouverture_degres": 70.0, "vie_s": [0.12, 0.28], "taille_m": [0.012, 0.024], "couleur": "ffb060", "couleur_fin": "8a2c0a", "vers_haut": 0.3, "pose_s": 0.03, "frein": 5.0, "gravite": 9.0 },
++			"poussiere": { "nombre": 4, "vitesse_m_s": [0.6, 2.2], "ouverture_degres": 60.0, "vie_s": [0.3, 0.55], "taille_m": [0.5, 0.9], "couleur": "b3a88f", "opacite": 0.4, "image": "res://assets/effets/particules/smoke_05.png", "vers_haut": 0.2 }
++		},
++		"impact_os_rouvrir_plaies": {
++			"eclat": { "duree_s": 0.09, "taille_m": 0.8, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.7 },
++			"etincelles": { "nombre": 11, "vitesse_m_s": [4.0, 14.0], "ouverture_degres": 75.0, "vie_s": [0.18, 0.42], "taille_m": [0.014, 0.03], "couleur": "ffa84e", "couleur_fin": "8a2c0a", "vers_haut": 0.35, "pose_s": 0.032, "frein": 4.5, "gravite": 9.0 },
++			"poussiere": { "nombre": 9, "vitesse_m_s": [1.0, 4.0], "ouverture_degres": 75.0, "vie_s": [0.4, 0.8], "taille_m": [0.7, 1.4], "couleur": "b3a88f", "opacite": 0.45, "image": "res://assets/effets/particules/smoke_05.png", "vers_haut": 0.2 }
++		},
+ 		"impact_corps": {
+ 			"eclat": { "duree_s": 0.07, "taille_m": 0.45, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.5 },
+ 			"etincelles": { "nombre": 8, "vitesse_m_s": [3.0, 10.0], "ouverture_degres": 70.0, "vie_s": [0.14, 0.32], "taille_m": [0.012, 0.026], "couleur": "ffa050", "couleur_fin": "7a2208", "rebours": true, "vers_haut": 0.4, "pose_s": 0.03, "frein": 5.0, "gravite": 9.0 },
+diff --git a/scripts/bdd/data/fiches_essais/mana_a_niveau.json b/scripts/bdd/data/fiches_essais/mana_a_niveau.json
+new file mode 100644
+index 000000000..b8d0591eb
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/mana_a_niveau.json
+@@ -0,0 +1,16 @@
++{
++	"id": "mana_a_niveau",
++	"nom": "La mana compte à tout niveau",
++	"description": "Un sort prend la même part de la barre au niveau 60 qu'au niveau 1. Tout lancer sans réfléchir la vide en une quarantaine de secondes ; choisir ses sorts la garde. Barre vide, il reste l'attaque automatique, le dash, le bouclier et un sort rapide. Une garde qui arrête un coup en rend 2 %, une esquive parfaite 2 %, une mise à mort 6 %. En combat, elle remonte plus vite avec un bâton.",
++	"ou": "Partout sur la carte d'essai.",
++	"lieu": null,
++	"sans_bouton": "Se joue partout : il suffit d'un ennemi solide et de ses propres sorts.",
++	"comment": "Contre un boss, lancer tous ses sorts dès qu'ils sont prêts et regarder la barre. Puis recommencer en gardant les gros sorts pour ses ouvertures, et parer ses coups : la mana remonte.",
++	"trace": "\\[combat\\] mana rendue : \\d+",
++	"reglages": [],
++	"etat": "jouable",
++	"issue": 1011,
++	"passer_au_jeu": "Demande les niveaux et l'arbre de talents de la carte d'essai. Mettre \"mana_a_niveau\": true dans scripts/bdd/data/systemes.json et ajouter le nom de la carte dans scripts/bdd/data/systemes_reserves.json. Les prix sont dans scripts/bdd/data/mana_des_sorts.json.",
++	"noeud": "",
++	"systeme": "mana_a_niveau"
++}
+diff --git a/scripts/bousculade.gd b/scripts/bousculade.gd
+index f9076e4fd..121a425aa 100644
+--- a/scripts/bousculade.gd
++++ b/scripts/bousculade.gd
+@@ -44,7 +44,7 @@ static func _peut_partir(cible: Node3D) -> bool:
+ 			or "rayon_corps" in cible and cible.rayon_corps > 0.0:
+ 		return false
+ 	var combat := cible.get_node_or_null("CombatJoueur")
+-	if combat != null and (not combat.est_vivant() or combat.bouclier_leve()):
++	if combat != null and (not combat.est_vivant() or combat.bouclier_leve() or combat.inebranlable()):
+ 		return false
+ 	var vol := cible.get_node_or_null("VolPlane")
+ 	return vol == null or not vol.actif()
+diff --git a/scripts/effets_sicaire.gd b/scripts/effets_sicaire.gd
+new file mode 100644
+index 000000000..81f1d5fea
+--- /dev/null
++++ b/scripts/effets_sicaire.gd
+@@ -0,0 +1,185 @@
++extends RefCounted
++## =============================================================================
++## effets_sicaire.gd — Ce qu'on voit des plaies : entailles, sang, éclats d'os
++## =============================================================================
++## Affichage seulement. La Piqûre est discrète : quelques gouttes, ou deux éclats. Tout
++## l'effet est gardé pour les plaies qui se rouvrent : une entaille par plaie, l'une après
++## l'autre, courte, sombre et déchirée, posée sur le corps. D'un vivant sortent des gouttes
++## fines ; d'un squelette, des esquilles d'os cassées (esquilles_os.gd).
++## Tout est de la matière éclairée comme le reste : ni lueur, ni carré transparent.
++
++const Esquilles := preload("res://scripts/esquilles_os.gd")
++const DUREE := 1.3
++const ENTRE_DEUX_ENTAILLES := 0.045
++const FORMES := 4        # entailles différentes, tirées au sort
++const PAS := 9           # points le long d'une entaille
++const SANG := Color(0.16, 0.012, 0.01)
++const CREUX := Color(0.075, 0.062, 0.05)  # une fente dans l'os
++const ECLATS_MAX := 22
++
++static var _entailles: Array[ArrayMesh] = []
++
++
++static func piquer(monde: Node3D, cible: Node3D, point: Vector3, vers: Vector3, saigne: bool) -> void:
++	if saigne:
++		_goutter(_racine(monde, "Piqure"), point, vers, 6, 2.2)
++	else:
++		_racine(monde, "Piqure")
++		Esquilles.pour(cible).eclats(point, vers, 2, cible.global_position.y, 0.5)
++
++
++static func rouvrir(monde: Node3D, cible: Node3D, point: Vector3, vers: Vector3, combien: int, saigne: bool) -> void:
++	var racine := _racine(monde, "PlaiesRouvertes")
++	var travers := vers.cross(Vector3.UP).normalized()
++	for i in combien:
++		# En quinconce sur le corps, chacune penchée à sa façon : jamais une étoile.
++		var ici := point - vers * 0.06 + travers * (0.19 * (i - (combien - 1) / 2.0) + randf_range(-0.05, 0.05)) \
++			+ Vector3.UP * ((0.2 if i % 2 == 0 else -0.12) + randf_range(-0.07, 0.07))
++		_ouvrir(racine, ici, vers, deg_to_rad(randf_range(35.0, 80.0)) * (1.0 if i % 2 == 0 else -1.0),
++			randf_range(0.3, 0.5), i * ENTRE_DEUX_ENTAILLES, SANG if saigne else CREUX)
++	if saigne:
++		_goutter(racine, point, vers, 12 * combien, 2.6 + 0.4 * combien)
++	else:
++		Esquilles.pour(cible).eclats(point, vers, mini(4 * combien + 2, ECLATS_MAX), cible.global_position.y, 0.9)
++
++
++## Une plaie ouverte, posée sur le corps de [param cible] et qui bouge avec lui : on les compte
++## d'un coup d'œil. [param rang] : la combientième. À effacer quand elle se referme.
++static func marquer(cible: Node3D, vers: Vector3, rang: int, saigne: bool) -> MeshInstance3D:
++	var corps: Node3D = cible.modele_racine if cible.get("modele_racine") is Node3D else cible
++	var haut := 1.9
++	var large := 0.32
++	if "rayon_corps" in cible and cible.rayon_corps > 0.0:
++		large = cible.rayon_corps
++		haut = maxf(cible.rayon_corps * 2.2, 1.9)
++	var matiere := StandardMaterial3D.new()
++	matiere.albedo_color = SANG if saigne else CREUX
++	matiere.roughness = 0.3 if saigne else 0.8
++	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
++	var entaille := MeshInstance3D.new()
++	entaille.name = "Plaie"
++	entaille.mesh = _formes()[rang % FORMES]
++	entaille.material_override = matiere
++	entaille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	corps.add_child(entaille, true)
++	# Tout autour du buste, en quinconce : de face comme de dos, on en voit.
++	var sens := -vers.rotated(Vector3.UP, (rang % 5 - 2) * 0.42 + (PI if rang >= 5 else 0.0))
++	var place := cible.global_position + Vector3.UP * haut * (0.62 + 0.13 * (rang % 3 - 1)) + sens * (large + 0.03)
++	entaille.global_transform = Transform3D(Basis.looking_at(-sens) * Basis(Vector3.BACK, 0.9 if rang % 2 == 0 else -0.7), place)
++	entaille.scale = Vector3.ONE * clampf(large * 1.3, 0.4, 2.5) / maxf(corps.global_basis.get_scale().x, 0.01)
++	return entaille
++
++
++## Une forme sombre reste un instant là où était [param heros], puis se défait en fumée.
++static func laisser_une_ombre(heros: Node3D) -> void:
++	var monde := heros.get_parent() as Node3D
++	var voile := QuadMesh.new()
++	voile.size = Vector2.ONE * 0.8
++	var matiere := ShaderMaterial.new()
++	matiere.shader = preload("res://scripts/particule_douce.gdshader")
++	matiere.set_shader_parameter("image", preload("res://assets/effets/particules/smoke_07.png"))
++	voile.material = matiere
++	var fumee := CPUParticles3D.new()
++	fumee.mesh = voile
++	fumee.amount = 26
++	fumee.lifetime = 1.6
++	fumee.one_shot = true
++	fumee.explosiveness = 0.85
++	fumee.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
++	fumee.emission_box_extents = Vector3(0.25, 0.8, 0.25)
++	fumee.gravity = Vector3.UP * 0.35
++	fumee.initial_velocity_max = 0.25
++	fumee.scale_amount_min = 0.5
++	fumee.color = Color(0.03, 0.03, 0.045, 0.75)
++	var fondu := Gradient.new()
++	fondu.set_color(0, Color.WHITE)
++	fondu.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
++	fumee.color_ramp = fondu
++	fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	fumee.position = heros.global_position + Vector3.UP * 0.95
++	fumee.add_to_group("effets_sorts")
++	monde.add_child(fumee)
++	fumee.emitting = true
++	monde.get_tree().create_timer(2.5, false).timeout.connect(fumee.queue_free)
++
++
++# Elle s'ouvre d'un bout à l'autre, reste un instant, puis se referme.
++static func _ouvrir(racine: Node3D, point: Vector3, vers: Vector3, penche: float, longueur: float,
++		attente: float, teinte: Color) -> void:
++	var matiere := StandardMaterial3D.new()
++	matiere.albedo_color = teinte
++	matiere.roughness = 0.45
++	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
++	var entaille := MeshInstance3D.new()
++	entaille.mesh = _formes()[randi() % FORMES]
++	entaille.material_override = matiere
++	entaille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	racine.add_child(entaille)
++	entaille.global_transform = Transform3D(Basis.looking_at(vers) * Basis(Vector3.BACK, penche), point)
++	entaille.scale = Vector3(0.02, longueur, longueur)
++	var geste := entaille.create_tween()
++	geste.tween_interval(maxf(attente, 0.001))
++	geste.tween_property(entaille, "scale:x", longueur, 0.06).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
++	geste.tween_interval(0.35)
++	geste.tween_property(entaille, "scale:y", 0.01, 0.25).set_ease(Tween.EASE_IN)
++	geste.tween_callback(entaille.hide)
++
++
++# Des gouttes fines, étirées dans leur course, qui retombent.
++static func _goutter(racine: Node3D, point: Vector3, vers: Vector3, nombre: int, elan: float) -> void:
++	var goutte := SphereMesh.new()
++	goutte.radius = 0.011
++	goutte.height = 0.05
++	goutte.radial_segments = 5
++	goutte.rings = 2
++	var matiere := StandardMaterial3D.new()
++	matiere.albedo_color = SANG
++	matiere.roughness = 0.2
++	goutte.material = matiere
++	var gouttes := CPUParticles3D.new()
++	gouttes.mesh = goutte
++	gouttes.one_shot = true
++	gouttes.explosiveness = 0.8
++	gouttes.amount = maxi(nombre, 1)
++	gouttes.lifetime = 0.7
++	gouttes.direction = -vers + Vector3.UP * 0.7
++	gouttes.spread = 45.0
++	gouttes.initial_velocity_min = elan * 0.3
++	gouttes.initial_velocity_max = elan
++	gouttes.gravity = Vector3.DOWN * 14.0
++	gouttes.scale_amount_min = 0.5
++	gouttes.scale_amount_max = 1.5
++	gouttes.particle_flag_align_y = true
++	racine.add_child(gouttes)
++	gouttes.global_position = point
++	gouttes.emitting = true
++
++
++# Des fentes de longueur 1, pointues aux deux bouts, aux bords déchirés. Toujours les
++# mêmes d'une partie à l'autre.
++static func _formes() -> Array[ArrayMesh]:
++	if not _entailles.is_empty():
++		return _entailles
++	var tirage := RandomNumberGenerator.new()
++	tirage.seed = 29
++	for forme in FORMES:
++		var outil := SurfaceTool.new()
++		outil.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
++		for i in PAS:
++			var t := i / float(PAS - 1)
++			var corps := pow(sin(t * PI), 0.7)
++			var milieu := 0.07 * sin(t * PI * 1.6 + forme) + tirage.randf_range(-0.025, 0.025) * corps
++			for cote: float in [1.0, -1.0]:
++				outil.set_normal(Vector3.BACK)
++				outil.add_vertex(Vector3(t - 0.5, milieu + cote * corps * tirage.randf_range(0.03, 0.075), 0.0))
++		_entailles.append(outil.commit())
++	return _entailles
++
++
++static func _racine(monde: Node3D, nom: String) -> Node3D:
++	var racine := Node3D.new()
++	racine.name = nom
++	racine.add_to_group("effets_sorts")
++	monde.add_child(racine, true)
++	monde.get_tree().create_timer(DUREE, false, true).timeout.connect(racine.queue_free)
++	return racine
+diff --git a/scripts/panneau_talents.gd b/scripts/panneau_talents.gd
+index 66644446e..732705b9f 100644
+--- a/scripts/panneau_talents.gd
++++ b/scripts/panneau_talents.gd
+@@ -2,14 +2,15 @@ extends Panel
+ ## =============================================================================
+ ## panneau_talents.gd — La fenêtre de l'arbre de talents
+ ## =============================================================================
+-## Créée par hud.gd, qui l'ouvre et la ferme comme le sac ou le journal. Une
+-## colonne par branche de data/talents.json, une ligne par palier. De simples
+-## Control : les paliers remplacent les liens, il n'y a pas de graphe à dessiner
+-## (GraphEdit est un éditeur, trop pour une grille fixe).
++## Créée par hud.gd, qui l'ouvre et la ferme comme le sac ou le journal. Un onglet
++## (TabBar) par branche de data/talents.json, et « Mon héros », qui réunit tout ce qui est
++## pris. Une ligne par sort : le sort, puis les options qui le transforment, une seule à la
++## fois. De simples Control : il n'y a pas de graphe à dessiner (GraphEdit est un éditeur).
++## L'onglet ouvert reste d'une partie à l'autre (« onglet_talents » du compte, sauvegarde.gd).
+ ##
+-## Système "maitre_d_armes" : un bouton par arbre enregistré, en haut. Ouverte par
+-## le maître (aller_chez), la fenêtre permet de changer d'arbre et de reprendre des
+-## points ; elle se ferme quand le joueur s'éloigne de lui, comme la boutique.
++## Système "maitre_d_armes" : un bouton par arbre enregistré, en haut. Changer d'avis est
++## gratuit partout, hors combat. Ouverte par le maître (aller_chez), la fenêtre se ferme
++## quand le joueur s'éloigne de lui, comme la boutique.
+ 
+ ## Le joueur a mis ou repris un point, ou changé d'arbre.
+ signal modifie
+@@ -26,16 +27,27 @@ const HAUT := 96.0
+ ## Place laissée à droite pour la minimap.
+ const MARGE_DROITE := 216.0
+ const ECART := 7
++## La colonne de droite : les sorts sans case et le mode d'emploi, quel que soit l'onglet.
++const LARGEUR_DROITE := 236.0
++## L'onglet qui réunit tous les talents pris.
++const HEROS := "heros"
++const COMPTE := "onglet_talents"  # dans Sauvegarde.compte
++const DOUBLE_CLIC_MS := 400
+ const PORTEE_FERMETURE := 4.5  # m, comme la boutique
+ 
+ var _talents: RefCounted  # talents.gd
+ var _cases: Array = []
+-var _entetes := {}  # id de branche -> [nom, consigne]
++var _prises: Array = []  # les cases de « Mon héros »
++var _onglets := TabBar.new()
++var _corps := MarginContainer.new()  # une page par onglet, une seule visible
++var _pages: Array[String] = []  # ce que montre chaque onglet : HEROS ou une branche
++var _heros := VBoxContainer.new()
+ var _points := Label.new()
+ var _message := Label.new()
+ var _tout_reprendre := Button.new()
+ var _titre := Label.new()
+ var _boutons_d_arbre: Array = []
++var _pris_a := 0  # ms : le dernier talent pris
+ var _maitre: Node3D = null  # celui à qui le joueur parle
+ ## Met les sorts dans la barre ; null tant que hud.gd ne l'a pas branchée.
+ var pose: Node = null
+@@ -56,12 +68,17 @@ func _init(talents: RefCounted) -> void:
+ 	contenu.add_theme_constant_override("separation", ECART)
+ 	add_child(contenu)
+ 	contenu.add_child(_haut())
+-	var colonnes := HBoxContainer.new()
+-	colonnes.add_theme_constant_override("separation", 12)
+-	colonnes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+-	contenu.add_child(colonnes)
+-	for branche: Dictionary in talents.branches():
+-		colonnes.add_child(_colonne(branche))
++	var milieu := HBoxContainer.new()
++	milieu.add_theme_constant_override("separation", 14)
++	milieu.size_flags_vertical = Control.SIZE_EXPAND_FILL
++	contenu.add_child(milieu)
++	milieu.add_child(_faire_les_onglets())
++	var droite := VBoxContainer.new()
++	droite.add_theme_constant_override("separation", ECART)
++	droite.custom_minimum_size.x = LARGEUR_DROITE
++	droite.add_child(_sans_case())
++	droite.add_child(_mode_d_emploi())
++	milieu.add_child(droite)
+ 	_message.name = "Message"
+ 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	_message.add_theme_color_override("font_color", CaseTalent.OR)
+@@ -70,14 +87,14 @@ func _init(talents: RefCounted) -> void:
+ 	visibility_changed.connect(func() -> void:
+ 		_dire("")
+ 		if visible:
++			montrer(str(get_node("/root/Sauvegarde").compte.get(COMPTE, "")))
+ 			rafraichir()
+ 			_noter("fenêtre ouverte%s : %s, %d à placer" % [" chez " + _maitre.id_pnj if _maitre != null else "",
+ 				_compter_points(_talents.points_mis(), "mis"), _talents.points_restants()])
+ 		else:
+ 			if pose != null:
+ 				pose.oublier()
+-			_maitre = null
+-			_talents.chez_le_maitre = false)
++			_maitre = null)
+ 
+ 
+ func _ready() -> void:
+@@ -93,7 +110,7 @@ func brancher_la_barre(hud: CanvasLayer, sorts: CarnetSorts) -> void:
+ 	pose.dit.connect(_dire)
+ 	pose.change.connect(modifie.emit)
+ 	sorts.change.connect(_montrer_les_libres)
+-	for case in _cases:
++	for case in _cases + _prises:
+ 		_brancher(case)
+ 
+ 
+@@ -136,15 +153,10 @@ func _montrer_les_libres() -> void:
+ ## Avant d'ouvrir la fenêtre : le joueur parle au maître d'armes [param pnj].
+ func aller_chez(pnj: Node3D) -> void:
+ 	_maitre = pnj
+-	_talents.chez_le_maitre = true
+-
+-
+-func _exit_tree() -> void:
+-	_talents.chez_le_maitre = false
+ 
+ 
+ func _process(_delta: float) -> void:
+-	if not visible or not _talents.chez_le_maitre:
++	if not visible or _maitre == null:
+ 		return
+ 	var corps := get_tree().get_first_node_in_group("joueur") as Node3D
+ 	if corps == null or not is_instance_valid(_maitre) \
+@@ -173,28 +185,15 @@ func rafraichir() -> void:
+ 		_boutons_d_arbre[i].set_pressed_no_signal(i == _talents.utilise)
+ 	_points.add_theme_color_override("font_color", CaseTalent.LIBRE if restants > 0 else CaseTalent.FERME)
+ 	_tout_reprendre.disabled = _talents.points_mis() == 0 and attendent == 0
+-	for id: String in _entetes:
+-		var eveillee: bool = _talents.est_eveillee(id)
+-		_entetes[id][0].text = "%s — %d" % [_talents.branche(id)["nom"], _talents.points_mis(id)]
+-		_entetes[id][0].modulate.a = 1.0 if eveillee else CaseTalent.paleur(self)
+-		_entetes[id][1].text = _consigne(id, eveillee)
+-	for case in _cases:
++	_nommer_les_onglets()
++	_montrer_le_heros()
++	for case in _cases + _prises:
+ 		if pose != null:
+ 			case.aide_du_sort = _aide_du_sort()
+ 		case.rafraichir()
+ 	_montrer_les_libres()
+ 
+ 
+-func _consigne(id: String, eveillee: bool) -> String:
+-	if not _talents.branche(id).has("tenue") or _talents.toutes_les_branches():
+-		return "Toujours active"
+-	if not eveillee and CaseTalent.attend_une_place(_talents.branche(id)["tenue"]) \
+-			and _talents.talents_perdus().any(func(t: Dictionary) -> bool: return t["branche"] == id):
+-		return "%s : ton sac est plein" % _talents.nom_de_la_tenue(id)
+-	return ("Active : tu portes %s" if eveillee else "Il faut porter : %s") \
+-		% _talents.nom_de_la_tenue(id)
+-
+-
+ func _haut() -> HBoxContainer:
+ 	var ligne := HBoxContainer.new()
+ 	ligne.add_theme_constant_override("separation", 24)
+@@ -211,7 +210,6 @@ func _haut() -> HBoxContainer:
+ 	_tout_reprendre.name = "ToutReprendre"
+ 	_tout_reprendre.text = "Tout reprendre"
+ 	_tout_reprendre.focus_mode = Control.FOCUS_NONE
+-	_tout_reprendre.visible = Catalogue.arbre_talents().get("reprise", false)
+ 	_tout_reprendre.pressed.connect(_vider)
+ 	ligne.add_child(_tout_reprendre)
+ 	return ligne
+@@ -232,35 +230,204 @@ func _choix_d_arbre() -> HBoxContainer:
+ 	return rangee
+ 
+ 
+-# Une branche : son nom, ce qui la réveille, puis deux cases par palier.
+-func _colonne(branche: Dictionary) -> VBoxContainer:
+-	var colonne := VBoxContainer.new()
+-	colonne.name = "Branche_" + String(branche["id"])
+-	colonne.add_theme_constant_override("separation", ECART)
+-	var nom := Label.new()
+-	nom.add_theme_font_size_override("font_size", 16)
+-	var consigne := Label.new()
+-	consigne.add_theme_font_size_override("font_size", 12)
+-	_entetes[branche["id"]] = [nom, consigne]
+-	colonne.add_child(nom)
+-	colonne.add_child(consigne)
++# --- Les onglets ----------------------------------------------------------------
++
++# « Mon héros », puis un onglet par branche. Trop d'onglets pour la largeur : la barre de
++# Godot défile, avec ses flèches ou la molette.
++func _faire_les_onglets() -> VBoxContainer:
++	var boite := VBoxContainer.new()
++	boite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
++	boite.add_theme_constant_override("separation", ECART)
++	_onglets.name = "Onglets"
++	_onglets.clip_tabs = true
++	_onglets.scrolling_enabled = true
++	_onglets.focus_mode = Control.FOCUS_NONE  # Espace saute, il ne change pas d'onglet
++	_onglets.tab_changed.connect(_montrer_la_page)
++	_onglets.tab_clicked.connect(_sur_onglet)
++	boite.add_child(_onglets)
++	_corps.size_flags_vertical = Control.SIZE_EXPAND_FILL
++	boite.add_child(_corps)
++	_pages.append(HEROS)
++	_corps.add_child(_page_du_heros())
++	for branche: Dictionary in _talents.branches():
++		_pages.append(branche["id"])
++		_corps.add_child(_page(branche))
++	for id in _pages:
++		_onglets.add_tab(_nom_de_l_onglet(id))
++	_montrer_la_page(_onglets.current_tab)
++	return boite
++
++
++func _montrer_la_page(numero: int) -> void:
++	for i in _corps.get_child_count():
++		(_corps.get_child(i) as Control).visible = i == numero
++
++
++## Ouvre l'onglet [param id] : une branche, ou HEROS. Inconnu : la première branche.
++func montrer(id: String) -> void:
++	_onglets.current_tab = _pages.find(id) if id in _pages else mini(1, _pages.size() - 1)
++	_onglets.ensure_tab_visible(_onglets.current_tab)
++
++
++## L'onglet ouvert : une branche, ou HEROS.
++func onglet() -> String:
++	return _pages[_onglets.current_tab]
++
++
++# Choisi par le joueur : retrouvé à la prochaine ouverture, et dans la partie suivante.
++func _sur_onglet(numero: int) -> void:
++	var compte: Dictionary = get_node("/root/Sauvegarde").compte
++	if compte.get(COMPTE) == _pages[numero]:
++		return
++	compte[COMPTE] = _pages[numero]
++	_noter("onglet : %s" % _nom_de_l_onglet(_pages[numero]))
++	modifie.emit()
++
++
++func _nom_de_l_onglet(id: String) -> String:
++	return "Mon héros" if id == HEROS else String(_talents.branche(id)["nom"])
++
++
++# Le nombre entre parenthèses : les points mis là. Rien s'il n'y en a pas.
++func _nommer_les_onglets() -> void:
++	for i in _pages.size():
++		var mis: int = _talents.points_mis("" if _pages[i] == HEROS else _pages[i])
++		_onglets.set_tab_title(i, _nom_de_l_onglet(_pages[i]) + (" (%d)" % mis if mis > 0 else ""))
++
++
++# Une branche : une ligne par sort ou par règle. Trop haute, elle défile.
++func _page(branche: Dictionary) -> ScrollContainer:
++	var page := ScrollContainer.new()
++	page.name = "Branche_" + String(branche["id"])
++	page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
++	var lignes := VBoxContainer.new()
++	lignes.add_theme_constant_override("separation", ECART)
++	page.add_child(lignes)
++	for groupe: Dictionary in _groupes(branche["id"]):
++		var ligne := HBoxContainer.new()
++		ligne.add_theme_constant_override("separation", 5)
++		lignes.add_child(ligne)
++		if groupe.has("sort"):
++			_cases.append(_case(groupe["sort"], ligne))
++		else:
++			ligne.add_child(_titre_du_groupe(groupe["titre"]))
++		for i in groupe["options"].size():
++			if i > 0:
++				ligne.add_child(_ou())
++			_cases.append(_case(groupe["options"][i], ligne))
++	return page
++
++
++# Ce que montre une branche, dans l'ordre : {"sort" ou "titre", "options"}.
++func _groupes(id_branche: String) -> Array:
++	var groupes: Array = []
++	var ou := {}
++	for t: Dictionary in _dans_l_ordre(id_branche):
++		var cle: String = t.get("demande", t.get("choix", t["id"]))
++		if not ou.has(cle):
++			ou[cle] = {"options": []}
++			groupes.append(ou[cle])
++		if cle == t["id"]:
++			ou[cle]["sort"] = t
++		else:
++			ou[cle]["options"].append(t)
++			if not t.has("demande"):
++				ou[cle]["titre"] = Catalogue.arbre_talents()["choix"].get(cle, cle)
++	return groupes
++
++
++func _titre_du_groupe(texte: String) -> Label:
++	var titre := Label.new()
++	titre.text = texte + "\nune seule option"
++	titre.custom_minimum_size = CaseTalent.TAILLE
++	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
++	titre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
++	titre.add_theme_font_size_override("font_size", 13)
++	return titre
++
++
++func _ou() -> Label:
++	var ou := Label.new()
++	ou.text = "ou"
++	ou.custom_minimum_size.x = 18.0
++	ou.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
++	ou.add_theme_font_size_override("font_size", 12)
++	ou.modulate.a = 0.7
++	return ou
++
++
++# Rangée par rangée ; dans une rangée, l'ordre de talents.json.
++func _dans_l_ordre(id_branche: String) -> Array:
++	var talents: Array = _talents.talents(id_branche)
++	return talents.filter(func(t: Dictionary) -> bool: return t["palier"] <= 1) \
++		+ talents.filter(func(t: Dictionary) -> bool: return t["palier"] > 1)
++
++
++func _grille() -> GridContainer:
+ 	var grille := GridContainer.new()
+-	grille.columns = 2
++	grille.columns = 4
+ 	grille.add_theme_constant_override("h_separation", 6)
+ 	grille.add_theme_constant_override("v_separation", ECART)
+-	colonne.add_child(grille)
+-	var talents: Array = _talents.talents(branche["id"])
+-	talents.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["palier"] < b["palier"])
+-	for donnees: Dictionary in talents:
+-		var case := CaseTalent.new(_talents, donnees)
+-		case.point_demande.connect(_mettre)
+-		case.reprise_demandee.connect(_reprendre)
+-		grille.add_child(case)
+-		_cases.append(case)
+-	if not branche.has("tenue"):
+-		colonne.add_child(_sans_case())
+-		colonne.add_child(_mode_d_emploi())
+-	return colonne
++	return grille
++
++
++func _case(donnees: Dictionary, boite: Container) -> CaseTalent:
++	var case := CaseTalent.new(_talents, donnees)
++	case.point_demande.connect(_mettre)
++	case.reprise_demandee.connect(_reprendre)
++	boite.add_child(case)
++	return case
++
++
++# Tout ce qu'il a pris, toutes branches réunies.
++func _page_du_heros() -> ScrollContainer:
++	var page := ScrollContainer.new()
++	page.name = "MonHeros"
++	page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
++	_heros.add_theme_constant_override("separation", ECART)
++	_heros.size_flags_horizontal = Control.SIZE_EXPAND_FILL
++	page.add_child(_heros)
++	return page
++
++
++# Refaite seulement quand un talent entre ou sort de la liste.
++func _montrer_le_heros() -> void:
++	var pris: Array = []
++	for id_branche: String in _pages.slice(1):
++		pris.append_array(_dans_l_ordre(id_branche).filter(func(t: Dictionary) -> bool: return _talents.rang(t["id"]) > 0))
++	var ids := pris.map(func(t: Dictionary) -> String: return t["id"])
++	if ids != _heros.get_meta("ids", [""]):
++		_heros.set_meta("ids", ids)
++		for ancien in _heros.get_children():
++			_heros.remove_child(ancien)
++			ancien.queue_free()
++		_prises.clear()
++		if pose != null:
++			pose.survole = ""
++		var grilles := {}
++		for donnees: Dictionary in pris:
++			var id_branche: String = donnees["branche"]
++			if not grilles.has(id_branche):
++				var titre := Label.new()
++				titre.name = "Titre_" + id_branche
++				titre.add_theme_font_size_override("font_size", 14)
++				_heros.add_child(titre)
++				grilles[id_branche] = _grille()
++				_heros.add_child(grilles[id_branche])
++			var case := _case(donnees, grilles[id_branche])
++			case.name = "Pris_" + String(donnees["id"])
++			_prises.append(case)
++			if pose != null:
++				_brancher(case)
++		if pris.is_empty():
++			var vide := Label.new()
++			vide.name = "Vide"
++			vide.text = "Aucun talent pour l'instant. Ouvre une branche et mets ton premier point."
++			_heros.add_child(vide)
++	for id_branche: String in _pages.slice(1):
++		var titre := _heros.get_node_or_null("Titre_" + id_branche) as Label
++		if titre != null:
++			titre.text = "%s — %s" % [_talents.branche(id_branche)["nom"], _compter_points(_talents.points_mis(id_branche), "mis")]
+ 
+ 
+ # Un sort remplacé dans la barre reste appris : il se reprend ici.
+@@ -272,43 +439,44 @@ func _sans_case() -> HFlowContainer:
+ 	_libres.visible = false
+ 	_libres.add_theme_constant_override("h_separation", 4)
+ 	_libres.add_theme_constant_override("v_separation", 4)
+-	_libres.custom_minimum_size.x = CaseTalent.TAILLE.x * 2.0
++	_libres.custom_minimum_size.x = LARGEUR_DROITE
+ 	_libres.add_child(titre)
+ 	return _libres
+ 
+ 
+ func _mode_d_emploi() -> Label:
+-	var paliers: PackedStringArray = []
+-	for palier in Catalogue.arbre_talents()["paliers"]:
+-		paliers.append(str(int(palier)))
+ 	var texte := Label.new()
+-	texte.text = "Sort appris : glisse-le dans ta barre, ou survole-le et appuie sur sa touche.\n" \
+-		+ "Clic gauche : mettre un point.\nClic droit : le reprendre%s.\n" \
+-		% (", chez le maître d'armes" if _talents.s_enregistre() else "") \
+-		+ ("Après une mort, ton arbre se remet niveau après niveau.\n" if _talents.s_enregistre() else "") \
+-		+ ("Mélange les branches : tous tes talents agissent, quelle que soit ta tenue.\n" if _talents.toutes_les_branches()
+-			else "La tenue portée au torse choisit la branche. Les autres gardent leurs points.\n") \
+-		+ "Les rangées s'ouvrent à %s points dans la branche." % ", ".join(paliers)
++	texte.text = "Un point tous les %d niveaux, %d au plus par branche.\n" % [int(Catalogue.arbre_talents()["niveaux_par_point"]), int(Catalogue.arbre_talents()["au_plus_par_branche"])] \
++		+ "Un clic prend, un second clic rend le point.\n" \
++		+ "Change d'avis quand tu veux, hors combat : clique l'autre option.\n" \
++		+ "Mélange les branches : tout ce que tu prends agit.\n" \
++		+ "Le coup ultime s'ouvre après quelques points dans sa branche.\n" \
++		+ "Sort appris : glisse-le dans ta barre, ou survole-le et appuie sur sa touche.\n" \
++		+ ("Après une mort, ton arbre se remet niveau après niveau." if _talents.s_enregistre() else "")
+ 	texte.add_theme_font_size_override("font_size", 12)
+ 	texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+-	texte.custom_minimum_size.x = CaseTalent.TAILLE.x * 2.0
++	texte.custom_minimum_size.x = LARGEUR_DROITE
+ 	texte.modulate.a = 0.75
+ 	return texte
+ 
+ 
++# Un clic prend, un second rend. Pas un double clic : il prendrait et rendrait aussitôt.
+ func _mettre(id: String) -> void:
+-	var premier: bool = _talents.rang(id) == 0
++	if _talents.rang(id) > 0:
++		if Time.get_ticks_msec() - _pris_a > DOUBLE_CLIC_MS:
++			_reprendre(id)
++		return
++	var remplace: String = _talents.pris_a_la_place(id)
+ 	var refus: String = _talents.refus(id)
+ 	if _talents.mettre(id):
++		_pris_a = Time.get_ticks_msec()
+ 		_dire("")
+-		_noter_point("point mis", id)
+-		if premier and pose != null and _talents.talent(id).has("debloque"):
++		_noter_point("point mis" if remplace == "" else "choix changé, %s rendu" % remplace, id)
++		if pose != null and _talents.talent(id).has("debloque"):
+ 			pose.annoncer(_talents.talent(id)["debloque"])
+ 		modifie.emit()
+ 	else:
+-		var case := find_child("Talent_" + id, true, false)
+-		_dire(refus if case.sort_a_poser() == "" or pose == null
+-			else "%s. Pour le ranger : glisse-le dans ta barre, ou survole-le et appuie sur %s" % [refus, pose.touches()])
++		_dire(refus)
+ 		_noter("refusé : %s, %s" % [_designer(id), refus])
+ 
+ 
+@@ -324,7 +492,7 @@ func _reprendre(id: String) -> void:
+ 
+ 
+ func _vider() -> void:
+-	var refus: String = _talents.refus_de_vider()
++	var refus: String = _talents.refus_de_changer()
+ 	var rendus: int = _talents.points_mis()
+ 	if _talents.vider():
+ 		_dire("Tous les points sont rendus")
+@@ -359,8 +527,7 @@ func _noter(message: String) -> void:
+ 
+ 
+ func _noter_point(quoi: String, id: String) -> void:
+-	_noter("%s : %s %d/%d, reste %d" % [quoi, _designer(id), _talents.rang(id),
+-		_talents.rang_max(_talents.talent(id)), _talents.points_restants()])
++	_noter("%s : %s, reste %d" % [quoi, _designer(id), _talents.points_restants()])
+ 
+ 
+ func _designer(id: String) -> String:
+diff --git a/scripts/test_onglets_talents.gd b/scripts/test_onglets_talents.gd
+new file mode 100644
+index 000000000..8855b1ab7
+--- /dev/null
++++ b/scripts/test_onglets_talents.gd
+@@ -0,0 +1,298 @@
++extends SceneTree
++## =============================================================================
++## test_onglets_talents.gd — La fenêtre des talents : un onglet par branche
++## =============================================================================
++##   godot --headless --path . -s res://scripts/test_onglets_talents.gd
++## Les clics sont de vrais évènements. `-- --images=dossier` : seulement des photos.
++
++const Cartes := preload("res://scripts/cartes.gd")
++const BancTalents := preload("res://scripts/banc_talents.gd")
++const TAILLES := [Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(1920, 1017), Vector2i(2560, 1080)]
++const NEUVES := ["Rôdeur", "Revenant", "Veilleur", "Chaman", "Fossoyeur", "Druide", "Sentinelle", "Duelliste"]
++
++
++## Tient la place du module de journal (debug_log.gd) et garde ses lignes.
++class FauxJournal extends Node:
++	var lignes: Array = []
++
++	func info(categorie: String, message: String) -> void:
++		if categorie == "talents":
++			lignes.append(message)
++
++
++var _echecs := 0
++var _hud: CanvasLayer
++var _joueur: Node
++var _talents: RefCounted
++var _panneau: Control
++var _dossier := ""
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _verifier(ok: bool, texte: String) -> void:
++	print("[OK] " if ok else "[ECHEC] ", texte)
++	if not ok:
++		_echecs += 1
++
++
++func _images(n := 3) -> void:
++	for i in n:
++		await process_frame
++
++
++func _lancer() -> void:
++	print("=== Les onglets des talents ===")
++	for argument in OS.get_cmdline_user_args():
++		if argument.begins_with("--images="):
++			_dossier = argument.trim_prefix("--images=")
++			DirAccess.make_dir_recursive_absolute(_dossier)
++	_joueur = root.get_node("Joueur")
++	_talents = _joueur.talents
++	var scene: Node = load(Cartes.CARTES["essai"]["scene"]).instantiate()
++	root.add_child(scene)
++	current_scene = scene
++	_hud = scene.get_node("Hud")
++	_joueur.reinitialiser()
++	_talents.relire_les_arbres({})
++	root.get_node("Sauvegarde").compte.erase("onglet_talents")
++	if _dossier != "":  # la fenêtre seule, dessinée pour les photos seulement
++		root.disable_3d = true
++		RenderingServer.render_loop_enabled = false
++	await _images(5)
++	if _dossier != "":
++		await _photographier()
++		quit()
++		return
++	var journal := FauxJournal.new()
++	root.add_child(journal)
++	root.get_node("Debug")._modules["log"] = journal
++	_joueur.personnage.gagner_niveaux(59)
++	await _tester_les_onglets(journal)
++	await _tester_mon_heros()
++	await _tester_le_maitre()
++	await _tester_les_restes()
++	await _tester_beaucoup_de_branches()
++	scene.free()
++	print("=== %d échec(s) ===" % _echecs)
++	quit(1 if _echecs > 0 else 0)
++
++
++func _ouvrir() -> void:
++	_panneau = _hud.panneau_talents
++	if not _panneau.visible:
++		_hud._basculer_panneau(_panneau)
++	await _images()
++
++
++func _titres() -> Array:
++	return range(_panneau._onglets.tab_count).map(func(i: int) -> String: return _panneau._onglets.get_tab_title(i))
++
++
++func _clic(ou: Vector2, bouton := MOUSE_BUTTON_LEFT) -> void:
++	for enfonce in [true, false]:
++		var clic := InputEventMouseButton.new()
++		clic.button_index = bouton
++		clic.pressed = enfonce
++		clic.position = root.get_final_transform() * ou
++		clic.global_position = clic.position
++		root.push_input(clic)
++		await _images(1)
++	await _images()
++
++
++func _cliquer_l_onglet(numero: int) -> void:
++	var barre: TabBar = _panneau._onglets
++	await _clic(barre.get_global_position() + barre.get_tab_rect(numero).get_center())
++
++
++# --- Changer d'onglet -----------------------------------------------------------
++
++func _tester_les_onglets(journal: FauxJournal) -> void:
++	print("-- Un onglet par branche --")
++	await _ouvrir()
++	_verifier(_titres() == ["Mon héros", "Arc", "Épée", "Magie", "Sicaire", "Pour tous"], "onglets : %s" % [_titres()])
++	_verifier(_panneau.onglet() == "elfe", "la première fois : %s" % _panneau.onglet())
++	journal.lignes.clear()
++	await _cliquer_l_onglet(3)
++	_verifier(_panneau.onglet() == "mage" and BancTalents.case(_panneau, "foudre").is_visible_in_tree(), "un clic ouvre Magie")
++	_verifier(journal.lignes == ["onglet : Magie"], "au journal : %s" % [journal.lignes])
++	_verifier(_panneau._cases.filter(func(c: Control) -> bool: return c.is_visible_in_tree()).size() == _talents.talents("mage").size(),
++		"et on ne voit que ses talents")
++	await _clic(BancTalents.case(_panneau, "foudre").get_global_rect().get_center())
++	_verifier(_talents.rang("foudre") == 1 and _titres()[3] == "Magie (1)" and _titres()[0] == "Mon héros (1)",
++		"un point mis : %s" % [_titres()])
++	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "19 points à placer",
++		"les points restants se lisent : « %s »" % _panneau._points.text)
++	_hud._fermer_tous_les_panneaux()
++	_panneau.montrer("elfe")
++	await _ouvrir()
++	_verifier(_panneau.onglet() == "mage", "rouverte : le même onglet")
++	# La mort et la partie suivante : le compte reste, la fenêtre est neuve.
++	_hud._fermer_tous_les_panneaux()
++	_hud._ajouter_les_talents(_talents)
++	await _ouvrir()
++	_verifier(_panneau.onglet() == "mage" and root.get_node("Sauvegarde")._compte_a_ecrire()["onglet_talents"] == "mage",
++		"carte rouverte : encore le même, il est dans la partie")
++	root.get_node("Sauvegarde").compte["onglet_talents"] = "disparue"
++	_hud._fermer_tous_les_panneaux()
++	await _ouvrir()
++	_verifier(_panneau.onglet() == "elfe", "une branche disparue : l'onglet du début")
++
++
++func _tester_mon_heros() -> void:
++	print("-- Mon héros --")
++	Catalogue.forcer_systeme("maitre_d_armes", false)
++	_talents.vider()
++	await _cliquer_l_onglet(0)
++	_verifier(_panneau.onglet() == "heros" and _panneau._heros.has_node("Vide"), "rien de pris : il le dit")
++	for id: String in ["roulade", "souplesse", "charge", "fonceur", "foudre", "econome"]:
++		_talents.mettre(id)
++	await _images()
++	var pris: Array = _panneau._prises.map(func(c: Control) -> String: return c._donnees["id"])
++	_verifier(pris == ["roulade", "souplesse", "charge", "fonceur", "foudre", "econome"], "tout ce qu'il a pris, par branche : %s" % [pris])
++	var titres: Array = _panneau._heros.get_children().filter(func(n: Node) -> bool: return n is Label).map(func(l: Label) -> String: return l.text)
++	_verifier(titres == ["Arc — 2 points mis", "Épée — 2 points mis", "Magie — 1 point mis", "Pour tous — 1 point mis"], "%s" % [titres])
++	BancTalents.ranger(_panneau)
++	var fonceur: Control = _panneau.find_child("Pris_fonceur", true, false)
++	await _clic(fonceur.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
++	_verifier(_talents.rang("fonceur") == 0 and _panneau.find_child("Pris_fonceur", true, false) == null, "rendu, il quitte la liste")
++	print("-- Une option à la place de l'autre --")
++	_panneau.montrer("elfe")
++	await _images()
++	await _clic(BancTalents.case(_panneau, "tir_en_roulant").get_global_rect().get_center())
++	_verifier(_talents.rang("tir_en_roulant") == 1 and _talents.rang("souplesse") == 0, "un clic sur l'autre option la prend à la place")
++	_verifier("à la place de « Tir en roulant »" in _panneau.find_child("Talent_souplesse", true, false)._get_tooltip(Vector2.ZERO), "sa bulle le dit")
++	_joueur_en_combat(true)
++	await _clic(BancTalents.case(_panneau, "souplesse").get_global_rect().get_center())
++	_verifier(_talents.rang("souplesse") == 0 and "combat" in _panneau._message.text, "en plein combat : « %s »" % _panneau._message.text)
++	_joueur_en_combat(false)
++	Catalogue.forcer_systeme("maitre_d_armes", true)
++
++
++func _joueur_en_combat(oui: bool) -> void:
++	var regeneration := current_scene.get_node("Player/Regeneration")
++	if oui:
++		regeneration.signaler_combat()
++	else:
++		regeneration.avancer_temps(30.0)
++
++
++func _tester_le_maitre() -> void:
++	print("-- Chez le maître d'armes --")
++	_hud._fermer_tous_les_panneaux()
++	var roland: Node3D = get_nodes_in_group("pnj_amicaux").filter(func(n: Node) -> bool: return n.get("id_pnj") == "pnj_maitre_d_armes")[0]
++	var corps: CharacterBody3D = current_scene.get_node("Player")
++	corps.global_position = roland.global_position + Vector3(0.0, 0.2, 1.5)
++	_hud.ouvrir_talents_chez(roland)
++	await _images()
++	_verifier(_panneau.visible and "Roland" in _panneau._titre.text, "la fenêtre porte son nom : « %s »" % _panneau._titre.text)
++	var pris: int = _talents.points_mis()
++	await _clic(_panneau._boutons_d_arbre[1].get_global_rect().get_center())
++	_verifier(_talents.utilise == 1 and _talents.points_mis() == 0, "l'arbre 2 est vide")
++	await _clic(_panneau._boutons_d_arbre[0].get_global_rect().get_center())
++	_verifier(_talents.utilise == 0 and _talents.points_mis() == pris, "l'arbre 1 revient entier (%d)" % pris)
++	corps.global_position += Vector3(0.0, 0.0, 9.0)
++	await _images(4)
++	_verifier(not _panneau.visible, "il s'éloigne : elle se ferme")
++
++
++# Ouvrir, fermer, changer d'onglet, mettre et reprendre un point : rien ne s'accumule.
++func _tester_les_restes() -> void:
++	print("-- Rien ne reste --")
++	Catalogue.forcer_systeme("maitre_d_armes", false)
++	_talents.vider()
++	await _ouvrir()
++	await _images(10)
++	var avant := _panneau.find_children("*", "", true, false).size()
++	var orphelins := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
++	for i in 40:
++		_hud._fermer_tous_les_panneaux()
++		_hud._basculer_panneau(_panneau)
++		for id: String in _panneau._pages:
++			_panneau.montrer(id)
++		_verifier_sans_bruit(_talents.mettre("roulade") and _talents.reprendre("roulade"), "point mis puis repris")
++		await _images(1)
++	await _images(10)
++	var apres := _panneau.find_children("*", "", true, false).size()
++	var perdus := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
++	_verifier(apres == avant and perdus <= orphelins, "quarante fois : %d nœuds puis %d, orphelins %d puis %d" % [avant, apres, orphelins, perdus])
++	Catalogue.forcer_systeme("maitre_d_armes", true)
++
++
++func _verifier_sans_bruit(ok: bool, texte: String) -> void:
++	if not ok:
++		_verifier(false, texte)
++
++
++# Huit branches de plus : on les atteint toutes, et la fenêtre ne grandit pas.
++func _tester_beaucoup_de_branches() -> void:
++	print("-- Huit branches de plus --")
++	var arbre: Dictionary = Catalogue.arbre_talents()
++	var avant: Array = arbre["branches"].duplicate()
++	for nom: String in NEUVES:
++		arbre["branches"].append({"id": nom.to_lower(), "nom": nom})
++	_hud._fermer_tous_les_panneaux()
++	_hud._ajouter_les_talents(_talents)
++	var taille_d_avant := root.size
++	for taille: Vector2i in TAILLES:
++		root.size = taille
++		await _ouvrir()
++		var fenetre: Rect2 = _panneau.get_global_rect()
++		var barre: TabBar = _panneau._onglets
++		var fautes: Array = []
++		for i in barre.tab_count:
++			_panneau.montrer(_panneau._pages[i])
++			await _images()
++			var place := Rect2(barre.global_position + barre.get_tab_rect(i).position, barre.get_tab_rect(i).size)
++			if barre.current_tab != i or not barre.get_global_rect().grow(1.0).encloses(place):
++				fautes.append("%s hors de la barre %s" % [barre.get_tab_title(i), place])
++			for enfant: Control in _panneau.find_children("*", "Control", true, false):
++				if enfant.is_visible_in_tree() and not _qui_defile(enfant) and not _panneau._heros.is_ancestor_of(enfant) and enfant != _panneau._heros \
++						and not fenetre.grow(-6.0).encloses(enfant.get_global_rect()):
++					fautes.append("%s dépasse %s" % [enfant.name, enfant.get_global_rect()])
++		_verifier(barre.tab_count == 14 and fautes.is_empty(), "%s : quatorze onglets, tous atteints, rien ne dépasse %s" % [taille, fautes.slice(0, 4)])
++	root.size = taille_d_avant
++	arbre["branches"] = avant
++	_hud._fermer_tous_les_panneaux()
++	_hud._ajouter_les_talents(_talents)
++
++
++# Dans une page plus haute que la fenêtre : la page le coupe, elle se défile.
++func _qui_defile(controle: Control) -> bool:
++	return controle.get_parent_control() != null and (controle.get_parent_control() is ScrollContainer or _qui_defile(controle.get_parent_control()))
++
++
++# Une branche, « Mon héros », puis quatorze onglets.
++func _photographier() -> void:
++	for ecran in get_nodes_in_group("prechauffage"):  # il rallume le dessin et couvre l'écran
++		ecran.free()
++	RenderingServer.render_loop_enabled = false
++	_joueur.personnage.gagner_niveaux(59)
++	for id: String in ["roulade", "souplesse", "charge", "fonceur", "foudre", "econome"]:
++		_talents.mettre(id)
++	await _ouvrir()
++	for id: String in ["elfe", "guerrier", "mage", "sicaire", "tous"]:
++		_panneau.montrer(id)
++		await _photo("1_" + id)
++	_panneau.montrer("heros")
++	await _photo("2_mon_heros")
++	for nom: String in NEUVES:
++		Catalogue.arbre_talents()["branches"].append({"id": nom.to_lower(), "nom": nom})
++	_hud._fermer_tous_les_panneaux()
++	_hud._ajouter_les_talents(_talents)
++	await _ouvrir()
++	_panneau.montrer("druide")
++	await _photo("3_quatorze_onglets")
++
++
++func _photo(nom: String) -> void:
++	await _images(4)
++	RenderingServer.render_loop_enabled = true
++	await process_frame
++	await RenderingServer.frame_post_draw
++	root.get_texture().get_image().save_png("%s/%s.png" % [_dossier, nom])
++	print("PHOTO %s" % nom)
++	RenderingServer.render_loop_enabled = false
