@@ -1,0 +1,310 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 71c7a6bc0..1af365de2 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -80,6 +80,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Construire une maison (carte d'essai) : `H` ouvre le mode, `1` à `4` choisissent la pièce, clic gauche pour poser, clic droit pour reprendre, `R` pour tourner. `construction.gd` dit ce que le monde permet et ce que cela coûte (`construction.json`), `plan_maison.gd` a les règles, `maison.gd` dessine. La maison est dans `Sauvegarde.compte` : elle reste après la mort. Les ennemis la contournent (`navigation_ennemis.gd`, `refaire`) et renoncent quand le joueur est dans une pièce fermée. Son allure est à part (`maison_realiste`, `habits_maison.gd`, `habits_maison.json`) : une ferme de rondins au toit de bardeaux (la chaumière de torchis est dans `banque/maison-torchis`) ; éteint, c'est le kit de Quaternius. Mêmes places et mêmes corps dans les deux cas, donc la partie enregistrée ne change pas.
+ - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
+ - Nage (`nage`, `nage.gd`) : dans l'eau profonde, le héros avance à `nage_part_vitesse` (40 %) de son allure, dès `nage_profondeur_m` (1 m) d'eau au-dessus des pieds. Les ennemis à pied aussi (`nage.json`, avec ceux qui en sont dispensés : les boss). Un dash, un bond ou un vol gardent leur vitesse. Dans `ennemi.gd`, ne jamais baisser `vitesse` elle-même : les vagues la réécrivent et la cadence des pas en dépend. Réservé à la carte d'essai (`systemes_reserves.json`), choix provisoire (#719).
++- Muraille (carte d'essai, système `muraille`, `muraille.gd`, `muraille.json`) : à la place des montagnes, à 203 m du centre, avec l'arche de la rivière et la porte de guerre au nord (`porte_de_guerre.gd`, `assets/portes`), la porte de la gare au sud. La porte du nord s'ouvre seule quand le héros approche, si le pays de « mene_a » est posé derrière ; sinon elle reste barrée. La même porte ferme l'est (203 ; 42) et l'ouest (-203 ; 60), toujours barrées. Le relief change : bord raboté, chemin plat du château au lac (`outils/generer_terrain_lande.gd`) ; la carte de jeu garde le sien. Le nœud Muraille passe avant Nature et SolLande, qui lisent le relief.
+ - Traverser les personnages (`traverser_personnages`, `passage_libre.gd`) : comme dans WoW, le héros et les PNJ (ennemis, gardiens, marchands, Maëlle) ne se bloquent plus. Coups, tirs et clics touchent toujours. Un ennemi à moins de `ecart_heros_m` du héros recule d'un pas, sans le pousser. Cethiel garde son corps : dans lui, on échapperait à sa charge. Réservé à la carte d'essai (`systemes_reserves.json`) : sur Jeanzantest, un groupe doit pouvoir piéger le héros (#146).
+ - Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
+ - Un coup du héros passe par `CoupDonne.porter()` ou `Explosion.blesser()`, jamais par `subir_degats()` : sinon pas de chiffre à l'écran, et le journal ne sait pas d'où vient le coup ([détail](./scripts/README_donnees.md)). `test_coup_donne.gd` le vérifie.
+diff --git a/scripts/bdd/data/fiches_essais/muraille.json b/scripts/bdd/data/fiches_essais/muraille.json
+new file mode 100644
+index 000000000..3b1200932
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/muraille.json
+@@ -0,0 +1,41 @@
++{
++	"id": "muraille",
++	"nom": "La muraille et le chemin du lac",
++	"description": "Une haute muraille de pierre, avec ses tours, entoure la carte à la place des montagnes. La rivière sort par une arche, la gare a sa porte, et trois grandes portes de guerre ferment le nord, l'est et l'ouest. Un chemin plat va du château au lac, sans colline à monter.",
++	"ou": "Tout autour de la carte d'essai, et entre le château et le lac.",
++	"lieu": null,
++	"comment": "Sortir du château par la grande porte et suivre le chemin jusqu'au lac, puis marcher jusqu'au bord de la carte. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.",
++	"trace": "\\[reglage\\] Système « muraille »",
++	"reglages": [
++		{
++			"nom": "Place du mur (m du centre)",
++			"fichier": "scripts/bdd/data/muraille.json",
++			"cle": "ligne"
++		},
++		{
++			"nom": "Tours, le long de chaque côté (m)",
++			"fichier": "scripts/bdd/data/muraille.json",
++			"cle": "tours"
++		},
++		{
++			"nom": "Arche et portes",
++			"fichier": "scripts/bdd/data/muraille.json",
++			"cle": "ouvertures"
++		},
++		{
++			"nom": "Grandes portes : distances et durées",
++			"fichier": "scripts/bdd/data/muraille.json",
++			"cle": "portes"
++		},
++		{
++			"nom": "Chemins aplanis",
++			"fichier": "scripts/bdd/data/muraille.json",
++			"cle": "relief.chemins"
++		}
++	],
++	"etat": "jouable",
++	"issue": 508,
++	"passer_au_jeu": "Poser le nœud Muraille de scenes/essai.tscn dans scenes/main.tscn, avant Nature et SolLande, puis mettre \"muraille\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
++	"noeud": "Muraille",
++	"systeme": "muraille"
++}
+diff --git a/scripts/bdd/data/muraille.json b/scripts/bdd/data/muraille.json
+new file mode 100644
+index 000000000..faf0ed492
+--- /dev/null
++++ b/scripts/bdd/data/muraille.json
+@@ -0,0 +1,92 @@
++{
++	"_": "La muraille autour de la carte d'essai, à la place des montagnes (scripts/muraille.gd, système muraille). Mètres. Après un changement de « relief », relancer outils/generer_terrain_lande.gd.",
++	"dossier": "res://assets/nature/",
++	"_ligne": "Le milieu du mur, à cette distance du centre de la carte, sur les quatre côtés.",
++	"ligne": 203.0,
++	"epaisseur": 5.0,
++	"pan": 10.0,
++	"tours": [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0],
++	"_ouvertures": "cote : nord, sud, ouest ou est ; place : x (ou z) sur la carte ; large : ce que la pièce remplace de mur ; passage : la largeur du trou, haut : sa hauteur. Rien ne passe tant que « ouverte » n'est pas vrai. « grande_porte » : une porte de guerre, qui se ferme elle-même (scripts/porte_de_guerre.gd) ; « mene_a », le groupe du pays derrière elle : sans lui, elle reste barrée et dit « phrase ».",
++	"ouvertures": [
++		{ "cote": "nord", "place": -75.0, "large": 17.6, "passage": 7.8, "haut": 8.1, "ouverte": true,
++			"grande_porte": { "nom": "Porte du Nord", "mene_a": "pays_voisins", "phrase": "La porte du Nord est barrée." } },
++		{ "cote": "est", "place": 42.0, "large": 17.6, "passage": 7.8, "haut": 8.1,
++			"grande_porte": { "nom": "Porte de l'Est", "phrase": "La porte de l'Est est barrée." } },
++		{ "cote": "ouest", "place": 60.0, "large": 17.6, "passage": 7.8, "haut": 8.1,
++			"grande_porte": { "nom": "Porte de l'Ouest", "phrase": "La porte de l'Ouest est barrée." } },
++		{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" },
++		{ "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }
++	],
++	"_portes": "Les grandes portes. Le héros approche à « ouvre_m » : elle s'ouvre, si le pays est là. Elle se referme quand il est à « ferme_m ». « phrase_m » : d'où elle dit qu'elle est barrée. « detail_m » : au-delà, sa version simple. « barre_m » : la barre glisse d'autant dans le mur. « feu » : la lueur de ses deux braseros, sans ombre.",
++	"portes": {
++		"ouvre_m": 45.0,
++		"ferme_m": 90.0,
++		"phrase_m": 14.0,
++		"detail_m": 45.0,
++		"angle_deg": 72.0,
++		"herse_m": 1.2,
++		"barre_m": 7.8,
++		"duree_s": { "herse": 1.5, "battants": 2.6 },
++		"feu": { "force": 5.0, "portee_m": 16.0, "vu_m": 130.0 }
++	},
++	"_postes": "PROVISOIRE : les squelettes qui se tenaient au-delà du mur, ramenés à l'intérieur, groupe par groupe, au plus près : x, hauteur, z. Le nom vient de l'ordre de postes_ennemis.json.",
++	"postes": {
++		"Poste040": [-176.0, 0.07, -36.0],
++		"Poste041": [-178.32, 0.05, -37.9],
++		"Poste042": [44.0, 0.05, -181.0],
++		"Poste043": [45.37, 0.11, -178.33],
++		"Poste044": [-160.0, 0.06, 9.0],
++		"Poste045": [-1.0, 0.58, 146.0],
++		"Poste046": [-42.0, 0.06, -181.0],
++		"Poste047": [178.0, 0.05, -50.0],
++		"Poste051": [130.0, 0.48, 91.0],
++		"Poste052": [131.96, 0.42, 93.27],
++		"Poste053": [101.0, 0.05, -182.0],
++		"Poste054": [101.19, 0.17, -179.01],
++		"Poste055": [77.0, 0.13, 175.0],
++		"Poste056": [79.01, 0.16, 172.77],
++		"Poste057": [77.03, 0.05, 178.0],
++		"Poste058": [-118.0, 0.05, -181.0],
++		"Poste060": [-128.0, 0.08, 178.0],
++		"Poste061": [-130.22, 0.15, 175.99],
++		"Poste062": [-125.0, 0.05, 177.98],
++		"Poste063": [-180.0, 0.05, -77.0],
++		"Poste064": [-178.0, 0.05, 145.0],
++		"Poste065": [172.0, 0.05, 145.0],
++		"Poste066": [179.0, 0.05, -122.0],
++		"Poste067": [150.0, 0.11, 180.0],
++		"Poste068": [152.95, 0.08, 180.56],
++		"Poste069": [147.45, 0.06, 181.58],
++		"Poste070": [-181.0, 0.05, 181.0],
++		"Poste071": [-178.0, 0.05, -181.0],
++		"Poste072": [-180.6, 0.06, -179.51],
++		"Poste073": [181.0, 0.06, 180.0],
++		"Poste074": [178.23, 0.06, 181.14],
++		"Poste075": [179.0, 0.05, -180.0]
++	},
++	"pierre": {
++		"pierre": { "image": "res://assets/chateau_nord/pierre.webp", "relief": "res://assets/chateau_nord/pierre_relief.webp" },
++		"moellon": { "image": "res://assets/chateau_nord/moellon.webp", "relief": "res://assets/chateau_nord/moellon_relief.webp" },
++		"bois": { "image": "res://assets/chateau_nord/bois.webp", "relief": "res://assets/chateau_nord/bois_relief.webp" },
++		"metres_par_image": 3.0,
++		"mousse": "lichen.webp",
++		"teinte_mousse": [0.6, 0.58, 0.4],
++		"_au_loin": "Ce qu'il reste de sa couleur (rouge, vert, bleu) entre ces deux distances de la caméra (m) : le mur du fond passe derrière le château.",
++		"au_loin": [0.36, 0.35, 0.44],
++		"distances_au_loin": [30.0, 150.0]
++	},
++	"relief": {
++		"_": "« bord » : de tant à tant de mètres du centre, la montagne descend au niveau du sol. « chemins » : couloirs aplanis, sur « large » m de chaque côté puis « fondu » m de pente.",
++		"bord": [193.0, 203.0],
++		"dehors": 0.15,
++		"eau": -0.35,
++		"plat": 0.12,
++		"fondu": 12.8,
++		"chemins": [
++			{ "nom": "de la grande porte au lac", "large": 3.1, "points": [[57, -10], [53, -14], [53, -31], [57, -36], [67, -37.5], [71, -43], [72, -58], [73, -72], [74, -82]] },
++			{ "nom": "de la porte nord au lac", "large": 2.8, "points": [[93.7, -31], [93.7, -36], [90, -44], [80, -52], [72, -60]] }
++		],
++		"couleur_herbe": [40, 95, 16],
++		"couleur_terre": [66, 64, 54]
++	}
++}
+diff --git a/scripts/test_muraille.gd b/scripts/test_muraille.gd
+new file mode 100644
+index 000000000..4ae536418
+--- /dev/null
++++ b/scripts/test_muraille.gd
+@@ -0,0 +1,147 @@
++extends SceneTree
++## =============================================================================
++## test_muraille.gd — La muraille, le chemin du lac, et les deux autres cartes intactes
++## =============================================================================
++##   godot --headless --path . -s res://scripts/test_muraille.gd
++## Sans écran, on ne juge pas l'image.
++
++const Cartes := preload("res://scripts/cartes.gd")
++const Muraille := preload("res://scripts/muraille.gd")
++const Navigation := preload("res://scripts/navigation_ennemis.gd")
++
++var _echecs := 0
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _verifier(condition: bool, texte: String) -> void:
++	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
++	if not condition:
++		_echecs += 1
++
++
++func _ouvrir(carte: String) -> Node:
++	var avant := current_scene
++	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
++	change_scene_to_file(Cartes.CARTES[carte]["scene"])
++	for i in 900:
++		await process_frame
++		if current_scene != null and current_scene != avant \
++				and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"]:
++			break
++	for i in 10:
++		await physics_frame
++	return current_scene
++
++
++func _hauteur(carte: Node, x: float, z: float) -> float:
++	var rayon := PhysicsRayQueryParameters3D.create(Vector3(x, 60.0, z), Vector3(x, -20.0, z), 1)
++	rayon.exclude = [carte.get_node("Player").get_rid()]
++	var touche := (carte as Node3D).get_world_3d().direct_space_state.intersect_ray(rayon)
++	return touche.position.y if not touche.is_empty() else NAN
++
++
++func _lancer() -> void:
++	root.get_node("Sauvegarde").actif = false
++	print("\n-- Carte d'essai --")
++	var carte := await _ouvrir("essai")
++	var mur: Node = carte.get_node("Essais/Muraille")
++	var r: Dictionary = mur.reglages
++	_verifier(carte.scene_file_path == Cartes.CARTES["essai"]["scene"], "le nœud Muraille de la carte d'essai est là")
++	_verifier(mur.pieces.has("muraille_pan_a") and mur.pieces["muraille_coin"].size() == 4
++		and mur.pieces["muraille_tour"].size() > 25, "%d tours, 4 coins" % mur.pieces["muraille_tour"].size())
++	_verifier((mur.pieces["muraille_pan_a"] + mur.pieces["muraille_pan_b"]).all(func(ou: Transform3D) -> bool:
++		return ou.basis.get_scale().x > 0.7 and ou.basis.get_scale().x < 1.4), "les pans se suivent sans se chevaucher")
++
++	print("\n-- On n'en sort pas --")
++	var espace := (carte as Node3D).get_world_3d().direct_space_state
++	for sens: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
++		var trous := 0
++		for i in range(-195, 196, 5):
++			for haut: float in [3.0, 30.0, 60.0]:
++				var depart := sens * 185.0 + sens.cross(Vector3.UP) * i + Vector3.UP * haut
++				var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(depart, depart + sens * 40.0, 1 | 2 | 4))
++				trous += int(touche.is_empty())
++		_verifier(trous == 0, "vers %s : aucun trou, de 3 à 60 m de haut" % sens)
++
++	var restes := 0
++	for x in range(-245, 246, 5):
++		for z in range(-245, 246, 5):
++			if maxf(absf(x), absf(z)) > float(r["ligne"]) + float(r["epaisseur"]) / 2.0:
++				restes += int(not is_nan(_hauteur(carte, x, z)))
++	_verifier(restes == 0, "derrière le mur, rien où tenir debout (%d endroits)" % restes)
++
++	print("\n-- Le sol --")
++	_verifier(_hauteur(carte, 0.0, -198.0) < 1.5 and _hauteur(carte, -198.0, 60.0) < 1.5, "la montagne du bord est rabotée")
++	for chemin: Dictionary in r["relief"]["chemins"]:
++		var pire := 0.0
++		var points: Array = chemin["points"]
++		for i in range(1, points.size() - 1):
++			pire = maxf(pire, absf(_hauteur(carte, points[i][0], points[i][1])))
++		_verifier(pire < 0.6, "chemin %s : plat, à %.2f m près" % [chemin["nom"], pire])
++	var flottants := []
++	for corps: StaticBody3D in carte.find_children("Rocher*", "StaticBody3D", true, false) + carte.find_children("Tree*", "StaticBody3D", true, false):
++		var p := corps.global_position
++		if absf(mur.ecart(p.x, p.z)) > 0.05 and p.y > mur._lire(mur._apres, p.x, p.z) + 0.6:
++			flottants.append(corps.name)
++	_verifier(flottants.is_empty(), "aucun arbre ni rocher en l'air %s" % [flottants])
++
++	print("\n-- Personne derrière le mur --")
++	var postes: Array = get_first_node_in_group("postes_ennemis").obtenir_postes()
++	var dehors := postes.filter(func(p: Dictionary) -> bool:
++		return maxf(absf(p["position"].x), absf(p["position"].z)) > float(r["ligne"]) - 10.0)
++	_verifier(postes.size() >= 80 and dehors.is_empty(), "%d postes d'ennemis, tous dans la muraille" % postes.size())
++	var mal_poses: Array = r["postes"].keys().filter(func(nom: String) -> bool:
++		var ou: Array = r["postes"][nom]
++		return not absf(_hauteur(carte, ou[0], ou[2]) - ou[1]) < 0.5)
++	_verifier(mal_poses.is_empty(), "les %d ramenés sont posés sur le sol %s" % [r["postes"].size(), mal_poses])
++
++	print("\n-- Les ennemis passent --")
++	var nav := Navigation.pour(carte)
++	while not nav.est_prete():
++		await physics_frame
++	var route: PackedVector3Array = NavigationServer3D.map_get_path(nav._carte, Vector3(57.0, 0.2, -10.0), Vector3(73.0, 0.2, -76.0), true)
++	_verifier(route.size() > 1 and route[-1].distance_to(Vector3(73.0, 0.2, -76.0)) < 3.0, "de la grande porte au lac, par le chemin")
++
++	print("\n-- Une porte ouverte --")
++	var place := -75.0
++	var porte: Node3D = mur.get_node("PorteDuNord")
++	_verifier(absf(porte.global_position.x - place) < 0.1 and absf(porte.global_position.z + 203.0) < 0.1, "la porte de guerre est dans le mur du nord")
++	_verifier(get_nodes_in_group("portes_de_guerre").all(func(p: Node) -> bool: return not p.ouverte and not p.peut_s_ouvrir()),
++		"sans pays derrière, elle est fermée et le reste")
++	_verifier(get_nodes_in_group("portes_de_guerre").size() == 3, "trois portes : au nord, à l'est et à l'ouest")
++	for barree: Array in [["Porte de l'Est", Vector3(203.0, 0.0, 42.0)], ["Porte de l'Ouest", Vector3(-203.0, 0.0, 60.0)]]:
++		var elle: Node3D = get_nodes_in_group("portes_de_guerre").filter(func(p: Node) -> bool: return p.fiche["nom"] == barree[0])[0]
++		var dedans := elle.global_basis.z  # vers la carte
++		_verifier(elle.global_position.distance_to(barree[1]) < 0.1 and dedans.dot(-elle.global_position.normalized()) > 0.9, "%s : à sa place, tournée vers la carte" % barree[0])
++		_verifier(not elle.fiche.has("mene_a"), "%s : ne mène nulle part, ne s'ouvre jamais" % barree[0])
++		var libre := true
++		var ferme := true
++		for x: float in [-3.0, 0.0, 3.0]:
++			var devant := elle.global_position + elle.global_basis.x * x + Vector3.UP * 1.5
++			libre = libre and espace.intersect_ray(PhysicsRayQueryParameters3D.create(devant + dedans * 14.0, devant + dedans * 4.0, 1 | 4)).is_empty()
++			ferme = ferme and not espace.intersect_ray(PhysicsRayQueryParameters3D.create(devant + dedans * 4.0, devant - dedans * 8.0, 1)).is_empty()
++		_verifier(libre, "%s : rien devant elle" % barree[0])
++		_verifier(ferme, "%s : on n'y passe pas" % barree[0])
++	var passe := func(x: float, haut: float) -> bool:
++		return espace.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, haut, -190.0), Vector3(x, haut, -215.0), 1 | 2 | 4)).is_empty()
++	_verifier(not passe.call(place, 3.0) and not passe.call(place - 3.5, 3.0) and not passe.call(place + 3.5, 3.0), "fermée, on n'y passe pas")
++	porte.mettre(true)
++	await physics_frame
++	await physics_frame
++	_verifier(passe.call(place, 3.0) and passe.call(place - 2.2, 3.0) and passe.call(place + 2.2, 3.0), "ouverte, on y passe")
++	_verifier(not passe.call(place - 6.0, 3.0) and not passe.call(place + 6.0, 3.0) and not passe.call(place, 12.0)
++		and not passe.call(place, 60.0) and not passe.call(163.5, 3.0), "mais ni à côté, ni au-dessus, ni par l'arche de la rivière")
++
++	for autre: String in ["jeu", "jeanzantest"]:
++		print("\n-- Carte « %s » --" % autre)
++		carte = await _ouvrir(autre)
++		var absent := carte.get_node_or_null("Essais/Muraille")
++		_verifier(not Catalogue.systeme_actif(Muraille.SYSTEME) and (absent == null or absent.pieces.is_empty()), "pas de muraille")
++		_verifier(carte.get_node("Terrain/Sol/Mesh").mesh.resource_path == "res://scenes/terrain_mesh.res"
++			and carte.get_node("Terrain/Sol/Collision").shape.resource_path == "res://scenes/terrain_collision.res"
++			and is_equal_approx(carte.get_node("Terrain/MursInvisibles/Mur_Nord").position.z, -245.0), "le relief et les bords d'avant")
++	print("\nRESUME : %d échec(s)" % _echecs)
++	quit(1 if _echecs > 0 else 0)

@@ -164,3 +164,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-porte-de-l-eglise-coins`, commit 3a9a2ef28770b989f30a34aae605a0366cfb6d19.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/porte-de-l-eglise-coins.patch` (104 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## portes-est-ouest-2
+- **Quoi** : essai des portes sur toute leur largeur.
+- **D'où** : `chantier-portes-est-ouest-2`, commit 972f05362140823fc5bf6e159eca1ec5a8a68d32.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/portes-est-ouest-2.patch` (310 lignes). À relire et reposer à la main, pas à appliquer tel quel.
