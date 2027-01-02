@@ -8,11 +8,12 @@ extends RefCounted
 ## Les touches : celles du clavier liées aux actions, entrées par la fenêtre.
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 
 ## Marche vers chaque point de [param points] (monde), l'un après l'autre, jusqu'à
 ## [param arrive_m] de lui à plat. Une porte fermée à portée l'arrête : F, comme un joueur.
-## Faux s'il reste une seconde sans bouger, ou s'il n'arrive pas
+## Faux s'il reste une seconde sans bouger (étourdi, il attend comme un joueur), ou s'il n'arrive pas
 ## en [param max_s] secondes de jeu à un point. [param fini] : vrai, la marche s'arrête là, réussie
 ## (un passage pris, une étape passée).
 static func vers(heros: CharacterBody3D, points: Array, nom: String, arrive_m := 0.6, max_s := 60.0,
@@ -35,7 +36,8 @@ static func vers(heros: CharacterBody3D, points: Array, nom: String, arrive_m :=
 			if not is_instance_valid(heros):
 				Input.action_release("avancer")
 				return false
-			immobile = immobile + 1 if heros.global_position.distance_to(avant) < 0.01 else 0
+			immobile = immobile + 1 if heros.global_position.distance_to(avant) < 0.01 \
+				and not Etourdissement.est_etourdi(heros) else 0
 			avant = heros.global_position
 			images += 1
 			if immobile > Engine.physics_ticks_per_second / 2:
