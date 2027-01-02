@@ -1,0 +1,6 @@
+{
+"vaches": {"mots": "\\b(cow|cows|bull|ox|oxen|calf|cattle|highland cow|bison|yak|aurochs|zebu|buffalo)\\b", "sauf": "statue|sculpture|figur|relief|bust|skull|bone|skeleton|carving|bronze|ceramic|porcelain|bulldog|bulldozer|pit ?bull|red ?bull|bullet|bully|cowboy|buffalo wings|weathervane|milk carton|street ?fighter", "cats": ["animals-pets","nature-plants","characters-creatures"]},
+"moutons": {"mots": "\\b(sheep|ram|lamb|ewe|mouflon)\\b", "sauf": "statue|sculpture|figur|relief|bust|skull|bone|skeleton|carving|bronze|ceramic|porcelain|ram memory|dodge|ramp|horns? only|sheep ?girl|warrior|doll", "cats": ["animals-pets","nature-plants","characters-creatures"]},
+"chevres": {"mots": "\\b(goat|goats|ibex|chamois|kid goat)\\b", "sauf": "statue|sculpture|figur|relief|bust|skull|bone|skeleton|carving|bronze|ceramic|porcelain|simulator|goatee|horns? only|mixamo|nightmare|beast", "cats": ["animals-pets","nature-plants","characters-creatures"]},
+"cochons": {"mots": "\\b(pig|pigs|piglet|hog|swine|sow|boar|wild boar)\\b", "sauf": "statue|sculpture|figur|relief|bust|skull|bone|skeleton|carving|bronze|ceramic|porcelain|piggy|guinea|peppa|warthog|roast|balloon|flying", "cats": ["animals-pets","nature-plants","characters-creatures"]}
+}

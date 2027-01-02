@@ -1,0 +1,22 @@
+{
+ "uid": "aa7963bd254b41bea5784066f47c0bf6",
+ "nom": "Emberiza calandra",
+ "auteur": "Digital Archive of Natural History (DiNArDa)",
+ "compte": "disc3d",
+ "licence": "CC0",
+ "triangles": 149782,
+ "gestes": 0,
+ "likes": 171,
+ "vues_sketchfab": 6778,
+ "adresse": "https://sketchfab.com/3d-models/aa7963bd254b41bea5784066f47c0bf6",
+ "tags": [
+  "bird",
+  "photogtammetry"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 023)",
+ "sujet": "petits_oiseaux",
+ "ou_dans_le_jeu": "bruant proyer chantant sur un piquet au bord des champs",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
