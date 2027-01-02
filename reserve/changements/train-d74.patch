@@ -1,0 +1,157 @@
+diff --git a/scripts/bdd/data/a_tester.json b/scripts/bdd/data/a_tester.json
+index 362d676dc..d80d3f7ec 100644
+--- a/scripts/bdd/data/a_tester.json
++++ b/scripts/bdd/data/a_tester.json
+@@ -757,6 +757,12 @@
+ 					"trace": "\\[siege\\] .*48 cavaliers derrière la crête",
+ 					"commande": "/nuit charge"
+ 				},
++				{
++					"id": "siege_derniere_charge",
++					"texte": "La dernière charge : derrière le roi, à cheval",
++					"trace": "\\[siege\\] .*la dernière charge : .* part à cheval",
++					"commande": "/derniere_charge"
++				},
+ 				{
+ 					"id": "siege_coffre",
+ 					"texte": "Jamais vu : la nuit tenue, ouvre le coffre de l'aube",
+diff --git a/scripts/bdd/data/a_tester_details.json b/scripts/bdd/data/a_tester_details.json
+index 34ccb2106..e8994117f 100644
+--- a/scripts/bdd/data/a_tester_details.json
++++ b/scripts/bdd/data/a_tester_details.json
+@@ -116,8 +116,9 @@
+ 		"siege_echelles": {"faire": "Clic droit sur une échelle, en haut du mur.", "regarder": "As-tu le temps de courir d'un poste à l'autre ?"},
+ 		"siege_belier": {"faire": "Des pierres d'en haut, la brute, ou des étais.", "regarder": "Les trois réponses sont-elles claires ?"},
+ 		"siege_breche": {"faire": "Recule vers la cour haute.", "regarder": "Le mur qui tombe."},
+-		"siege_herse": {"faire": "Vite, les autres passent dessous.", "regarder": "La herse qui plie."},
++		"siege_herse": {"faire": "Abats la brute qui la soulève, avant qu'elle ne cède.", "regarder": "La herse qui plie."},
+ 		"siege_porte": {"faire": "Tiens la grande salle, abats le chef.", "regarder": "Le chef est-il assez fort ?"},
++		"siege_derniere_charge": {"faire": "Reste derrière le roi, à cheval, à travers l'armée. Au milieu, tiens.", "regarder": "La traversée, l'encerclement, les cavaliers qui tombent, puis le cor à l'aube."},
+ 		"siege_charge": {"faire": "Regarde la crête quand le jour se lève.", "regarder": "La charge des cavaliers."},
+ 		"siege_coffre": {"faire": "Choisis une pièce parmi trois.", "regarder": "La récompense vaut-elle la nuit ?"},
+ 		"son_cor_des_morts": {"faire": "Clique et écoute le cor des morts.", "regarder": "Fait-il peur ?"},
+diff --git a/scripts/bdd/data/chat_lisible.json b/scripts/bdd/data/chat_lisible.json
+index d0ef7606c..373ec3d7f 100644
+--- a/scripts/bdd/data/chat_lisible.json
++++ b/scripts/bdd/data/chat_lisible.json
+@@ -50,6 +50,7 @@
+ 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
+ 		"stop": {"famille": "combats", "exemple": "/stop"},
+ 		"nuit": {"famille": "combats", "exemple": "/nuit belier", "groupe": "lieu", "mots": {"nuit": "/nuit {suite}"}, "phrase": "au grand siège : la nuit repart de ce moment"},
++		"derniere_charge": {"famille": "combats", "exemple": "/derniere_charge", "groupe": "technique", "cachee": true, "phrase": "au grand siège : la nuit repart juste avant la dernière charge, derrière le roi"},
+ 		"histoire": {"famille": "deplacer", "exemple": "/histoire 5", "groupe": "lieu", "mots": {"histoire": "/histoire {suite}"}, "systeme": "histoire", "phrase": "au début d'une quête de l'histoire, avec le niveau et la mémoire du monde qui vont avec"},
+ 		"cale": {"famille": "deplacer", "exemple": "/cale", "groupe": "technique", "systeme": "histoire", "cachee": true, "phrase": "quête 5 : la scène de la cale, sur le pont du navire à quai, la trappe à ouvrir"},
+ 		"histoire_choix": {"famille": "reglages", "exemple": "/histoire_choix emmene", "groupe": "technique", "systeme": "histoire", "phrase": "choisit à la place du joueur, à une étape de choix de l'histoire"},
+diff --git a/scripts/bdd/data/mondes/grand_siege/nuit.json b/scripts/bdd/data/mondes/grand_siege/nuit.json
+index 04aaf222a..d83e6ab8a 100644
+--- a/scripts/bdd/data/mondes/grand_siege/nuit.json
++++ b/scripts/bdd/data/mondes/grand_siege/nuit.json
+@@ -4,8 +4,18 @@
+ 	"_graine": "0 : une nuit différente à chaque fois. Un autre nombre : toujours la même.",
+ 	"lumiere": {"exposition": 2.2, "exposition_a_l_aube": 1.0},
+ 	"_lumiere": "Une nuit lisible, pas noire : 2.2 rend la clarté de l'image acceptée le 29/12. Plus grand : plus clair.",
+-	"debout_max": 5,
+-	"_debout_max": "Ennemis debout à la fois, grimpeurs compris. Peu, mais solides.",
++	"debout_max": 12,
++	"_debout_max": "Vrais ennemis à la fois, grimpeurs, brutes et chef compris : les plus proches du héros. Les autres sont une foule simple (« flot »).",
++	"contre_le_heros_max": 5,
++	"_contre_le_heros_max": "De ces vrais ennemis, combien s'en prennent au héros à la fois (mission.gd, peut_poursuivre) : les autres montent aux murs, entrent, frappent nos soldats et nos portes ; celui que le héros frappe se retourne quand même. Deux au plus lèvent leur arme ensemble (« coups », tours_s). Les brutes et leur chef sont à part. Choix d'essai, à revoir.",
++	"flot": {
++		"dedans_max": 36, "gardees": 2, "vrai_m": 25, "marge_m": 5, "echange_s": 0.15,
++		"vitesse_m_s": 4.6, "cadence_s": 1.7, "degats": 8,
++		"clarte": 1.3, "feu": [0.24, 0.14, 0.06],
++		"porte": {"vague": [3, 4], "toutes_les_s": 8.0},
++		"breche": {"vague": [3, 5], "toutes_les_s": 8.0}
++	},
++	"_flot": "Ils entrent par vagues, trois de front (flot.gd). dedans_max : dans la place à la fois, vrais et simples. gardees : vraies places toujours libres, pour les échelles. vrai_m : au-delà, un vrai peut redevenir simple. marge_m : un simple ne prend la place d'un vrai que s'il est plus proche de tant. degats : ce qu'un coup retire à une porte, à la herse ou à un des nôtres. clarte, feu : la lumière des simples, qui ne prennent pas celle des torches (feu : leur lueur, la même partout) ; à 0,55 sans feu, ils étaient presque noirs dans la cour. Choix provisoire, vagues : à peu près ce que le héros, nos archers et nos lances abattent (à 6-9 toutes les 7 s par la brèche, la place restait pleine et tuer ne changeait rien).",
+ 	"heros": {
+ 		"niveau": 60, "rarete": "peu_commun",
+ 		"pieces": ["epee", "ecu", "casque", "cuirasse", "collier", "epaulieres", "cape", "brassards", "gantelets", "ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"],
+@@ -17,8 +27,8 @@
+ 	"_attente": "feux_s : les premiers feux au fond de la gorge. arret_s : ils s'arrêtent, tout se tait pendant silence_s, puis ils frappent le sol en cadence.",
+ 	"_armee_nombre": "pres : ceux qui ont un corps, les premiers rangs ; loin : des images plates, vingt fois moins chères.",
+ 	"armee": {"pres": 336, "loin": 3084, "feux_pour_dix": 2, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},
+-	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 4, "un_grimpeur_s": 6, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
+-	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte.",
++	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 6, "un_grimpeur_s": 2.5, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
++	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte. Choix provisoire : six grimpeurs, un toutes les 2,5 s (quatre toutes les 6 s avant le flot) ; à neuf toutes les 1,5 s, douze ennemis étaient sur les murs dès la troisième minute et enfonçaient la grande porte par-dedans.",
+ 	"postes": [
+ 		{"nom": "le poste de l'ouest", "x": -36},
+ 		{"nom": "le poste du milieu", "x": 0},
+@@ -68,8 +78,16 @@
+ 		]
+ 	},
+ 	"_traces": "Ce qui reste du combat. acte : 1 échelles, 2 bélier, 3 mine, 4 repli, 5 aube. zone : x, z d'un coin puis de l'autre. en_s : le lot arrive peu à peu. y (ou null) : sur un mur ; sinon la hauteur du terrain.",
+-	"defenseurs": {"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8]], "vie": 70, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 500},
+-	"_defenseurs": "Deux par poste. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle.",
++	"defenseurs": {
++		"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8], [1.9, 0, -0.6], [-1.2, 0, 0.9]], "archers": [[-2.6, 0, -0.9], [3.6, 0, -0.9], [-4.0, 0, -0.9]],
++		"reserve": [[-6.0, 7.05, 70.0], [-3.0, 7.05, 69.0], [0.0, 7.05, 68.6], [3.0, 7.05, 69.0], [6.0, 7.05, 70.0], [9.0, 7.05, 71.5], [-9.0, 7.05, 71.5], [0.0, 7.05, 71.2]],
++		"porte": [[10.0, 0, 0.6], [14.0, 0, 0.6], [10.8, 0, 2.2], [13.2, 0, 2.2]],
++		"renforts": {"nombre": 18, "releve_s": 20, "de": [0.0, 7.05, 66.0]},
++		"second_mur": {"x": [-30, -24, -20, -4, 0, 5, 10, 16, 22], "y": 7.05, "z": 45.9},
++		"arc": {"portee_m": 44, "bander_s": 1.0, "recharge_s": 2.6, "part": 0.08},
++		"frappe_s": 1.6, "frappe_part": 0.10, "coup_part": 0.5, "recul_m": 0.35, "bilan_s": 20, "salle_de_front": 8, "vie": 110, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 125
++	},
++	"_defenseurs": "Par poste, quatre hommes à la lance (places) et trois archers ; huit de plus tiennent le parvis (reserve) ; quatre lances derrière la grande porte (porte). renforts : une réserve de « nombre » hommes ; quand un poste a des tombés, un homme part de « de » et monte prendre la place, toutes les « releve_s » au plus, jusqu'à la chute du mur. Choix provisoires du 31/12 : plus de nôtres, qui se battent pour de vrai. Le mur tombé, les archers reprennent place au second_mur jusqu'à ce que la herse cède. arc.part, frappe_part : la part de vie qu'ils retirent à un soldat, dix fois moins à une brute ou au chef pour une flèche. Choix provisoire du 31/12 : 0.08 et 0.10, pour que les nôtres tuent pour de vrai sans le joueur (à 0.08 et 0.06, un poste seul ne tuait que trois ennemis par minute) ; un poste laissé seul finit quand même par tomber. releve_s : à 10 ou 15 s, un poste seul tenait plus de cinq minutes ; à 25 s, il tombait en 72 s. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle. coup_part : le moment de son geste « coupe » (de 0 à 1) où la lame passe et le coup porte ; recul_m : ce que recule celui qu'ils touchent ; bilan_s : une ligne au journal dit, toutes les tant de secondes, leurs coups, leurs tués et leurs tombés (choix provisoires).",
+ 	"grimpeurs": [
+ 		{"des_s": 0, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
+ 		{"des_s": 150, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
+@@ -83,7 +101,7 @@
+ 	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",
+ 	"porteurs_du_belier": {"pnj": ["squelette_hache", "squelette_bretteur"], "nombre": 6, "vie": 1.0, "releve_s": 20},
+ 	"_porteurs_du_belier": "De vrais squelettes, qu'on tue : à chaque mort le bélier perd une part de son allure (nombre de porteurs debout sur « nombre ») ; sans porteurs il s'arrête jusqu'à la relève, releve_s plus tard. vie : multiplie celle de la fiche. Choix d'essai, à revoir.",
+-	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "entrent_d_abord": 3, "entrent_s": 8, "devant_m": 1.4},
++	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "devant_m": 1.4},
+ 	"_porte": "coups : coups de bélier qu'elle encaisse ; etaye : en plus, si on l'a étayée avant l'assaut ; etai_s : le temps de remettre un étai, qui vaut un coup. dedans_vie : dégâts qu'un ennemi descendu dans la cour lui fait pour compter un coup. devant_m : son bois arrête qui vient du dehors tant de mètres avant lui, pour qu'aucun bras ni aucune arme ne passe de l'autre côté en frappant (PROVISOIRE, mesuré par test_rien_ne_depasse).",
+ 	"sortie": {"rentrer_s": 12, "poursuivants": 3},
+ 	"preparatifs": {
+@@ -95,29 +113,34 @@
+ 	},
+ 	"_preparatifs": "Pendant l'attente : il y a du temps pour trois sur cinq. pendant_l_assaut : se fait encore aux échelles et au bélier, sans se défendre. Le chaudron seul : les autres rendraient la nuit plus facile, à trancher (choix provisoire).",
+ 	"jeter_s": 0.9,
+-	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0, "ecrase_part": 0.5,
++	"herse": {"ou": [-12, 0, 45.6], "vie": 4200, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0, "ecrase_part": 0.5,
+ 		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 14, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70},
+ 		"butee_m": 3.0,
+ 		"chef": {"coups": 4, "secousse_m": 0.16},
+ 		"devant_m": 1.6
+ 	},
+-	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
++	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève cinq par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; soulevée, elle les retient encore tous, simples compris, et plie jusqu'à céder (choix provisoire du 31/12). Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle (devant sa boîte, devant_m : il s'y arrête pour la frapper), le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
+ 	"suite": {
+ 		"aube_s": 720,
+ 		"palit_avant_s": 180,
+-		"entrent_s": 6.5,
+-		"mine": {"pan": "mur_a_-12_0", "tremble_s": 340, "annonce_s": 5, "chute_s": 402, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9},
+-		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
++		"mine": {"pan": "mur_a_-12_0", "tremble_avant_s": 62, "annonce_s": 5, "chute_s": 402, "au_plus_tard_s": 520, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9,
++			"porteurs": {"pnj": "squelette_guerrier", "vie": 0.5, "debut_s": 270, "vagues": [1, 2, 3, 4], "entre_vagues_s": 28, "entre_porteurs_s": 1.2, "retard_par_tue_s": [14, 10, 7, 5, 3, 2],
++				"charges": 8, "meche_s": 14, "vitesse_m_s": 3.2, "depart_m": 40, "ecart_x_m": 9, "pied": [-12, -3.4], "pied_large_m": 3.0, "charge_haut_m": 1.75, "lueur": [0.32, 8.0, 2.6],
++				"lachee": {"saute_part": 0.6, "apres_s": [1.2, 3.5], "souffle_m": 4.5, "part_ennemis": 0.7, "part_heros": 0.2},
++				"cri": "La mine ! Tirez sur les porteurs !", "repere": "!"},
++			"_porteurs": "PROVISOIRE (mine.gd). Dès debut_s, des vagues de porteurs (vagues : combien, la dernière revient) partent toutes les entre_vagues_s, à depart_m du mur, et courent poser leur charge au pied du pan. charges : celles qu'il faut ; la dernière posée, la mèche brûle meche_s. Chaque porteur tué avant de poser recule la vague suivante de retard_par_tue_s (selon sa vague : de moins en moins). lueur : la flamme de la mèche, sa taille, la portée et la force de sa lumière. lachee : sa charge tombe, saute_part qu'elle saute, blessant les siens à souffle_m. Mesuré par test_mine_du_siege le 31/12 : personne ne tire 6:42, un sur deux abattu 8:05, tous abattus 8:40."},
++		"salle": {"ou": [0, 7, 78.6], "demi_large": 3.0, "vie": 8000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
+ 		"seigneur": {
+ 			"avant_l_aube_s": 110, "pnj": "seigneur_draugr", "echelle": 1.0, "vie": 1.25, "degats": 1.0,
+ 			"sinon": {"pnj": "squelette_hache_bouclier", "echelle": 1.6, "vie": 11.0, "degats": 1.7}
+ 		}
+ 	},
+-	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
++	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur ne tombe pas plus tôt, au_plus_tard_s : pas plus tard, même si aucune charge n'arrive (les deux décalés de retard_s si la brute du bélier a été battue) ; tremble_avant_s : le sol frissonne avant ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure (8000, choix provisoire : le flot la frappe à dix de front). aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
+ 	"moments": {
+ 		"attente": {"acte": 0, "heure": 0, "voir": "la nuit commence", "ou": [0, 0.2, 24]},
+ 		"echelles": {"acte": 0, "heure": 84, "voir": "échelle posée", "ou": [2.0, 9.1, 0.6]},
+ 		"belier": {"acte": 1, "heure": 258, "voir": "la porte prend un coup", "ou": [12.0, 9.1, 0.2], "belier_avance_s": 18},
++		"mine": {"acte": 1, "heure": 266, "voir": "un porteur de la mine sort", "ou": [-12.0, 9.1, 0.6]},
+ 		"breche": {"acte": 3, "heure": 392, "voir": "le mur tombe", "ou": [4.0, 0.2, 26]},
+ 		"herse": {"acte": 3, "heure": 430, "voir": "la brute soulève la herse", "ou": [-9.0, 7.1, 52.5], "herse_baissee": true},
+ 		"porte": {"acte": 3, "heure": 605, "voir": "le seigneur des morts entre", "ou": [0, 7.1, 66]},
+@@ -159,6 +182,6 @@
+ 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
+ 	"foule_mortelle": {"serre_m": 2.5, "marge_m": 3.0, "profondeur_m": 110, "chaussee_m": 7.0, "un_mort_m2": 2.6, "geste_s": 0.8, "autour": 6, "lisiere_m": 4.0, "ouvre_m": 3.5, "sortent": 3, "pnj": ["squelette_guerrier", "squelette_hache", "squelette_bretteur"]},
+ 	"_foule_mortelle": "Seul dehors au milieu de l'armée, le héros meurt d'un coup (foule_mortelle.gd), sans avertissement. marge_m : derrière le premier rang et loin des bords, on est dedans ; au pied du mur, entre le mur et l'armée et sur la chaussée du bélier (chaussee_m de part et d'autre, quand la foule s'écarte), on sort et on revient. serre_m : à cette distance les morts se referment (autour : combien sortent des rangs, pnj : lesquels) ; un_mort_m2 : la place d'un mort dans les rangs, pour les compter. geste_s : du geste au coup. lisiere_m : à moins de tant du premier rang, la foule s'ouvre de ouvre_m autour du héros (personne qu'il ne puisse frapper à portée de son arme) et sortent vrais morts en sortent pour se battre. Choix d'essai, à revoir.",
+-	"sons": {"cor_des_morts": "siege_cor_des_morts", "cor_du_mur": "siege_cor_du_mur", "cadence": "siege_cadence", "echelle": "siege_echelle", "belier": "siege_belier", "porte_tombe": "siege_porte_tombe", "pluie": "siege_pluie", "poste_pris": "siege_poste_pris", "mur_tremble": "siege_mur_tremble", "mur_tombe": "siege_mur_tombe", "cor_des_secours": "siege_cor_des_secours", "cloche_de_l_aube": "siege_cloche_de_l_aube", "cor_de_la_charge": "siege_cor_de_la_charge", "cri_de_la_charge": "siege_cri_de_la_charge", "galop": "siege_galop", "choc_de_la_charge": "siege_choc_de_la_charge", "defenseur_tombe": "siege_defenseur_tombe", "herse_soulevee": "siege_herse_soulevee", "herse_retombe": "siege_herse_retombe", "herse_frappee": "siege_herse_retombe", "tonnerre": "siege_tonnerre"},
++	"sons": {"cor_des_morts": "siege_cor_des_morts", "cor_du_mur": "siege_cor_du_mur", "cadence": "siege_cadence", "echelle": "siege_echelle", "belier": "siege_belier", "porte_tombe": "siege_porte_tombe", "pluie": "siege_pluie", "poste_pris": "siege_poste_pris", "mur_tremble": "siege_mur_tremble", "mur_tombe": "siege_mur_tombe", "cri_de_la_mine": "", "charge_saute": "", "cor_des_secours": "siege_cor_des_secours", "cloche_de_l_aube": "siege_cloche_de_l_aube", "cor_de_la_charge": "siege_cor_de_la_charge", "cri_de_la_charge": "siege_cri_de_la_charge", "galop": "siege_galop", "choc_de_la_charge": "siege_choc_de_la_charge", "defenseur_tombe": "siege_defenseur_tombe", "herse_soulevee": "siege_herse_soulevee", "herse_retombe": "siege_herse_retombe", "herse_frappee": "siege_herse_retombe", "tonnerre": "siege_tonnerre"},
+ 	"_sons": "Noms d'évènements de sons.json ou de sons_provisoires.json. Provisoires pour l'instant. pluie : une boucle qui suit la pluie du ciel ; tonnerre : après chaque éclair lointain."
+ }

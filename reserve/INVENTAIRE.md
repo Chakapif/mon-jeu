@@ -133,3 +133,12 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `creatures/duelliste` — « Paladin » (https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9), os renommés, taille et textures réduites, armure et cape assombries en jeu, gestes de KayKit (CC0) recopiés | DJMaesen (compte bumstrum) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué
   - gestes.res : gestes de KayKit Character Animations (CC0), recopies sur ce corps par
 - **Origine** : le pont est fait par le projet (`outils/pont_pierre.py`).
+
+## train-d74
+- **Quoi** : siège : la dernière charge et la foule de soldats simples.
+- **D'où** : `chantier-train-d74`, commit efd46061232968f2eda854bbb38c79c035006dc5.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/grand_siege/cheval/SOURCES.md`, `scripts/bdd/data/mondes/grand_siege/derniere_charge.json`.
+- **Changements** : `reserve/changements/train-d74.patch` (157 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-train-d74`.
+- **Étapes du travail** : Essai des soldats : la nuit perdue pendant la mesure ne l'arrête plus ; Essai du siège : un poste où il ne reste que deux hommes finit par tomber ; Essai du siège : l'autre attente garde sa durée ; Essai du siège : sept hommes sans renfort tiennent des minutes, puis cèdent ; Archer du siège : une constante de moins ; Siège : ce que nos soldats abattent ne laisse rien à fouiller, leurs signes cachaient la bataille (provisoire) ; Essai des moments du siège : la herse soulevée les retient ; Essai des soldats : les ennemis abattus se comptent par minute ; Siège : un ennemi loin du héros ne change plus de corps trois fois par seconde ; nos soldats cherchent leur ennemi cinq fois par seconde ; Essais du siège : les ennemis abattus disent si nos soldats comptent, et sans le héros la nuit se perd ; Essai du flot : joué sans les coups des nôtres ; Grand siège : la force des ennemis reste celle d'avant ; l'essai du flot se joue sans les coups des nôtres.
