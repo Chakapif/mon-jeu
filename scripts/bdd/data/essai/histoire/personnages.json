@@ -1,11 +1,13 @@
 {
-	"_lisez_moi": "Qui est qui dans l'histoire. « pnj » : son identifiant dans pnjs.json, s'il en a un sur la carte (mort, il disparaît de sa place). « taire_ses_quetes » : ses quêtes d'avant l'histoire se taisent ; « guide » : si on lui reparle, il redit l'étape en cours ; « repliques » : ce qu'il dit quand aucune étape ne l'attend, la première dont « si » est vrai (mémoire du monde, voir LISEZMOI.md). « place » : ce qu'on lit en cliquant là où il travaillait, une fois qu'il est parti ou mort, et avec « ouvre » le métier qui s'y fait encore (histoire/place_d_un_mort.gd). « reprend » : les morts dont il fait aussi le métier (un bouton pour le sien, un pour celui du mort) ; « phrase_reprise » : ce qu'il dit alors. Choix provisoires.",
+	"_lisez_moi": "Qui est qui dans l'histoire. « pnj » : son identifiant dans pnjs.json, s'il en a un sur la carte (mort, il disparaît de sa place). « taire_ses_quetes » : ses quêtes d'avant l'histoire se taisent ; « guide » : si on lui reparle, il redit l'étape en cours ; « repliques » : ce qu'il dit quand aucune étape ne l'attend, la première dont « si » est vrai (mémoire du monde, voir LISEZMOI.md). « place » : ce qu'on lit en cliquant sur son étal ou son lutrin une fois qu'il est mort, et avec « ouvre » le métier qui s'y fait encore (histoire/place_d_un_mort.gd). « reprend » : les morts dont il fait aussi le métier (un bouton pour le sien, un pour celui du mort) ; « phrase_reprise » : ce qu'il dit alors. Choix provisoires.",
 	"maelle": {"pnj": "pnj_villageoise", "nom": "Maëlle", "taire_ses_quetes": true, "guide": true, "repliques": [
 		{"si": {"mort:roland": true}, "texte": "Roland gravait les noms. Maintenant, c'est toi.", "voix": ""},
 		{"si": {"compte:precedent": true, "non:fait:reveil": true}, "texte": "Je me souviens de lui. Je me souviens de tous.", "voix": ""},
 		{"si": {}, "texte": "Il pleut toujours, ici.", "voix": ""}
 	]},
-	"gaspard": {"pnj": "pnj_marchand", "nom": "Gaspard", "repliques": [
+	"gaspard": {"pnj": "pnj_marchand", "nom": "Gaspard",
+		"place": {"noeud": "Essais/Marche/EtalPotions", "forme": "BlocTable", "nom": "l'étal de Gaspard", "texte": "Gaspard a ouvert la porte et n'est pas revenu. Isaure vend ses potions."},
+		"repliques": [
 		{"si": {"vu:registre": true}, "texte": "Tu me regardes comme les autres. Achète, ou va-t'en.", "voix": ""},
 		{"si": {}, "texte": "Des potions. Pour ceux qui veulent durer.", "voix": ""}
 	]},
@@ -15,6 +17,7 @@
 		{"si": {}, "texte": "Ma sœur est au village. Elle va venir.", "voix": ""}
 	]},
 	"thibault": {"pnj": "pnj_marchand_armures", "nom": "Thibault",
+		"place": {"noeud": "Essais/Marche/EtalArmures", "forme": "BlocTable", "nom": "l'étal de Thibault", "texte": "Personne n'a tenu la brèche. Thibault y est resté. Isaure vend ses armures."},
 		"reprend": ["roland"], "phrase_reprise": "Roland n'est plus là. Je t'entraînerai. Mal, mais je le ferai.", "repliques": [
 		{"si": {"fait:armee_reveillee": true}, "texte": "J'avais tort. Ça ne change rien. On se bat.", "voix": ""},
 		{"si": {}, "texte": "Un jour, on se battra pour de bon.", "voix": ""}

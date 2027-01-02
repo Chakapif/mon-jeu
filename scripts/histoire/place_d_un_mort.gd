@@ -2,15 +2,16 @@ extends Area3D
 ## =============================================================================
 ## place_d_un_mort.gd — À la place d'un mort : qui il était, et où est passé son métier
 ## =============================================================================
-## Le lutrin sans Mélusine : un joueur qui revient doit y lire ce qui s'est passé. Clic droit
+## Un étal sans marchand, le lutrin sans Mélusine : un joueur qui revient doit y lire ce qui s'est passé. Clic droit
 ## dessus : la fenêtre des conversations le dit et, si le métier se fait encore là (« ouvre »), un
 ## bouton y mène. Posée par histoire.gd quand il cache le mort, ôtée s'il revient.
 ## Fiche : « place » dans data/essai/histoire/personnages.json : « noeud » et « forme » (ce qu'on
 ## clique, sous la carte), « nom », « texte », « ouvre ».
+## L'étal d'un mort ne demande plus de bois : brûlé, il est rebâti sans le héros une fois le feu éteint.
 
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
-const MARGE := 0.14     # m : autour de ce qu'on clique
+const MARGE := 0.14     # m : juste devant la zone à réparer d'un étal (etals_pilles.gd)
 const PORTEE := 3.0     # m, du héros au bord de ce qu'on clique
 const HAUTEUR_TEXTE := 1.9
 
@@ -61,6 +62,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_invite.visible = a_portee() and not _dialogue().est_ouvert()
+	for etals: Node in get_tree().get_nodes_in_group(&"etals_pilles"):
+		etals.remettre_debout(str(mort.id_pnj))
 
 
 func a_portee() -> bool:

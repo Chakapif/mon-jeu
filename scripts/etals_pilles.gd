@@ -74,6 +74,15 @@ func bruler_le_plus_proche(depuis: Vector3) -> String:
 	return "Pillé et brûlé : %s." % une["nom"]
 
 
+## L'étal d'un marchand mort (histoire/place_d_un_mort.gd) : rebâti sans le héros ni son bois, une
+## fois le feu éteint. Celui qui a repris ses affaires (« reprend », personnages.json) a l'étal plein.
+func remettre_debout(id_pnj: String) -> void:
+	for etal: Etal in etals.values():
+		if etal.fiche["marchand"] == id_pnj and etal.est_pille() and not etal.brule():
+			etal.rebatir()
+			get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
 class Etal extends Node3D:
 	var corps: Node3D        # celui du marché
 	var fiche: Dictionary    # sa ligne des réglages
@@ -95,6 +104,9 @@ class Etal extends Node3D:
 			_noircir(true)
 			if _brule_encore():
 				_allumer(table.position)
+
+	func brule() -> bool:
+		return _feu != null
 
 	func est_pille() -> bool:
 		return fiche["marchand"] in get_node("/root/Joueur").marchand.pilles
