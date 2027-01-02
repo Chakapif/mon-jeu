@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mines/carte.gd" id="1_carte"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_heros"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="4_minimap"]
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="5_grande_carte"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue.tscn" id="6_dialogue"]
+[ext_resource type="Script" path="res://scripts/fenetre_marchand.gd" id="7_boutique"]
+[ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="8_outils"]
+[ext_resource type="PackedScene" path="res://scenes/objets_au_sol.tscn" id="9_objets"]
+[ext_resource type="PackedScene" path="res://scenes/pnj_amical.tscn" id="10_pnj"]
+[ext_resource type="PackedScene" path="res://scenes/coffre_personnel.tscn" id="11_coffre"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.008, 0.008, 0.012, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.52, 0.62, 1)
+ambient_light_energy = 0.72
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.008, 0.008, 0.012, 1)
+fog_density = 1.0
+fog_sky_affect = 0.0
+fog_height = 9.0
+fog_height_density = -0.13
+fog_depth_begin = 25.0
+fog_depth_end = 130.0
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_carte")
+carte = "mines"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 20, 0)
+light_color = Color(0.6, 0.7, 1, 1)
+light_energy = 0.12
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2_heros")]
+
+[node name="Hud" parent="." instance=ExtResource("3_hud")]
+
+[node name="Minimap" parent="." instance=ExtResource("4_minimap")]
+
+[node name="Carte" parent="." instance=ExtResource("5_grande_carte")]
+
+[node name="Boutique" type="CanvasLayer" parent="."]
+script = ExtResource("7_boutique")
+
+[node name="Dialogue" parent="." instance=ExtResource("6_dialogue")]
+
+[node name="Pnjs" type="Node3D" parent="."]
+
+[node name="Nain" parent="Pnjs" instance=ExtResource("10_pnj")]
+id_pnj = "pnj_villageoise"
+
+[node name="Marchand" parent="Pnjs" instance=ExtResource("10_pnj")]
+id_pnj = "pnj_marchand"
+
+[node name="CoffrePersonnel" parent="." instance=ExtResource("11_coffre")]
+
+[node name="ObjetsAuSol" parent="." instance=ExtResource("9_objets")]
+
+[node name="PanneauF1" parent="." instance=ExtResource("8_outils")]

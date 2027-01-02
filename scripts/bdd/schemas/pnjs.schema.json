@@ -102,6 +102,9 @@
      },
      "travail": {
       "type": "string"
+     },
+     "faire_le_mort": {
+      "type": "string"
      }
     },
     "additionalProperties": false
