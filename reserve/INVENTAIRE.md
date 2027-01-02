@@ -24,3 +24,12 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/metiers.patch` (227 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-metiers`.
 - **Étapes du travail** : Forgeron : un vrai marteau en main (Poly Haven, CC0), et les documents de l'essai ; Métiers : fichiers d'import, et le dépeçage dans le test des traces ; Métiers : test, fiche d'essai et documents ; Forgeron : retremper à l'enclume une pièce qu'on porte ; Équarrisseur : dépecer un corps, la dernière frappe décide de la matière ; Métiers : les matières, leurs icônes et tous les réglages.
+
+## classes-2
+- **Quoi** : le Sicaire : une façon de jouer par les ombres et les coupures.
+- **D'où** : `chantier-classes-2`, commit d344481c3c5386b6e66d414fe2ca7e4d4ea107e2.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/icones/classes/sicaire.svg`, `scripts/bdd/data/classes_jouables.json`, `scripts/bdd/data/fiches_essais/classes_jouables.json`.
+- **Changements** : `reserve/changements/classes-2.patch` (199 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-classes-2`.
+- **Étapes du travail** : Sicaire : la barre de souffle prend sa couleur dans chaque style d'interface, même changé en jeu ; Sicaire : la volte est une esquive pour les combats dynamiques ; documents laissés comme sur main ; Sicaire : entailles et gouttes plus grandes, voile sombre ; l'outil « attaque 1 en zone » ne vaut pas pour une classe ; Une volte peut éviter un coup de justesse, comme le dash ; Sicaire : souffle à 11 par seconde en combat et dos à × 1,6, après mesure ; Sicaire : gouttes montrées dès l'ouverture de la carte, nom réservé corrigé, test ajusté ; Document de la carte d'essai : le Sicaire ; Fiche d'essai du Sicaire : suivi dans l'issue #530 ; Sicaire : du sang seulement sur les vivants, de la poussière sur les autres ; Première classe au choix sur la carte d'essai : le Sicaire (à l'essai).

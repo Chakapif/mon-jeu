@@ -1,0 +1,199 @@
+diff --git a/assets/icones/CREDITS.md b/assets/icones/CREDITS.md
+index e7a9aeca8..3ee15812f 100644
+--- a/assets/icones/CREDITS.md
++++ b/assets/icones/CREDITS.md
+@@ -122,3 +122,9 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
+ | `talents/tir_en_eventail.svg` | [striking-arrows](https://game-icons.net/1x1/lorc/striking-arrows.html) | Lorc |
+ | `talents/tourbillon.svg` | [whirlwind](https://game-icons.net/1x1/lorc/whirlwind.html) | Lorc |
+ | `talents/vigueur.svg` | [heart-plus](https://game-icons.net/1x1/zeromancer/heart-plus.html) | Zeromancer |
++| `classes/piqure.svg` | [stiletto](https://game-icons.net/1x1/lorc/stiletto.html) | Lorc |
++| `classes/detourner.svg` | [sword-clash](https://game-icons.net/1x1/lorc/sword-clash.html) | Lorc |
++| `classes/volte.svg` | [backstab](https://game-icons.net/1x1/lorc/backstab.html) | Lorc |
++| `classes/rouvrir_plaies.svg` | [bleeding-wound](https://game-icons.net/1x1/lorc/bleeding-wound.html) | Lorc |
++| `classes/plaie.svg` | [drop](https://game-icons.net/1x1/lorc/drop.html) | Lorc |
++| `classes/sicaire.svg` | [cloak-dagger](https://game-icons.net/1x1/lorc/cloak-dagger.html) | Lorc |
+diff --git a/scripts/README_donnees.md b/scripts/README_donnees.md
+index efbff0651..6a4cefc80 100644
+--- a/scripts/README_donnees.md
++++ b/scripts/README_donnees.md
+@@ -41,6 +41,11 @@ En dehors des points de vie, il n'y a **que la mana**. Toutes les classes y
+ piochent, guerrier compris. Il n'y a volontairement pas de barre ni de champ
+ « énergie » : ne pas en ajouter.
+ 
++Seule exception, à l'essai : une classe choisie (système `classes_jouables`, carte
++d'essai) peut remplacer la mana par sa propre ressource. Elle passe par la même barre
++et les mêmes méthodes (`obtenir_mana`, `depenser_mana`…) : seuls changent son nom, sa
++couleur, son maximum et sa vitesse, écrits dans `data/classes_jouables.json`.
++
+ ## Classes de personnage
+ 
+ Une classe est une **entrée de données**, dans
+diff --git a/scripts/bdd/data/capacites.json b/scripts/bdd/data/capacites.json
+index 8955ce08b..f874fc6bd 100644
+--- a/scripts/bdd/data/capacites.json
++++ b/scripts/bdd/data/capacites.json
+@@ -605,5 +605,94 @@
+ 		"duree_action": 0.3,
+ 		"_rend_part": "part de la vie maximale",
+ 		"rend_part": 0.3
++	},
++	{
++		"_provisoire": "le Sicaire (classes_jouables.json) : tous les chiffres sont à régler en jouant. Les dégâts suivent regle_degats.json",
++		"id": "piqure",
++		"nom": "Piqûre",
++		"explication": "Un coup sec qui ouvre une plaie. Dans le dos : {plaies_de_dos} plaies, et {rend_de_dos} de souffle rendu.",
++		"icone": "res://assets/icones/classes/piqure.svg",
++		"type": "physique",
++		"systeme": "classes_jouables",
++		"son": "coup_rapide",
++		"cout_mana": 15,
++		"delai_recharge": 0.9,
++		"animation": "1H_Melee_Attack_Stab",
++		"effet": "frappe",
++		"visee": "ennemi_proche",
++		"delai_impact": 0.18,
++		"duree_action": 0.35,
++		"portee": 2.6,
++		"marge_impact": 2.0,
++		"hauteur_max": 4.0,
++		"degats": 36,
++		"plaies": 1,
++		"plaies_de_dos": 2,
++		"rend_de_dos": 10
++	},
++	{
++		"_geste": "les deux mains sur l'arme, comme la parade des styles. Pas de « modele » : aucun bouclier ne se montre",
++		"id": "detourner",
++		"nom": "Détourner",
++		"explication": "Pare tout pendant {duree_blocage} s. Un coup paré rend du souffle et t'ouvre le dos de l'ennemi.",
++		"icone": "res://assets/icones/classes/detourner.svg",
++		"type": "physique",
++		"systeme": "classes_jouables",
++		"son": "blocage_leve",
++		"cout_mana": 0,
++		"delai_recharge": 3.0,
++		"animation": "2H_Melee_Idle",
++		"effet": "blocage",
++		"survie": true,
++		"duree_blocage": 0.8
++	},
++	{
++		"_vitesse": "m/s le long du chemin vers le dos ; « duree » et « duree_max » bornent le temps (s). « ecart_dos » : m entre le héros et le bord de l'ennemi à l'arrivée. « distance » : m de l'esquive",
++		"id": "volte",
++		"nom": "Volte",
++		"explication": "Passe dans le dos de ta cible, à {portee} m au plus. En courant ailleurs : une esquive de {distance} m.",
++		"icone": "res://assets/icones/classes/volte.svg",
++		"type": "physique",
++		"systeme": "classes_jouables",
++		"son": "dash",
++		"cout_mana": 0,
++		"delai_recharge": 2.0,
++		"animation": "Dodge_Forward",
++		"effet": "volte",
++		"visee": "devant",
++		"delai_impact": 0.0,
++		"duree_action": 0.3,
++		"portee": 14.0,
++		"portee_auto": 9.0,
++		"hauteur_max": 3.0,
++		"vitesse": 38.0,
++		"duree": 0.3,
++		"duree_max": 0.55,
++		"ecart_dos": 1.4,
++		"distance": 6.0
++	},
++	{
++		"_degats": "ceux de cinq plaies ; moins de plaies, moins de dégâts, en proportion",
++		"id": "rouvrir_plaies",
++		"nom": "Rouvrir les plaies",
++		"explication": "Rouvre d'un coup toutes les plaies de ta cible. Bien plus fort avec cinq plaies, et dans le dos.",
++		"icone": "res://assets/icones/classes/rouvrir_plaies.svg",
++		"type": "physique",
++		"systeme": "classes_jouables",
++		"son": "coup_puissant",
++		"cout_mana": 25,
++		"delai_recharge": 5.0,
++		"animation": "1H_Melee_Attack_Slice_Diagonal",
++		"effet": "frappe",
++		"visee": "ennemi_proche",
++		"delai_impact": 0.25,
++		"duree_action": 0.5,
++		"portee": 2.6,
++		"marge_impact": 2.0,
++		"hauteur_max": 4.0,
++		"degats": 200,
++		"rouvre_les_plaies": true,
++		"facteur_de_dos": 1.6,
++		"interrompt": true
+ 	}
+ ]
+diff --git a/scripts/bdd/data/combats_dynamiques.json b/scripts/bdd/data/combats_dynamiques.json
+index 63c3555dc..e6bf9ccfa 100644
+--- a/scripts/bdd/data/combats_dynamiques.json
++++ b/scripts/bdd/data/combats_dynamiques.json
+@@ -9,7 +9,7 @@
+ 	"_arret": "Arrêt sur image quand le coup touche. Le héros peut toujours bouger, attaquer et esquiver.",
+ 	"arret": { "leger_s": 0.05, "fort_s": 0.09 },
+ 	"_forts": "Les coups forts ; tous les autres sont légers.",
+-	"forts": ["coup_puissant", "tir_puissant", "boule_de_feu", "foudre"],
++	"forts": ["coup_puissant", "tir_puissant", "boule_de_feu", "foudre", "rouvrir_plaies"],
+ 	"_secousse": "Tremblement de l'écran, en mètres devant la caméra. De loin, il faiblit jusqu'à portee_m. F1 le règle.",
+ 	"secousse": { "leger_m": 0.02, "fort_m": 0.07, "heros_touche_m": 0.04, "duree_s": 0.25, "par_s": 16.0, "portee_m": 20.0 },
+ 	"_reaction": "L'ennemi touché bascule dans le sens du coup.",
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index e1ebfaf01..a7f9a4db6 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -79,5 +79,6 @@
+ 	"une_potion_a_la_fois": true,
+ 	"deux_qualites": true,
+ 	"murs_cassables": true,
+-	"themes_interface": true
++	"themes_interface": true,
++	"classes_jouables": true
+ }
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index 81a231a1f..facb2a524 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -93,5 +93,6 @@
+ 	"styles": false,
+ 	"ameliorations": false,
+ 	"assauts": false,
+-	"touche_5_etourdi": false
++	"touche_5_etourdi": false,
++	"classes_jouables": false
+ }
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index 02fdb244a..9ae0208ee 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -37,6 +37,7 @@
+ 	"murs_cassables": ["essai"],
+ 	"coffres_des_tours": ["essai"],
+ 	"tours_du_nord": ["essai"],
++	"classes_jouables": ["essai"],
+ 	"styles": ["jeanzantest"],
+ 	"ameliorations": ["jeanzantest"],
+ 	"blancs_en_or": ["jeanzantest"],
+diff --git a/scripts/bdd/schemas/capacites.schema.json b/scripts/bdd/schemas/capacites.schema.json
+index ee2f030e0..fd24f054b 100644
+--- a/scripts/bdd/schemas/capacites.schema.json
++++ b/scripts/bdd/schemas/capacites.schema.json
+@@ -147,7 +147,15 @@
+    "retour_s": {"type": "number", "minimum": 0},
+    "rend_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "ralentit_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+-   "ralentit_s": {"type": "number", "minimum": 0}
++   "ralentit_s": {"type": "number", "minimum": 0},
++   "plaies": {"type": "integer"},
++   "plaies_de_dos": {"type": "integer"},
++   "rend_de_dos": {"type": "integer"},
++   "rouvre_les_plaies": {"type": "boolean"},
++   "facteur_de_dos": {"type": "number"},
++   "vitesse": {"type": "number"},
++   "duree_max": {"type": "number"},
++   "ecart_dos": {"type": "number"}
+   },
+   "additionalProperties": false,
+   "required": [

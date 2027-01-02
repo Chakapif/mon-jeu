@@ -1,0 +1,33 @@
+{
+	"_lisez_moi": "Les classes que l'on choisit (système « classes_jouables », carte d'essai seulement). Sans classe choisie, le héros reste celui d'avant. « sorts » : ses capacités, dans l'ordre de la barre (capacites.json) ; ceux que donne le tronc « Pour tous » de l'arbre de talents s'ajoutent. « equivalents » : ce que lance la classe quand le jeu demande une capacité du héros d'avant (les pilotes des combats, par exemple). « ressource » : ce qui remplace la mana ; « maximum » ne suit ni le niveau ni l'équipement, les vitesses sont par seconde, hors combat et en combat. « part_de_vie » : part de la vie du héros d'avant. « composant » : le script de ce que la classe fait de spécial (classe_jouable.gd). « regles » : ses nombres à elle. Tout est provisoire : le game designer tranche.",
+	"classes": [
+		{
+			"id": "sicaire",
+			"nom": "Sicaire",
+			"phrase": "La lame dans le dos : ouvre des plaies, passe derrière, rouvre tout d'un coup.",
+			"icone": "res://assets/icones/classes/sicaire.svg",
+			"composant": "res://scripts/sicaire.gd",
+			"part_de_vie": 0.9,
+			"sorts": ["piqure", "detourner", "volte", "rouvrir_plaies"],
+			"equivalents": {"coup_rapide": "piqure", "coup_puissant": "piqure", "blocage": "detourner", "dash": "volte"},
+			"ressource": {
+				"nom": "souffle",
+				"couleur": "#a8905c",
+				"maximum": 100,
+				"par_seconde": 25,
+				"par_seconde_en_combat": 11
+			},
+			"regles": {
+				"_": "« plaies_max » plaies au plus par ennemi, refermées « plaies_s » secondes après la dernière. « demi_angle_dos » : degrés de chaque côté du dos. Après une volte ou un coup paré, tous ses coups comptent comme dans le dos pendant « ouverture_volte_s » ou « ouverture_parade_s » : c'est ce qui le rend jouable contre un boss sans dos. « surprise_s » : temps que met un ennemi ordinaire à se retourner après une volte. « saignent » : familles ou identifiants (pnjs.json) d'où sort du sang ; des autres, de la poussière.",
+				"plaies_max": 5,
+				"plaies_s": 8.0,
+				"demi_angle_dos": 75,
+				"ouverture_volte_s": 1.5,
+				"ouverture_parade_s": 2.0,
+				"surprise_s": 0.8,
+				"parade_rend": 40,
+				"saignent": ["dragon", "elephant", "gardien_ogre", "gardien_yeti", "gardien_geant"]
+			}
+		}
+	]
+}
