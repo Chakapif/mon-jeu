@@ -1,0 +1,61 @@
+diff --git a/outils/serveur/cote-serveur/jeu.py b/outils/serveur/cote-serveur/jeu.py
+index fabd4fb21..92e171af2 100755
+--- a/outils/serveur/cote-serveur/jeu.py
++++ b/outils/serveur/cote-serveur/jeu.py
+@@ -10,6 +10,9 @@ from datetime import datetime
+ from zoneinfo import ZoneInfo
+ from concurrent.futures import ThreadPoolExecutor
+ J=os.path.dirname(os.path.dirname(os.path.realpath(__file__))); os.chdir(J)
++sys.path.insert(0,os.path.dirname(os.path.realpath(__file__)))
++try: import empreintes   # ne pas rejouer un test vert dont rien de ce qu'il lit n'a changé ; absent ou cassé : tout se rejoue
++except Exception: empreintes=None
+ LIMITES=os.path.join(os.path.dirname(os.path.realpath(__file__)),'limites')   # la seule source des nombres, partagée avec « tranche »
+ LIM={m[1]:int(m[2]) for m in re.finditer(r'^([A-Z_]+)=(\d+)',open(LIMITES).read(),re.M)}
+ MEM_TOUT,FILS_MAX,FILS_MIN=LIM['MEMOIRE_GO']*1024,LIM['FILS_MAX'],LIM['FILS_MIN']
+@@ -161,7 +164,7 @@ def preparer():
+     if not q['taches']: sys.exit('aucun test trouvé')
+     if q.get('tous'):   # les plus longs d'abord : sinon le dernier parti fait attendre tout le lot
+         P=json.loads(lire('file/passe.json','{}') or '{}'); q['taches'].sort(key=lambda t:-max((x[0] for x in P.get(nom_test(t['cmd']),())),default=0))
+-    base=dict(photo=photo,commit=c if not q.get('commit') or c==q['bases'][0] else f"{c[:12]}, dossier du PC posé sur {q['bases'][0]}",avec=avec,dossier_pc=q.get('dossier_pc'),vers=q.get('vers'),maison_pc=q['maison_pc'],proprietaire=propr,branche=q.get('branche') or '',ici=q.get('ici'),reseau=bool(q.get('reseau')),depose=time.time(),nb=len(q['taches']))
++    base=dict(photo=photo,commit=c if not q.get('commit') or c==q['bases'][0] else f"{c[:12]}, dossier du PC posé sur {q['bases'][0]}",git_commit=c,avec=avec,dossier_pc=q.get('dossier_pc'),vers=q.get('vers'),maison_pc=q['maison_pc'],proprietaire=propr,branche=q.get('branche') or '',ici=q.get('ici'),reseau=bool(q.get('reseau')),depose=time.time(),nb=len(q['taches']))
+     for t in q['taches']:
+         if not (0<int(t['mem'])<=LIM['TACHE_MAX_GO']*1024 and 0<int(t['fils'])<=FILS_MAX): sys.exit(f"refus : {t['mem']} Mo et {t['fils']} fils, au plus {LIM['TACHE_MAX_GO']*1024} et {FILS_MAX}")
+     premiere=bool(q.get('premiere')); permises=(lire('file/mise-au-point','') or '').split()
+@@ -188,8 +191,13 @@ def preparer():
+             n=numero(); i=f'import-{cle}-{n:06d}'; deposer(0,n,dict(base,id=i,nom='import',genre='import',cle=cle,lot=None,limite=0,cmd=[],env={},**IMPORT))
+         os.makedirs(f'{LOT}/{lot}')
+         for t in q['taches']:
+-            n=numero(); i=f"{n:06d}-{nom(t['nom'])}"; ids.append(i)
+-            deposer(0 if q.get('priorite') else 1,n,dict(base,id=i,nom=t['nom'],genre='tache',cle=cle,lot=lot,premiere=premiere,limite=int(q.get('a_la_fois') or LIM['TESTS_PAR_LOT']),cmd=t['cmd'],env=t.get('env',{}),mem=int(t['mem']),fils=min(large,int(t['fils'])),duree=int(t['duree']),blender=not nom_test(t['cmd']) and parle_de_blender(t)))
++            n=numero(); i=f"{n:06d}-{nom(t['nom'])}"; ids.append(i); e,v,ctl=None,None,False
++            if empreintes and c and nom_test(t['cmd']) and not t.get('env') and not premiere:
++                try: e,v,ctl=empreintes.deja_vert(G,c,nom_test(t['cmd']),q)
++                except Exception as x: print('calcul : empreinte illisible, le test est joué :',repr(x)[:200],file=sys.stderr); e,v,ctl=None,None,False
++            dd=dict(base,id=i,nom=t['nom'],genre='tache',cle=cle,lot=lot,premiere=premiere,limite=int(q.get('a_la_fois') or LIM['TESTS_PAR_LOT']),cmd=t['cmd'],env=t.get('env',{}),mem=int(t['mem']),fils=min(large,int(t['fils'])),duree=int(t['duree']),blender=not nom_test(t['cmd']) and parle_de_blender(t),controle_empreinte=ctl,empreinte=e)
++            if v: sauter(0 if q.get('priorite') else 1,n,dd,v)
++            else: deposer(0 if q.get('priorite') else 1,n,dd)
+         ecrire(f'{LOT}/{lot}.json',json.dumps(dict(ids=ids,proprietaire=propr,debut=time.time()))); rep=json.dumps(dict(lot=lot,ids=ids,import_pret=pret,secondes=round(time.time()-t0,1)))
+         if jeton: jeton.write(rep); jeton.flush()
+     print(rep,flush=True)
+@@ -295,6 +303,11 @@ def trouver_tests(c,motifs):
+     return vrais_tests(c,L)
+ def deposer(prio,n,d):
+     T=f"{TAC}/{d['id']}"; d['prio']=prio; os.makedirs(T); ecrire(T+'/demande.json',json.dumps(d)); open(T+'/sortie.txt','a').close(); open(f"{ATT}/{prio}-{n:06d}-{d['id']}",'w').close()
++def sauter(prio,n,d,v):
++    """Un test vert dont rien de ce qu'il lit n'a changé : fini tout de suite, vert, sans place dans la file (empreintes.py)."""
++    T=f"{TAC}/{d['id']}"; d.update(prio=prio,saute=True); os.makedirs(T); ecrire(T+'/demande.json',json.dumps(d))
++    ecrire(T+'/sortie.txt',f"calcul : VERT SANS ÊTRE REJOUÉ : rien de ce que ce test lit n'a changé depuis son vert {v['id']} (commit {v['commit'][:12]}).\n  Un sur vingt est rejoué quand même pour vérifier l'empreinte. Le lot de l'intégrateur (--priorite) et --tous rejouent tout.\n")
++    ecrire(T+'/mesures.json',json.dumps(dict(duree=0,cpu_s=0,memoire_mo=0,attente=0,code=0,saute=v['id']))); finir(d['id'],0)
+ 
+ # ---------- ce que les tâches passées ont pris ----------
+ PASSE={}; COURT,PLACES=300,3   # moins de cinq minutes : le couloir, trois places toujours gardées
+@@ -397,6 +410,9 @@ def finir(i,code,texte=None):
+         ecrire(b+'.fin',f"{code} {s} {m.get('memoire_mo',0)}Mo {i}\n")
+     if PASSE and retenir(d,m,code): ecrire('file/passe.json',json.dumps(PASSE))
+     ecrire(f'{TAC}/{i}/code',str(code)); tracer(i,code)
++    if empreintes and nom_test(d['cmd']) and not d.get('saute'):
++        try: empreintes.apres(G,nom_test(d['cmd']),d,code,f'{TAC}/{i}',noter)
++        except Exception as x: noter('EMPREINTE','erreur',nom_test(d['cmd']),repr(x)[:200],i)
+     if (d['nb']<=5 or code or d['genre']=='import') and not (code==130 and d['nb']>5): noter(quoi,d['proprietaire'],d['nom'],f'code {code}',f'{s} s',f"{m.get('memoire_mo',0)} Mo",i)
+     if d['nb']>5 and d['lot']:
+         a=avance(d['lot'])

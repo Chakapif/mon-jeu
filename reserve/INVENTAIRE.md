@@ -129,3 +129,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/tests_groupes/arbre.gd`, `outils/tests_groupes/essai_casse_bloque.gd`, `outils/tests_groupes/essai_casse_echec.gd`, `outils/tests_groupes/essai_casse_erreur.gd`, `outils/tests_groupes/essai_casse_tombe.gd`, `outils/tests_groupes/essai_nomme_un_singleton.gd`, `outils/tests_groupes/essai_propre.gd`, `outils/tests_groupes/essai_salir.gd`, `outils/tests_groupes/grouper.py`, `outils/tests_groupes/lanceur.gd`, `outils/tests_groupes/pilote.gd`, `outils/tests_groupes/sonde.gd`.
 - **Pas repris** : `outils/tests_groupes/liste.txt (écarté au contrôle)`, `outils/tests_groupes/preuve.txt (écarté au contrôle)`.
+
+## tests-efficaces-empreintes
+- **Quoi** : ne pas rejouer un essai dont rien n'a changé.
+- **D'où** : `chantier-tests-efficaces-empreintes`, commit afbdc39819866e9ed35811f90f9e7b5d6462b3ac.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/serveur/cote-serveur/dans-cage/lectures.py`, `outils/serveur/cote-serveur/empreintes.py`, `outils/serveur/sonde_existe.gd`, `outils/serveur/sonde_existe.py`, `outils/serveur/test_empreintes.py`, `outils/serveur/test_empreintes_pieges.py`.
+- **Changements** : `reserve/changements/tests-efficaces-empreintes.patch` (61 lignes). À relire et reposer à la main, pas à appliquer tel quel.
