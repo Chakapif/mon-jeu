@@ -136,3 +136,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/serveur/cote-serveur/dans-cage/lectures.py`, `outils/serveur/cote-serveur/empreintes.py`, `outils/serveur/sonde_existe.gd`, `outils/serveur/sonde_existe.py`, `outils/serveur/test_empreintes.py`, `outils/serveur/test_empreintes_pieges.py`.
 - **Changements** : `reserve/changements/tests-efficaces-empreintes.patch` (61 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## tests-efficaces-import
+- **Quoi** : mesurer et reprendre un import figé.
+- **D'où** : `chantier-tests-efficaces-import`, commit 65a544211eeddaa201b2c0e5e5b235a273a80857.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/serveur/mesurer_import.py`, `outils/serveur/sons_charges.gd`, `outils/serveur/test_import_fige.py`.
+- **Changements** : `reserve/changements/tests-efficaces-import.patch` (44 lignes). À relire et reposer à la main, pas à appliquer tel quel.

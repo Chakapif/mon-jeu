@@ -1,0 +1,44 @@
+diff --git a/outils/serveur/cote-serveur/jeu.py b/outils/serveur/cote-serveur/jeu.py
+index fabd4fb21..54fdad981 100755
+--- a/outils/serveur/cote-serveur/jeu.py
++++ b/outils/serveur/cote-serveur/jeu.py
+@@ -806,6 +806,18 @@ def cage(d,T):
+     a+=['--chdir',ou,'--clearenv']
+     for k,v in env.items(): a+=['--setenv',k,v]
+     return a+['--']
++FIGE_IMPORT=120   # un import qui n'écrit plus rien depuis deux minutes est figé (des centaines de petits sons importés ensemble)
++def attendre_import(p,sortie,limite):
++    """Le code de l'import ; None s'il est figé : plus une ligne dans sa sortie depuis FIGE_IMPORT secondes (il est alors arrêté)."""
++    taille=-1; vu=time.time()
++    while True:
++        try: return p.wait(min(5,max(.1,limite-time.time())))
++        except subprocess.TimeoutExpired:
++            if time.time()>=limite: raise
++        try: n=os.path.getsize(sortie)
++        except OSError: n=0
++        if n!=taille: taille,vu=n,time.time()
++        elif time.time()-vu>FIGE_IMPORT: p.kill(); p.wait(); return None
+ def executer(i):
+     T=f'{J}/{TAC}/{i}'; vie=verrou(T+'/vie'); d=dem(i)
+     for s in ('haut','travail','maison/.local/share/mon-jeu-tools','maison/.cache/mon-jeu-tests','tmp'): os.makedirs(f'{T}/{s}',exist_ok=True)
+@@ -820,10 +832,16 @@ def executer(i):
+         k=[x for x in os.listdir(IMP) if os.path.exists(f'{IMP}/{x}/ok')]
+         if k: b=max(k,key=lambda x:os.stat(f'{IMP}/{x}/ok').st_mtime); print('import : part de',b,flush=True); subprocess.run(['cp','-a','--reflink=auto',f'{IMP}/{b}/couche/.godot',T+'/haut/'],check=True)
+         cmd=['godot','--headless','--path','.','--import']
+-    t=time.time(); p=subprocess.Popen(cage(d,T)+cmd,stdin=subprocess.DEVNULL); fin=[]
+-    signal.signal(signal.SIGTERM,lambda *_:(fin.append(130 if os.path.exists(T+'/arret') else 137),p.kill()))
+-    try: c=p.wait(d['duree'])
+-    except subprocess.TimeoutExpired: p.kill(); p.wait(); c=124; print(f"calcul : arrêté, durée maximale de {d['duree']} s dépassée",flush=True)
++    t=time.time(); fin=[]; P=[]
++    signal.signal(signal.SIGTERM,lambda *_:(fin.append(130 if os.path.exists(T+'/arret') else 137),[q.kill() for q in P]))
++    for fois in (1,2):   # un import figé est arrêté et rejoué une fois, d'où il en était
++        p=subprocess.Popen(cage(d,T)+cmd,stdin=subprocess.DEVNULL); P[:]=[p]
++        try: c=p.wait(d['duree']) if d['genre']!='import' else attendre_import(p,T+'/sortie.txt',t+d['duree'])
++        except subprocess.TimeoutExpired: p.kill(); p.wait(); c=124; print(f"calcul : arrêté, durée maximale de {d['duree']} s dépassée",flush=True)
++        if c is not None or fin: break
++        print(f"calcul : import figé, aucune ligne neuve depuis {FIGE_IMPORT} s"+(" : arrêté, rejoué une fois" if fois==1 else " une deuxième fois : arrêté pour de bon"),flush=True)
++        noter('IMPORT FIGÉ',d['proprietaire'],d['nom'],f'aucune ligne neuve depuis {FIGE_IMPORT} s','rejoué une fois' if fois==1 else 'figé deux fois, arrêté',i)
++        c=124
+     if fin: c=fin[0]
+     c=128-c if c<0 else c
+     g='/sys/fs/cgroup'+open('/proc/self/cgroup').read().strip().split('::')[1]   # les compteurs de notre propre tâche, rien d'autre
