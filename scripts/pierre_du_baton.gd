@@ -76,9 +76,8 @@ func _preparer(arme: Node3D, fiche: Dictionary, joueur: Node) -> void:
 	_regler()
 
 
-# Une fumée fine et bleutée qui monte lentement en s'enroulant autour de la pierre. Elle
-# suit le bâton sans traîner (elle vit dans les axes de la pierre, gardés droits) : en
-# courant, en frappant, au dos. Planche d'images et shader : ceux de la fumée du draugr.
+# Une fumée gris-bleu qui monte lentement en s'enroulant autour de la pierre, et traîne derrière
+# le bâton quand il bouge. Planche d'images : celle des autres fumées du jeu.
 func _preparer_la_fumee() -> void:
 	var f: Dictionary = _fiche["fumee"]
 	# Une matière éclairée comme le reste : la fumée prend la lumière (le soleil, la lampe de la
