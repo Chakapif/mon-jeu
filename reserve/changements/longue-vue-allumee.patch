@@ -1,0 +1,509 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index fd7fe5651..687b6c777 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -2170,12 +2170,11 @@ Deux meubles pour ta maison, un seul de chaque. Le lit : après une mort, tu rep
+ Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est donné au début de chaque partie, ne se trouve, ne s'achète et ne se vend nulle part, et a son emplacement dans le profil, à côté de l'arme, qui reste équipée. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
+ 
+ - **Où** : Partout sur la carte d'essai.
+-- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B) : elle va à sa place. V maintenu la prend en main ; un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets, aussi. Un coup reçu ou une attaque la fait lâcher. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Relâcher V, ou cliquer de nouveau, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
++- **Comment l'essayer** : Un appui sur V la prend en main, un autre la range, même quand elle est encore dans le sac. Pareil avec un clic droit sur elle dans le sac (B), un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets. En main, elle le reste quand on change de carte. Un coup reçu ou une attaque la fait lâcher, et c'est écrit. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. V de nouveau, ou un clic sur elle, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
+ - **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+ |---|---|---|---|
+-| V : 1, à maintenir ; 0, un appui la prend, un autre la range | 0 | 1 | `scripts/bdd/data/reglages.json` |
+ | vitesse du vol au départ (m/s) | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
+ | vitesse du vol au plus (m/s) | 400 | 400 | `scripts/bdd/data/longue_vue.json` |
+ | effet des touches 1 et 2 sur la vitesse | 1.5 | 1.5 | `scripts/bdd/data/longue_vue.json` |
+@@ -2193,7 +2192,7 @@ Un outil de MJ, de qualité divine : la seule, au-dessus du légendaire. Il est
+ Une longue-vue de qualité commune, en bois et laiton, en vente chez Gaspard, toujours en stock. Elle va à la même place que la divine, une seule à la fois, et sert de la même façon : même touche, même geste, tout le jeu se fige pendant qu'on regarde, en plein combat aussi. Trois différences : elle ne fait pas voler, son zoom s'arrête à vingt fois plus près et vingt fois plus loin, et elle n'est pas divine. Elle ne se trouve ni dans un coffre ni sur un ennemi. La divine reste à celui qui l'a : elle retourne au sac quand on met l'autre.
+ 
+ - **Où** : Dans la cour du château, chez Gaspard, près de la porte.
+-- **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place. V maintenu la prend en main, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
++- **Comment l'essayer** : Parler à Gaspard et acheter la Longue-vue, ou taper /longue_vue_commune pour l'avoir sans payer. Clic droit sur elle dans le sac (B) : elle va à sa place, et en main. V la range ou la reprend, clic droit maintenu regarde, la molette avance et recule. Espace maintenu : le héros saute, il ne s'envole pas. Pour reprendre la divine : clic droit sur elle dans le sac.
+ - **Pour le mettre dans le jeu** : Il faut d'abord y allumer "longue_vue", qui donne aussi la divine : retirer celle-ci de "fournis" (scripts/bdd/data/butin.json). Puis mettre "longue_vue_commune": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+diff --git a/README.md b/README.md
+index 38fbebd22..5e3b29eb6 100644
+--- a/README.md
++++ b/README.md
+@@ -64,7 +64,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
+ | Molette | zoomer |
+ | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
+ | Alt + 1 à 6 maintenu, sur une bombe ou une fiole | viser à la souris, lancer au relâchement (carte d'essai) |
+-| V maintenu, ou un clic sur la longue-vue dans le profil | la prendre en main, l'arme au dos ; un coup reçu ou une attaque la fait lâcher (carte d'essai) |
++| V, ou un clic sur la longue-vue dans le profil | la prendre en main, l'arme au dos ; de nouveau : la ranger ; un coup reçu ou une attaque la fait lâcher (carte d'essai) |
+ | (longue-vue en main) | `Espace` : s'envoler et monter, `Maj` : descendre et se poser, `1` / `2` : vol moins vite / plus vite, maintenir clic gauche : tourner la vue, et le vol avec ; maintenir clic droit : viser ; en visée, la molette zoome et le clic gauche envoie une remarque avec sa capture (carte d'essai) |
+ | (longue-vue du marchand en main) | la même chose, sans voler, et le zoom s'arrête à vingt fois plus près et vingt fois plus loin ; en vente chez Gaspard (carte d'essai) |
+ | Glisser un sort sur une autre case | les échanger ; la touche reste à la case (carte d'essai) |
+diff --git a/scripts/bdd/data/fiches_essais/longue_vue.json b/scripts/bdd/data/fiches_essais/longue_vue.json
+index 67b8c969f..d28a5d8e8 100644
+--- a/scripts/bdd/data/fiches_essais/longue_vue.json
++++ b/scripts/bdd/data/fiches_essais/longue_vue.json
+@@ -5,10 +5,9 @@
+ 	"ou": "Partout sur la carte d'essai.",
+ 	"lieu": null,
+ 	"commande": "/longue_vue",
+-	"comment": "Clic droit sur la Longue-vue dans le sac (B) : elle va à sa place. V maintenu la prend en main ; un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets, aussi. Un coup reçu ou une attaque la fait lâcher. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Relâcher V, ou cliquer de nouveau, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.",
++	"comment": "Un appui sur V la prend en main, un autre la range, même quand elle est encore dans le sac. Pareil avec un clic droit sur elle dans le sac (B), un clic sur elle dans le profil (C), ou Alt + 1 à 6 depuis la barre d'objets. En main, elle le reste quand on change de carte. Un coup reçu ou une attaque la fait lâcher, et c'est écrit. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. La souris fait comme avec une arme : curseur visible, clic gauche maintenu pour tourner la vue, et en vol pour choisir où l'on va. Clic droit bref, là où est le curseur : fouiller, ouvrir un coffre, parler ; s'il n'y a rien là, le corps le plus proche est fouillé. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. V de nouveau, ou un clic sur elle, reprend l'arme. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.",
+ 	"trace": "\\[longue_vue\\] visée ouverte",
+ 	"reglages": [
+-		{"nom": "V : 1, à maintenir ; 0, un appui la prend, un autre la range", "fichier": "reglages.json", "cle": "longue_vue_maintenir"},
+ 		{"nom": "vitesse du vol au départ (m/s)", "fichier": "longue_vue.json", "cle": "vitesse_vol"},
+ 		{"nom": "vitesse du vol au plus (m/s)", "fichier": "longue_vue.json", "cle": "vitesse_vol_max"},
+ 		{"nom": "effet des touches 1 et 2 sur la vitesse", "fichier": "longue_vue.json", "cle": "pas_vitesse_vol"},
+diff --git a/scripts/butin_joueur.gd b/scripts/butin_joueur.gd
+index 937c7ce3e..a1982329e 100644
+--- a/scripts/butin_joueur.gd
++++ b/scripts/butin_joueur.gd
+@@ -533,7 +533,7 @@ func utiliser(cle: String) -> void:
+ 	var personnage: Personnage = _donnees.personnage
+ 	# La longue-vue à sa place : en main, ou rangée. L'arme reste équipée.
+ 	if objet.get("type", "") == "outil" and personnage.equipement.obtenir(objet["emplacement"]) == cle:
+-		_donnees.tenir_la_longue_vue(not _donnees.longue_vue_en_main)
++		_donnees.basculer_la_longue_vue()
+ 		return
+ 	var rendu := personnage.effet_de_potion(objet)
+ 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
+@@ -546,7 +546,7 @@ func utiliser(cle: String) -> void:
+ 			return
+ 		var bouclier: String = personnage.equipement.obtenir("bouclier")
+ 		if _donnees.equiper(objet["emplacement"], cle) and objet["type"] == "outil":
+-			message("%s à sa place, dans ton profil. %s : regarder" % [objet["nom"], LongueVue.touche()])
++			_donnees.tenir_la_longue_vue(true)  # s'en servir, c'est la prendre : pas un appui de plus
+ 		if bouclier != "" and personnage.equipement.obtenir("bouclier") == "":
+ 			message("Arme à deux mains : ton bouclier est dans le sac")
+ 	elif rendu != Vector2i.ZERO:
+@@ -613,11 +613,15 @@ func _changer_la_protection(cle: String) -> void:
+ 	get_node("/root/Sauvegarde").demander_sauvegarde()
+ 
+ 
+-## Clic droit sur un objet porté, dans le profil : il va dans le sac.
++## Clic droit sur un objet porté, dans le profil : il va dans le sac. La longue-vue, elle, s'allume ou
++## s'éteint, comme partout.
+ func enlever(emplacement: String) -> void:
+ 	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
+ 	if cle == "" or not _donnees.personnage.est_vivant():
+ 		return
++	if emplacement == _donnees.PLACE_LONGUE_VUE:
++		_donnees.basculer_la_longue_vue()  # la remettre au sac n'a pas de sens : elle y serait éteinte
++		return
+ 	if not _donnees.inventaire.peut_recevoir(cle):
+ 		message("Sac plein : %s reste sur toi" % Butin.nom(cle), Color(1.0, 0.5, 0.4))
+ 		return
+diff --git a/scripts/emmene_moi.gd b/scripts/emmene_moi.gd
+index e87488ccf..e9b49e4f6 100644
+--- a/scripts/emmene_moi.gd
++++ b/scripts/emmene_moi.gd
+@@ -298,6 +298,7 @@ static func _poser_les_pieds(arbre: SceneTree, heros: CharacterBody3D) -> void:
+ 		combat.intouchable = false
+ 		combat.ignore_des_ennemis = false
+ 		mj.change.emit(false)
++		arbre.root.get_node("Joueur").tenir_la_longue_vue(true)  # les pieds au sol, elle reste allumée
+ 	if planait:
+ 		plane.arreter()
+ 	var abri: Node = arbre.get_first_node_in_group("retour_sur")
+diff --git a/scripts/joueur.gd b/scripts/joueur.gd
+index 8f4db3c8c..53e6367ad 100644
+--- a/scripts/joueur.gd
++++ b/scripts/joueur.gd
+@@ -93,6 +93,7 @@ const PLACE_LONGUE_VUE := "longue_vue"  # emplacements.json, « a_part »
+ ## Le héros la tient, ou l'a rangée. Jamais enregistré : une partie se reprend l'arme en main.
+ signal longue_vue_change
+ var longue_vue_en_main := false
++var _longue_vue_retenue := {}  # voir retenir_la_longue_vue()
+ ## La partie relue la tenait à la place de l'arme : butin_joueur.gd le dit une fois.
+ var longue_vue_deplacee := false
+ signal barre_change
+@@ -417,6 +418,45 @@ func tenir_la_longue_vue(oui: bool) -> bool:
+ 	return true
+ 
+ 
++## La prend en main, où qu'elle soit : à sa place, ou dans le sac, d'où elle va d'abord à sa
++## place. Faux s'il n'en a pas, ou s'il ne peut rien tenir.
++func prendre_la_longue_vue() -> bool:
++	if longue_vue_portee() == "":
++		var sienne := longue_vue_du_sac()
++		if sienne == "" or not equiper(PLACE_LONGUE_VUE, sienne):
++			return false
++	return tenir_la_longue_vue(true)
++
++
++## Le geste de tout le monde (V, sa case de la barre, un clic sur elle, /longue_vue) : en main,
++## elle se range ; sinon, il la prend. Faux si rien ne change.
++func basculer_la_longue_vue() -> bool:
++	return tenir_la_longue_vue(false) if longue_vue_en_main else prendre_la_longue_vue()
++
++
++# Le sac et la barre s'en vont : une autre partie se lit, ou la carte se ferme. Ce qui est déjà
++# retenu reste, car la partie se vide souvent (reinitialiser) avant qu'on lise la suivante.
++func retenir_la_longue_vue() -> void:
++	var case := barre_objets.find_custom(func(cle: String) -> bool: return cle != "" and est_une_longue_vue(cle))
++	if longue_vue_en_main or case >= 0:
++		_longue_vue_retenue = {"en_main": longue_vue_en_main, "case": case}
++
++
++## Dans la partie qu'on vient de lire (une autre carte, un essai de combat fini, la partie rouverte),
++## la longue-vue retrouve sa case, si elle est libre, et la main si elle y était. Sans longue-vue dans
++## cette partie, ou sur une carte qui n'en a pas, ce sera pour la suivante. Vrai si elle est en main.
++func reprendre_la_longue_vue() -> bool:
++	var avant := _longue_vue_retenue
++	var sienne := longue_vue_portee() if longue_vue_portee() != "" else longue_vue_du_sac()
++	if avant.is_empty() or sienne == "" or not Equipement.a_part(PLACE_LONGUE_VUE):
++		return false
++	_longue_vue_retenue = {}
++	var case: int = avant["case"]
++	if case >= 0 and barre_objets[case] == "" and not barre_objets.has(sienne):
++		poser_dans_barre(case, sienne)
++	return avant["en_main"] and prendre_la_longue_vue()
++
++
+ # Elle a sa place depuis le 29/12. Avant, elle prenait celle de l'arme, et l'arme attendait
+ # dans le sac : chacune retrouve la sienne. [param a_sa_place] : laquelle remettre à sa
+ # place, "" pour aucune ; voir vers_dictionnaire().
+@@ -435,8 +475,6 @@ func _placer_la_longue_vue(a_sa_place: String) -> void:
+ 	personnage.arme_rangee = ""
+ 	if est_une_longue_vue(a_sa_place) and Equipement.a_part(PLACE_LONGUE_VUE) and inventaire.retirer(a_sa_place, 1):
+ 		portes.equiper_objet(PLACE_LONGUE_VUE, a_sa_place)
+-	if longue_vue_en_main:
+-		tenir_la_longue_vue(false)
+ 
+ 
+ ## La divine ("longue_vue") ou celle du marchand ("longue_vue_commune") : même place, une à la fois.
+@@ -659,6 +697,8 @@ func vers_dictionnaire() -> Dictionary:
+ 
+ 
+ func charger_dictionnaire(donnees: Dictionary) -> void:
++	retenir_la_longue_vue()
++	tenir_la_longue_vue(false)  # avant sa vie : une partie moins en forme passerait pour un coup reçu
+ 	personnage.immortel = false  # jamais d'un personnage à l'autre
+ 	compagnon = _compagnon_lu(donnees.get("compagnon"))
+ 	var donnees_personnage = donnees.get("personnage", {})
+@@ -740,3 +780,4 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
+ 	# Tout de suite : la vie et la mana relues dépendent de la tenue, des cartes et
+ 	# des bisous, connus seulement maintenant.
+ 	actualiser_le_style()
++	reprendre_la_longue_vue()
+diff --git a/scripts/longue_vue.gd b/scripts/longue_vue.gd
+index 224eed445..361bd9f0c 100644
+--- a/scripts/longue_vue.gd
++++ b/scripts/longue_vue.gd
+@@ -3,10 +3,11 @@ extends CanvasLayer
+ ## longue_vue.gd — L'outil de MJ : voler, viser un point, zoomer sans fin, l'envoyer
+ ## =============================================================================
+ ## Système « longue_vue » (data/systemes.json), réglages data/longue_vue.json. Elle
+-## a sa place à elle dans le profil, à côté de l'arme, qui reste équipée. La touche V, ou un
+-## clic sur elle, la prend en main (« longue_vue_maintenir », reglages.json) ; un coup reçu
+-## ou une attaque la fait lâcher (type "outil", aucun dégât : ni coup ni sort avec
+-## elle). Il y en a deux, à la même place et avec ce même code : la divine, et celle du
++## a sa place à elle dans le profil, à côté de l'arme, qui reste équipée. Elle s'allume et
++## s'éteint : un appui sur V, sur sa case de la barre ou un clic sur elle la prend en main,
++## même du fond du sac ; un autre la range. Un seul chemin pour tous ces gestes :
++## Joueur.basculer_la_longue_vue(). Allumée, elle le reste d'une carte à l'autre. Un coup reçu ou une attaque
++## la fait lâcher, et c'est écrit (type "outil", aucun dégât : ni coup ni sort avec elle). Il y en a deux, à la même place et avec ce même code : la divine, et celle du
+ ## marchand (« modeles », longue_vue.json), sans vol et au zoom borné.
+ ## Enfant de la carte, posé par main.gd. Tant qu'elle est en main, vol_mj.gd
+ ## permet de voler, et la souris se comporte comme avec une arme : curseur visible, clic
+@@ -69,7 +70,6 @@ var camera: Camera3D
+ var vise := {}
+ 
+ var _tenue := false         # la longue-vue est en main
+-var _maintenue := false     # par la touche, tant qu'elle est appuyée
+ var _pv := 0                # la vie au dernier changement
+ var _appui := -1.0          # secondes depuis l'appui droit qui peut viser ; -1 : aucun
+ var _image_appui := 0       # l'image de cet appui
+@@ -176,24 +176,31 @@ func _ready() -> void:
+ 	_dire_la_place(donnees)
+ 	set_process_unhandled_input(false)
+ 	_suivre_la_main()
++	_reprendre.call_deferred()  # la carte finit de s'ouvrir, et l'objet donné au départ arrive
+ 
+ 
+ func _exit_tree() -> void:
++	var donnees := get_node("/root/Joueur")
++	donnees.retenir_la_longue_vue()
+ 	_tenue = false
+-	get_node("/root/Joueur").longue_vue_en_main = false  # et la carte d'après s'ouvre l'arme en main
++	donnees.longue_vue_en_main = false  # _reprendre() la remettra, sur la carte d'après
+ 	fermer()
+ 
+ 
+-## « V maintenu » ou « V », selon le réglage, avec la vraie touche du clavier.
++func _reprendre() -> void:
++	if is_inside_tree() and get_node("/root/Joueur").reprendre_la_longue_vue():
++		_noter("reprise : elle était en main sur la carte d'avant")
++
++
++## « V », la vraie touche du clavier.
+ static func touche() -> String:
+ 	# Le chat ouvert retire leurs touches à toutes les actions (terminal_test.gd) : celle du projet.
+ 	var evenements := InputMap.action_get_events(ACTION)
+ 	if evenements.is_empty():
+ 		evenements.assign(ProjectSettings.get_setting("input/" + ACTION)["events"])
+ 	var evenement: InputEventKey = evenements[0]
+-	var nom := OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(evenement.physical_keycode)) \
++	return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(evenement.physical_keycode)) \
+ 		if DisplayServer.get_name() != "headless" else OS.get_keycode_string(evenement.physical_keycode)
+-	return nom + (" maintenu" if Catalogue.reglage("longue_vue_maintenir") > 0.0 else "")
+ 
+ 
+ # La touche marche aussi l'arme en main : c'est elle qui la prend.
+@@ -202,24 +209,16 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
+ 		return
+ 	var donnees := get_node("/root/Joueur")
+ 	get_viewport().set_input_as_handled()
+-	if donnees.personnage.equipement.obtenir(donnees.PLACE_LONGUE_VUE) == "":
+-		if donnees.longue_vue_du_sac() != "":
+-			_message("Ta longue-vue est dans ton sac : clic droit dessus pour la mettre à sa place")
+-		return
+-	_maintenue = Catalogue.reglage("longue_vue_maintenir") > 0.0
+-	donnees.tenir_la_longue_vue(_maintenue or not donnees.longue_vue_en_main)
+-
+-
+-func _lacher() -> void:
+-	_maintenue = false
+-	get_node("/root/Joueur").tenir_la_longue_vue(false)
++	if not donnees.basculer_la_longue_vue():
++		_noter("%s : pas prise, %s" % [touche(), "il n'en a pas" if donnees.longue_vue_portee() == "" else "il ne peut rien tenir"])
+ 
+ 
+ # Un coup reçu : l'arme revient tout de suite.
+ func _sur_pv_change(pv: int, _pv_max: int) -> void:
+ 	if _tenue and pv < _pv:
+ 		_noter("lâchée : un coup reçu")
+-		_lacher()
++		get_node("/root/Joueur").tenir_la_longue_vue(false)
++		_message("Un coup t'a fait lâcher la longue-vue. %s : la reprendre" % touche())
+ 	_pv = pv
+ 
+ 
+@@ -257,6 +256,8 @@ func _suivre_la_main() -> void:
+ 	if _tenue:
+ 		get_parent().get_node("Boutique").fermer()
+ 		set_process(true)
++		_message("Longue-vue en main. %sClic droit maintenu : regarder. %s : la ranger" % [
++			"Espace maintenu : voler. " if sorte(sienne)["vol"] else "", touche()])
+ 	else:
+ 		fermer()
+ 		joueur.camera_rig.gauche_tourne_le_heros = false
+@@ -425,8 +426,6 @@ func _montrer_en_detail(racine: Node) -> void:
+ 
+ 
+ func _process(delta: float) -> void:
+-	if _maintenue and not Input.is_action_pressed(ACTION):  # relâchée, même pendant une pause
+-		_lacher()
+ 	var rig: Node3D = joueur.camera_rig
+ 	if est_ouverte():
+ 		# Le curseur est au terminal pendant la saisie, puis de nouveau à nous.
+diff --git a/scripts/terminal_test.gd b/scripts/terminal_test.gd
+index 3ec9a48d5..6100c7b94 100644
+--- a/scripts/terminal_test.gd
++++ b/scripts/terminal_test.gd
+@@ -367,11 +367,8 @@ func _sur_tab(en_arriere: bool) -> void:
+ 
+ func _prendre_la_longue_vue(_arguments) -> String:
+ 	var joueur := get_node("/root/Joueur")
+-	if joueur.longue_vue_portee() == "":
+-		var sienne: String = joueur.longue_vue_du_sac()
+-		if sienne == "" or not joueur.equiper(joueur.PLACE_LONGUE_VUE, sienne):
+-			return "Pas de longue-vue dans ton sac"
+-	joueur.tenir_la_longue_vue(not joueur.longue_vue_en_main)
++	if not joueur.basculer_la_longue_vue():
++		return "Pas de longue-vue dans ton sac"
+ 	return "Longue-vue en main : un coup reçu ou une attaque la range" if joueur.longue_vue_en_main else "Longue-vue rangée"
+ 
+ 
+diff --git a/scripts/test_longue_vue_partout.gd b/scripts/test_longue_vue_partout.gd
+index d9f68bfb8..3da8a5282 100644
+--- a/scripts/test_longue_vue_partout.gd
++++ b/scripts/test_longue_vue_partout.gd
+@@ -5,7 +5,12 @@ extends "res://scripts/test_cadeaux_de_depart.gd"
+ ##   godot --headless --path . -s res://scripts/test_longue_vue_partout.gd
+ ## Parcourt toutes les cartes connues (cartes.gd), mondes compris : une carte neuve y entre
+ ## seule. Pour chacune, une partie neuve, puis après la mort : elle est là, et elle s'ouvre.
++## Puis les gestes d'un joueur, avec ses touches et ses clics : la prendre d'où qu'elle soit, viser,
++## voler, la ranger. Sur chaque carte, dans chaque monde, sur les plateformes de Sauron, après la
++## mort, une partie rouverte et un aller-retour au siège.
+ 
++const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
++const Commandes := preload("res://scripts/commandes_terminal.gd")
+ const VUE := "longue_vue"
+ ## La seule carte qui a le droit de ne pas l'avoir : le game designer n'a pas encore décidé pour
+ ## elle (#243). La même liste est dans catalogue.gd ; une carte ajoutée là-bas fait échouer ce test.
+@@ -32,6 +37,7 @@ func _lancer() -> void:
+ 			_verifier(not Catalogue.systeme_actif(VUE), "%s : éteinte pour l'instant" % carte)
+ 		else:
+ 			await _sur_la_carte(carte)
++	await _aller_retour()
+ 	_nettoyer()
+ 	print("\n=== %d échec(s) ===" % _echecs)
+ 	quit(1 if _echecs > 0 else 0)
+@@ -71,6 +77,11 @@ func _sur_la_carte(carte: String) -> void:
+ 	await _elle_s_ouvre("dès le départ")
+ 	await _rouvrir({}, carte)
+ 	_verifier(_combien() == 1, "partie reprise : toujours une")
++	await _les_gestes("partie reprise")
++	if carte == "essai":
++		await _ailleurs()
++	await _mourir()
++	await _les_gestes("après une vraie mort")
+ 	_joueur.reinitialiser()  # ce que la mort laisse, au pire : rien
+ 	await _rouvrir({}, carte)
+ 	_verifier(_combien() == 1, "tout perdu : elle revient")
+@@ -98,3 +109,154 @@ func _elle_s_ouvre(quand: String) -> void:
+ 	vue.fermer()
+ 	await _images()
+ 	_verifier(not paused, "%s : refermée, le jeu repart" % quand)
++
++
++# --- Les gestes d'un joueur ---------------------------------------------------------------
++
++func _touche(code: Key, appuyee: bool) -> void:
++	var e := InputEventKey.new()
++	e.physical_keycode = code
++	e.keycode = code
++	e.pressed = appuyee
++	Input.parse_input_event(e)
++	await _images()
++
++
++func _appui(code: Key) -> void:
++	await _touche(code, true)
++	await _touche(code, false)
++	await _images()
++
++
++func _droit(enfonce: bool) -> void:
++	var e := InputEventMouseButton.new()
++	e.button_index = MOUSE_BUTTON_RIGHT
++	e.pressed = enfonce
++	e.position = root.get_final_transform() * Vector2(640, 300)
++	Input.parse_input_event(e)
++	Input.flush_buffered_events()
++
++
++## Attend que [param vrai] le devienne, en pas de physique.
++func _jusqu_a(vrai: Callable, au_plus := 600) -> bool:
++	for i in au_plus:
++		if vrai.call():
++			return true
++		await process_frame if paused else physics_frame
++	return vrai.call()
++
++
++## Les quatre endroits d'où il la prend, puis une visée et un vol, puis il la range.
++func _les_gestes(ou: String) -> void:
++	var heros: CharacterBody3D = _scene.get_node("Player")
++	var vue: Node = _scene.get_node("LongueVue")
++	var vol: Node = heros.get_node("VolMJ")
++	var combat: Node = heros.get_node("CombatJoueur")
++	combat.intouchable = true  # on juge ses gestes, pas ceux des ennemis
++	_joueur.tenir_la_longue_vue(false)
++	_hud._fermer_tous_les_panneaux()
++	await _jusqu_a(func() -> bool: return heros.is_on_floor() and heros.is_physics_processing() and not vol.actif())
++	_joueur.poser_dans_barre(4, VUE)
++	var gestes := {"V": _appui.bind(KEY_V),
++		"sa case de la barre": func() -> void: _hud.objet_utilise.emit(VUE),
++		"un clic dans le sac": func() -> void: _hud.objet_utilise.emit(VUE),
++		"un clic dans le profil": func() -> void: _hud.objet_retire.emit(VUE)}
++	var rates := []
++	for geste: String in gestes:
++		for au_sac: bool in [true, false]:
++			if au_sac and geste == "un clic dans le profil" or not au_sac and geste == "un clic dans le sac":
++				continue
++			if au_sac:
++				_joueur.desequiper(VUE)
++			elif _joueur.longue_vue_portee() == "":
++				_joueur.equiper(VUE, VUE)
++			await gestes[geste].call()
++			await _images()
++			if not (_joueur.longue_vue_en_main and _joueur.longue_vue_portee() == VUE and vol.permis):
++				rates.append("%s, %s : pas prise" % [geste, "au sac" if au_sac else "à sa place"])
++			await gestes[geste].call()
++			await _images()
++			if _joueur.longue_vue_en_main or _joueur.longue_vue_portee() != VUE or _combien() != 1:
++				rates.append("%s : pas rangée" % geste)
++	_verifier(rates.is_empty(), "%s : un geste la prend, le même la range %s" % [ou, rates])
++
++	await _appui(KEY_V)
++	_droit(true)
++	var visee := await _jusqu_a(vue.est_ouverte, 120)
++	_droit(false)
++	var fermee := await _jusqu_a(func() -> bool: return not vue.est_ouverte() and not paused, 120)
++	_verifier(visee and fermee and _joueur.longue_vue_en_main, "%s : clic droit tenu, il vise ; relâché, le jeu repart" % ou)
++	await _touche(KEY_SPACE, true)
++	var envole := await _jusqu_a(vol.actif, 120)
++	var bas := heros.global_position.y
++	await _jusqu_a(func() -> bool: return heros.global_position.y > bas + 2.0, 120)
++	await _touche(KEY_SPACE, false)
++	_verifier(envole and heros.global_position.y > bas + 2.0, "%s : Espace tenu, il vole (%.1f m)" % [ou, heros.global_position.y - bas])
++	await _appui(KEY_V)
++	var pose := await _jusqu_a(func() -> bool: return not vol.actif(), 900)
++	_verifier(pose and not _joueur.longue_vue_en_main, "%s : V, il la range et retombe" % ou)
++	combat.intouchable = false
++
++
++## Les autres mondes, par leur portail, puis chaque plateforme du combat contre Sauron.
++func _ailleurs() -> void:
++	var heros: CharacterBody3D = _scene.get_node("Player")
++	var passage := PassageMonde.de(heros)
++	for monde: String in PassageMonde.mondes():
++		if monde.begins_with("_"):
++			continue
++		_joueur.prendre_la_longue_vue()
++		_verifier(passage.partir(heros, monde), "monde « %s » : il part" % monde)
++		await _jusqu_a(func() -> bool: return passage.ailleurs() and not passage._en_route, 900)
++		_verifier(_joueur.longue_vue_en_main, "monde « %s » : allumée au départ, allumée à l'arrivée" % monde)
++		await _les_gestes("monde « %s »" % monde)
++		passage.revenir(heros)
++		await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 900)
++	for element: String in ["air", "eau", "feu", "terre", "foudre"]:
++		print("  ", Commandes.executer("/plateforme " + element))
++		var boss := get_first_node_in_group("boss_final")
++		await _jusqu_a(func() -> bool: return boss.plateforme != null and boss.plateforme.element == element, 600)
++		for i in 90:
++			await physics_frame
++		await _les_gestes("Sauron, plateforme %s" % element)
++	_joueur.prendre_la_longue_vue()
++	print("  ", Commandes.executer("/phase 0"))
++	await _jusqu_a(func() -> bool: return not get_first_node_in_group("boss_final").en_cours(), 600)
++	await _images()
++	_verifier(_joueur.longue_vue_en_main, "le combat contre Sauron fini : toujours en main")
++
++
++## Elle en main, un coup mortel : la carte se rouvre, et elle se reprend.
++func _mourir() -> void:
++	var avant := _scene
++	_joueur.prendre_la_longue_vue()
++	_joueur.personnage.immortel = false
++	_joueur.personnage.repit = false
++	_joueur.personnage.protege = false
++	_joueur.personnage.modifier_pv(-10000000)
++	_verifier(not _joueur.personnage.est_vivant() and not _joueur.longue_vue_en_main, "un coup mortel : elle tombe de ses mains")
++	await _jusqu_a(func() -> bool: return _joueur.personnage.est_vivant() and current_scene != null and current_scene.is_node_ready()
++		and not current_scene.get_node("Player/RetourAuSpawn").en_cours(), 2400)
++	if current_scene != avant:
++		await _attendre_la_carte(false)
++	_scene = current_scene
++	_hud = _scene.get_node("Hud")
++	_verifier(_joueur.personnage.est_vivant() and _combien() == 1, "revenu à la vie : il l'a encore")
++
++
++## Le grand siège a sa partie à lui : au retour, la longue-vue y était au fond du sac, éteinte, et sa
++## case vide. Allumée, elle le reste maintenant, à l'aller comme au retour.
++func _aller_retour() -> void:
++	print("\n-- Entrer au siège, en sortir --")
++	for carte: String in ["essai", "grand_siege", "essai"]:
++		_nettoyer()
++		if _joueur.longue_vue_portee() != "":
++			_joueur.poser_dans_barre(4, VUE)
++			_joueur.prendre_la_longue_vue()
++		var allumee: bool = _joueur.longue_vue_en_main
++		await _rouvrir({"version": 5, "compte": {}}, carte)
++		await _images()
++		if allumee:
++			_verifier(_joueur.longue_vue_en_main and _joueur.barre_objets[4] == VUE and _combien() == 1, "%s : en main et dans sa case, comme avant de partir" % carte)
++		await _les_gestes("aller-retour, " + carte)
++		_joueur.equiper(VUE, VUE)

@@ -131,3 +131,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-longue-vue-sans-arret`, commit b48ad8af87493a98b0830d30639f95e8b7974aff.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/longue-vue-sans-arret.patch` (98 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## longue-vue-allumee
+- **Quoi** : longue-vue : un seul chemin pour tous les gestes.
+- **D'où** : `chantier-longue-vue-allumee`, commit cc27c874824f621c60d9030f4f2f52543fd40a1a.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/longue-vue-allumee.patch` (509 lignes). À relire et reposer à la main, pas à appliquer tel quel.
