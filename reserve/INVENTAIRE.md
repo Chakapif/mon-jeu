@@ -238,3 +238,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-titres-statue`, commit 34ab10a03d74afc60a88084c9dd1f56a1a2b5001.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/titres-statue.patch` (60 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## portail-sauron-6
+- **Quoi** : mesure de l'arrivée.
+- **D'où** : `chantier-portail-sauron-6`, commit c360e803cce297348a94b0c3b437661f88413194.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/portail-sauron-6.patch` (74 lignes). À relire et reposer à la main, pas à appliquer tel quel.
