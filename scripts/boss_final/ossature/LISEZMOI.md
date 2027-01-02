@@ -30,7 +30,7 @@ Son corps, dans un seul endroit : `sorcier/corps_sorcier.gd`, réglé par `corps
 ## Quitter n'est pas mourir
 `Sauvegarde.quitter_tue` met une marque dans la partie, de l'entrée du portail à la victoire. Relue au lancement, même après une coupure, elle ramène le héros avant le combat, sans rien lui faire perdre. Jamais pendant un essai, ni avec « Invincible » (`F1`) ou `/immortel`.
 
-Le système est réservé à la carte d'essai (`scripts/bdd/data/systemes_reserves.json`) : une carte qui reprend ses réglages ne l'a pas.
+Le [catalogue](../../bdd/catalogue.gd#L395) tient compte du nom du monde et de son parent déclaré par `comme`. Jeanzantest hérite des données de l’essai sans bénéficier de cette réservation. Le [Grand Siège](../../bdd/data/mondes/grand_siege/systemes.json) désactive explicitement `boss_final`. Le [Nord autonome](../../bdd/data/mondes/nord/systemes.json) désactive `histoire` et ne surcharge pas `boss_final`. Il peut donc conserver ce système de l’essai. Distinguer le montage du module dans [main.gd](../../main.gd#L138) et l’ouverture du portail, qui dépend aussi de l’état des îles et du personnage dans [combat_final.gd](combat_final.gd).
 
 ## À l'écran
 Pendant tout le combat, le moins possible : ni minicarte, ni grande carte. Depuis une plateforme, le Néant est caché et le Sorcier ne se vise plus.

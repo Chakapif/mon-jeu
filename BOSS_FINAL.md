@@ -1,7 +1,7 @@
 # Boss final : le Sorcier et le Néant
 
 Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, pour la carte d'essai.**
-Sur `main`, [les réglages de la carte d’essai](scripts/bdd/data/essai/systemes.json) activent `boss_final`. La [réservation](scripts/bdd/data/systemes_reserves.json) limite ce système à `essai`, même si une autre carte reprend ses données. Le [Grand Siège](scripts/bdd/data/mondes/grand_siege/systemes.json) le désactive explicitement.
+Sur `main`, [les réglages de la carte d’essai](scripts/bdd/data/essai/systemes.json) activent `boss_final`. La [réservation à essai](scripts/bdd/data/systemes_reserves.json) l’exclut de Jeanzantest. Les mondes déclarés avec `comme` suivent [une règle particulière](scripts/boss_final/ossature/LISEZMOI.md).
 
 **Comment lire ce document**
 - Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé**.

@@ -1,15 +1,13 @@
 # Sons provisoires : où déposer les vrais
 
-Les sons provisoires bouchent les trous en attendant les vrais. Ils ne jouent que là où le
-système « sons_provisoires » est allumé (carte d'essai et ses mondes, dont le grand siège) ;
-ailleurs, le jeu reste comme avant. Ils ne remplacent jamais un son de `sons.json`.
+Le système `sons_provisoires` est activé dans [essai](../scripts/bdd/data/essai/systemes.json) et réservé à cette carte. Les mondes qui déclarent `comme: essai`, dont le Grand Siège, peuvent en hériter. Jeanzantest suit des [règles de surcharge différentes](../scripts/bdd/README.md). Le catalogue des effets est [sons_provisoires.json](../scripts/bdd/data/sons_provisoires.json). Pour les répliques des esprits, utiliser le [guide des voix](../scripts/boss_final/commun/LISEZMOI.md).
 
 ## Remplacer un son
 
 1. Trouver son nom dans `scripts/bdd/data/sons_provisoires.json` (« fichiers »).
 2. Déposer le vrai son **sous le même nom** dans `assets/sons/provisoires/`, en `.ogg`
    (mono, 44,1 kHz ; quelques secondes au plus, sauf une boucle).
-3. Changer sa ligne dans `assets/sons/provisoires/CREDITS.md` (auteur, licence, page).
+3. Changer sa ligne dans [les crédits des sons](../assets/sons/provisoires/CREDITS.md) (auteur, licence, page).
 4. Quand tous les sons d'un évènement sont vrais : retirer `"provisoire": true` de sa fiche.
 
 Un évènement peut avoir plusieurs fichiers (`_1`, `_2`…) : le jeu en tire un au hasard.
