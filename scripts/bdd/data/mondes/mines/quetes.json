@@ -1,0 +1,27 @@
+[
+	{
+		"id": "quete_premiers_os",
+		"titre": "Trois petits coups à la porte",
+		"description": "Trois gobelins grattent derrière la porte du tombeau. Fais-les taire.",
+		"objectif": { "type": "tuer", "cible": "gobelin_des_mines", "quantite": 3, "libelle": "Gobelins tués" },
+		"textes": {
+			"proposition": "Tu n'es pas mort ? Dommage, j'avais creusé. Trois gobelins grattent à la porte. Va les faire taire.",
+			"en_cours": "Trois gobelins, derrière la porte. Suis le bruit, puis l'odeur.",
+			"a_rendre": "Plus un bruit. Tiens, choisis quelque chose. L'ancien propriétaire ne dira rien.",
+			"terminee": "Tu fais un vivant très convenable.",
+			"proposition_suivante": "Encore toi ? Même trou, même tête. Trois gobelins, et on recommence."
+		}
+	},
+	{
+		"id": "quete_vagues",
+		"titre": "Tenir le tombeau",
+		"description": "Une foule de gobelins marche vers le tombeau. Repousse-la.",
+		"objectif": { "type": "vague", "cible": "chateau", "quantite": 1, "libelle": "Manche repoussée" },
+		"textes": {
+			"proposition": "Ils arrivent. Tu tiens la porte, je tiens la pelle.",
+			"en_cours": "Ils arrivent. Pourquoi tu me parles ?",
+			"a_rendre": "Le tombeau tient encore. Toi aussi. Ce n'était pas prévu.",
+			"terminee": "Les mines sont calmes. Je déteste ça."
+		}
+	}
+]

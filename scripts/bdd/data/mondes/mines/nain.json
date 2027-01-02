@@ -1,0 +1,56 @@
+{
+	"_": "Ce que dit le nain des mines, à la place de luthien.json : mêmes noms de listes, tous nécessaires. 110 caractères au plus, ni point-virgule ni tiret long. {nombre} s'écrit en lettres, {route} dit d'où ils viennent. Une même phrase ne sort jamais deux fois de suite.",
+	"avant": {
+		"1": ["{nombre} gobelins, {route}. Le trou est prêt. Le tien, je veux dire.", "{nombre}, {route}. Ils veulent le tombeau. Toi aussi, un jour, mais pas pareil."],
+		"2": ["{nombre}, {route}, avec des arcs. Ils visent mal. Évite d'être l'exception."],
+		"3": ["{nombre}, {route}, avec un troll. La porte est solide. Lui aussi."],
+		"4": ["{nombre}, {route}. Ils ont la peau dure. Tape deux fois, la deuxième pour moi."],
+		"5": ["{nombre}, {route}, et un très grand troll. J'ai creusé large, on ne sait jamais."],
+		"6": ["{nombre}, {route}. Des têtus, qui foncent sur le tombeau. De la famille, sûrement."],
+		"7": ["{nombre}, {route}, avec trois trolls. Compte-les. Si tu en vois quatre, cours."],
+		"8": ["{nombre}, {route}. Mange avant. On enterre mieux un ventre plein."],
+		"9": ["{nombre}, {route}. J'ai gravé ton nom, au cas où. Une seule faute."],
+		"10": ["{nombre}, {route}. Après eux, quelque chose monte d'en bas. Il fait chaud, non ?"]
+	},
+	"introduction": ["Encore toi ? Même trou, même tête. Trois gobelins, et on recommence."],
+	"pendant": ["Ils arrivent {route}. Pourquoi tu me parles ?", "J'ai dit {route}. Tu veux que je te creuse un plan ?", "Occupe-toi d'eux. Moi, je m'occupe de la suite."],
+	"pendant_10": ["Ce n'est plus un gobelin, ça. Recule, ou brille."],
+	"repoussee": [
+		"Le tombeau tient encore. Toi aussi. Ce n'était pas prévu.",
+		"Tu saignes sur ma pierre. Tiens, prends ça, et essuie.",
+		"Belle récolte. Je vais manquer de pelles.",
+		"Vivant ? Je rebouche le trou, alors. Quel gâchis.",
+		"J'ai compté les morts. Tu n'y es pas. J'ai recompté.",
+		"Ça sent le gobelin mouillé. Non, c'est toi."
+	],
+	"repoussee_9": ["Te voilà. J'avais commencé ton discours. Il était court."],
+	"repare": ["J'ai recollé les morceaux. Le tombeau est à {vie} %.", "Un peu de mortier, un peu de crachat. Le tombeau est à {vie} %."],
+	"trop_tard": ["Ils m'ont trouvé. J'ai fait le mort. C'est mon métier. Rien pour toi.", "Caché dans la tombe, avec l'occupant. Pas de récompense cette fois."],
+	"victoire": ["C'est fini. Personne à enterrer. Je déteste ce métier."],
+	"ecran_victoire": ["Le tombeau est debout, et toi aussi. Une première."],
+	"nouvelle_partie": ["On recommence ? Le trou est encore frais."],
+	"cethiel_battu": ["Il était grand. Il va me falloir deux trous."],
+	"sans_fin": {
+		"11": ["Tu croyais que c'était fini ? {nombre}, {route}. La montagne en est pleine."],
+		"autres": ["{nombre}, {route}. J'ai arrêté de graver les noms.", "{nombre}, {route}. Ils ne savent pas compter leurs morts. Moi si.", "{nombre}, {route}. Encore. La montagne a mal au ventre.", "{nombre}, {route}. Fais vite, ma soupe refroidit."]
+	},
+	"neuf": ["Du neuf chez le marchand. Enfin, du neuf déjà mort une fois."],
+	"record_depasse": ["Personne n'avait tenu aussi longtemps. Les autres sont sous tes pieds."],
+	"coup_de_foule": ["Beau saut. Une seule tombe pour tous, merci.", "Tous d'un coup. Mon dos te remercie."],
+	"moqueries": {
+		"vague_3": ["J'avais parié sur la manche {vague_2}. Tu me coûtes cher, même mort."],
+		"toujours": ["Le trou était prêt. Tu y vas comme un gant.", "Il est mort comme il a vécu : dans le passage.", "Au moins, tu n'auras pas loin à aller."],
+		"court": ["Je n'ai pas eu le temps de m'asseoir."],
+		"avant_la_premiere": ["Mort avant la première manche. Je garde quand même la pierre."],
+		"record": ["Un record. Je le graverai, si je trouve la place."],
+		"foule": ["{nombre} gobelins sur toi. On ne savait plus où creuser."],
+		"seul": ["Un seul gobelin. Je dirai qu'ils étaient cent."],
+		"dragon": ["Un dragon, ici ? Je n'ai rien vu. J'étais dans la tombe."],
+		"mur": ["Tu as marché dans le feu. Cuit à point, facile à ranger."],
+		"mini_boss": ["Il était plus grand que toi. Beaucoup de choses le sont."],
+		"gardien": ["Il était plus grand que toi. Beaucoup de choses le sont."],
+		"chute": ["Tomber dans une mine. Un classique."],
+		"chateau": ["Le tombeau est en miettes. L'occupant demande un remboursement.", "Tu gardais une tombe. Une seule. Elle ne bougeait même pas."],
+		"apres_10": ["La montagne a gagné. Elle a tout son temps."]
+	}
+}
