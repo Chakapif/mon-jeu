@@ -374,6 +374,27 @@ def sac_de_butin():
 	return finir(p, (), .8, 60.)
 
 
+def torche_a_main():
+	"""Une torche qu'on tient : un bâton brut, une tête de chiffons trempés dans la poix, serrée de deux liens.
+	La flamme est à l'origine ; le bois descend jusqu'à 0,86 m dessous, la main le tient vers -0,6."""
+	p = Piece("torche_a_main")
+	unie("poix", (26, 20, 16), .35)
+	unie("braise", (44, 14, 8), .9, 0, 1.6, 1., (210, 62, 12))
+	manche = [Vector((.006 * math.sin(y * 9), y, .005 * math.cos(y * 7))) for y in (-.86 + i * .06 for i in range(15))]
+	p.bosseler(p.tube("bois_brut", manche, [.017 + .006 * (i / 14) for i in range(15)], n=9, ech=.2), .002, .05)
+	def chiffons(v):  # des tours de toile, chacun un peu plus gros
+		a = math.atan2(v.z, v.x)
+		k = 1 + .10 * math.sin(v.y * 95 + a) + .06 * noise.noise(Vector((v.x * 30, v.y * 30, v.z * 30)))
+		return Vector((v.x * k, v.y, v.z * k))
+	tete = lisser([(.024, -.17), (.040, -.15), (.050, -.10), (.054, -.05), (.050, -.01), (.038, .02), (.018, .035), (0, .04)], 3)
+	p.deformer(p.tourner("toile_suie", tete, 20, .15), chiffons)
+	p.deformer(p.tourner("poix", [(r * .9, y + .006) for r, y in tete[-8:]], 20, .15), chiffons)
+	p.caillou("braise", (0, .02, 0), .03, .4, sub=2, etirer=(1.3, .5, 1.3))
+	for y, r in ((-.145, .043), (-.035, .055)):
+		lien(p, r, y, tours=2.5, r=.0055, mat="cuir_use", bout=y < -.1)
+	return finir(p, ["braise"], .8, 60.)
+
+
 def aimant():
 	"""Une pierre d'aimant noire, serrée dans du fer, où clous et limaille se sont collés."""
 	p = Piece("aimant")
@@ -1200,7 +1221,7 @@ def longue_vue_commune():
 
 
 PETITS = [potion_vie, grande_potion_vie, potion_mana, grande_potion_mana, potion_vitesse, potion_resistance, potion_force,
-	potion_regeneration, fiole_givre, bombe_feu, bombe_choc, bombe_fumigene, sac_de_butin, aimant, piece, livre_magicien, grimoire, casque,
+	potion_regeneration, fiole_givre, bombe_feu, bombe_choc, bombe_fumigene, sac_de_butin, torche_a_main, aimant, piece, livre_magicien, grimoire, casque,
 	cuirasse, epaulieres, brassards, jambieres, ceinturon, chapeau_magicien, couronne_elfe, anneau_vie, anneau_esprit,
 	anneau_elfique, collier, pendentif, gemme, cape, cape_elfe, robe_magicien, buche, longue_vue, longue_vue_commune]
 

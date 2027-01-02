@@ -53,6 +53,7 @@ const BoutonSpecial := preload("res://scripts/bouton_special.gd")
 const ChargeDOrage := preload("res://scripts/lieux/orages/charge_d_orage.gd")
 const AnneauDOrage := preload("res://scripts/lieux/orages/anneau_d_orage.gd")
 const LANCE := "res://assets/lieux/orages/lance.glb"
+const CAILLOU := preload("res://assets/nature/caillou_b.glb")  # Poly Haven, CC0
 const BLEU := Color(0.62, 0.74, 1.0)
 const PIERRES := 9
 const LANCES := 4
@@ -630,15 +631,12 @@ func _soulever_les_cailloux() -> CPUParticles3D:
 	grains.initial_velocity_min = 0.3
 	grains.initial_velocity_max = 1.0
 	grains.angular_velocity_max = 120.0
-	grains.scale_amount_min = 0.4
-	grains.scale_amount_max = 1.4
-	var caillou := BoxMesh.new()
-	caillou.size = Vector3(0.09, 0.06, 0.08)
-	var gris := StandardMaterial3D.new()
-	gris.albedo_color = Color(0.3, 0.29, 0.28)
-	gris.roughness = 1.0
-	caillou.material = gris
-	grains.mesh = caillou
+	# Un vrai caillou de 0,74 m, ramené à 3 à 12 cm.
+	grains.scale_amount_min = 0.05
+	grains.scale_amount_max = 0.17
+	var modele: Node = CAILLOU.instantiate()
+	grains.mesh = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	modele.free()
 	add_child(grains)
 	return grains
 

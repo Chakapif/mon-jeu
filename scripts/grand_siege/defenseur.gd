@@ -14,12 +14,12 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Calques := preload("res://scripts/calques.gd")
+const TORCHE := preload("res://assets/objets/torche_a_main.glb")  # sa flamme à l'origine, la main 0,6 m dessous
 const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
 const TETE := "Head_0"
 const PIED := "Foot"
 const HAUTEUR_TETE := 1.5    # m, du sol à la base du crâne : 1,82 m avec le casque
 const CHEVILLE := 0.09       # m : l'os du pied est au-dessus de la semelle
-const MANCHE := 0.62         # m : le bois de la torche, de la flamme à sous la main
 const FACE_A := 3.2          # m : un ennemi plus près, il se bat
 const RATTRAPE_M_S := 11.0   # en courant, ses pieds rejoignent le sol à cette vitesse au plus
 
@@ -94,24 +94,12 @@ func _habiller() -> void:
 			vue.set_surface_override_material(i, terne)
 
 
-# Le bois de la torche, sous la flamme : une tige et sa tête noircie.
+# Le bois de la torche, sous la flamme.
 func _emmancher() -> void:
-	for part: Array in [[MANCHE, 0.022, Color(0.16, 0.10, 0.06), 0.0], [0.13, 0.042, Color(0.03, 0.025, 0.02), 0.09]]:
-		var bois := CylinderMesh.new()
-		bois.height = part[0]
-		bois.top_radius = part[1] * 1.25
-		bois.bottom_radius = part[1]
-		bois.radial_segments = 8
-		bois.rings = 1
-		var matiere := StandardMaterial3D.new()
-		matiere.albedo_color = part[2]
-		matiere.roughness = 0.9
-		bois.material = matiere
-		var vue := MeshInstance3D.new()
-		vue.mesh = bois
-		vue.position.y = part[3] - part[0] / 2.0
+	var bois: Node3D = TORCHE.instantiate()  # sa flamme est à l'origine
+	for vue: GeometryInstance3D in bois.find_children("*", "GeometryInstance3D", true, false):
 		vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_feu.add_child(vue)
+	_feu.add_child(bois)
 
 
 func debout() -> bool:
