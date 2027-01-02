@@ -441,6 +441,10 @@ func _dessiner_le_cercle() -> void:
 		_poser_a_plat(anneau, _couleur_bord)
 		return
 	var bord := PackedVector3Array()
+	if not _capacite.get("murs_arretent", true):
+		_dessiner_sous_les_murs(rayon)
+		_noter_le_dessin(0.0)
+		return
 	var lignes := _cercle_coupe(_ancre.global_position, rayon)
 	if lignes.is_empty():
 		_garder(EffetsDanger.disque(_ancre, rayon, _couleur_zone, 8.0))
@@ -454,6 +458,32 @@ func _dessiner_le_cercle() -> void:
 		_garder(EffetsDanger._maillage(_ancre, lignes, _couleur_zone, 8.0))
 	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, _couleur_bord, 8.0))
 	_noter_le_dessin(0.0)
+
+
+# Le cercle entier, des deux côtés d'un mur. Il passe dessous : sinon il y grimperait en pointes.
+func _dessiner_sous_les_murs(rayon: float) -> void:
+	var centre := _ancre.global_position
+	var lignes: Array[PackedVector3Array] = []
+	var bord := PackedVector3Array()
+	for i in TRANCHES + 1:
+		var rayon_i := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / TRANCHES) * rayon
+		var ligne := PackedVector3Array()
+		for k in 5:
+			ligne.append(_au_pied(centre + rayon_i * k / 4.0))
+		lignes.append(ligne)
+		if i < TRANCHES:
+			bord.append(ligne[-1])
+	_garder(EffetsDanger._maillage(_ancre, lignes, _couleur_zone, HAUTEUR_MUR))
+	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, _couleur_bord, HAUTEUR_MUR))
+
+
+# Le sol à cet endroit. Sous un mur ou un rocher, celui qui les porte ; sur une colline, son flanc.
+func _au_pied(point: Vector3) -> Vector3:
+	var dessus := EffetsDanger._au_sol(_joueur, point, 8.0)
+	if dessus.y - point.y < HAUTEUR_MUR:
+		return dessus
+	var dessous := _toucher_le_decor(point + Vector3.UP * HAUTEUR_MUR, point + Vector3.DOWN * 7.0)
+	return dessus if dessous.is_empty() else dessous.position
 
 
 # Ce que le héros voit du cercle, en lignes qui partent de lui et que les murs

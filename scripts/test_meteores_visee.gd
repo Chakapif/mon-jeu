@@ -27,6 +27,8 @@ func _lancer() -> void:
 	await _sur_une_pente()
 	await _pres_d_un_mur()
 	await _au_pied_puis_derriere()
+	await _dessin_contre_le_mur()
+	await _dessin_sur_le_relief()
 	await _dos_au_mur()
 	await _plus_pres()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
@@ -103,7 +105,7 @@ func _des_pieds_a_l_horizon() -> void:
 	_verifier(absf(_metres() - LOIN) < 0.05, "la caméra encore plus haut : toujours %.2f m" % _metres())
 	_ultimes.arreter()
 	var paliers: Array = []
-	for degres: float in [-50.0, -40.0, -30.0, -20.0, -10.0, -5.0]:
+	for degres: float in [-50.0, -40.0, -30.0, -20.0, -10.0]:
 		await _ouvrir_le_cercle(degres)
 		paliers.append(snappedf(_metres(), 0.1))
 		_ultimes.arreter()
@@ -224,6 +226,49 @@ func _au_pied_puis_derriere() -> void:
 		_verifier(_combat.lancer("pluie_meteores"), "elle part")
 		await _temps(6.5)
 		_verifier(vises.all(func(e: Node) -> bool: return _perdu(e) > 0), "les trois %s sont touchés %s" % [cas[0], vises.map(_perdu)])
+
+
+# À cheval sur la muraille, haute de 5 m : dessiné des deux côtés, au ras du sol.
+func _dessin_contre_le_mur() -> void:
+	print("\n-- Le dessin à cheval sur un mur --")
+	await _venir(MUR + Vector3.LEFT * 6.0, MUR)
+	await _ouvrir_le_cercle(-35.0)
+	var points: Array[Vector3] = []
+	for maillage: MeshInstance3D in _ultimes._zone:
+		for sommet in maillage.mesh.get_faces():
+			points.append(maillage.global_transform * sommet)
+	_verifier(_hauteur(points) < 0.6, "il ne grimpe pas au mur (%.2f m de haut)" % _hauteur(points))
+	var devant: float = -points.map(func(p: Vector3) -> float: return p.x - MUR.x).min()
+	_verifier(devant > 3.0 and _au_dela(points, MUR, Vector3.LEFT) > 3.0, "il y en a des deux côtés (%.1f m devant, %.1f m derrière)" % [devant, _au_dela(points, MUR, Vector3.LEFT)])
+	_ultimes.arreter()
+
+
+# Sur les pentes de la carte, il épouse le terrain comme avant.
+func _dessin_sur_le_relief() -> void:
+	print("\n-- Le dessin sur le relief --")
+	if not _ultimes.has_method("_au_pied"):
+		_verifier(false, "il ne passe pas sous les murs")
+		return
+	var espace := _joueur.get_world_3d().direct_space_state
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 5
+	var hauts := 0
+	var fautes := []
+	for essai in 20000:
+		var ici := Vector3(hasard.randf_range(-145.0, 145.0), 40.0, hasard.randf_range(-145.0, 145.0))
+		var la := ici + Vector3.FORWARD.rotated(Vector3.UP, hasard.randf() * TAU) * hasard.randf_range(0.0, 20.0)
+		var pieds := espace.intersect_ray(PhysicsRayQueryParameters3D.create(ici, ici + Vector3.DOWN * 60.0, 1))
+		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(la, la + Vector3.DOWN * 60.0, 1))
+		if pieds.is_empty() or sol.is_empty() or pieds.collider.name != "Sol" or sol.collider.name != "Sol":
+			continue
+		var monte: float = sol.position.y - pieds.position.y
+		if monte < 3.0 or monte > 7.5:
+			continue
+		hauts += 1
+		var trouve: Vector3 = _ultimes._au_pied(Vector3(la.x, pieds.position.y, la.z))
+		if absf(trouve.y - sol.position.y) > 0.3:
+			fautes.append([la.snapped(Vector3.ONE * 0.1), snappedf(trouve.y - sol.position.y, 0.1)])
+	_verifier(hauts > 5 and fautes.is_empty(), "%d pentes de 3 à 7 m au-dessus de ses pieds : toujours posé dessus %s" % [hauts, fautes.slice(0, 8)])
 
 
 # Dos au mur, la caméra se baisse et monte toute seule : le cercle ne suit que le joueur.

@@ -134,14 +134,14 @@
 	},
 	{
 		"_distance": "le plus loin où va le cercle, caméra relevée (m). 20 pour commencer ; trop loin : écrire 15 (#2007)",
-		"_regard": "l'inclinaison de la caméra, en degrés sous l'horizon, fait la distance : à regard_pieds_deg et plus bas, le cercle est sur le héros ; à regard_loin_deg et plus haut, à « distance » ; entre les deux, il avance régulièrement",
+		"_regard": "l'inclinaison de la caméra, en degrés sous l'horizon, fait la distance : à regard_pieds_deg et plus bas, le cercle est sur le héros ; à regard_loin_deg et plus haut, à « distance » ; entre les deux, il avance régulièrement : 5 m tous les 10 degrés",
 		"_cercle": "cercle_glisse_s : plus grand, il suit la caméra plus mollement ; cercle_m_s : sa vitesse au plus",
 		"_murs_arretent": "false : les murs ne retiennent plus le cercle, qui va où la caméra le met et tombe des deux côtés ; true : il s'arrête à leur pied, et ce qu'ils cachent ne prend rien",
 		"id": "pluie_meteores",
 		"explication": "Des météores tombent dans un cercle que tu places avec la caméra : regarde tes pieds pour l'amener sur toi, relève la caméra pour l'éloigner, jusqu'à {distance} m.",
 		"distance": 20.0,
 		"regard_pieds_deg": -50.0,
-		"regard_loin_deg": -5.0,
+		"regard_loin_deg": -10.0,
 		"cercle_glisse_s": 0.08,
 		"cercle_m_s": 60.0,
 		"murs_arretent": false
