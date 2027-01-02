@@ -48,7 +48,7 @@ func _tout() -> void:
 		await _ecrire()
 		await _visiter()
 		await _rouvrir()
-	_ranger()
+	await _ranger()
 	print("=== CARTE DES CHÂTEAUX : %s ===" % ("OK" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -253,6 +253,8 @@ func _ecrire_dans(paquet: PCKPacker, ou: String, texte: String) -> void:
 func _ranger() -> void:
 	if current_scene != null:
 		unload_current_scene()
+		for i in 5:
+			await process_frame
 	for fichier in DirAccess.get_files_at(_ici):
 		if not fichier.ends_with(".pck"):  # encore ouvert par le moteur
 			DirAccess.remove_absolute(_ici.path_join(fichier))
