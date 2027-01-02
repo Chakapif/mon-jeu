@@ -1,0 +1,354 @@
+diff --git a/outils/histoire_acte1b/photos.gd b/outils/histoire_acte1b/photos.gd
+index 51c409969..6d1e2a645 100644
+--- a/outils/histoire_acte1b/photos.gd
++++ b/outils/histoire_acte1b/photos.gd
+@@ -2,7 +2,8 @@ extends SceneTree
+ ## Quêtes 4 à 6 de l'histoire, sur la vraie carte d'essai, la nuit : trois photos pour le juge.
+ ##   phare-mur.png    dans le phare : la phrase écrite des dizaines de fois, le gardien debout
+ ##   phare-feu-*.png  le phare allumé, ses faisceaux, la côte (trois vues)
+-##   messe.png        devant l'église : le prêtre et ses fidèles
++##   messe*.png       la messe : le prêtre et ses fidèles ; -entree, -fideles, -autel pour la galerie
++## « -- messe » après le script : la messe seule.
+ ## Dans photos_acte1b/. godot --path . -s res://outils/histoire_acte1b/photos.gd
+ 
+ const DOSSIER := "res://photos_acte1b/"
+@@ -58,6 +59,14 @@ func _lancer() -> void:
+ 	_cam = Camera3D.new()
+ 	_carte.add_child(_cam)
+ 	_cam.make_current()
++	if not "messe" in OS.get_cmdline_user_args():  # « -- messe » : la messe seule, pour la galerie
++		await _photos_du_phare()
++	await _photos_de_la_messe()
++	print("=== photos faites ===")
++	quit(0)
++
++
++func _photos_du_phare() -> void:
+ 	# Quête 4 : la porte ouverte, avant le feu.
+ 	_histoire._commande({"numero": 4})
+ 	await _attendre(40)
+@@ -95,6 +104,9 @@ func _lancer() -> void:
+ 		await _photo(nom, phare.to_global(Vector3(0.0, phare.hauteur * 0.55, 0.0)), phare.to_global(depuis), 60.0)
+ 	clair.queue_free()
+ 	phare.set_process(true)
++
++
++func _photos_de_la_messe() -> void:
+ 	# Quête 6 : la messe.
+ 	_histoire.deroulement.tout_jouer = true  # la quête 6 est « à venir » tant que l'église n'est pas là
+ 	_histoire._commande({"numero": 6})
+@@ -105,10 +117,13 @@ func _lancer() -> void:
+ 	for e in get_nodes_in_group("ennemis"):
+ 		e.set_physics_process(false)
+ 		e.set_process(false)
++	var ici := messe.global_position
+ 	# Derrière les rangs : leurs dos, l'autel et ses cierges, le prêtre en face.
+-	await _photo("messe", messe.global_position + Vector3(0.0, 0.8, 1.2), messe.global_position + Vector3(3.6, 3.0, 9.5), 52.0)
+-	print("=== photos faites ===")
+-	quit(0)
++	await _photo("messe", ici + Vector3(0.0, 0.8, 1.2), ici + Vector3(3.6, 3.0, 9.5), 52.0)
++	# Pour la galerie : de l'entrée, de près sur les fidèles, l'autel.
++	await _photo("messe-entree", ici + Vector3(0.0, 1.0, 2.0), ici + Vector3(0.6, 2.2, 15.0), 48.0)
++	await _photo("messe-fideles", ici + Vector3(-0.8, 1.25, 4.4), ici + Vector3(1.6, 1.45, 1.8), 50.0)
++	await _photo("messe-autel", ici + Vector3(0.0, 1.15, 0.8), ici + Vector3(1.9, 1.7, 3.3), 48.0)
+ 
+ 
+ func _nuit() -> void:
+diff --git a/outils/lieux/photos_lieu.gd b/outils/lieux/photos_lieu.gd
+index 7b34ca752..e0bbb7351 100644
+--- a/outils/lieux/photos_lieu.gd
++++ b/outils/lieux/photos_lieu.gd
+@@ -9,11 +9,19 @@ extends SceneTree
+ ## (« groupe ») ; « plat » : les hauteurs se comptent depuis son origine, pas depuis le terrain. Les vues y sont écrites (x, hauteur au-dessus du sol, z) :
+ ## l'appareil, ce qu'il regarde, le champ, puis « jour », « nuit » ou « torche ». Le héros
+ ## attend à « heros », d'où rien ne réagit. Photos dans photos_lieux/<sujet>-<vue>.jpg.
+-## Aucun nom ni menu à l'écran.
++## Aucun nom ni menu à l'écran. Images de TAILLE, jamais agrandies ; rien n'est dessiné entre
++## deux photos (comme outils/photos/pilotes.gd), le monde, lui, avance.
++## Une vue peut donner le nom de son fichier (6e valeur, sans « .jpg »). « ciel_clair » : le ciel
++## bleu de la carte de jeu, sans ciel spatial ni orage ; « soleil » : [écart à sa face, hauteur]
++## en degrés, le soleil posé devant le repère (sa face est +z) pour les vues de jour.
+ 
+ const Calques := preload("res://scripts/calques.gd")
+ const Lieu := preload("res://scripts/lieux/lieu_vivant.gd")
+ const DOSSIER := "res://photos_lieux/"
++const TAILLE := Vector2i(1920, 1080)
++const DESSINEES := 8   # images dessinées avant chaque photo
++## Éteints pour un sujet « ciel_clair » : ce qui rend le ciel violet ou orageux.
++const CIEL_SOMBRE := ["ciel_spatial", "lumiere_spatiale", "orage_electrique", "orage_des_iles", "dome_magique", "lieu_orages", "meteorites"]
+ const SUJETS := {
+ 	"tombe_du_geant": {
+ 		"lieu": "tombe_du_geant",
+@@ -45,8 +53,13 @@ const SUJETS := {
+ 	# Devant elle, le chemin est plat : les hauteurs se comptent depuis le seuil.
+ 	"porte_de_guerre": {
+ 		"groupe": "portes_de_guerre", "plat": true,
++		# Plein jour : le soleil devant la porte, un peu de côté pour le relief de la ferronnerie.
++		"ciel_clair": true, "soleil": [35.0, 48.0],
+ 		"heros": Vector3(0.0, 0.0, 110.0),
+ 		"vues": [
++			["jour-face", Vector3(0.0, 2.5, 14.0), Vector3(0.0, 4.2, 0.0), 50.0, "jour", "assets__portes__porte_de_guerre_fer.glb"],
++			["jour-pres", Vector3(1.2, 1.7, 5.5), Vector3(0.0, 2.6, 0.0), 60.0, "jour", "assets__portes__porte_de_guerre_fer.glb-2"],
++			["jour-cote", Vector3(5.0, 2.2, 9.0), Vector3(0.0, 3.8, 0.0), 50.0, "jour", "assets__portes__porte_de_guerre_fer.glb-3"],
+ 			["jour-herse", Vector3(1.2, 1.7, 5.5), Vector3(0.0, 2.6, 0.0), 60.0, "jour"],
+ 			["nuit-20m", Vector3(3.0, 1.7, 22.0), Vector3(0.0, 4.2, 0.0), 55.0, "nuit"],
+ 			["torche-biais", Vector3(-6.0, 1.4, 4.0), Vector3(1.0, 3.0, 0.0), 55.0, "torche"],
+@@ -75,10 +88,15 @@ func _lancer() -> void:
+ 			print("[ECHEC] aucune vue pour « %s »" % nom)
+ 			quit(1)
+ 			return
++	root.size = TAILLE
++	RenderingServer.render_loop_enabled = false
+ 	root.get_node("Sauvegarde").actif = false
+ 	Catalogue.choisir_reglages("essai")
+ 	for systeme in ["vagues", "horloge_du_monde", "terminal", "tout_perdu_a_la_mort"]:
+ 		Catalogue.forcer_systeme(systeme, false)
++	if noms.any(func(n: String) -> bool: return SUJETS[n].get("ciel_clair", false)):
++		for systeme: String in CIEL_SOMBRE:
++			Catalogue.forcer_systeme(systeme, false)
+ 	change_scene_to_file(load("res://scripts/cartes.gd").CARTES["essai"]["scene"])
+ 	for i in 900:
+ 		await process_frame
+@@ -132,12 +150,18 @@ func _lancer() -> void:
+ 		_cam.fov = vue[3]
+ 		_cam.global_position = _au_sol(vue[1])
+ 		_cam.look_at(_au_sol(vue[2]))
+-		for i in 40:
++		for i in 30:
++			await physics_frame  # le modèle de près prend la place de celui de loin
++		RenderingServer.render_loop_enabled = true
++		for i in DESSINEES:
+ 			await process_frame
+ 		await RenderingServer.frame_post_draw
+-		var chemin := ProjectSettings.globalize_path(DOSSIER + "%s-%s.jpg" % [nom, vue[0]])
+-		root.get_texture().get_image().save_jpg(chemin, 0.9)
+-		print("PHOTO ", chemin)
++		var image := root.get_texture().get_image()
++		RenderingServer.render_loop_enabled = false
++		var fichier: String = vue[5] if vue.size() > 5 else "%s-%s" % [nom, vue[0]]
++		var chemin := ProjectSettings.globalize_path(DOSSIER + fichier + ".jpg")
++		image.save_jpg(chemin, 0.9)
++		print("PHOTO %s %s" % [chemin, image.get_size()])
+ 		faites += 1
+ 	print("[%s] %d photos sur %d" % ["OK" if faites == a_faire.size() else "ECHEC", faites, a_faire.size()])
+ 	quit(0 if faites == a_faire.size() else 1)
+@@ -159,6 +183,8 @@ func _aller_a(nom: String) -> bool:
+ 			return false
+ 		_repere = noeud.global_transform
+ 	_plat = sujet.get("plat", false)
++	if sujet.has("soleil"):
++		_poser_le_soleil(sujet["soleil"][0], sujet["soleil"][1])
+ 	_heros.global_position = _au_sol(sujet["heros"]) + Vector3.UP * 0.2
+ 	for i in 60:
+ 		await physics_frame
+@@ -185,6 +211,18 @@ func _au_sol(point: Vector3) -> Vector3:
+ 	return ici + Vector3.UP * point.y
+ 
+ 
++# Le soleil devant le repère : [param ecart_deg] de sa face (+z) vers sa droite (+x), [param hauteur_deg] au-dessus.
++func _poser_le_soleil(ecart_deg: float, hauteur_deg: float) -> void:
++	var face := (_repere.basis.z * Vector3(1, 0, 1)).normalized()
++	var a := deg_to_rad(ecart_deg)
++	var h := deg_to_rad(hauteur_deg)
++	var vers := (face * cos(a) + face.cross(Vector3.DOWN) * sin(a)) * cos(h) + Vector3.UP * sin(h)
++	for soleil: DirectionalLight3D in current_scene.find_children("*", "DirectionalLight3D", true, false):
++		if soleil.visible:
++			soleil.look_at_from_position(soleil.global_position, soleil.global_position - vers)
++			print("soleil %s : vers %s (face de la porte %s)" % [soleil.name, vers.snappedf(0.01), face.snappedf(0.01)])
++
++
+ # Comme outils/squelettes/photo_jeu.gd : le soleil et le ciel baissés, les feux restent.
+ func _la_nuit() -> void:
+ 	for soleil: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false):
+diff --git a/outils/photo_cotes.gd b/outils/photo_cotes.gd
+index 07df24d9f..4083f3ecb 100644
+--- a/outils/photo_cotes.gd
++++ b/outils/photo_cotes.gd
+@@ -16,7 +16,7 @@ const CENTRE := Vector3(90.0, 0.0, 0.0)  # le donjon de la forteresse (chateau_n
+ const ENDROITS := [
+ 	["1-ouest", Vector3(25.0, 0.0, -10.0)],
+ 	["2-nord", Vector3(90.0, 0.0, -62.0)],
+-	["3-est", Vector3(160.0, 0.0, 0.0)],
++	["3-est", Vector3(145.0, 0.0, 0.0)],
+ 	["4-sud", Vector3(90.0, 0.0, 62.0)],
+ ]
+ 
+@@ -72,7 +72,7 @@ func _lancer() -> void:
+ 		# Les modèles KayKit regardent vers +z : on tourne son dos vers -vers.
+ 		modele.look_at(modele.global_position - (vers - _joueur.global_position), Vector3.UP)
+ 		var dos := (_joueur.global_position - vers).normalized()
+-		_camera.look_at_from_position(_joueur.global_position + dos * 9.0 + Vector3.UP * 5.0, vers + Vector3.UP * 3.0)
++		_camera.look_at_from_position(_joueur.global_position + dos * 7.0 + Vector3.UP * 5.0, vers + Vector3.UP * 3.0)
+ 		_camera.current = true
+ 		await _attendre(1.0)  # la phrase se récrit deux fois par seconde
+ 		var phrase: String = ecran.endroit() if ecran != null else ""
+diff --git a/outils/photo_modeles/photo_modeles.py b/outils/photo_modeles/photo_modeles.py
+index d43cb959c..2070575a0 100755
+--- a/outils/photo_modeles/photo_modeles.py
++++ b/outils/photo_modeles/photo_modeles.py
+@@ -16,6 +16,8 @@ Options de la planche : --case=520x480  --colonnes=4  --sans-temoin
+   --studio     les lampes de l'outil au lieu de la lumière du jeu
+   --sombre     de nuit, avec une lumière froide de dos : pour un modèle noir ou lumineux (lampes de l'outil)
+   --sans-feu   les lampes de l'outil, sans la lueur orange en bas à gauche
++  --reflets    avec --studio : le ciel plus clair dans les reflets du métal, la lumière ambiante inchangée
++  --clair      un jour clair et neutre (lampes de l'outil, sans feu) : pour comparer des modèles entre eux
+   --godot=<chemin>   sinon GODOT_BIN, puis « godot » dans le PATH
+ À droite de chaque modèle, pour l'échelle : une silhouette humaine de 1,80 m, faite par silhouette.py.
+ Le même modèle peut revenir plusieurs fois (autre angle, autre geste).
+@@ -39,12 +41,12 @@ def finir(texte, code=2):
+ 
+ def lire(mots):
+     planche = {"case": [520, 480], "colonnes": 4, "heros": True, "modeles": []}
+-    planche["jeu"] = not [m for m in mots if m in ("--studio", "--sombre", "--sans-feu")]
++    planche["jeu"] = not [m for m in mots if m in ("--studio", "--sombre", "--sans-feu", "--clair")]
+     noms, godot = [], os.environ.get("GODOT_BIN") or shutil.which("godot") or ""
+     for mot in mots:
+         if mot == "--sans-temoin":
+             planche["heros"] = False
+-        elif mot in ("--separees", "--halo", "--sombre", "--sans-feu"):
++        elif mot in ("--separees", "--halo", "--sombre", "--sans-feu", "--clair", "--reflets"):
+             planche[mot[2:]] = True
+         elif mot == "--studio":
+             pass  # déjà lu plus haut
+@@ -68,8 +70,8 @@ def lire(mots):
+     for mot in noms[1:]:
+         chemin, *options = mot.split(":")
+         chemin = os.path.abspath(os.path.expanduser(chemin))
+-        if not chemin.endswith(".glb") or not os.path.isfile(chemin):
+-            finir("pas un fichier .glb : " + chemin)
++        if not chemin.endswith((".glb", ".scn")) or not os.path.isfile(chemin):
++            finir("pas un fichier .glb (ou .scn d'habiller_comme_le_jeu.gd) : " + chemin)
+         dossier, base = os.path.basename(os.path.dirname(chemin)), os.path.basename(chemin)[:-4]
+         fiche = {"chemin": chemin, "nom": dossier if base in ("modele", "scene") else base}
+         for option in options:
+@@ -93,6 +95,9 @@ def lire(mots):
+ 
+ def poser(chemin, la):
+     """Copie un modèle dans le studio. Des images WebP non déclarées : Godot les ignore et le modèle sort blanc. On déclare."""
++    if chemin.endswith(".scn"):  # déjà habillé dans le jeu, images comprises
++        shutil.copyfile(chemin, la)
++        return
+     with open(chemin, "rb") as f:
+         tete = f.read(20)
+         if tete[:4] != b"glTF":
+@@ -132,7 +137,7 @@ def main():
+         for fiche in planche["modeles"]:
+             chemin = fiche.pop("chemin")
+             if chemin not in poses:
+-                poses[chemin] = "%d.glb" % len(poses)
++                poses[chemin] = "%d%s" % (len(poses), chemin[-4:])
+                 poser(chemin, studio + "/modeles/" + poses[chemin])
+             fiche["fichier"] = poses[chemin]
+         with open(studio + "/demandes/planche.json", "w", encoding="utf-8") as f:
+diff --git a/outils/photo_modeles/studio.gd b/outils/photo_modeles/studio.gd
+index 69466072f..8b1eaf0ae 100644
+--- a/outils/photo_modeles/studio.gd
++++ b/outils/photo_modeles/studio.gd
+@@ -13,10 +13,13 @@ const TEXTURE_MAX := 2048  # au-delà, inutile ici, et la carte a peu de mémoir
+ # La brume est aussi la couleur de l'horizon : le sol s'y perd. Contour : le soleil de dos, qui
+ # détache la silhouette.
+ const JOUR := {"brume": Color(0.30, 0.335, 0.37), "haut": Color(0.13, 0.155, 0.19), "bas": Color(0.06, 0.06, 0.065),
+-	"ambiante": 1.9, "soleil": 2.1, "contour": 1.3}
++	"ambiante": 2.4, "soleil": 2.0, "contour": 1.3}  # ombres un peu plus douces
+ # De nuit, le ciel est uni : aussi sombre, un dégradé se découpe en marches visibles.
+ const NUIT := {"brume": Color(0.075, 0.09, 0.12), "haut": Color(0.075, 0.09, 0.12), "bas": Color(0.02, 0.022, 0.028),
+ 	"ambiante": 2.2, "soleil": 1.1, "contour": 3.0}
++# Un jour clair et neutre (--clair) : pour comparer des modèles, rien de bleu ni de sombre.
++const CLAIR := {"brume": Color(0.60, 0.61, 0.62), "haut": Color(0.46, 0.48, 0.51), "bas": Color(0.30, 0.30, 0.30),
++	"ambiante": 1.1, "soleil": 1.5, "contour": 0.7}
+ const ELEVATION := 5.0     # degrés : la caméra regarde un peu d'en haut
+ const OUVERTURE := 24.0    # degrés : une focale longue déforme peu les tailles
+ const ECART := 0.35        # mètres entre le modèle et la silhouette
+@@ -65,7 +68,8 @@ func _planche(numero: String) -> void:
+ 	var lignes := ceili(float(modeles.size()) / colonnes)
+ 	var planche := Image.create_empty(_case.x * colonnes, _case.y * lignes, false, Image.FORMAT_RGB8)
+ 	_allumer(commande.get("jeu", false))
+-	planche.fill(_regler(commande.get("sombre", false), commande.get("halo", false), commande.get("sans-feu", false)))
++	planche.fill(_regler(commande.get("sombre", false), commande.get("halo", false), commande.get("sans-feu", false) or commande.get("clair", false),
++		commande.get("clair", false), commande.get("reflets", false)))
+ 	for j in 3:
+ 		await RenderingServer.frame_post_draw
+ 	var rates := 0
+@@ -174,15 +178,21 @@ func _allumer(jeu: bool) -> void:
+ 
+ 
+ # Les réglages d'une planche : elles peuvent se suivre dans le même lancement.
+-func _regler(sombre: bool, halo: bool, sans_feu: bool) -> Color:
+-	var r: Dictionary = NUIT if sombre else JOUR
++func _regler(sombre: bool, halo: bool, sans_feu: bool, clair := false, reflets := false) -> Color:
++	var r: Dictionary = CLAIR if clair else (NUIT if sombre else JOUR)
++	_soleil_devant.light_color = Color(1.0, 0.99, 0.97) if clair else Color(0.9, 0.94, 1.0)
++	_soleil_de_dos.light_color = Color(1.0, 1.0, 1.0) if clair else Color(0.66, 0.78, 1.0)
++	_roche.albedo_color = Color(0.56, 0.56, 0.56) if clair else Color(0.42, 0.5, 0.62)
++	_ambiance.adjustment_saturation = 1.0 if clair else 0.88
++	_ambiance.adjustment_contrast = 1.0 if clair else 1.08
+ 	var ciel: ProceduralSkyMaterial = _ambiance.sky.sky_material
+ 	ciel.sky_top_color = r["haut"]
+ 	ciel.sky_horizon_color = r["brume"]
+ 	ciel.ground_horizon_color = r["brume"]
+ 	ciel.ground_bottom_color = r["bas"]
+ 	_ambiance.fog_light_color = r["brume"]
+-	_ambiance.ambient_light_energy = r["ambiante"]
++	_ambiance.ambient_light_energy = r["ambiante"] / (2.0 if reflets else 1.0)
++	ciel.energy_multiplier = 2.0 if reflets else 1.0  # le fer sombre reflète un ciel plus clair
+ 	_torche.visible = _torche.visible and not sans_feu
+ 	_soleil_devant.light_energy = r["soleil"]
+ 	_soleil_de_dos.light_energy = r["contour"]
+@@ -293,6 +303,12 @@ func _poser(fiche: Dictionary, numero: int, avec_heros: bool) -> String:
+ 
+ 
+ func _charger(chemin: String) -> Node3D:
++	if chemin.ends_with(".scn"):  # habillé par le jeu (habiller_comme_le_jeu.gd)
++		var paquet := load(chemin) as PackedScene
++		var habille := paquet.instantiate() as Node3D if paquet != null else null
++		if habille != null:
++			_alleger(habille)
++		return habille
+ 	var etat := GLTFState.new()
+ 	etat.set("handle_binary_image", 3)  # textures gardées telles quelles : les compresser prend des secondes
+ 	etat.set("handle_binary_image_mode", 3)
+diff --git a/outils/plus_de_cartoon/tour.gd b/outils/plus_de_cartoon/tour.gd
+index 8474411e5..bdfe2c14c 100644
+--- a/outils/plus_de_cartoon/tour.gd
++++ b/outils/plus_de_cartoon/tour.gd
+@@ -3,7 +3,7 @@ extends SceneTree
+ ## tour.gd — Le tour en photos : la carte telle qu'on la voit, et ses fenêtres
+ ## =============================================================================
+ ##   godot --path . --resolution 960x540 -s res://outils/plus_de_cartoon/tour.gd -- <quoi> <dossier>
+-## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome ou monde "/commande". Le dessin est coupé entre deux photos.
++## <quoi> : lieux, gens, fenetres, siege, sorts, boutiques, accueil, garm, gobelin, dome, heros ou monde "/commande". Le dessin est coupé entre deux photos.
+ 
+ var _dossier := ""
+ var _camera: Camera3D
+@@ -51,6 +51,7 @@ func _lancer() -> void:
+ 		"gobelin": await _gobelin()
+ 		"monde": await _monde(args[2])
+ 		"dome": await _dome()
++		"heros": await _heros()
+ 	print("TOUR %s : %d photos" % [args[0], _nb])
+ 	quit()
+ 
+@@ -267,6 +268,23 @@ func _autour(nom: String) -> void:
+ 		_dire_les_anciens(nom)
+ 
+ 
++# Le héros qui marche, l'épée puis l'arc en main : vu de côté, de dos et de face.
++func _heros() -> void:
++	_cacher_l_interface()
++	var heros: CharacterBody3D = current_scene.get_node("Player")
++	for arme: String in ["epee", "arc"]:
++		root.get_node("Joueur").equiper("arme", arme)
++		Input.action_press("avancer")
++		await _images(90)
++		_dire_les_anciens("heros-" + arme)
++		for i in 3:
++			var cap := heros.global_basis.z.rotated(Vector3.UP, i * PI / 2.0 + PI / 2.0)
++			var tete := heros.global_position + Vector3(0, 1.2, 0)
++			await _photo_de("heros-%s-%d" % [arme, i], tete + cap * 3.2 + Vector3(0, 0.4, 0), tete)
++		Input.action_release("avancer")
++		await _images(20)
++
++
+ # Dans une tour du dôme : trois torches des murs, vues de face.
+ func _dome() -> void:
+ 	_cacher_l_interface()

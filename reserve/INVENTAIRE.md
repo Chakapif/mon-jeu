@@ -103,3 +103,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-sauron-pilote-2`, commit 611e9c2c0119a4e698a19458d7b0b66c99eaff24.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/sauron-pilote-2.patch` (1393 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## outils-photos-gardes
+- **Quoi** : outils de photo de la galerie.
+- **D'où** : `chantier-outils-photos-gardes`, commit ebcebd57a1ad899d7c3ca917dcb4c3d65dcf03f0.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/photo_loup_nourri.gd`, `outils/photo_modeles/habiller_comme_le_jeu.gd`, `outils/photo_modeles/lot_notes.py`, `outils/photo_modeles/portraits_galerie.sh`, `outils/photos/galerie_lieux.gd`, `outils/photos/pieces_en_place.gd`, `outils/plus_de_cartoon/photos_siege.gd`, `scripts/photos_longue_vue.gd`.
+- **Changements** : `reserve/changements/outils-photos-gardes.patch` (354 lignes). À relire et reposer à la main, pas à appliquer tel quel.
