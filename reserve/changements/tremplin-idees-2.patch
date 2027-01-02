@@ -1,0 +1,23 @@
+diff --git a/scripts/bdd/data/iles_realistes.json b/scripts/bdd/data/iles_realistes.json
+index e683ec79f..3c8d2d14e 100644
+--- a/scripts/bdd/data/iles_realistes.json
++++ b/scripts/bdd/data/iles_realistes.json
+@@ -68,7 +68,17 @@
+ 	"tremplin": {
+ 		"version": "b", "colonne": [1.15, 2.6, 15.0], "poussiere": [0.74, 0.70, 0.62], "force": 1.0, "feuilles": 44,
+ 		"toiles": [0.40, 0.345, 0.255],
+-		"teintes_feuilles": [[0.30, 0.13, 0.05], [0.36, 0.22, 0.07], [0.22, 0.15, 0.08], [0.33, 0.27, 0.16]]
++		"teintes_feuilles": [[0.30, 0.13, 0.05], [0.36, 0.22, 0.07], [0.22, 0.15, 0.08], [0.33, 0.27, 0.16]],
++		"rochers": [0.78, 0.80, 0.84],
++		"_idees": "D'autres dessins, en attente d'un choix : c, la faille et son geyser ; d, le trébuchet ; e, la main du géant ; f, le geyser entre des rochers numérisés ; g, la catapulte ; h, le trébuchet et sa fronde (outils/iles/engins.py). « souffle » : l'air monte-t-il ? « pivot », « axe », « angle » : ce qui bouge quand le héros est lancé (degrés) ; « monte », « reste », « retour » : durées (s) ; « pendu », « fronde » : ce qui pend au bras et reste d'aplomb, depuis le pivot ; « teinte » : assombrit les images du modèle.",
++		"idees": {
++			"c": { "souffle": true, "vapeur": { "nombre": 90, "duree": 2.4, "vitesse": [6.0, 11.0], "taille": [1.6, 3.4], "teinte": [0.80, 0.82, 0.86, 0.55], "bouche": [0.35, 0.1, 1.7], "place": [0, -0.1, -0.7] } },
++			"f": { "souffle": false, "vapeur": { "nombre": 150, "duree": 2.6, "vitesse": [8.0, 14.0], "taille": [1.6, 4.0], "teinte": [0.80, 0.82, 0.86, 0.7], "bouche": [0.5, 0.1, 0.5], "place": [0, -0.1, 0] } },
++			"g": {"souffle": false, "pivot": [5.133, 0.508, -1.091], "axe": [0.2079, 0.0, 0.9781], "angle": -81.0, "monte": 0.35, "reste": 1.5, "retour": 4.0, "teinte": [1.0, 0.98, 0.94]},
++			"h": {"souffle": false, "pivot": [4.883, 3.196, 2.239], "axe": [0.4067, 0.0, -0.9135], "angle": 108.0, "monte": 0.55, "reste": 1.5, "retour": 4.5, "teinte": [0.8, 0.8, 0.8], "pendu": [0.718, 0.199, 0.32], "fronde": [-4.883, -0.859, -2.239]},
++			"d": { "souffle": false, "pivot": [0.0, 3.7, -3.1], "axe": [1, 0, 0], "angle": -135.0, "monte": 0.5, "reste": 1.5, "retour": 4.0, "pendu": [0.0, 1.31, -1.16] },
++			"e": { "souffle": false, "pivot": [3.9, -0.1, 0.15], "axe": [0, 0, 1], "angle": -56.0, "monte": 0.4, "reste": 1.2, "retour": 3.0 }
++		}
+ 	},
+ 	"_foudre": "La barrière qui ferme un pont ou l'escalier : blanc et bleu froid. Le violet reste au vide.",
+ 	"foudre": { "coeur": [0.92, 0.96, 1.0], "halo": [0.32, 0.5, 0.95], "force": 1.1, "voile": [0.30, 0.46, 0.85], "force_voile": 0.45 },

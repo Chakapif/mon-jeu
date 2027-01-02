@@ -198,3 +198,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/oeuf-de-dragon.patch` (74 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-oeuf-de-dragon`.
 - **Étapes du travail** : Le dragon : son modèle se change dans les données, et il se pose quand le héros s'arrête ; Dragon : types écrits, il se charge ; L'œuf de dragon : test, fiche d'essai et documents ; L'œuf de dragon : on le pose devant un feu, il éclot, grandit et devient une monture (carte d'essai).
+
+## tremplin-idees-2
+- **Quoi** : catapulte et trébuchet pour lancer le héros.
+- **D'où** : `chantier-tremplin-idees-2`, commit 70c9f0a8768512ab716b0e26bb4ca662276f04ac.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/tremplin-idees-2.patch` (23 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-tremplin-idees-2`.
+- **Étapes du travail** : Tremplins à choisir : réglages mesurés de la catapulte et du trébuchet ; Tremplins à choisir : roche du geyser, sac du trébuchet à taille d'homme ; Tremplin des îles : catapulte plus claire, trébuchet écarté du pin ; Tremplin des îles : la catapulte et le trébuchet trouvés, armés et posés (à choisir, modèles pas encore au dépôt) ; Tremplin des îles : un geyser entre des rochers numérisés (Poly Haven, CC0), à choisir ; Tremplin des îles : trois autres dessins à choisir (faille, trébuchet, main du géant), le jeu garde les mâts.
