@@ -1,0 +1,6 @@
+Les chevaliers en armure (carte d'essai)
+
+1. aeldric.glb : « AELDRIC // The Silver Oathblade », par Atahan3D.
+Licence Creative Commons Attribution 4.0 (CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/), lue le 31/12/2026 dans le license.txt de l'archive de Sketchfab.
+https://sketchfab.com/3d-models/aeldric-the-silver-oathblade-9225975259e34b7eb19108e4ee9bef71
+Crédit obligatoire, aussi dans le jeu distribué. Modèle modifié : allégé de 2 millions à 20 000 triangles, images réduites à 1024, morceaux réunis, os et gestes de KayKit (CC0) recopiés sur ses os, épée tenue par la main droite, morts posées au sol, version simple ajoutée pour le lointain (outils/chevaliers/chaine.py, fiche outils/chevaliers/fiches/aeldric.json).
