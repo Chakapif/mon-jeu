@@ -1,0 +1,67 @@
+diff --git a/scripts/boss_final/ossature/combat_final.gd b/scripts/boss_final/ossature/combat_final.gd
+index 8f8c48c68..bb175c8ab 100644
+--- a/scripts/boss_final/ossature/combat_final.gd
++++ b/scripts/boss_final/ossature/combat_final.gd
+@@ -17,7 +17,7 @@ extends Node3D
+ ## Chrono fini : un élément posé, au hasard, est détruit et il regagne un cinquième
+ ## de vie ; sans élément, on meurt. Le compte est dans regles_combat.gd, les nombres
+ ## dans ossature.json. La plateforme et le fantôme d'un module sont chargés dès que
+-## leur scène existe.
++## leur scène existe, et lus d'avance pendant le duel (lecture_de_fond.gd).
+ ##
+ ## On entre à tout niveau (« portail.niveau_min » : 1), et rien ne prévient. Quitter le
+ ## jeu avant la fin compte comme une mort (« quitter_tue » dans sauvegarde.gd). Un essai
+@@ -49,6 +49,7 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+ const Coulisses := preload("res://scripts/coulisses.gd")
+ const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+ const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
++const LectureDeFond := preload("res://scripts/lecture_de_fond.gd")
+ const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
+ const SCENE_SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
+ const CLE_VAGUES := &"boss_final"
+@@ -85,6 +86,7 @@ var _soin := 0.0         # ce qu'il reprend par seconde pendant le dernier assau
+ var _soin_du := 0.0      # le reste, moins d'un point de vie
+ var _surveille := 0.0
+ var _rappel := 0.0
++var _lectures := {}      # élément -> la lecture en tâche de fond de sa plateforme
+ var _deja_gagne := false # le portail reste fermé jusqu'à la prochaine victoire
+ 
+ 
+@@ -346,7 +348,9 @@ func _aller_a_la_plateforme() -> void:
+ 	if etape != Etape.BARRIERE:
+ 		return
+ 	var element := regles.suivant()
++	var debut := Time.get_ticks_msec()
+ 	_passer_a(Etape.PLATEFORME)
++	var attendu: int = _lectures[element].attendre() if _lectures.has(element) else 0
+ 	_fermer_le_passage()
+ 	_rendre_le_ciel()
+ 	if not mannequins and ResourceLoader.exists(SCENE_PLATEFORME % element):
+@@ -362,6 +366,18 @@ func _aller_a_la_plateforme() -> void:
+ 		OutilsJoueur.poser(joueur, plateforme.arrivee())
+ 	plateforme.demarrer(joueurs, regles.poses.duplicate())
+ 	_montrer_le_neant(false)
++	get_node("/root/Debug").noter("lecture", "plateforme %s ouverte en %d ms, dont %d à attendre la lecture" % [
++		element, Time.get_ticks_msec() - debut, attendu])
++
++
++# La plateforme suivante et son fantôme sont lus pendant qu'on se bat : ouvrir la plateforme
++# n'arrête plus le jeu pour lire. Ce que la carte graphique prépare au premier dessin reste à faire.
++func _lire_la_suivante() -> void:
++	var element := regles.suivant()
++	if mannequins or element == "" or _lectures.has(element):
++		return
++	var scenes: Array[String] = [SCENE_PLATEFORME % element, Fantomes.CHEMIN % element]
++	_lectures[element] = LectureDeFond.pour(self, "plateforme_" + element, scenes)
+ 
+ 
+ func _sur_autel(_element: String) -> void:
+@@ -820,6 +836,8 @@ func _passer_a(nouvelle: Etape) -> void:
+ 		" (essai)" if essai.en_essai else ""])
+ 	_tenir_la_marque()
+ 	_cacher_les_cartes(en_cours())
++	if en_cours() and etape != Etape.FIN:
++		_lire_la_suivante()
+ 	etape_changee.emit(etape)
+ 
+ 

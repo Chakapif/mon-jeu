@@ -137,3 +137,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-longue-vue-allumee`, commit cc27c874824f621c60d9030f4f2f52543fd40a1a.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/longue-vue-allumee.patch` (509 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## plateforme-lue-avant
+- **Quoi** : combat final : la plateforme suivante lue pendant le duel.
+- **D'où** : `chantier-plateforme-lue-avant`, commit 5e28e4be334c7056c0b9a7d890166e2397736757.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/test_plateforme_lue_avant.gd`.
+- **Changements** : `reserve/changements/plateforme-lue-avant.patch` (67 lignes). À relire et reposer à la main, pas à appliquer tel quel.
