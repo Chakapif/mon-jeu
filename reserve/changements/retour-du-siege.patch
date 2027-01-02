@@ -1,0 +1,109 @@
+diff --git a/scripts/accueil.gd b/scripts/accueil.gd
+index 3a59d83d6..a557b24e9 100644
+--- a/scripts/accueil.gd
++++ b/scripts/accueil.gd
+@@ -25,6 +25,7 @@ const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
+ const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
+ const Mots := preload("res://scripts/mots_du_chargement.gd")
+ const Passage := preload("res://scripts/passage_de_carte.gd")
++const LecturesGardees := preload("res://scripts/lectures_gardees.gd")
+ ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
+ const FORCER_D_AVANCE := "--ouverture-d-avance"
+ ## Un test sans fenêtre l'allume aussi.
+@@ -256,6 +257,7 @@ func _ouvrir(carte: String) -> void:
+ 	Passage.couvrir(get_tree())  # il reste jusqu'au jeu rendu, et retient les touches
+ 	for i in 2:
+ 		await get_tree().process_frame
++	LecturesGardees.ecouter(chemin)
+ 	# La scène et ses scripts se lisent ici, dans le jeu (jamais dans un fil) ; le lourd est déjà là.
+ 	var journal := get_node("/root/Debug")
+ 	var lue := OuvertureDAvance.lue(chemin) as PackedScene
+diff --git a/scripts/cartes.gd b/scripts/cartes.gd
+index 8fa1b6acf..9a2a741f0 100644
+--- a/scripts/cartes.gd
++++ b/scripts/cartes.gd
+@@ -12,6 +12,7 @@ extends RefCounted
+ 
+ const Monde := preload("res://scripts/monde/monde.gd")
+ const VersionJoueurs := preload("res://scripts/livraison/joueurs.gd")
++const LecturesGardees := preload("res://scripts/lectures_gardees.gd")
+ 
+ const ACCUEIL := "res://scenes/accueil.tscn"
+ 
+@@ -81,6 +82,7 @@ static func _aller(arbre: SceneTree, chemin: String) -> void:
+ 	if passage != null:
+ 		arbre.paused = true
+ 		await passage.montre
++	LecturesGardees.ecouter(chemin)
+ 	var scene := load(chemin) as PackedScene  # avant de rendre l'ancienne : ce qu'elles partagent reste lu
+ 	arbre.paused = en_pause
+ 	if scene == null:
+diff --git a/scripts/prechauffage.gd b/scripts/prechauffage.gd
+index a4338358d..d4e6c5106 100644
+--- a/scripts/prechauffage.gd
++++ b/scripts/prechauffage.gd
+@@ -11,10 +11,15 @@ extends CanvasLayer
+ ## Ne couvre que ce qui est visible depuis le point de départ : un effet qui
+ ## n'existe pas encore (sort, montée de niveau) se compile à sa première vue.
+ ## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie.
++##
++## Une carte déjà préparée depuis le lancement (retour du grand siège, mort) garde ses programmes
++## (matieres/programmes_gardes.gd) : on ne dessine plus que ce que le héros a devant lui.
+ 
+ ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
+ const DIRECTIONS := 4
+ const Effets := preload("res://scripts/prechauffage_effets.gd")
++const ProgrammesGardes := preload("res://scripts/matieres/programmes_gardes.gd")
++const LecturesGardees := preload("res://scripts/lectures_gardees.gd")
+ const Etalement := preload("res://scripts/etalement.gd")
+ const Mots := preload("res://scripts/mots_du_chargement.gd")
+ const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
+@@ -84,14 +89,25 @@ func _prechauffer() -> void:
+ 			images, "" if Etalement.en_attente() == 0 else ", %d pas encore posés" % Etalement.en_attente()])
+ 	get_viewport().disable_3d = false
+ 	var depart := pivot.rotation.y
+-	for i in DIRECTIONS:
+-		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.5 + 0.5 * float(i) / DIRECTIONS)
++	var carte := get_tree().current_scene
++	var effets: bool = Catalogue.systeme_actif(Effets.SYSTEME)
++	var deja: bool = effets and ProgrammesGardes.prete(carte.scene_file_path)
++	var debut := Time.get_ticks_msec()
++	for i in 1 if deja else DIRECTIONS:
++		_dire(Mots.dire("regard", [i + 1, 1 if deja else DIRECTIONS]), 0.5 + 0.5 * float(i) / DIRECTIONS)
+ 		pivot.rotation.y = depart + i * TAU / DIRECTIONS
+ 		# Deux images : la première peut être celle d'avant la rotation.
+ 		for j in 2:
+ 			await get_tree().process_frame
+ 	pivot.rotation.y = depart
+-	if Catalogue.systeme_actif(Effets.SYSTEME):
++	if deja:
++		get_node("/root/Debug").noter("matieres", "carte déjà préparée dans ce lancement : un regard au lieu de %d, pas d'effets, %d ms ; %d programmes gardés" % [
++			DIRECTIONS, Time.get_ticks_msec() - debut, ProgrammesGardes.combien()])
++	elif effets:
+ 		_dire(Mots.dire("effets"), 0.95)
+ 		await Effets.preparer(pivot)
++		LecturesGardees.garder(get_node("/root/Debug"))
++		var avant := Time.get_ticks_msec()
++		var gardes: int = ProgrammesGardes.noter_prete(carte)
++		get_node("/root/Debug").noter("matieres", "%d programmes gardés pour la prochaine ouverture de cette carte, en %d ms" % [gardes, Time.get_ticks_msec() - avant])
+ 	queue_free()
+diff --git a/scripts/prechauffage_effets.gd b/scripts/prechauffage_effets.gd
+index 6639f5c0e..762675c8f 100644
+--- a/scripts/prechauffage_effets.gd
++++ b/scripts/prechauffage_effets.gd
+@@ -14,6 +14,7 @@ const SYSTEME := "effets_prepares"
+ const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+ const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+ const Gardien := preload("res://scripts/gardien.gd")
++const ProgrammesGardes := preload("res://scripts/matieres/programmes_gardes.gd")
+ const GARDIENS := "res://scripts/bdd/data/gardiens_iles.json"
+ const ANNONCE := 12   # images : le sol se découpe dans un fil à part, il faut lui laisser le temps
+ const COUP := 8
+@@ -63,6 +64,7 @@ static func _zones(arbre: SceneTree, camera: Camera3D) -> void:
+ 		await arbre.process_frame
+ 	for effet in effets:
+ 		if is_instance_valid(effet):
++			ProgrammesGardes.retenir(effet)  # elles s'en vont avant la fin du chargement
+ 			effet.queue_free()
+ 
+ 

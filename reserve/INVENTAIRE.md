@@ -22,3 +22,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : non, son auteur le dit.
 - **Fichiers** : `outils/fluidite/relever_empreintes.gd`, `reserve/autres-versions/chantier-fiches-vides/outils/fluidite/relever_matieres.gd`, `scripts/bdd/data/matieres.json`, `scripts/matieres/epreuve.gd`, `reserve/autres-versions/chantier-fiches-vides/scripts/matieres/fiche_matiere.gd`, `reserve/autres-versions/chantier-fiches-vides/scripts/matieres/preparation.gd`, `scripts/matieres/reserve_allegee.gd`, `reserve/autres-versions/chantier-fiches-vides/scripts/mesure/mesure_fluidite.gd`, `scripts/test_fiches_vides.gd`, `reserve/autres-versions/chantier-fiches-vides/scripts/test_mesure_fluidite.gd`.
 - **Changements** : `reserve/changements/fiches-vides.patch` (259 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## retour-du-siege
+- **Quoi** : retour du siège plus court : programmes et lectures gardés.
+- **D'où** : `chantier-retour-du-siege`, commit 660a9356745c77c976ee5477ed0e7d2668d79364.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `scripts/lectures_gardees.gd`, `scripts/matieres/programmes_gardes.gd`, `scripts/test_lectures_gardees.gd`, `scripts/test_programmes_gardes.gd`.
+- **Changements** : `reserve/changements/retour-du-siege.patch` (109 lignes). À relire et reposer à la main, pas à appliquer tel quel.
