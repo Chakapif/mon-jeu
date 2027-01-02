@@ -25,3 +25,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-pilote-essai-feu-image`, commit 11486aeffbfa00737fae70d1f562d1a9f7b26353.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/photo_feux.gd`.
+
+## pilote-essai-derniers-image
+- **Quoi** : photo des derniers combats.
+- **D'où** : `chantier-pilote-essai-derniers-image`, commit 58300a2474b2ee00c8f671e06fd8e540f50b1f99.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/photo_derniers.gd`.
