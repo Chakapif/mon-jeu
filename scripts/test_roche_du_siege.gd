@@ -4,15 +4,19 @@ extends "res://scripts/test_grand_siege.gd"
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_roche_du_siege.gd
 ## Entre le mur à créneaux et la falaise, le héros entrait dans la roche à pied et n'en ressortait
-## presque jamais. « bouchons » de forteresse.json ferme ce passage d'un seul côté. Le vrai héros, les
-## vraies touches. Sa partie n'est pas écrite. Code 1 si échec.
+## presque jamais. « creux » de forteresse.json ferme ce passage, et ramène dans la cour ce qui s'y
+## trouve quand même. Le vrai héros, les vraies touches. Sa partie n'est pas écrite. Code 1 si échec.
 
 const PASSAGE := Vector3(34.4, 7.0, 51.5)
 const ENTRE_A := 50.6  # au-delà de ce z, entre ces deux roches, il est dedans
+const DEDANS := [Vector3(34, 7.6, 56), Vector3(36, 7.4, 53), Vector3(34, 7.4, 51.2), Vector3(33.0, 7.9, 64.8), Vector3(36, 7.4, 69), Vector3(40, 30, 66)]
 
 
 func _tout() -> void:
 	root.get_node("Sauvegarde").actif = false
+	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void:
+		if "dans la roche" in l:
+			_lignes.append(l))
 	Catalogue.choisir_reglages("essai+mondes/grand_siege")
 	Nuit.sans_perte = true
 	await _ouvrir(7)
@@ -27,8 +31,20 @@ func _tout() -> void:
 			await _pousser(de, PASSAGE, 3.0, saute)
 			_verifier(_heros.global_position.z < ENTRE_A, "de %s, %s : il reste dans la cour (%s)" % [
 				de, "en sautant" if saute else "en courant", _heros.global_position.snappedf(0.1)])
-	await _pousser(Vector3(34.3, 7.6, 53.0), Vector3(34.2, 7.0, 47.0), 3.0, false)
-	_verifier(_heros.global_position.z < 49.0, "déjà dans la roche, il en sort (%s)" % _heros.global_position.snappedf(0.1))
+	# Tout le long de la falaise, collé contre elle : jamais pris pour quelqu'un qui est dedans.
+	for z in range(50, 76, 2):
+		await _pousser(Vector3(27.0, 7.3, z), Vector3(40.0, 7.0, z), 2.0, z % 4 == 0)
+	_verifier(_lignes.is_empty(), "contre la falaise, dans la cour, personne n'est ramené %s" % [_lignes])
+	for ou: Vector3 in DEDANS:
+		_lignes.clear()
+		_heros.global_position = ou
+		_heros.velocity = Vector3.ZERO
+		await _images(180)
+		var ici := _heros.global_position
+		_verifier(ici.z < 49.6 and ici.x < 34.0 and absf(ici.y - 7.0) < 0.3 and _lignes.size() == 1,
+			"posé dans la roche, en %s : ramené une fois dans la cour (%s)" % [ou, ici.snappedf(0.1)])
+	await _pousser(_heros.global_position, Vector3(-1.5, 7.0, 54.0), 2.0, false)
+	_verifier(_heros.global_position.x < 25.0, "et il repart en courant (%s)" % _heros.global_position.snappedf(0.1))
 	print("ROCHE DU SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
