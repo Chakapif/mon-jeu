@@ -1119,7 +1119,7 @@
   "rarete": "commun",
   "degats": 0,
   "armure": 0,
-  "description": "Tout corps dépecé en donne. La base de la forge.",
+  "description": "Sur un mort tué à l'arme, ou d'une bête dépecée. La base de la forge.",
   "tags": [],
   "icone": "res://assets/icones/objets/os_long.svg",
   "modele": "",

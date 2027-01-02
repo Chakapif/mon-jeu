@@ -276,7 +276,7 @@ func _d_ou_vient(id: String) -> String:
 	if id == reglages["unique"]["matiere"]:
 		return "gardien, dragon ou boss"
 	if id == reglages["facons"]["normal"]["matiere"]:
-		return "tout corps dépecé"
+		return "mort tué à l'arme, bête dépecée"
 	for facon: String in reglages["facons"]:
 		if reglages["facons"][facon]["matiere"] == id:
 			return "ennemi " + str(reglages["facons"][facon]["dit"])

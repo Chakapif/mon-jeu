@@ -163,7 +163,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Couper du bois | 10 — etal | dans l'histoire | par la quête 10 — Six bûches pour relever l'étal ; la hache est chez Gaspard. |  |
 | Miner la pierre | 12 — breche | dans l'histoire | par la quête 12 — Isaure donne la pioche. |  |
 | Forger à l'enclume de la cour | 12 — forge | dans l'histoire | par la quête 12 — L'épée à deux mains, retrempée. |  |
-| Dépecer un corps | 2 — os_des_morts : un mort de la vague à dépecer, à l'aube | dans l'histoire | par la quête 2 |  |
+| Ramasser les os d'un mort, dépecer une bête | 2 — os_des_morts : les os d'un mort de la vague, dans son butin, à l'aube | dans l'histoire | par la quête 2 — Un mort ne se dépèce pas. Seule une bête se dépèce : la première est celle de la quête 7. |  |
 | Bâtir une maison (H), ses meubles, son lit | 12 — maison | dans l'histoire | par la quête 12 — Un toit hors des murs, et un lit dessous (H). |  |
 | Manger, la nourriture | 10 — portions | dans l'histoire | par la quête 10 — Gaspard donne sa part pour ceux de la gorge ; aussi au sol et chez les marchands. |  |
 | Rebâtir l'étal brûlé | 10 — etal | dans l'histoire | par la quête 10 — Après la quatrième vague, l'étal d'Isaure prend feu. |  |

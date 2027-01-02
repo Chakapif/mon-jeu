@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_etapes_obligatoires_en_jeu.gd
 ## Essai ciblé, sans jouer les combats : l'histoire est amenée à chaque étape (/histoire N étape), le héros
-## posé sur place. Quête 2 : plus un seul mort devant la porte, un corps y est, il se dépèce. Quête 7 : la
+## posé sur place. Quête 2 : plus un seul mort devant la porte, un corps y est, ses os se ramassent ; des os déjà dans le sac, elle est faite. Quête 7 : la
 ## bête disparue revient. Quête 12 : du bois et de la pierre à récolter, atteints à pied depuis la grande
 ## porte. Quêtes 15 et 16 : l'œuf oublié au lac se reprend, couve, éclot, grandit, se monte ; le sorcier
 ## revient sur la route. Aucune étape ne se dit impossible. Code 1 si échec.
@@ -13,6 +13,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const PORTE := Vector3(48.0, 0.0, -10.0)
+const LES_OS := ["os_long", "os_calcine", "os_foudroye", "crane_intact", "moelle_noire"]
 
 var _echecs := 0
 var _lignes: Array[String] = []
@@ -100,6 +101,9 @@ func _lancer() -> void:
 
 func _les_os() -> void:
 	print("\n-- quête 2, os_des_morts : la vague partie, ses morts aussi --")
+	var sac: Inventaire = root.get_node("Joueur").inventaire
+	for id: String in LES_OS:
+		sac.retirer(id, sac.compter(id))
 	await _aller_a("2", "os_des_morts")
 	for e: Node in get_nodes_in_group("ennemis"):
 		if e is Node3D and e.has_method("est_vivant") and not e.est_vivant():
@@ -118,16 +122,19 @@ func _les_os() -> void:
 	var sol: Variant = PlaceDeCombat.terrain(current_scene, corps[0].global_position + Vector3.UP * 3.0)
 	_verifier(corps[0].global_position.y < 3.0 and sol != null, "au sol, pas sur un toit (%s)" % corps[0].global_position.snappedf(0.1))
 	var equarrisseur: Node = root.find_child("Equarrisseur", true, false)
-	while not corps[0].butin.is_empty():
-		corps[0].prendre_butin()
+	_verifier(await _jusqu_a(func() -> bool: return equarrisseur.os_a_prendre(corps[0]), 3.0), "ses os sont dans son butin")
+	_verifier(not equarrisseur.a_depecer(corps[0]) and not corps[0].has_node("SigneDepecage") and corps[0].has_node("SigneButin"),
+		"il ne se dépèce pas : le losange du butin, aucun autre signe (%s)" % equarrisseur.pourquoi_pas(corps[0]))
 	_poser(corps[0].global_position + Vector3(1.2, 0.0, 0.0))
 	await _secondes(0.5)
-	_verifier(equarrisseur.pourquoi_pas(corps[0]) == "", "il se dépèce (%s)" % equarrisseur.pourquoi_pas(corps[0]))
-	equarrisseur.depecer(corps[0])
-	await _jusqu_a(func() -> bool: return equarrisseur._choix != null or _etape() != "os_des_morts", 10.0)
-	if equarrisseur._choix != null:
-		equarrisseur._garder(equarrisseur._options[0])
-	_verifier(await _jusqu_a(func() -> bool: return _etape() == "mur", 5.0), "dépecé : l'étape est faite (%s)" % _etape())
+	_verifier(root.find_child("ButinJoueur", true, false).fouiller(corps[0]), "il se fouille")
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "mur", 5.0), "ses os ramassés : l'étape est faite (%s)" % _etape())
+	_verifier(sac.compter("os_long") == 4 and not corps[0].has_node("SigneButin"), "quatre os longs dans le sac (%d), plus de losange" % sac.compter("os_long"))
+	# Une partie d'avant, arrêtée au milieu de l'étape, des os déjà dans le sac : rien ne bloque.
+	var deja := _lignes.size()
+	await _aller_a("2", "os_des_morts")
+	_verifier(await _jusqu_a(func() -> bool: return _etape() == "mur", 8.0), "revenu à l'étape avec des os dans le sac : elle est faite (%s)" % _etape())
+	_verifier(_lignes.slice(deja).any(func(l: String) -> bool: return "étape os_des_morts : déjà (des os dans le sac)" in l), "le journal le dit")
 
 
 func _betes() -> Array:

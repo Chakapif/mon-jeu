@@ -404,8 +404,10 @@ func _tester_objet_en_plus() -> void:
 	await _images(3)
 	if GainsFixes.actif():  # sans hasard : rien de tiré en plus, la pièce fixe du voleur
 		var fixe: Array = GainsFixes.reglages()["sources"]["ennemi:" + str(voleur.donnees["id"])]["objets"]
-		_verifier(voleur.butin.has(Larcin.VOLE) and voleur.autres_butins.size() == fixe.size()
-			and voleur.autres_butins[0]["id"] == fixe[0]["objet"], "sans hasard : l'objet volé d'abord, puis sa pièce fixe %s" % [voleur.autres_butins])
+		# Ses os viennent après, avec les métiers (equarrisseur.gd) : ils ne sont pas tirés non plus.
+		var autres: Array = voleur.autres_butins.filter(func(b: Dictionary) -> bool: return not b.has("os_d_un_mort"))
+		_verifier(voleur.butin.has(Larcin.VOLE) and autres.size() == fixe.size()
+			and autres[0]["id"] == fixe[0]["objet"], "sans hasard : l'objet volé d'abord, puis sa pièce fixe %s" % [voleur.autres_butins])
 		return
 	_verifier(voleur.butin.has(Larcin.VOLE) and voleur.autres_butins.size() == 1 and voleur.autres_butins[0]["rarete"] == "epique",
 		"l'objet volé d'abord, puis un objet épique en plus")

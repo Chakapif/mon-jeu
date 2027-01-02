@@ -15,7 +15,7 @@ extends SceneTree
 ## Code 1 si échec.
 ## Essai ciblé, avec aides : il vérifie que les étapes s'enchaînent, pas qu'un joueur y arrive.
 ## Aides : héros immortel, ennemis couchés d'un coup, pas posés au sol (0,8 m), le tremplin passé,
-## point de talent et dépeçage demandés au code. Il s'arrête chez Isaure, quête 3.
+## point de talent et fouille d'un mort demandés au code. Il s'arrête chez Isaure, quête 3.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -33,7 +33,7 @@ var _acte: Node
 var _heros: CharacterBody3D
 var _lignes: Array[String] = []
 var _dites: Array[String] = []
-var _tombes: Array = []  # les morts de la vague, à dépecer
+var _tombes: Array = []  # les morts de la vague, leurs os dans leur butin
 
 
 func _initialize() -> void:
@@ -197,6 +197,11 @@ func _quete2() -> void:
 		await _secondes(1.0)
 		t += 1.0
 	_verifier(_etape() == "02_la_porte/vague", "les portes fermées : la vague (%s, %.0f s)" % [_etape(), t])
+	# Les os ramassés à la quête 1 rendraient l'étape des os déjà faite (os_des_morts.gd, et
+	# test_etapes_obligatoires_en_jeu.gd) : sans eux, elle demande vraiment de fouiller un mort.
+	var sac: Inventaire = root.get_node("Joueur").inventaire
+	for os: String in ["os_long", "os_calcine", "os_foudroye", "crane_intact", "moelle_noire"]:
+		sac.retirer(os, sac.compter(os))
 	# La vague : il tient, on couche ceux qui frappent.
 	var vagues := get_first_node_in_group("vagues")
 	t = 0.0
@@ -228,8 +233,8 @@ func _quete2() -> void:
 		"Roland annonce la vague ; %s" % ("elle frappe le château" if frappe else "%d sont entrés et se jettent sur le héros" % entres.size()))
 	_verifier(_etape() == "02_la_porte/os_des_morts", "la vague tenue en %.0f s : les morts, devant les portes (%s)" % [t, _etape()])
 	Horloge.imposee = 0
-	await _depecer_un_mort()
-	_verifier(_etape() == "02_la_porte/mur", "un mort dépecé : Roland, au mur (%s)" % _etape())
+	await _ramasser_les_os()
+	_verifier(_etape() == "02_la_porte/mur", "les os d'un mort ramassés : Roland, au mur (%s)" % _etape())
 	var roland: Node3D = _acte.porte.roland()
 	t = 0.0
 	while roland.global_position.distance_to(_heros.global_position) > 4.0 and t < 40.0:
@@ -252,26 +257,31 @@ func _degager_le_seuil(porte: Node3D) -> void:
 					lui.subir_degats(10000000)
 
 
-# Un corps de la vague : fouillé, puis dépecé comme d'un clic droit (equarrisseur.gd).
-func _depecer_un_mort() -> void:
+# Un corps de la vague : ses os sont dans son butin (equarrisseur.gd), il suffit de le fouiller.
+# Aucun mort ne se dépèce, et aucun ne porte d'autre signe que le losange du butin.
+func _ramasser_les_os() -> void:
 	var equarrisseur: Node = root.find_child("Equarrisseur", true, false)
 	var corps: Array = _tombes.filter(func(c: Variant) -> bool: return is_instance_valid(c) and c.is_inside_tree())
 	_verifier(equarrisseur != null and not corps.is_empty(), "%d morts de la vague encore là, sur %d" % [corps.size(), _tombes.size()])
 	if equarrisseur == null:
 		return
+	var avec_os := corps.filter(func(c: Node3D) -> bool: return equarrisseur.os_a_prendre(c))
+	_verifier(avec_os.size() == corps.size(), "chacun a ses os dans son butin (%d sur %d)" % [avec_os.size(), corps.size()])
+	_verifier(not corps.any(func(c: Node3D) -> bool: return equarrisseur.a_depecer(c) or c.has_node("SigneDepecage")),
+		"aucun ne se dépèce, aucun ne porte le signe du couteau")
+	var sac: Inventaire = root.get_node("Joueur").inventaire
 	for lui: Node3D in corps:
 		_poser(lui.global_position + Vector3(1.2, 0.0, 0.0))
 		await _secondes(1.5)
 		if not is_instance_valid(lui):
 			continue
+		var avant := sac.compter("os_long")
 		if not lui.butin.is_empty():
 			root.find_child("ButinJoueur", true, false).fouiller(lui)
 			await _secondes(0.5)
-		if is_instance_valid(lui) and equarrisseur.depecer(lui):
-			await _secondes(4.0)
-			if equarrisseur._choix != null:
-				equarrisseur._garder(equarrisseur._options[0])
-			await _secondes(0.5)
+		if is_instance_valid(lui):
+			_verifier(lui.butin.is_empty() and not lui.has_node("SigneButin") and not lui.has_node("SigneDepecage"),
+				"fouillé : ni losange, ni autre signe ; %d os longs de plus" % (sac.compter("os_long") - avant))
 		if _etape() != "02_la_porte/os_des_morts":
 			break
 

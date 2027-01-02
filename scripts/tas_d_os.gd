@@ -3,8 +3,8 @@ extends MultiMeshInstance3D
 ## tas_d_os.gd — Ce qui reste d'un squelette qui a volé en éclats
 ## =============================================================================
 ## effets_os.gd cache le corps : il ne resterait que l'étoile, et le héros se pencherait
-## sur le vide. Créé par equarrisseur.gd, un seul par carte et un seul dessin pour tous les
-## tas. Réglages : « tas_d_os » de data/metiers.json.
+## sur le vide. Le tas reste tant que ses os sont à ramasser. Créé par equarrisseur.gd, un
+## seul par carte et un seul dessin pour tous les tas. Réglages : « tas_d_os » de data/metiers.json.
 
 var _reglages: Dictionary
 

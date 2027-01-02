@@ -4,8 +4,8 @@ extends "res://scripts/test_metiers.gd"
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_depecer.gd
 ## Chaque genre d'ennemi, tué à l'arme, au sort et par /kill : l'invite s'affiche si,
-## et seulement si, un clic droit bref à sa place fait dépecer. La pierre ne propose
-## rien, un corps disparu non plus, et un clic sans effet écrit pourquoi au journal.
+## et seulement si, un clic droit bref à sa place fait dépecer. Seule une bête le propose :
+## ni un mort, ni la pierre, ni un corps disparu ; un clic sans effet écrit pourquoi au journal.
 
 const CommandeKill := preload("res://scripts/commande_kill.gd")
 const FACONS := {"arme": "auto_attaque", "sort": "boule_de_feu", "/kill": "/kill"}
@@ -52,9 +52,12 @@ func _a_essayer(p) -> bool:
 	return p is Dictionary and str(p.get("famille", "")) not in ["", "mannequin", "fantome"] and p["id"] != "garm"
 
 
+# Une bête (« animaux » de metiers.json), et pas de pierre.
 func _peau_attendue(id: String) -> bool:
 	var pierre: Dictionary = Metiers.reglages("equarrisseur")["sans_peau"]
-	return id not in pierre["id"] and Catalogue.obtenir_pnj(id).get("famille", "") not in pierre["familles"]
+	var betes: Dictionary = Metiers.reglages("equarrisseur")["animaux"]
+	var famille := str(Catalogue.obtenir_pnj(id).get("famille", ""))
+	return id not in pierre["id"] and famille not in pierre["familles"] and (id in betes["id"] or famille in betes["familles"])
 
 
 func _tuer(ennemi: Node3D, facon: String) -> void:
@@ -72,7 +75,7 @@ func _tuer(ennemi: Node3D, facon: String) -> void:
 
 
 func _invite(corps: Node3D) -> Label3D:
-	var invite := corps.get_node_or_null("SigneButin/Invite") as Label3D
+	var invite := corps.get_node_or_null("SigneDepecage/Invite") as Label3D
 	return invite if invite != null and invite.is_visible_in_tree() and "dépecer" in invite.text else null
 
 
@@ -94,11 +97,15 @@ func _point_de(corps: Node3D) -> Vector2:
 	return camera.unproject_position(ou)
 
 
-# Fouillé, comme en jeu : le signe « fouiller » s'en va avec son butin.
+# Fouillé, comme en jeu : le signe « fouiller » s'en va avec son butin, os d'un mort compris.
 func _vider(corps: Node3D) -> void:
 	if not corps.butin.is_empty():
 		_scene.get_node("ButinJoueur").fouiller(corps)
 	corps.butin = {}
+	if corps.get("autres_butins") is Array:
+		corps.autres_butins = []
+	if corps.has_node("SigneButin"):
+		corps.get_node("SigneButin").free()
 
 
 func _essayer(id: String, facon: String) -> void:
@@ -119,12 +126,14 @@ func _essayer(id: String, facon: String) -> void:
 		_equarrisseur.pourquoi_pas(ennemi), _equarrisseur.propose() == ennemi, _equarrisseur.au_travail(),
 		butin.premier_sous(point), sous.name if sous != null else "rien", _donnees.personnage.obtenir_pv(),
 		ennemi.distance_bord(_joueur.global_position),
-		ennemi.get_node("SigneButin/Invite").text if ennemi.has_node("SigneButin/Invite") else "-"]
+		ennemi.get_node("SigneDepecage/Invite").text if ennemi.has_node("SigneDepecage/Invite") else "-"]
+	var signe := ennemi.has_node("SigneDepecage")  # le couteau au travail l'ôte
 	_recues.clear()
 	_clic_droit(point)
 	var marche: bool = _equarrisseur.au_travail() or _equarrisseur._choix != null
 	var attendu := _peau_attendue(id)
-	var ok: bool = not ennemi.est_vivant() and invite == marche and invite == attendu and sous != ennemi
+	var ok: bool = not ennemi.est_vivant() and invite == marche and invite == attendu and sous != ennemi \
+		and not ennemi.has_node("SigneButin") and signe == attendu
 	_verifier(ok, "%s, %s : invite %s, clic %s%s" % [id, facon, "oui" if invite else "non", "dépèce" if marche else "rien",
 			"" if ok else " (%s ; journal : %s)" % [etat, " | ".join(_recues)]])
 	_equarrisseur.interrompre("essai")
@@ -146,20 +155,22 @@ func _tester_un_corps_parti() -> void:
 	await _secondes(0.5)
 	_viser(bete)
 	_clic_droit(_point_de(bete))
-	_verifier(not bete.has_node("SigneButin") and not _equarrisseur.au_travail(), "son corps ne se voit plus : ni invite, ni dépeçage")
+	_verifier(not bete.has_node("SigneDepecage") and not _equarrisseur.au_travail(), "son corps ne se voit plus : ni invite, ni dépeçage")
 	bete.free()
 	var os := _ennemi("squelette_guerrier")
 	await _images(2)
 	_tuer(os, "arme")
+	await _secondes(0.5)
+	var avant := _sac.compter("os_long")
 	_scene.get_node("ButinJoueur").fouiller(os)
-	os.butin = {}
 	await _secondes(0.5)
 	_viser(os)
 	await _images(1)
-	_verifier(not os.modele_racine.visible and _invite(os) != null, "un squelette parti en éclats : son tas d'os se dépèce")
+	_verifier(not os.modele_racine.visible and _sac.compter("os_long") == avant + 4 and os.butin.is_empty(),
+		"un squelette parti en éclats : ses os se ramassent en le fouillant (%d)" % (_sac.compter("os_long") - avant))
+	_verifier(_invite(os) == null and not os.has_node("SigneButin") and not os.has_node("SigneDepecage"), "vidé : ni losange, ni invite")
 	_clic_droit(_point_de(os))
-	_verifier(_equarrisseur.au_travail(), "et le clic le dépèce")
-	_equarrisseur.interrompre("essai")
+	_verifier(not _equarrisseur.au_travail(), "et le clic ne le dépèce pas")
 	os.free()
 	await _images(2)
 
@@ -167,7 +178,7 @@ func _tester_un_corps_parti() -> void:
 func _tester_le_journal() -> void:
 	print("\n-- Un clic sans effet --")
 	_sac.vider()
-	var bete := _ennemi("gardien_ogre")
+	var bete := _ennemi("gardien_yeti")
 	await _images(2)
 	_tuer(bete, "sort")
 	_vider(bete)
@@ -175,12 +186,12 @@ func _tester_le_journal() -> void:
 	_viser(bete)
 	await _images(1)
 	var point := _point_de(bete)
-	_verifier(_invite(bete) != null, "témoin : l'ogre mort propose de le dépecer")
+	_verifier(_invite(bete) != null, "témoin : le yéti mort propose de le dépecer")
 	bete.global_position += _devant_le_heros() * 12.0  # l'invite est encore là pour cette image
 	_recues.clear()
 	_clic_droit(point)
 	var ligne := _trace("[metier] clic droit sans dépeçage")
-	_verifier(not _equarrisseur.au_travail() and "gardien_ogre" in ligne and "trop loin" in ligne,
+	_verifier(not _equarrisseur.au_travail() and "gardien_yeti" in ligne and "trop loin" in ligne,
 		"le journal dit pourquoi : %s" % ligne)
 	bete.free()
 	await _images(2)

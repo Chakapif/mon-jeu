@@ -21,6 +21,11 @@
 		"butin": {
 			"fer": { "planche": "gemme", "couleur": "", "taille": 0.064, "taille_proche": 0.1, "chaleur": 0.0, "eclat": 2.6, "halo": 0.6, "ombre": 0.75, "etincelles": 0 },
 			"fumee": { "planche": "feu_follet", "couleur": "", "taille": 0.064, "taille_proche": 0.1, "eclat": 2.2, "halo": 0.55, "ombre": 0.75, "etincelles": 0 }
+		},
+		"depecage": {
+			"_": "Une bête à dépecer (signe_depecage.gd) : ni la forme ni la taille du butin, couleur d'os, sans lueur. PROVISOIRE : une planche déjà au dépôt, en attendant un dessin de couteau.",
+			"fer": { "planche": "feu_follet", "couleur": "cfc2a3", "taille": 0.03, "taille_proche": 0.038, "chaleur": 0.0, "eclat": 1.1, "halo": 0.1, "ombre": 0.75, "etincelles": 0 },
+			"fumee": { "planche": "gemme", "couleur": "cfc2a3", "taille": 0.03, "taille_proche": 0.038, "eclat": 1.1, "halo": 0.1, "ombre": 0.75, "etincelles": 0 }
 		}
 	},
 	"chiffres": {

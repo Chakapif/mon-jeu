@@ -136,12 +136,12 @@
 		},
 		{
 			"id": "os_des_morts",
-			"combat": "aucun à gagner : un corps déjà mort, à dépecer",
+			"combat": "aucun à gagner : un corps déjà mort, à fouiller",
 			"type": "script",
 			"script": "res://scripts/histoire/acte1a/os_des_morts.gd",
-			"trace": "\\[metier\\] dépecé ",
-			"exemple": "[metier] dépecé squelette_hache#4 : tué à l'arme, gardé 4 os_long parmi 4 os_long, rang Apprenti",
-			"journal": "Fouille un mort devant la porte, puis garde ses os.",
+			"trace": "\\[butin\\] ramassé : (os_long|os_calcine|os_foudroye|crane_intact|moelle_noire)",
+			"exemple": "[butin] ramassé : os_long (Os long) ×4, sur squelette_hache#4 en (50, -12)",
+			"journal": "Fouille un mort devant la porte : ses os sont dans son butin.",
 			"lieu": [
 				62,
 				0,
@@ -162,7 +162,7 @@
 			"phrases_fin": [
 				{
 					"qui": "",
-					"texte": "Tu essuies la lame.",
+					"texte": "Tu refermes ton sac.",
 					"voix": "",
 					"si": {
 						"non:passe:02_la_porte/os_des_morts": true
