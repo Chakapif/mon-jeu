@@ -46,14 +46,9 @@ Aucun fichier `.gd` complet en double selon ce critère. Une comparaison complé
 
 Dans chaque fenêtre, `_fermer_les_autres()` ferme dialogue, boutique, carte et panneaux du HUD, puis raccorde deux signaux de fermeture. Le risque est d’oublier une fenêtre lors d’une correction. Examiner aussi `main.gd::_une_seule_fenetre()` et les connexions déjà établies. Cette recherche ne détecte pas une copie réécrite avec d’autres noms ni les blocs courts.
 
-Sur les **571 JSON** de `scripts/bdd/data/`, la lecture en conservant les paires clé/valeur avant conversion en dictionnaire relève deux clés répétées. Les valeurs sont les mêmes dans les deux occurrences.
+Sur les **571 JSON** de `scripts/bdd/data/`, la lecture en conservant les paires clé/valeur avant conversion en dictionnaire relevait deux clés répétées, aux mêmes valeurs : `commande` dans la fiche des caractéristiques, `muraille` dans les systèmes du siège. Elles sont enlevées, et [test_donnees.gd](../scripts/test_donnees.gd) refuse maintenant toute clé écrite deux fois dans le même objet.
 
-| Fichier | Clé | Lignes | Valeur |
-|---|---|---|---|
-| [Fiche des caractéristiques](../scripts/bdd/data/fiches_essais/caracteristiques.json) | `commande` | 4 et 8 | `/objet_donner cuirasse rarete=rare` |
-| [Systèmes du siège](../scripts/bdd/data/mondes/grand_siege/systemes.json) | `muraille` | 17 et 45 | `false` |
-
-Modifier seulement la première occurrence risque de ne rien changer à la valeur lue. Les différences entre dossiers de cartes et les entrées portant le même `id` dans des couches distinctes relèvent, elles, du [mécanisme de surcharge](../scripts/bdd/README.md#comment-retrouver-une-valeur-effective).
+Les différences entre dossiers de cartes et les entrées portant le même `id` dans des couches distinctes relèvent, elles, du [mécanisme de surcharge](../scripts/bdd/README.md#comment-retrouver-une-valeur-effective).
 
 ## Doublons documentaires
 

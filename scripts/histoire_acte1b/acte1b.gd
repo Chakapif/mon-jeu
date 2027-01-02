@@ -42,12 +42,12 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	set_physics_process(false)  # avant de partir aussi : elle suivrait un phare jamais bâti
 	var carte := get_parent().scene_file_path if get_parent() != null else ""
 	reglages = lire()
 	if not Histoire.actif() or carte != SCENE_ESSAI or reglages.is_empty():
 		queue_free()
 		return
-	set_physics_process(false)
 	# Tout de suite : la liste « À tester » regarde ses commandes à l'ouverture de la carte.
 	Commandes.ajouter("cale", "quête 5 : la scène de la cale, sur le pont du navire à quai, la trappe à ouvrir", _commande_cale)
 	tree_exiting.connect(func() -> void: Commandes.oublier("cale"))
