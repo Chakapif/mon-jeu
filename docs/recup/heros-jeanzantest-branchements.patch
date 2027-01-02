@@ -1,0 +1,518 @@
+diff --git a/scripts/apparence_heros.gd b/scripts/apparence_heros.gd
+index 61a731873..58d4b2f3b 100644
+--- a/scripts/apparence_heros.gd
++++ b/scripts/apparence_heros.gd
+@@ -7,6 +7,7 @@ extends Node
+ ## main) et on change seulement ce qui l'habille. Modèles dans styles.json
+ ## (« modeles »). Casque, chapeau et couronne ne se voient que si on les porte.
+ 
++const ApparenceCorps := preload("res://scripts/apparence_corps.gd")
+ const DOSSIER := "res://assets/kaykit/adventurers/Characters/gltf/%s.glb"
+ const COURONNE := "res://assets/quaternius/objets/couronne.glb"
+ ## Morceaux qui suivent l'objet porté sur la tête.
+@@ -39,6 +40,9 @@ func _ready() -> void:
+ 	_poser_les_oreilles()
+ 	_joueur.style_change.connect(_habiller)
+ 	_habiller()
++	var corps := ApparenceCorps.pour(_squelette)
++	if corps != null:
++		add_child(corps)
+ 
+ 
+ func _siens() -> Array:
+diff --git a/scripts/bdd/catalogue.gd b/scripts/bdd/catalogue.gd
+index 225041fbd..e1ff20061 100644
+--- a/scripts/bdd/catalogue.gd
++++ b/scripts/bdd/catalogue.gd
+@@ -34,6 +34,7 @@ extends RefCounted
+ ##   Catalogue.recharger() -> force un rechargement depuis le disque (tests, hot-reload).
+ ##   Catalogue.systeme_actif(nom) -> un système activable (data/systemes.json).
+ ##   Catalogue.reglage(nom) -> un nombre de data/reglages.json.
++##   Catalogue.reglage_texte(nom) -> un de ses réglages en lettres (REGLAGES_TEXTE).
+ ##
+ ## Réglages par carte : data/ vaut pour la carte de jeu. choisir_reglages("x")
+ ## applique par-dessus data/x/, qui ne contient que les différences (par "id"
+@@ -71,6 +72,8 @@ const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
+ const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
+ const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
+ const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
++## Les seuls réglages de reglages.json qui ne sont pas des nombres.
++const REGLAGES_TEXTE := ["heros"]
+ const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
+ const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
+ 
+@@ -99,6 +102,7 @@ static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
+ # Choix du panneau d'essai, oubliés quand on change de réglages.
+ static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
+ static var _forces := {}   # système -> allumé ou non
++static var _reglages_forces := {}  # réglage -> valeur
+ static var _erreurs: Array = []
+ static var _abimees: Dictionary = {}  # table -> true
+ static var _ids: Dictionary = {}      # table -> {id: true}
+@@ -140,7 +144,8 @@ static func _assurer_chargement() -> void:
+ 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
+ 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
+ 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
+-	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
++	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT], REGLAGES_TEXTE)
++	_reglages.merge(_reglages_forces, true)
+ 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
+ 	_renforts = _lire_valeurs(CHEMIN_RENFORTS, "renforts", [TYPE_ARRAY]).get("renforts", [])
+ 	_verifier_references()
+@@ -180,6 +185,7 @@ static func choisir_reglages(nom: String) -> bool:
+ 	_surcouche = nom
+ 	_ecartes = {}
+ 	_forces = {}
++	_reglages_forces = {}
+ 	_charge = false
+ 	return true
+ 
+@@ -246,9 +252,15 @@ static func forcer_systeme(nom: String, actif: bool) -> void:
+ 	recharger()
+ 
+ 
++static func forcer_reglage(nom: String, valeur: Variant) -> void:
++	_reglages_forces[nom] = valeur
++	recharger()
++
++
+ ## Tout comme sur les données communes, systèmes compris.
+ static func comme_les_donnees_communes() -> void:
+ 	_forces = {}
++	_reglages_forces = {}
+ 	_ecartes = {}
+ 	var surcouche := _surcouche
+ 	_surcouche = ""
+@@ -263,6 +275,7 @@ static func comme_les_donnees_communes() -> void:
+ 
+ static func revenir_aux_differences() -> void:
+ 	_forces = {}
++	_reglages_forces = {}
+ 	_ecartes = {}
+ 	recharger()
+ 
+@@ -281,6 +294,13 @@ static func reglage(nom: String) -> float:
+ 	return float(_reglages.get(nom, 0.0))
+ 
+ 
++static func reglage_texte(nom: String) -> String:
++	_assurer_chargement()
++	if not _reglages.has(nom):
++		push_warning("Catalogue : réglage inconnu « %s »" % nom)
++	return str(_reglages.get(nom, ""))
++
++
+ ## Les ennemis posés ailleurs que sur la carte commune : nom du poste ->
+ ## [x, y, z]. Une liste vide : il reste à sa place (bulle_ennemis.gd).
+ static func deplacements_ennemis() -> Dictionary:
+@@ -295,13 +315,14 @@ static func renforts_ennemis() -> Array:
+ 	return _renforts
+ 
+ 
+-# Un fichier { "nom": valeur } dont toutes les valeurs sont d'un des [param types].
+-static func _lire_valeurs(chemin: String, table: String, types: Array) -> Dictionary:
++# Un fichier { "nom": valeur } dont toutes les valeurs sont d'un des [param types],
++# sauf les noms de [param textes], écrits en lettres.
++static func _lire_valeurs(chemin: String, table: String, types: Array, textes: Array = []) -> Dictionary:
+ 	var valeurs := _lire_reglages(chemin, table)
+ 	for nom in valeurs.keys():
+ 		if String(nom).begins_with("_"):
+ 			valeurs.erase(nom)
+-		elif typeof(valeurs[nom]) not in types:
++		elif typeof(valeurs[nom]) not in ([TYPE_STRING] if nom in textes else types):
+ 			_noter(table, "%s : valeur refusée pour « %s »" % [chemin.get_file(), nom], true)
+ 			valeurs.erase(nom)
+ 	return valeurs
+diff --git a/scripts/bdd/data/heros.json b/scripts/bdd/data/heros.json
+new file mode 100644
+index 000000000..ced23fbca
+--- /dev/null
++++ b/scripts/bdd/data/heros.json
+@@ -0,0 +1,30 @@
++{
++	"_": "Le corps que l'on voit du héros. « heros » dans reglages.json choisit, carte par carte. Sans « modele », c'est le chevalier lui-même. Longueurs en mètres, dans le modèle avant « echelle » ; « appuis » : distance de l'os au bord du corps, pour le poser au sol ; « paume » : du poignet vers les doigts, puis vers le creux de la main.",
++	"chevalier": {
++		"nom": "Chevalier",
++		"modele": "",
++		"appuis": {"hips": 0.25, "chest": 0.3, "head": 0.3, "lowerleg.l": 0.12, "lowerleg.r": 0.12, "foot.l": 0.13, "foot.r": 0.13, "toes.l": 0.05, "toes.r": 0.05, "lowerarm.l": 0.1, "lowerarm.r": 0.1, "hand.l": 0.1, "hand.r": 0.1}
++	},
++	"trio": {
++		"_": "« tenues » : les morceaux montrés pour chaque style (styles.json), \"\" sans tenue ; « cheveux » : cachés sous une coiffe ; « coiffes » : montrées si l'objet est porté sur la tête ; « armes » : finesse et longueur, par rapport à « echelle_objets ». Lu par apparence_corps.gd.",
++		"nom": "Chevalier, elfe et magicien",
++		"modele": "res://assets/systemg6/heros/heros.glb",
++		"echelle": 1.19,
++		"echelle_objets": 0.75,
++		"echelle_tete": 0.35,
++		"portee_outils": 0.66,
++		"paume": [0.085, 0.03],
++		"doigts_degres": {"arme": 75, "vide": 25},
++		"appuis": {"hips": 0.12, "chest": 0.13, "head": 0.1, "lowerleg.l": 0.06, "lowerleg.r": 0.06, "foot.l": 0.07, "foot.r": 0.07, "toes.l": 0.01, "toes.r": 0.01, "lowerarm.l": 0.05, "lowerarm.r": 0.05, "hand.l": 0.04, "hand.r": 0.04},
++		"tenues": {
++			"": ["Simple_Tenue", "Simple_Mains", "Simple_Bottes", "Tete_5"],
++			"guerrier": ["Chevalier_Tenue", "Chevalier_Gants", "Chevalier_Bottes", "Tete_5"],
++			"elfe": ["Elfe_Tenue", "Elfe_Gants", "Elfe_Bottes", "Tete_1"],
++			"mage": ["Mage_Tenue", "Mage_Gants", "Mage_Bottes", "Tete_6"]
++		},
++		"cheveux": {"": "Cheveux_5", "guerrier": "Cheveux_5", "elfe": "Cheveux_2", "mage": "Cheveux_6"},
++		"armes": {"epaisseur": 0.6, "longueur": 1.15},
++		"coiffes": {"casque": "Coiffe_Casque", "chapeau_magicien": "Coiffe_Chapeau"},
++		"couronne": {"echelle": 0.25, "place": [0.0, 0.2, 0.0]}
++	}
++}
+diff --git a/scripts/bdd/data/jeanzantest/reglages.json b/scripts/bdd/data/jeanzantest/reglages.json
+index a16d8d261..01b86f6bb 100644
+--- a/scripts/bdd/data/jeanzantest/reglages.json
++++ b/scripts/bdd/data/jeanzantest/reglages.json
+@@ -1,5 +1,6 @@
+ {
+-	"_": "0 : pas d'entraide entre ennemis, pas d'attente dans le noir.",
++	"_": "0 : pas d'entraide entre ennemis, pas d'attente dans le noir. heros : « trio » ou « chevalier » (les anciens héros), voir heros.json.",
++	"heros": "trio",
+ 	"niveaux_par_choix": 5,
+ 	"auto_attaque_intervalle_distance_s": 1.0,
+ 	"vie_par_seconde": 30.0,
+diff --git a/scripts/bdd/data/reglages.json b/scripts/bdd/data/reglages.json
+index 6d696aca0..f561b0759 100644
+--- a/scripts/bdd/data/reglages.json
++++ b/scripts/bdd/data/reglages.json
+@@ -10,6 +10,7 @@
+ 	"obstacles_visibles": 0.0,
+ 	"degagement_escalier": 0.0,
+ 	"vitesse_joueur": 5.0,
++	"heros": "chevalier",
+ 	"releve_deplacements_s": 0.0,
+ 	"souris_seuil_rotation_px": 6.0,
+ 	"vie_par_seconde": 5.0,
+diff --git a/scripts/bucheron.gd b/scripts/bucheron.gd
+index a36d67bdc..79c06c55c 100644
+--- a/scripts/bucheron.gd
++++ b/scripts/bucheron.gd
+@@ -186,7 +186,8 @@ func _se_placer(delta: float) -> void:
+ 	if _coups > 0 or reste <= 0.0:
+ 		return
+ 	var vers := (_arbre.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
+-	var ecart := vers.length() - Arbres.rayon_tronc(_arbre) - float(reglages["distance_au_tronc"])
++	var ecart := vers.length() - Arbres.rayon_tronc(_arbre) \
++		- float(reglages["distance_au_tronc"]) * HerosVisible.portee_outils(_joueur)
+ 	var avant := _joueur.global_position
+ 	var choc := _joueur.move_and_collide(vers.normalized() * ecart * minf(delta / reste, 1.0))
+ 	if choc != null:  # une pente : il la suit
+diff --git a/scripts/etourdissement.gd b/scripts/etourdissement.gd
+index 11af63ad9..8e90e2a5f 100644
+--- a/scripts/etourdissement.gd
++++ b/scripts/etourdissement.gd
+@@ -160,6 +160,9 @@ func _afficher() -> void:
+ # Un Node simple ne transmet pas la position : on la recopie.
+ func _placer_les_etoiles() -> void:
+ 	var point := (get_parent() as Node3D).global_position + Vector3(0.0, 1.5, 0.0)
++	var hauteur := HAUTEUR_ETOILES
+ 	if _tete >= 0:
+-		point = (_squelette.global_transform * _squelette.get_bone_global_pose(_tete)).origin
+-	_etoiles.global_position = point + Vector3(0.0, HAUTEUR_ETOILES, 0.0)
++		var tete := HerosVisible.pose(_squelette, "head")
++		point = (_squelette.global_transform * tete).origin
++		hauteur *= tete.basis.get_scale().y  # une petite tête les a plus près d'elle
++	_etoiles.global_position = point + Vector3(0.0, hauteur, 0.0)
+diff --git a/scripts/heros_visible.gd b/scripts/heros_visible.gd
+new file mode 100644
+index 000000000..534017cb8
+--- /dev/null
++++ b/scripts/heros_visible.gd
+@@ -0,0 +1,265 @@
++class_name HerosVisible
++extends SkeletonModifier3D
++## =============================================================================
++## heros_visible.gd — Un autre corps que le chevalier, avec ses mouvements
++## =============================================================================
++## Le chevalier (nœud « Knight ») reste en place et joue toutes les animations :
++## il est le pilote, on ne le dessine plus. Godot (RetargetModifier3D) recopie
++## chacune de ses poses sur le corps choisi, quel que soit le clip : il n'y a
++## aucune liste d'animations ici, une nouvelle marche sans rien changer.
++##
++## Ce nœud passe juste après cette copie et règle ce que Godot ne sait pas faire
++## entre deux corps de tailles différentes :
++## - poser le corps à la même hauteur du sol que le chevalier ;
++## - ramener sur ce corps les os où l'on accroche des choses (mains, dos, tête).
++##   Un BoneAttachment3D sur « handslot.r » du chevalier se retrouve donc dans la
++##   main que l'on voit : ceux qui accrochent une arme n'ont rien à savoir.
++##
++## Pour lire en script où est un de ces os, passer par HerosVisible.pose().
++##
++## Choix : « heros » dans bdd/data/reglages.json. Corps : bdd/data/heros.json.
++
++const FICHES := "res://scripts/bdd/data/heros.json"
++const CHEVALIER := "chevalier"
++const DOIGTS := ["index", "middle", "ring", "pinky"]
++const COTES := ["l", "r"]
++
++var _corps: Skeleton3D
++var _fiche: Dictionary
++var _echelle := 1.0
++var _bassins := Vector2i(-1, -1)  # os du bassin : chevalier, corps
++var _appuis_pilote: Array = []    # [os, distance au bord du corps]
++var _appuis_corps: Array = []
++var _mains := {}    # "l"/"r" -> ce qui ne change pas d'une image à l'autre
++var _places := {}   # os du chevalier -> sa place sur le corps visible
++var _serrees := {}  # "l"/"r" -> la main tient quelque chose
++
++
++## Habille [param chevalier] du corps choisi pour cette carte. Sans choix, ou si
++## le modèle manque, il reste tel quel. Renvoie le nœud ajouté, ou null.
++static func habiller(chevalier: Node3D) -> HerosVisible:
++	var id := Catalogue.reglage_texte("heros")
++	if id == CHEVALIER:
++		return null
++	var fiches := lire_fiches()
++	var fiche: Dictionary = fiches.get(id, {})
++	var modele: String = fiche.get("modele", "")
++	var scene := load(modele) as PackedScene if ResourceLoader.exists(modele) else null
++	var pilotes := chevalier.find_children("*", "Skeleton3D", true, false)
++	if scene == null or pilotes.is_empty():
++		push_warning("heros_visible.gd : corps « %s » introuvable" % id)
++		_noter(chevalier, "corps « %s » introuvable : le chevalier reste" % id)
++		return null
++	var heros := HerosVisible.new()
++	heros.name = "HerosVisible"
++	heros._installer(pilotes[0], scene.instantiate(), fiche, fiches[CHEVALIER]["appuis"])
++	_noter(chevalier, "corps visible : %s" % fiche["nom"])
++	return heros
++
++
++static func lire_fiches() -> Dictionary:
++	var lu = JSON.parse_string(FileAccess.get_file_as_string(FICHES))
++	return lu if lu is Dictionary else {}
++
++
++## La place de l'os [param os] sur le corps que l'on voit, dans le repère du
++## squelette [param pilote]. Avec le chevalier, c'est la pose de l'os.
++static func pose(pilote: Skeleton3D, os: String) -> Transform3D:
++	var heros := pilote.get_node_or_null("HerosVisible") as HerosVisible
++	if heros != null and heros._places.has(os):
++		return heros._places[os]
++	return pilote.get_bone_global_pose(pilote.find_bone(os))
++
++
++## Où se placer pour frapper un tronc : une part de la distance du chevalier,
++## dont l'outil est plus long. 1 avec lui.
++static func portee_outils(joueur: Node) -> float:
++	var heros := joueur.find_child("HerosVisible", true, false) as HerosVisible
++	return 1.0 if heros == null else float(heros._fiche["portee_outils"])
++
++
++## Plus dessiné, ni son ombre, mais toujours là pour qui le cherche.
++static func cacher(piece: MeshInstance3D) -> void:
++	piece.layers = 0
++	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++
++
++## Le squelette que l'on voit, et sa fiche dans heros.json.
++func corps() -> Skeleton3D:
++	return _corps
++
++
++func fiche_du_corps() -> Dictionary:
++	return _fiche
++
++
++static func _noter(noeud: Node, message: String) -> void:
++	var debug := noeud.get_node_or_null("/root/Debug")
++	if debug != null:
++		debug.noter("heros", message)
++
++
++func _installer(pilote: Skeleton3D, scene: Node, fiche: Dictionary, appuis: Dictionary) -> void:
++	_fiche = fiche
++	_echelle = fiche["echelle"]
++	_corps = scene.find_children("*", "Skeleton3D", true, false)[0]
++	for piece: MeshInstance3D in pilote.find_children("*", "MeshInstance3D", true, false):
++		cacher(piece)
++
++	# Les deux squelettes donnent le même nom aux mêmes os.
++	var communs := []
++	for i in pilote.get_bone_count():
++		if _corps.find_bone(pilote.get_bone_name(i)) >= 0:
++			communs.append(pilote.get_bone_name(i))
++	var profil := SkeletonProfile.new()
++	profil.bone_size = communs.size()
++	for i in communs.size():
++		profil.set_bone_name(i, communs[i])
++	var copie := RetargetModifier3D.new()
++	copie.name = "CopieDesPoses"
++	copie.profile = profil
++	copie.use_global_pose = false
++	# Les angles seulement : le corps garde ses propres longueurs d'os.
++	copie.enable = RetargetModifier3D.TRANSFORM_FLAG_ROTATION
++	pilote.add_child(copie)
++	_corps.owner = null
++	_corps.get_parent().remove_child(_corps)
++	scene.free()
++	copie.add_child(_corps)
++	_corps.name = "Corps"
++	_corps.transform = Transform3D(Basis.from_scale(Vector3.ONE * _echelle), Vector3.ZERO)
++
++	_bassins = Vector2i(pilote.find_bone("hips"), _corps.find_bone("hips"))
++	_appuis_pilote = _lire_appuis(pilote, appuis)
++	_appuis_corps = _lire_appuis(_corps, fiche["appuis"])
++	for cote: String in COTES:
++		_preparer_la_main(pilote, cote)
++	pilote.add_child(self)
++	pilote.child_entered_tree.connect(_sur_nouvel_enfant)
++
++
++static func _lire_appuis(squelette: Skeleton3D, appuis: Dictionary) -> Array:
++	var liste := []
++	for os: String in appuis:
++		if squelette.find_bone(os) >= 0:
++			liste.append([squelette.find_bone(os), float(appuis[os])])
++	return liste
++
++
++# Un autre script peut retoucher la pose du chevalier (un SkeletonModifier3D de
++# plus) : la copie doit passer après lui.
++func _sur_nouvel_enfant(enfant: Node) -> void:
++	if enfant is SkeletonModifier3D and enfant != self and enfant != _corps.get_parent():
++		_passer_en_dernier.call_deferred()
++
++
++func _passer_en_dernier() -> void:
++	var pilote := get_parent()
++	pilote.move_child(_corps.get_parent(), -1)
++	pilote.move_child(self, -1)
++
++
++func _process_modification_with_delta(_delta: float) -> void:
++	var pilote := get_skeleton()
++	if pilote == null or _corps == null:
++		return
++	# Un clip d'apparition réduit le chevalier à un point : aucun sens à copier.
++	if absf(pilote.get_bone_global_pose(_bassins.x).basis.determinant()) < 0.001:
++		return
++	_poser_au_sol(pilote)
++	_placer(pilote, "chest", _corps.find_bone("chest"), _fiche["echelle_objets"])
++	_placer(pilote, "head", _corps.find_bone("head"), _fiche["echelle_tete"])
++	for cote: String in COTES:
++		_placer_la_main(pilote, cote)
++
++
++# Debout, accroupi, en roulade, couché ou en l'air : le point le plus bas des deux
++# corps est à la même hauteur. Le chevalier a des jambes bien plus courtes. Lui
++# s'enfonce de quelques centimètres dans certains clips : ça, on ne le copie pas.
++func _poser_au_sol(pilote: Skeleton3D) -> void:
++	var voulu := pilote.get_bone_global_pose(_bassins.x).origin / _echelle
++	var bassin := _corps.get_bone_global_pose(_bassins.y)
++	var bas := maxf(_plus_bas(pilote, _appuis_pilote), 0.0) / _echelle
++	bassin.origin = Vector3(voulu.x, bassin.origin.y + bas - _plus_bas(_corps, _appuis_corps), voulu.z)
++	_corps.set_bone_global_pose(_bassins.y, bassin)
++
++
++static func _plus_bas(squelette: Skeleton3D, appuis: Array) -> float:
++	var bas := INF
++	for appui: Array in appuis:
++		bas = minf(bas, squelette.get_bone_global_pose(appui[0]).origin.y - appui[1])
++	return bas
++
++
++# Ramène l'os du chevalier sur celui du corps, orienté comme dans son squelette.
++func _placer(pilote: Skeleton3D, nom: String, os_corps: int, taille: float) -> void:
++	var os := pilote.find_bone(nom)
++	var place := _corps.get_bone_global_pose(os_corps)
++	var ecart := _corps.get_bone_global_rest(os_corps).basis.inverse() * pilote.get_bone_global_rest(os).basis
++	_poser_os(pilote, nom, Transform3D((place.basis * ecart).orthonormalized().scaled(Vector3.ONE * taille),
++		place.origin * _echelle))
++
++
++func _poser_os(pilote: Skeleton3D, nom: String, place: Transform3D) -> void:
++	_places[nom] = place
++	pilote.set_bone_global_pose(pilote.find_bone(nom), place)
++
++
++# --- Les mains ----------------------------------------------------------------
++
++func _preparer_la_main(pilote: Skeleton3D, cote: String) -> void:
++	var main_pilote := pilote.find_bone("hand." + cote)
++	var main_corps := _corps.find_bone("hand." + cote)
++	var paume: Array = _fiche["paume"]
++	var doigts := []
++	for doigt: String in DOIGTS:
++		for i in 3:
++			var os := _corps.find_bone("%s_0%d_%s" % [doigt, i + 1, cote])
++			if os >= 0:
++				doigts.append(os)
++	_mains[cote] = {
++		"pilote": main_pilote, "corps": main_corps,
++		"prise": pilote.find_bone("handslot." + cote),
++		"repos": pilote.get_bone_rest(pilote.find_bone("handslot." + cote)).origin,
++		"ecart": _corps.get_bone_global_rest(main_corps).basis.inverse()
++			* pilote.get_bone_global_rest(main_pilote).basis,
++		"paume": Vector3(0.0, paume[0], -paume[1]), "doigts": doigts,
++	}
++	_plier_les_doigts(cote, false)
++
++
++# L'arme suit les mouvements de la prise du chevalier, mais dans cette paume-ci.
++func _placer_la_main(pilote: Skeleton3D, cote: String) -> void:
++	var fiche: Dictionary = _mains[cote]
++	var taille: float = _fiche["echelle_objets"]
++	# La main du chevalier n'a pas bougé : seuls son dos et sa tête l'ont fait.
++	var prise := pilote.get_bone_pose(fiche["prise"])
++	var main := _corps.get_bone_global_pose(fiche["corps"])
++	main.basis = (main.basis * fiche["ecart"]).orthonormalized()
++	var creux: Vector3 = fiche["paume"] * _echelle + (prise.origin - fiche["repos"]) * taille
++	_poser_os(pilote, "handslot." + cote, Transform3D(
++		(main.basis * prise.basis.orthonormalized()).scaled(Vector3.ONE * taille),
++		main.origin * _echelle + main.basis * creux))
++	var tient := _tient(pilote, "handslot." + cote)
++	if tient != _serrees.get(cote, false):
++		_plier_les_doigts(cote, tient)
++
++
++static func _tient(pilote: Skeleton3D, os: String) -> bool:
++	for enfant in pilote.get_children():
++		if enfant is BoneAttachment3D and enfant.bone_name == os and enfant.visible \
++				and enfant.get_child_count() > 0:
++			return true
++	return false
++
++
++# Le chevalier n'a pas de doigts. Bras en croix, paumes vers le sol, ils se
++# plient autour de l'axe avant-arrière du corps.
++func _plier_les_doigts(cote: String, tient: bool) -> void:
++	_serrees[cote] = tient
++	var degres: float = _fiche["doigts_degres"]["arme" if tient else "vide"]
++	var angle := deg_to_rad(degres) * (-1.0 if cote == "l" else 1.0)
++	for os: int in _mains[cote]["doigts"]:
++		var axe := _corps.get_bone_global_rest(os).basis.orthonormalized().inverse() * Vector3.BACK
++		_corps.set_bone_pose_rotation(os,
++			_corps.get_bone_rest(os).basis.get_rotation_quaternion() * Quaternion(axe.normalized(), angle))
+diff --git a/scripts/heros_visible.gd.uid b/scripts/heros_visible.gd.uid
+new file mode 100644
+index 000000000..eb33b0c67
+--- /dev/null
++++ b/scripts/heros_visible.gd.uid
+@@ -0,0 +1 @@
++uid://cxgey8jbpdt7n
+diff --git a/scripts/impact_joueur.gd b/scripts/impact_joueur.gd
+index 05ecbf4f3..6cf7ad957 100644
+--- a/scripts/impact_joueur.gd
++++ b/scripts/impact_joueur.gd
+@@ -251,7 +251,7 @@ func _tracer(delta: float) -> void:
+ 		_trainee_de -= delta
+ 	elif _trainee_reste > 0.0:
+ 		_trainee_reste -= delta
+-		var prise := _squelette.global_transform * _squelette.get_bone_global_pose(_main)
++		var prise := _squelette.global_transform * HerosVisible.pose(_squelette, "handslot.r")
+ 		var lame: float = reglages["trainee"]["longueur_m"]
+ 		_points.append([prise * Vector3(0.0, 0.2, 0.0), prise * Vector3(0.0, lame, 0.0), _temps])
+ 	var duree: float = reglages["trainee"]["duree_s"]
+diff --git a/scripts/player.gd b/scripts/player.gd
+index f84e58c32..29f4a4ec1 100644
+--- a/scripts/player.gd
++++ b/scripts/player.gd
+@@ -90,6 +90,7 @@ func _ready() -> void:
+ 	AnimationsKayKit.charger(animation_player, knight, "recul",
+ 		["Walking_Backwards"], ["Walking_Backwards"])
+ 	cap = knight.rotation.y - decalage_orientation
++	HerosVisible.habiller(knight)
+ 
+ # Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.
+ func _actualiser_vitesse() -> void:

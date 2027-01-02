@@ -1,0 +1,12 @@
+heros.glb : les héros de Jeanzantest, d'après « Modular RPG Characters » de System G6 (Qoma)
+Page : https://opengameart.org/content/modular-rpg-characters
+Licence : CC0 1.0 Universal (domaine public), relue sur la page le 2026-12-28
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Fichier d'origine : modular_rpg_characters.7z, modèle human_male.blend (Blender 2.79)
+sha256 ef53003c6b29798a634fb27a3f9fc3181a2c02b217689744f2944fc5fcc0fd99
+
+Changements faits pour ce jeu : tenues, têtes et coiffes du personnage masculin réunies
+dans un seul fichier, à l'échelle du jeu ; os renommés comme ceux de KayKit (hips, spine,
+hand.r...), buste partagé en deux os, bras en croix au repos ; animations retirées.
+Crédit non obligatoire. L'auteur propose « System G6 » ou « Qoma ».
