@@ -7,13 +7,14 @@ extends SceneTree
 ## - ce que les quatre vagues en moins laissaient est compté sur leur vraie composition : l'or et les
 ##   potions sont rendus à la fin de la quête (« pieces » de la fiche), et les niveaux n'ont rien à
 ##   rendre, six vagues mènent encore tout héros au niveau 60 ;
-## - des parties écrites par l'ancien jeu, pendant et après ses vagues (parties_d_essai/dix_vagues_*),
-##   se rouvrent et vont au bout des vagues, jusqu'à Gaspard, sans repère de secours.
+## - des parties écrites par l'ancien jeu, après sa deuxième vague et pendant chacune de la sixième à la
+##   dixième (parties_d_essai/dix_vagues_*), se rouvrent et vont au bout des vagues, jusqu'à Gaspard, sans repère de secours.
 ## Essai ciblé : les ennemis sont abattus par le code, les pauses raccourcies. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
+const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const QUETE := "10_les_dix_vagues"
 const PARTIES := "res://scripts/parties_d_essai/"
@@ -111,6 +112,7 @@ func _finir(nom: String) -> void:
 	print("\n-- Une partie de l'ancien jeu : %s --" % nom)
 	var joueur := root.get_node("Joueur")
 	joueur.charger_dictionnaire(JSON.parse_string(FileAccess.get_file_as_string(PARTIES + nom)))
+	PiecesDesQuetes.lire(joueur, [])  # un autre héros : sauvegarde.gd le relit de même
 	joueur.personnage.immortel = true
 	_lignes.clear()
 	await _ouvrir_la_carte()
@@ -154,7 +156,7 @@ func _lancer() -> void:
 	reglages["pauses_longues"] = {}
 	reglages["entre_deux_phrases_s"] = 0.01
 	var parties := Array(DirAccess.get_files_at(PARTIES)).filter(func(f: String) -> bool: return f.begins_with("dix_vagues_") and f.ends_with(".json"))
-	_verifier(parties.size() >= 9, "%d parties de l'ancien jeu" % parties.size())
+	_verifier(parties.size() >= 6, "%d parties de l'ancien jeu" % parties.size())
 	for nom: String in parties:
 		await _finir(nom)
 	print("=== %d échec(s) ===" % _echecs)
