@@ -79,6 +79,12 @@ func _lancer() -> void:
 		return
 	# Hors du village, à l'opposé de la forteresse : loin d'Isaure, il ne s'assoit pas.
 	var cap: Vector3 = Vector3(-1, 0, 0)
+	# Le héros n'est ici qu'un repère qui avance : sans sa physique, le décor ne l'arrête pas en
+	# chemin (l'enfant, lui, suit sans collision). Ce qui l'aurait arrêté est écrit.
+	_heros.set_physics_process(false)
+	var choc: KinematicCollision3D = _heros.move_and_collide(cap * 90.0 + Vector3.UP * 0.6, true)
+	if choc != null:
+		print("        sur le chemin, à %.1f m : %s" % [choc.get_travel().length(), (choc.get_collider() as Node).get_path()])
 	await _allure(village, squelette, pieds, cap, 1.8, 7.0, "marche")
 	await _allure(village, squelette, pieds, cap, 8.6, 9.0, "course")
 	# Pour régler « allures » : la glisse pour d'autres vitesses au sol, sans rien vérifier.
@@ -105,6 +111,7 @@ func _allure(village: Village, squelette: Skeleton3D, pieds: Array[int], cap: Ve
 	var mesure := 0.0
 	var gestes := {}
 	var depart_enfant := Vector3.ZERO
+	var depart_heros := Vector3.ZERO
 	var t := 0.0
 	var pas_s := RALENTI / 60.0
 	Engine.time_scale = RALENTI
@@ -115,6 +122,7 @@ func _allure(village: Village, squelette: Skeleton3D, pieds: Array[int], cap: Ve
 		if t >= 2.5:
 			if depart_enfant == Vector3.ZERO:
 				depart_enfant = village.enfant.global_position
+				depart_heros = _heros.global_position
 			mesure += pas_s
 			gestes[lecteur.current_animation] = gestes.get(lecteur.current_animation, 0) + 1
 			images.append([squelette.global_transform * squelette.get_bone_global_pose(pieds[0]).origin,
@@ -140,6 +148,8 @@ func _allure(village: Village, squelette: Skeleton3D, pieds: Array[int], cap: Ve
 		geste, vitesse, allure, gestes, lecteur.speed_scale, pied, poses])
 	if not verifier:
 		return
+	var avance := Acte.a_plat(depart_heros, _heros.global_position) / maxf(mesure, 0.01)
+	_verifier(absf(avance - vitesse) < 0.6, "%s : le héros avance vraiment (%.2f m/s pour %.1f)" % [geste, avance, vitesse])
 	_verifier(absf(allure - vitesse) < 0.6, "%s : l'enfant tient l'allure du héros (%.2f m/s pour %.1f)" % [geste, allure, vitesse])
 	var dominant := ""
 	for nom: String in gestes:
