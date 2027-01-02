@@ -8,6 +8,7 @@ extends Node3D
 
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const Calques := preload("res://scripts/calques.gd")
+const MaillagesPleins := preload("res://scripts/maillages_pleins.gd")
 const PAROI := preload("res://scripts/grand_siege/paroi.gdshader")
 const PIECES := "res://assets/grand_siege/"
 const DONNEES := "res://scripts/bdd/data/mondes/grand_siege/forteresse.json"
@@ -32,6 +33,8 @@ func _ready() -> void:
 		piece.name = "%s_%d_%d" % [p[0], int(p[1]), int(p[3])]
 	for f: Array in donnees["falaises"]:
 		_poser_une_falaise(f[0], Vector3(f[1], f[2], f[3]), f[4], f[5], f.size() > 6)
+	for b: Array in donnees["bouchons"]:
+		_boucher(Vector3(b[0], b[2], b[1]), Vector3(b[3], b[2], b[4]), b[5])
 	for t: Array in donnees["torches"]:
 		var torche := poser(self, "torche", Vector3(t[0], t[1], t[2]), t[3])
 		torche.set_meta("torche", true)
@@ -52,6 +55,23 @@ func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: floa
 			dessin.create_trimesh_collision()
 			(dessin.get_child(-1) as StaticBody3D).collision_layer = Calques.DECOR
 	add_child(paroi)
+
+
+# Un passage fermé entre deux roches, sans rien à voir. Une seule face arrête : qui serait déjà
+# derrière en sort. Le calque des créneaux : ni la vue, ni les flèches, ni les sorts ne s'y arrêtent.
+func _boucher(a: Vector3, b: Vector3, haut: float) -> void:
+	var monte := Vector3.UP * (haut - a.y)
+	var face := ConcavePolygonShape3D.new()
+	face.set_faces(PackedVector3Array([a, a + monte, b, b, a + monte, b + monte]))
+	var forme := CollisionShape3D.new()
+	forme.set_meta(MaillagesPleins.UNE_FACE, true)
+	forme.shape = face
+	var corps := StaticBody3D.new()
+	corps.name = "Bouchon"
+	corps.collision_layer = Calques.CRENEAUX
+	corps.collision_mask = 0
+	corps.add_child(forme)
+	add_child(corps, true)
 
 
 # La roche scannée, mouillée, avec un grain fin par-dessus : de près, l'image seule serait floue.
