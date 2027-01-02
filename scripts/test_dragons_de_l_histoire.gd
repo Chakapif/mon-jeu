@@ -5,6 +5,7 @@ extends "res://scripts/test_dragons_a_leur_quete.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_dragons_de_l_histoire.gd
 ##   … -- seulement=chute          une partie (voir PARTIES)
 ## signes      au lac, l'histoire les fait venir en quinze secondes au plus, et l'objectif le dit ;
+##             à deux, Vorndrak attend la scène, y entre à son repère, puis vole et attaque ;
 ## vague       une vague libre ne les retarde pas : annoncée, elle est reportée ; en route ou devant le
 ##             héros, elle finit de son côté. La fin de l'un ne finit pas l'autre ;
 ## seuls       Vorndrak ne meurt pas avant Cethiel ; chacun seul, le duel se lit sans erreur ;
@@ -23,6 +24,7 @@ const Kill := preload("res://scripts/commande_kill.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const PARTIES := ["signes", "vague", "seuls", "chute", "cethiel", "vorndrak", "suite"]
 const ENFIN := "fait:15_celle_qui_attendait"
+const A_DECOUVERT := Vector3(67.0, 1.5, -119.0)  # près du lac, hors de l'escalier des îles
 
 
 func _lancer() -> void:
@@ -155,15 +157,62 @@ func _partie_signes() -> void:
 	_verifier("Ils t'ont senti" in str(_histoire().etape_en_cours()["journal"]), "l'objectif le dit : « %s »" % _histoire().etape_en_cours()["journal"])
 	_avancer_jusqu_a(func() -> bool: return _horloge.etat("dragons") == Horloge.LA, 400.0)
 	await _secondes(1.0)
-	_verifier(_vorndrak_vole(), "Vorndrak est dans le ciel, visible")
+	# À deux, le héros au lac, Vorndrak n'entre plus dès l'arrivée : il attend la scène, et y entre à son
+	# repère (duel_dragons.json, « arrivee » ; evenement_manche.gd, « Arriver à deux »).
+	var arrivee: Dictionary = _evenement()._arrivee_a_deux()
+	var repere := float(arrivee.get("vorndrak_a_s", -100.0))
+	_verifier(not arrivee.is_empty() and _evenement()._retenu == "dragon_volant" and not _vorndrak_vole(),
+		"à deux, le héros au lac : Vorndrak attend la scène pour entrer")
 	_placer(LAC)
 	_verifier(await _jusqu_a(func() -> bool: return _etape_du_cycle() == 1 and _evenement().scene_en_cours(), 20.0), "la scène de l'arrivée se joue")
 	await _secondes(0.5)
 	_verifier("elle va sortir" in str(_histoire().etape_en_cours()["journal"]), "l'objectif le dit : « %s »" % _histoire().etape_en_cours()["journal"])
+	var volant: Node3D = _evenement()._acteur("dragon_volant")
+	var attaques: Node = volant.get_node("Attaques")
+	var annoncees: Array[String] = []
+	attaques.attaque_annoncee.connect(func(genre: String) -> void: annoncees.append(genre))
+	var entre: bool = await _jusqu_a(func() -> bool: return _evenement()._retenu == "", repere + 4.0)
+	var entre_a: float = _evenement()._entre_a
+	_verifier(entre and _evenement().scene_en_cours() and absf(entre_a - repere) < 0.5,
+		"il entre pendant la scène, à son repère : %.1f s après son début (réglé : %.1f s)" % [entre_a, repere])
+	_verifier(_vorndrak_vole(), "Vorndrak est dans le ciel, visible")
 	_verifier(await _jusqu_a(func() -> bool: return _etape_du_cycle() >= 2 and not _evenement().scene_en_cours(), 90.0), "la scène finit")
+	# Les outils de l'essai ont figé Cethiel à l'ouverture de la carte, et le combat à deux ne dirige rien
+	# sans elle : elle est rendue au jeu pour la fin de cette partie, le temps de voir Vorndrak attaquer.
+	_cethiel().process_mode = Node.PROCESS_MODE_INHERIT
+	var du_duel: Array[String] = []
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "[duel]" in ligne:
+			du_duel.append(ligne))
 	await _secondes(0.5)
 	_verifier(str(_histoire().etape_en_cours()["journal"]) == fiche, "il redevient : « %s »" % _histoire().etape_en_cours()["journal"])
-	_verifier(_cethiel_debout(), "Cethiel est là")
+	_verifier(_cethiel_debout() and _cethiel().can_process(), "Cethiel est là")
+	# La scène finie, il est toujours là, il vole, et il attaque.
+	var avant: Vector3 = volant.corps().global_position
+	await _secondes(3.0)
+	var vole: float = volant.corps().global_position.distance_to(avant)
+	_verifier(_vorndrak_vole() and vole > 1.0, "la scène finie, Vorndrak est toujours là, et il vole : %.1f m en trois secondes" % vole)
+	_verifier(attaques.can_process() and not attaques.suspendu, "ses attaques ne sont ni arrêtées ni suspendues")
+	# En LAC, le héros est juste sous l'escalier des îles : le mur de Vorndrak s'y trace sur les marches, où le
+	# feu est interdit (dragon_attaques.gd, _sur_la_montee), et aucun ne se pose. Il en sort, quinze mètres plus
+	# loin, à découvert. La carte des chemins, qui porte le tracé, se calcule à part : l'essai la laisse finir.
+	_placer(A_DECOUVERT)
+	await _secondes(0.5)
+	var sol: Vector3 = attaques._sol(_corps.global_position)
+	_verifier(attaques._iles_sous(attaques._sol(sol + Vector3.UP * 3.0)) == null and not attaques.en_zone_sure(sol),
+		"le héros est à découvert : ni sous l'escalier des îles, ni en lieu sûr")
+	var chemins: Node = load("res://scripts/navigation_ennemis.gd").pour(attaques)
+	var limite := Time.get_ticks_msec() + 180000
+	while not chemins.est_prete() and Time.get_ticks_msec() < limite:
+		await physics_frame
+	_verifier(chemins.est_prete(), "la carte des chemins est prête")
+	du_duel.clear()
+	annoncees.clear()
+	var a_attaque: bool = await _jusqu_a(func() -> bool: return not annoncees.is_empty(), 60.0)
+	var duel: Node = get_first_node_in_group(&"duel_dragons")
+	_verifier(duel.mene(), "les deux dragons se battent ensemble")
+	_verifier(a_attaque, "il attaque : %s" % [annoncees] if a_attaque else "il attaque : rien d'annoncé en une minute ; but « %s », phase %d ; le duel a écrit : %s" % [
+		attaques.etape_courante(), attaques.phase, du_duel.slice(-8)])
 	var encore := Horloge.de(current_scene)
 	_verifier(float(encore.reglages["evenements"]["dragons"]["signes_s"]) >= 60.0, "venus d'eux-mêmes, ils préviennent toujours longtemps")
 

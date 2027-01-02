@@ -14,6 +14,7 @@ extends "res://scripts/test_boss_victoires.gd"
 ## Reparti sans fouiller, un coffre attend sur la carte (butin_laisse.gd) : jamais deux fois.
 ## Le grand siège et son seigneur draugr : test_butin_du_seigneur.gd. Code 1 si échec.
 
+const Butin := preload("res://scripts/butin.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const SCRIPT_ENNEMI := "res://scripts/ennemi.gd"
@@ -104,9 +105,18 @@ func _s_approcher(corps: Node3D) -> bool:
 			var vers := corps.global_position - ici
 			rig.tourner(angle_difference(rig.rotation.y, atan2(-vers.x, -vers.z)), 0.0, true)
 			await _secondes(0.7)
-			if _fouille().a_portee(corps) and _heros().is_on_floor():
+			if _fouille().a_portee(corps) and _heros().is_on_floor() and (corps.butin.is_empty() or _le_plus_proche() == corps):
 				return true
 	return false
+
+
+# Deux corps à portée : seul le plus proche du héros écrit son texte (butin_joueur.gd, _garder_un_texte).
+func _le_plus_proche() -> Node3D:
+	var proche: Node3D = null
+	for corps: Node3D in _fouille()._corps_marques():
+		if proche == null or _fouille()._distance(corps) < _fouille()._distance(proche):
+			proche = corps
+	return proche
 
 
 func _fouille() -> Node:
@@ -149,6 +159,15 @@ func _vider_le_sac() -> void:
 	for cle: String in sac.vers_dictionnaire():
 		if ":" in cle:
 			sac.retirer(cle, sac.compter(cle))
+
+
+# Tous niveaux et toutes raretés, la cuirasse ordinaire du début comprise.
+func _dans_le_sac(id: String) -> int:
+	var combien := 0
+	for cle: String in _joueur().inventaire.vers_dictionnaire():
+		if cle.get_slice(":", 0) == id:
+			combien += _joueur().inventaire.compter(cle)
+	return combien
 
 
 func _bourses_de(qui: String, depuis: int) -> int:
@@ -330,8 +349,24 @@ func _butin_dragons() -> void:
 		CoupDonne.porter(volant.cible, ENORME, false)
 		await _secondes(0.5)
 	_verifier(await _jusqu_a(func() -> bool: return volant.situation == volant.Situation.CADAVRE, 30.0), "Vorndrak s'est écrasé")
-	await _prendre(volant.cible, "ennemi:vorndrak", "F")
+	# Ils tombent parfois côte à côte : le clic d'abord, il n'ouvre qu'un corps. F les viderait tous les deux.
+	var a_eux := {"Cethiel": GainsFixes.contenu(_joueur(), "ennemi:dragon_boss"), "Vorndrak": GainsFixes.contenu(_joueur(), "ennemi:vorndrak")}
+	var pieces: int = _joueur().inventaire.pieces
+	var avant := {}
+	for voulu: Dictionary in a_eux["Cethiel"] + a_eux["Vorndrak"]:
+		avant[voulu["id"]] = _dans_le_sac(voulu["id"])
 	await _prendre(cethiel, "ennemi:dragon_boss", "clic")
+	await _prendre(volant.cible, "ennemi:vorndrak", "F")
+	await _touche_f()  # encore une fois : plus rien à prendre
+	await _secondes(0.3)
+	for qui: String in a_eux:
+		for voulu: Dictionary in a_eux[qui]:
+			if voulu["id"] == Butin.MONNAIE:
+				pieces += int(voulu["quantite"])
+				continue
+			var recus: int = _dans_le_sac(voulu["id"]) - avant[voulu["id"]]
+			_verifier(recus == int(voulu["quantite"]), "les deux dragons fouillés : %s de %s, %d de plus dans le sac" % [voulu["id"], qui, recus])
+	_verifier(_joueur().inventaire.pieces == pieces, "les deux dragons fouillés : leurs pièces une seule fois (%d, attendu %d)" % [_joueur().inventaire.pieces, pieces])
 	Horloge.imposee = 0
 
 

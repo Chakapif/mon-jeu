@@ -99,6 +99,9 @@ var _combat := {}      # le combat en cours contre le boss : {"nom", "niveau", "
 var _baisses := []  # [bus, effet] posés pendant la voix
 var _voix := []     # lecteurs de la voix en cours
 var _voix_tweens: Array[Tween] = []  # la coupe et les baisses à venir
+var _retenu := ""      # l'acteur que la scène fera entrer à son repère (_retenir_pour_la_scene)
+var _entre_a := -1.0   # l'horloge de la scène quand il est entré
+var _retenu_s := 0.0   # depuis combien de temps il attend la scène
 
 
 func _ready() -> void:
@@ -430,6 +433,12 @@ func _process(delta: float) -> void:
 		_suivre_le_combat(delta)
 	if memoire == null or _en_cours or not est_la_manche():
 		return
+	if _retenu != "":
+		_retenu_s += delta
+		if not _heros_au_lac():
+			_faire_entrer_le_retenu("le héros s'éloigne")
+		elif _retenu_s > float(_arrivee_a_deux().get("attend_au_plus_s", 5.0)) * allure:
+			_faire_entrer_le_retenu("la scène tarde")
 	_avancer_le_cycle()
 	var etapes: Array = _fiche.get("etapes", [])
 	var numero := int(memoire.etat.get("etape", 0))
@@ -621,6 +630,8 @@ func _commencer() -> void:
 	_incante = false
 	_vol_refuse = false
 	_iles_rendues = false
+	_retenu = ""
+	_entre_a = -1.0
 	_proteger(false)
 	# Hors du cycle (mort, abandon), le tremplin redevient ordinaire.
 	_preparer_le_tremplin(false)
@@ -719,6 +730,8 @@ func _jouer_etape(numero: int) -> void:
 		await _faire(action, false)
 		if tour != _tour or not is_inside_tree():
 			return
+	if _retenu != "" and etape.get("protege", false):
+		_faire_entrer_le_retenu("la scène est finie")  # filet : une scène sans sorcier, sans repère
 	_proteger(false)
 	_en_cours = false
 	memoire.etat["etape"] = numero + 1
@@ -736,7 +749,8 @@ func _jouer_etape(numero: int) -> void:
 func _faire(action: Array, d_un_coup: bool) -> void:
 	match action[0]:
 		"presenter":
-			await _presenter(action[1], d_un_coup)
+			if d_un_coup or not _retenir_pour_la_scene(action[1]):
+				await _presenter(action[1], d_un_coup)
 		"retirer":
 			if not _laisser_le_corps(action[1]):
 				_cacher(action[1])
@@ -766,6 +780,7 @@ func _faire(action: Array, d_un_coup: bool) -> void:
 			if not d_un_coup:
 				_mise.top_depart()
 				_jouer_la_voix()
+				_faire_entrer_a_son_repere()  # sans attendre : la scène continue
 				await _sorcier_arrive(true)
 				_dire("je_vous_vois")
 		"sorcier_part":
@@ -824,6 +839,60 @@ func _presenter(nom: String, d_un_coup: bool) -> void:
 	noeud.process_mode = Node.PROCESS_MODE_INHERIT
 	if not d_un_coup:
 		await _attendre(1.5)
+
+
+# --- Arriver à deux (système « duel_dragons », « arrivee » de duel_dragons.json) ----------
+# Les deux dragons se battent ensemble : ils arrivent ensemble. Le héros déjà au lac quand ils
+# viennent, le dragon volant n'entre pas avant la scène du sorcier mais pendant, à son repère, sur
+# la même horloge que la voix : aucune seconde de la scène ni de la voix ne bouge. Sans ce combat
+# (carte de jeu, Jeanzantest), ou le héros au loin : il entre d'abord, comme avant.
+
+## Les réglages de l'arrivée à deux ; vide sans le combat à deux.
+func _arrivee_a_deux() -> Dictionary:
+	var duel := _duel()
+	var arrivee: Variant = duel.reglages.get("arrivee") if duel != null and duel.get("reglages") is Dictionary else null
+	return arrivee if arrivee is Dictionary else {}
+
+
+# Assez près de la rive pour que la scène parte (le « quand » de son étape).
+func _heros_au_lac() -> bool:
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	for etape: Dictionary in _fiche.get("etapes", []):
+		var quand: Dictionary = etape.get("quand", {})
+		if quand.has("pres_du_lac_m"):
+			return joueur != null and distance_a_la_rive(joueur.global_position) <= float(quand["pres_du_lac_m"])
+	return false
+
+
+# Vrai : [param nom] attend la scène, et n'est pas présenté maintenant.
+func _retenir_pour_la_scene(nom: String) -> bool:
+	var arrivee := _arrivee_a_deux()
+	if not arrivee.has("vorndrak_a_s") or nom != _cycle().get("dragon", "dragon_volant") \
+			or _est_mort(_cycle().get("boss", "boss")) or not _heros_au_lac():
+		return false
+	_retenu = nom
+	_retenu_s = 0.0
+	_noter("%s attend la scène : il y entrera au bout de %.1f s" % [nom, float(arrivee["vorndrak_a_s"])])
+	return true
+
+
+func _faire_entrer_a_son_repere() -> void:
+	if _retenu == "":
+		return
+	var tour := _tour
+	await _mise.jusqu_a(float(_arrivee_a_deux().get("vorndrak_a_s", 0.0)))
+	if tour == _tour and is_inside_tree():
+		_faire_entrer_le_retenu("à son repère")
+
+
+func _faire_entrer_le_retenu(pourquoi: String) -> void:
+	var nom := _retenu
+	_retenu = ""
+	if nom == "":
+		return
+	_entre_a = _mise._horloge if _en_cours else -1.0
+	_noter("%s entre, %s" % [nom, pourquoi])
+	_presenter(nom, true)  # d'un coup : ni attente, ni geste du sorcier
 
 
 ## Un second portail, rouge, là où un acteur surgit : on le voit de loin.
@@ -953,6 +1022,9 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	noeud.process_mode = Node.PROCESS_MODE_INHERIT
 	get_node("/root/Debug").noter_entree(noeud, "évènement")
 	_noter("boss en place %s" % [fin])
+	if _entre_a >= 0.0:
+		_noter("arrivée à deux : Cethiel en place %.1f s après Vorndrak" % ((_mise._horloge - _entre_a) / maxf(allure, 0.001)))
+		_entre_a = -1.0
 	_lancer_la_traque(corps)
 
 
@@ -1078,9 +1150,13 @@ func scene_a_passer() -> String:
 	return _scene_jouee if _en_cours else ""
 
 
-## Il la passe : le sorcier se tait.
+## Il la passe : le sorcier se tait. Le dragon volant qui attendait son repère entre tout de suite,
+## avant que le passage ne retienne l'état de chacun (a_figer) : retenu caché et arrêté, il le
+## resterait après, en plein combat.
 func scene_passee() -> void:
 	_taire_la_voix()
+	_faire_entrer_le_retenu("la scène est passée")
+	_entre_a = -1.0  # l'écart entre les deux arrivées ne se dit pas : la fin de la scène ne dure plus rien
 
 
 ## Le dragon volant tourne au loin : il attend la fin.
