@@ -1,0 +1,207 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 3ab4af8f1..407f481fb 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -179,6 +179,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Garm (système `essai_garm`, `scripts/mondes/garm/`, réglages `data/garm.json`, `/garm`) : `combat_de_garm.gd` le pose dans une cour qui a un anneau et des pierres levées (`cour_de_garm.gd` ; un jour Gnipa) et tient barre, durée, journal. `ficelle.gd` calcule la chaîne tendue qui s'enroule autour des pierres, vue de dessus ; `chaine.gd` la montre ; `garm.gd` se bat ; `bloc_qui_tombe.gd`, la glace de son hurlement ; `corps_garm.gd`, son corps et ses gestes (`outils/gestes_garm.py`, puis `outils/carrure_garm.py` pour sa carrure, son poil et ses yeux). Les annonces au sol : `lieux/signes_duel.gd`, au bord cassé (`annonce_fendue.gd`, « fendue » dans `effets_zone.json`). Où est posée sa cour : `mondes.json`.
+ - Le cercle des orages (système `lieu_orages`, `scripts/lieux/orages/`, réglages et place `data/lieux_vivants/orages.json`, `/lieu orages`) : `cercle_des_orages.gd` tient l'orage et les lances, `gardien_orages.gd` se bat (seule la foudre le fend ; or : parer ; braise : s'écarter), `nuage_orage.gd` le nuage, simplifié de loin. Au-delà de 120 m, rien ne se calcule. Porter un objet à la place du bouclier : `lieux/porteur.gd` et `lieux/objet_porte.gd`, réglages `data/objets_portes.json`, communs à tous les lieux.
+ - Le pont des mille sabres (système `pont_des_sabres`, carte d'essai, `/monde pont_des_sabres`) : un autre monde, au format commun (`mondes/pont_des_sabres.gd`, réglages dans `data/mondes/pont_des_sabres/`). Un sabre planté s'arrache (`lames_plantees.gd`, `lame_du_heros.gd`) et rend le coup suivant trois fois plus fort ; un guerrier mort fait pareil (`lame_de_l_ennemi.gd`, d'après `coup_annonce.gd`). Au milieu du pont, Benkei (`mondes/benkei/benkei.gd`, réglages `benkei.json`, `/benkei`, `/benkei masse` pour un moment seul) : ses armes s'usent, cassent, et il prend la plus proche ; à mains nues, il arrache l'arme du héros (`arme_volee.gd` : l'image seulement, jamais l'équipement). Choix provisoires : #706 (le pont), #869 (Benkei).
++- Le chevalier du pont (système `lieu_duelliste`) : `duelliste_du_pont.gd` tient le lieu (feux, passants, salut, retour avec un coup de plus), `duelliste.gd` le combat (or : parer ; braise : s'écarter ; sa garde dévie tout), `corps_duelliste.gd` l'allure, `signes_duel.gd` les annonces. `pont_pierre.gd` : ses grands coups manqués arrachent les dalles au-dessus de l'arche, il reste toujours un passage (`AStarGrid2D`) ; perdu ou quitté, elles sont remises. Mourir au duel est une mort ordinaire (`mort_gratuite` à `false` dans `duelliste.json`). Le pont vient d'`outils/pont_pierre.py`, ses gestes d'`outils/recopier_gestes.gd`.
+ - Géants des vagues (système `geants_vague`, `geants_vague.gd`, réglages `geants_vague.json`) : dès la vague 3, chaque vague a 4 chances sur 10 d'amener un éléphant ou un infernal, à la place de quatre petits. Passe par le signal `vague_preparee` ; `Vagues.faire_arriver()` dit comment il vient (de loin et là où il a la place, ou par une météorite). Sans place pour l'éléphant, les petits reviennent. `/geant` en impose un à la prochaine vague. Avec les vagues du château (`assauts`), il vient à côté des paquets : `geant_du_chateau.gd`.
+ - Infernal (`infernal.gd`, qui étend `ennemi.gd` ; `infernal_vue.gd` ; fiche `infernal` de `pnjs.json`) : il sort du cratère d'une météorite (`/infernal`). Coup annoncé 1,3 s devant lui, chaleur qui brûle qui reste collé, rien ne l'interrompt. Sur la carte d'essai (`infernal_sol_fendu`), le sol se fend sur de la braise au lieu de la zone rouge. Une carte en met dans ses vagues avec `renforts_vague`, `"arrivee": "meteorite"` et `ou` ([exemple](./scripts/README_donnees.md)), ou au hasard (`geants_vague`). `apparition.gd` crée un ennemi avec la scène de sa fiche. Infernal ou éléphant entre la caméra et le héros : on voit au travers (`geant_transparent.gd`, enfant de leur scène ; `geant_transparence` de `reglages.json`).
+ - Rochers à pousser (système `rochers_roulants`, réservé à la carte d'essai, `rochers_roulants.json`) : `rocher_roulant.gd` est un vrai corps physique de Godot (RigidBody3D), figé tant qu'on ne le frappe pas ; il écrase tout le monde, couche les arbres (`renverser()` dans `bucheron.gd`), fissure les murs cassables et rebondit sur les gros. `rocher_roulant_vue.gd` montre la poussière et le sillon, `rochers_roulants.gd` pose les quatre rochers et les remet à leur place. `/rocher`, `/rocher ici`.
+diff --git a/TODO.md b/TODO.md
+index 35e84f476..8c7647152 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -111,6 +111,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : mort : chute, écran noir, partie neuve et carte rechargée : assez court ?
+ - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
+ - [ ] Carte d'essai : les six gardiens réalistes des îles (Tisseuse, Fléau, Cerf écorché, Brute enchaînée, Passeur d'âmes, Ossuaire) : voit-on venir chaque attaque ? une créature à changer ? quelle créature sur quelle île (#657) ?
++- [ ] Carte d'essai : le chevalier du pont (`Entrée`, puis `/lieu duelliste`) : voit-on assez tôt s'il faut parer (or) ou s'écarter (braise) ? feintes trop méchantes ? duel trop long ? voit-on à temps la dalle qui va tomber ? la fumée de ses feux se repère-t-elle de loin ?
+ - [ ] Carte d'essai : le retour du sorcier (`Entrée`, puis `/lieu sorcier signe`) : la foudre donne-t-elle envie d'aller voir ? le portail reste-t-il assez longtemps ? l'arène vide plaît-elle ?
+ - [ ] Carte d'essai : le cercle des orages (`Entrée`, puis `/lieu orages`) : comprend-on seul que la foudre suit les lances ? le nuage se voit-il de loin sans gêner ? porter, planter, lancer : assez simple ? le revers d'or se pare-t-il bien ?
+ - [ ] Carte d'essai : Garm (`Entrée`, puis `/garm`) : comprend-on qu'il faut faire tourner la chaîne autour des pierres ? la chaîne se lit-elle ? la morsure d'or se pare-t-elle bien ? combat trop court, trop long ?
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index 54f9d8e7f..01a36b318 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -35,6 +35,7 @@
+ | `armes_heros/bouclier_rond` — « Viking Shield » (https://sketchfab.com/3d-models/40eb4b81abe94ec7a207ddaa23885731), modifié : allégé, mis à la taille, bandes de fer simplifiées (cinq, égales) par `outils/armes/bandes_bouclier_rond.py` | tboiston | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `armes_heros/fleche` — « Quiver and Arrows » (https://sketchfab.com/3d-models/c37ece27d1c04aa68f45b813e7a2e04e), une seule flèche, mise à la taille | gabdore | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `armes_heros/dague`, `dague_neant`, `dague_rouillee`, `ecu` — modèles de Poly Haven (pages dans `banque/polyhaven/armes/SOURCES.md`), retouchés | voir ces pages | CC0 | aucune |
++| `creatures/duelliste` — « Paladin » (https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9), os renommés, taille et textures réduites, armure et cape assombries en jeu, gestes de KayKit (CC0) recopiés | DJMaesen (compte bumstrum) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `creatures/elephant_guerre` — « Elephant » (https://poly.pizza/m/a27MA0rXyyj), arrondi, repeint, armure, nacelle, squelette et animations ajoutés | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `creatures/garlon` — « Strong Knight » (https://sketchfab.com/3d-models/9d912e0fedb44b619fbd2a083bbf174f), allégé, repeint plus sombre, images réduites, lance et épée ajoutées, gestes de KayKit (CC0) ou faits par nous ; son cheval (`garlon_monte`) est sculpté par nous autour du squelette et des gestes de Quaternius (CC0) | DJMaesen | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `creatures/elephant_sauvage` — éléphant d'Asie du jeu libre 0 A.D. (https://github.com/0ad/0ad, `elephant_asian_male.dae`) : arrondi, plis sculptés, peau refaite avec le cuir « Leather007 » d'ambientCG (CC0), défenses, armure de fer, tour de rondins, squelette et animations ajoutés | Wildfire Games (http://www.wildfiregames.com/) | CC-BY-SA 4.0, d'après une œuvre CC-BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/) | citer auteur, page, licences et modifications, aussi dans le jeu distribué ; ces fichiers, même modifiés, se partagent sous la même licence (le code du jeu n'est pas concerné) |
+diff --git a/outils/inventaire_release/inventaire.json b/outils/inventaire_release/inventaire.json
+index 7f5123089..d05fb4cf3 100644
+--- a/outils/inventaire_release/inventaire.json
++++ b/outils/inventaire_release/inventaire.json
+@@ -73,7 +73,7 @@
+ 		{"genre": "boss", "id": "foudre", "nom": "Les sept portes (monde de la foudre)", "acces": "quete:16", "couvre": [], "quete": 16, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "sorcier_du_neant", "nom": "Le sorcier du Néant, et ton ombre", "acces": "quete:17", "comment": "Aussi derrière le portail du sorcier.", "couvre": ["pnj:ton_ombre", "combat_final:sorcier", "systeme:meteores_boss", "systeme:gestes_boss"], "quete": 17, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "morvan", "nom": "Morvan", "acces": "quete:17", "couvre": [], "quete": 17, "etat": "dans l'histoire", "etape": ""},
+-		{"genre": "boss", "id": "chevalier_du_pont", "nom": "Le chevalier du pont", "acces": "dehors", "comment": "Sa place est écrite dans le Nord seul ; sa fiche est sur la branche chantier-trains-boss-pont-labyrinthe, pas dans main.", "couvre": [], "quete": "", "etat": "plus tard", "etape": ""},
++		{"genre": "boss", "id": "chevalier_du_pont", "nom": "Le chevalier du pont", "acces": "pied", "comment": "Le vieux pont de pierre de la carte d'essai, signalé de loin par deux feux et leur fumée. Sa place dans l'histoire attend un accord.", "couvre": ["lieu:duelliste", "lieu:corps_duelliste", "pnj:duelliste_pont", "scene_lieu:duelliste", "systeme:lieu_duelliste"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "elephant_guerre", "nom": "L'éléphant de guerre, sauvage", "acces": "pied", "comment": "À l'est du château.", "couvre": ["pnj:elephant_guerre", "systeme:elephant_sauvage", "systeme:elephants_guerre", "systeme:elephant_demolit", "systeme:elephant_chemin_commun", "effet:elephant_sauvage"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "infernal", "nom": "L'infernal (le sol se fend)", "acces": "quete:13", "comment": "Deux sortent des cratères du lac pendant les dragons.", "couvre": ["pnj:infernal", "systeme:infernal_sol_fendu", "systeme:dragonnets", "effet:infernal_braises", "effet:infernal_brulure"], "quete": 13, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "gardes_des_feux", "nom": "Les gardes des feux (le fonceur, le souffleur)", "acces": "pied", "couvre": ["pnj:feux_fonceur", "pnj:feux_souffleur"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+diff --git a/outils/taille_de_pierre.py b/outils/taille_de_pierre.py
+index b05ab5073..b40bad020 100644
+--- a/outils/taille_de_pierre.py
++++ b/outils/taille_de_pierre.py
+@@ -157,6 +157,7 @@ def enveloppe(points):
+ 
+ 
+ def ecrire(chemin, morceaux, coques=()):
++    """[coques] : une liste de points par collision, ou un dictionnaire {nom: points}."""
+     donnees, vues, acces, maillages, noeuds, matieres = bytearray(), [], [], [], [], []
+ 
+     def ranger(tableau, genre, sorte, cible):
+@@ -183,11 +184,12 @@ def ecrire(chemin, morceaux, coques=()):
+             "indices": ranger(i.astype("<u4").reshape(-1), 5125, "SCALAR", 34963)}]})
+         noeuds.append({"name": nom, "mesh": len(maillages) - 1})
+         print("%-10s %6d triangles" % (nom, len(i)))
+-    for rang, points in enumerate(coques):
++    nommees = coques if isinstance(coques, dict) else {"Choc%d" % rang: points for rang, points in enumerate(coques)}
++    for nom, points in nommees.items():
+         p, i = enveloppe(points)
+-        maillages.append({"name": "Choc%d" % rang, "primitives": [{"attributes": {"POSITION": ranger(p.astype("<f4"), 5126, "VEC3", 34962)},
++        maillages.append({"name": nom, "primitives": [{"attributes": {"POSITION": ranger(p.astype("<f4"), 5126, "VEC3", 34962)},
+                                                                     "indices": ranger(i.astype("<u4").reshape(-1), 5125, "SCALAR", 34963)}]})
+-        noeuds.append({"name": "Choc%d-convcolonly" % rang, "mesh": len(maillages) - 1})
++        noeuds.append({"name": nom + "-convcolonly", "mesh": len(maillages) - 1})
+     while len(donnees) % 4:
+         donnees.append(0)
+     fiche = json.dumps({"asset": {"version": "2.0", "generator": "mon-jeu"}, "scene": 0,
+diff --git a/scenes/essai.tscn b/scenes/essai.tscn
+index 3859dd592..89c84df11 100644
+--- a/scenes/essai.tscn
++++ b/scenes/essai.tscn
+@@ -22,6 +22,7 @@
+ [ext_resource type="PackedScene" path="res://scenes/enchanteresse.tscn" id="enchanteresse"]
+ [ext_resource type="PackedScene" path="res://scenes/essais/meteorites.tscn" id="essai_meteorites"]
+ [ext_resource type="PackedScene" path="res://scenes/essais/rochers_roulants.tscn" id="essai_rochers_roulants"]
++[ext_resource type="PackedScene" path="res://scenes/essais/duelliste_du_pont.tscn" id="essai_duelliste"]
+ [ext_resource type="PackedScene" path="res://scenes/essais/retour_du_sorcier.tscn" id="essai_sorcier"]
+ [ext_resource type="PackedScene" path="res://scenes/essais/cercle_des_orages.tscn" id="essai_orages"]
+ [ext_resource type="PackedScene" path="res://scenes/essais/essai_garm.tscn" id="essai_garm"]
+@@ -92,6 +93,7 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
+ [node name="RochersRoulants" parent="Essais" instance=ExtResource("essai_rochers_roulants")]
+ 
+ [node name="CercleDesOrages" parent="Essais" instance=ExtResource("essai_orages")]
++[node name="DuellisteDuPont" parent="Essais" instance=ExtResource("essai_duelliste")]
+ 
+ [node name="RetourDuSorcier" parent="Essais" instance=ExtResource("essai_sorcier")]
+ 
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index eb8c4d4ff..9c81eed60 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -144,6 +144,7 @@
+ 	"vol_naturel": true,
+ 	"dragon_nomme": true,
+ 	"lieu_orages": true,
++	"lieu_duelliste": true,
+ 	"lieu_sorcier": true,
+ 	"essai_garm": true,
+ 	"lieu_eglise_noire": true,
+diff --git a/scripts/bdd/data/pnjs.json b/scripts/bdd/data/pnjs.json
+index f3fc9bd6a..54dff20c5 100644
+--- a/scripts/bdd/data/pnjs.json
++++ b/scripts/bdd/data/pnjs.json
+@@ -994,5 +994,26 @@
+ 		"portee_attaque": 2.2, "distance_detection": 25.0, "distance_abandon": 0.0, "vitesse": 5.0, "duree_reaction": 0.3,
+ 		"niveaux_donnes": 0, "experience_donnee": 20, "reapparition": 0.0, "duree_cadavre": 12.0,
+ 		"butin_table": [], "dialogue_id": "", "equipement": []
++	},
++	{
++		"id": "duelliste_pont",
++		"nom": "Le Chevalier du pont",
++		"famille": "gardien",
++		"attitude": "hostile",
++		"niveau": 5,
++		"description": "Il barre un vieux pont de pierre, un contre un. En garde, il dévie tout. Son combat : data/lieux_vivants/duelliste.json.",
++		"scene": "res://scenes/lieux/duelliste.tscn",
++		"modele": "res://assets/creatures/duelliste/duelliste.glb",
++		"points_de_vie": 600,
++		"tient_s": 82.0,
++		"degats": 0,
++		"distance_detection": 0.0,
++		"distance_abandon": 0.0,
++		"vitesse": 4.2,
++		"duree_reaction": 0.0,
++		"niveaux_donnes": 1,
++		"experience_donnee": 0,
++		"reapparition": 0.0,
++		"duree_cadavre": 0.0
+ 	}
+ ]
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index 88a3afb02..95608d332 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -159,6 +159,7 @@
+ 	"dragon_nomme": false,
+ 	"rochers_roulants": false,
+ 	"lieu_orages": false,
++	"lieu_duelliste": false,
+ 	"lieu_sorcier": false,
+ 	"essai_garm": false,
+ 	"lieu_eglise_noire": false,
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index 054946845..5f1984ba5 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -61,6 +61,7 @@
+ 	"tisseombre": ["essai"],
+ 	"arbre_talents": ["essai"],
+ 	"lieu_orages": ["essai"],
++	"lieu_duelliste": ["essai"],
+ 	"lieu_sorcier": ["essai"],
+ 	"essai_garm": ["essai"],
+ 	"lieu_eglise_noire": ["essai"],
+diff --git a/scripts/lieux/matieres_pierre.gd b/scripts/lieux/matieres_pierre.gd
+index 9ea79ef35..be5d50716 100644
+--- a/scripts/lieux/matieres_pierre.gd
++++ b/scripts/lieux/matieres_pierre.gd
+@@ -14,10 +14,13 @@ const MATIERES := {
+ 
+ ## Les textures du jeu sur les pierres d'un modèle taillé par outils/taille_de_pierre.py.
+ static func habiller(de: Node) -> void:
++	var faites := {}  # une seule matière pour tous les morceaux du même nom
+ 	for maille: MeshInstance3D in de.find_children("*", "MeshInstance3D", true, false):
+ 		for i in maille.mesh.get_surface_count():
+ 			var nom := maille.mesh.surface_get_material(i).resource_name
+-			maille.set_surface_override_material(i, pierre(nom) if MATIERES.has(nom) else metal(nom))
++			if not faites.has(nom):
++				faites[nom] = pierre(nom) if MATIERES.has(nom) else metal(nom)
++			maille.set_surface_override_material(i, faites[nom])
+ 
+ 
+ ## Les couleurs du modèle (mousse, eau, usure) multiplient la texture, posée sans coutures.
+diff --git a/scripts/test_jeanzantest.gd b/scripts/test_jeanzantest.gd
+index fb56dcfdf..07f6ea02e 100644
+--- a/scripts/test_jeanzantest.gd
++++ b/scripts/test_jeanzantest.gd
+@@ -159,6 +159,7 @@ func _controler_ses_regles() -> void:
+ 		"marche_vers_le_nord", "paysage", "navire_fantome", "mana_a_niveau", "muraille", "pays_du_nord", "lieu_tombe_du_geant", "lieu_champs_des_morts",
+ 		"gare", "nourriture", "barres_en_haut", "orage_des_iles", "sons_provisoires", "sacs_a_vendre", "clic_ce_qui_est_vise",
+ 		"lieu_orages",
++		"lieu_duelliste",
+ 		"meteorites", "lieu_sorcier", "lieu_eglise_noire", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
+ 		"actions_essai", "orage_electrique", "a_d_tournent", "chat_lisible", "retour_sur", "maquette", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
+ 		"petites_fenetres", "equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "necromancien", "chateau_cassable", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "ombres_au_loin", "maison_realiste", "canon_realiste", "maison_attaquee", "loup_compagnon", "ton_fantome", "corps_au_sol", "lit_de_repos", "oeuf_dragon"].filter(
+diff --git a/scripts/test_lieux_poses.gd b/scripts/test_lieux_poses.gd
+index 68eab94e4..7cf005c10 100644
+--- a/scripts/test_lieux_poses.gd
++++ b/scripts/test_lieux_poses.gd
+@@ -12,6 +12,7 @@ const POSES := {
+ 	"RetourDuSorcier": "retour_du_sorcier",
+ 	"CercleDesOrages": "cercle_des_orages",
+ 	"EssaiGarm": "essai_garm",
++	"DuellisteDuPont": "duelliste_pont",
+ }
+ 
+ var _echecs := 0
