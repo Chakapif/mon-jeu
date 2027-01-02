@@ -411,9 +411,6 @@ static func _remettre_les_dragons(arbre: SceneTree) -> bool:
 	for evenement: Node in arbre.get_nodes_in_group("evenement_manche"):
 		if not evenement._reprendre_a_l_horloge():
 			evenement.demarrer(0)
-	for boss: Node in arbre.get_nodes_in_group("boss"):
-		if "duel" in boss and not is_instance_valid(boss.duel):
-			boss.duel = null  # son combat à deux est parti : boss.gd demande seulement s'il est vide
 	# Remis à neuf, un boss pas fouillé laisse son corps dans le monde (corps_boss.gd). Comme sur une carte
 	# neuve, ce qu'il devait au héros l'attend dans un coffre (butin_laisse.gd).
 	for corps: Node in arbre.get_nodes_in_group("ennemis"):

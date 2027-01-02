@@ -392,6 +392,8 @@ func _marcher(r: Node3D, but: Vector3, regard: Vector3, fin := Transform3D()) ->
 		r.look_at(Vector3(but.x, r.global_position.y, but.z), Vector3.UP, true)
 	if r.has_method("courir"):
 		r.courir(true, vitesse)
+	if _marche != null:
+		_marche.kill()  # l'aller pas fini : il ramènerait Roland après son retour, même bien plus tard
 	var tween := r.create_tween()
 	_marche = tween
 	tween.tween_property(r, "global_position", but, duree)
