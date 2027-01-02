@@ -97,3 +97,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-histoire-acte3-suite`, commit effbbb76f93a05dd50bff64af3b048552dc68bf9.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-histoire-acte3-suite/outils/a_froid/joueur_a_froid.gd`.
+
+## sauron-pilote-2
+- **Quoi** : pilote du combat final.
+- **D'où** : `chantier-sauron-pilote-2`, commit 611e9c2c0119a4e698a19458d7b0b66c99eaff24.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/sauron-pilote-2.patch` (1393 lignes). À relire et reposer à la main, pas à appliquer tel quel.
