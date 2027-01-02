@@ -27,7 +27,7 @@ const SOUS_TERRE := 2.5         # m : la pierre descend sous le sol, quel que so
 const RONDE := 0.25             # s entre deux regards sur qui est là
 const LOIN := 25.0              # m au-delà du mur : ce qui était montré s'efface
 const REPOUSSE := 14.0          # m au-delà du mur : là où vont les postes d'ennemis trop proches
-const LOIN_DE_LA_GARE := 32.0   # m de son quai : aucun poste repoussé n'arrive plus près
+const LOIN_DE_LA_GARE := 40.0   # m du milieu de son quai : aucun poste repoussé n'arrive plus près
 const PAS_DE_COTE := deg_to_rad(10.0)
 
 ## D'où le héros est venu par /galerie ; vide s'il est venu à pied.
