@@ -43,7 +43,9 @@ func aller(sens: int) -> void:
 	if place == null:
 		return
 	var loin := vu_de_loin()
-	get_tree().call_group("fenetres_ouvertes", "fermer")
+	for fenetre in get_tree().get_nodes_in_group("fenetres_ouvertes"):
+		if fenetre.has_method("fermer"):
+			fenetre.fermer()
 	OutilsJoueur.poser(_joueur, _allee.devant(place))
 	_allee.regarder(place)
 	if loin:

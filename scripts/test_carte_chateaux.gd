@@ -96,9 +96,6 @@ func _parler() -> void:
 	var allee: Node3D = _carte.allee
 	var joueur: Node3D = _carte.get_node("Player")
 	_verifier(joueur.global_position.distance_to(allee.quelqu_un(allee.places[0]).global_position) < 4.0, "on commence devant le premier, à portée de voix")
-	_carte.get_node("Dialogue")._ouvrir(allee.quelqu_un(allee.places[1]))
-	await process_frame
-	# Trop loin du deuxième : la fenêtre se referme seule.
 	_carte.visite.aller(1)
 	await physics_frame
 	_carte.get_node("Dialogue")._ouvrir(allee.quelqu_un(allee.places[1]))
