@@ -1,0 +1,9 @@
+# Réserve : Outils et essais
+
+Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avoir moins. Ce n'est pas à fusionner tel quel : on y prend ce qui sert. Base : `main` ad159e1fe.
+
+## pilote-combats-essai-c-235246
+- **Quoi** : pilote des combats, dernière version : quêtes 10 à 13, dragon, quête 16.
+- **D'où** : `chantier-pilote-combats-essai-c-235246`, commit a1b35b41b94b88b1bc4f42e0aa9da0b0c99b55ac.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/essai_combats_10_13.gd`, `outils/essai_dragon_combat_final.gd`, `outils/essai_dragon_maelle.gd`, `outils/essai_dragon_touche.gd`, `outils/pilote_alpha.gd`, `outils/pilote_combats/05_trois_coups_de_cloche.gd`, `outils/pilote_combats_essai/mesure_quete_16.gd`.
