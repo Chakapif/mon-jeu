@@ -1,0 +1,289 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index b323a4ff1..9a4ddcedc 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -44,6 +44,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
+ | Donjon ouvert, on monte sur le toit | jouable |
+ | Dragon vert toujours ciblable | jouable |
+ | Dragon volant | jouable |
++| Cethiel et Vorndrak ensemble | jouable |
+ | Squelettes en morceaux | jouable |
+ | Éléphant de guerre | jouable |
+ | Ennemis qui s'entraident | jouable |
+@@ -84,6 +85,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
+ | Maëlle vient à toi, avec un objet au choix | jouable |
+ | Les vagues dures rapportent plus | jouable |
+ | Une seule règle pour les dégâts | jouable |
++| Runes des boss | jouable |
+ | Squelettes et joueur perché | en préparation |
+ | Suivi des objectifs de quête | jouable |
+ | Chat et terminal de test | jouable |
+@@ -233,7 +235,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
+ 
+ **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+ 
+-Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
++Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; une erreur coûte 25 % de la vie, une petite 15 % (voir « Cethiel et Vorndrak ensemble »). À la manche 10, le sorcier s'en mêle.
+ 
+ - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
+ - **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps pour le fouiller.
+@@ -713,6 +715,27 @@ Un grand dragon qui tourne en rond dans le ciel au-dessus du joueur. À la manch
+ | Rayon du cercle (m) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
+ | Durée d'un tour (s) | voir le fichier | voir le fichier | `scripts/dragon.gd` |
+ 
++## Cethiel et Vorndrak ensemble
++
++**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
++
++Les deux dragons se battent à deux. Vorndrak ferme le terrain : ses murs et ses flammes brûlent 30 s et s'ajoutent. Cethiel choisit son attaque selon la distance et la place qu'il te reste. Ils frappent aussi l'un sur l'autre : attire le piqué sur elle, sa roche s'ouvre et tes coups passent en entier. Au troisième coup échangé, ils se disputent.
++
++- **Où** : Autour du lac. Tout de suite : taper /dragons au terminal (Entrée) ; /dragons 2 ou /dragons 3 pour commencer au deuxième ou au troisième tour. Sinon /vague 10.
++- **Comment l'essayer** : Rester près de Cethiel quand Vorndrak plonge, puis s'écarter au dernier moment. Reculer devant un rocher quand elle charge. Hors ouverture, ses plaques arrêtent les trois quarts des coups.
++- **Pour le mettre dans le jeu** : Mettre "duel_dragons": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json et retirer sa ligne de scripts/bdd/data/systemes_reserves.json. Il faut les deux dragons sur la carte.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Vie de Cethiel (multiplie) | [1.25, 1.45, 1.4] | [1.25, 1.45, 1.4] | `scripts/bdd/data/duel_dragons.json` |
++| Durée des feux (s) | 30 | 30 | `scripts/bdd/data/duel_dragons.json` |
++| Terrain que les feux peuvent prendre (part) | 0.6 | 0.6 | `scripts/bdd/data/duel_dragons.json` |
++| Coups d'un dragon sur l'autre, étourdissement, prix | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", "entre_eux": 0.03 }, "piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 }, "mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 }, "flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 }, "morsure": { "prix": "mineure", "entre_eux": 0.02 }, "crachat": { "prix": "mineure", "entre_eux": 0.02 }, "runes": { "prix": "majeure", "entre_eux": 0.03 } } | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", "entre_eux": 0.03 }, "piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 }, "mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 }, "flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 }, "morsure": { "prix": "mineure", "entre_eux": 0.02 }, "crachat": { "prix": "mineure", "entre_eux": 0.02 }, "runes": { "prix": "majeure", "entre_eux": 0.03 } } | `scripts/bdd/data/duel_dragons.json` |
++| Ce qui passe à travers la roche (part) | 0.25 | 0.25 | `scripts/bdd/data/duel_dragons.json` |
++| Dispute (s) | 6 | 6 | `scripts/bdd/data/duel_dragons.json` |
++| Annonce du piqué (s) | 2.2 | 2.2 | `scripts/bdd/data/duel_dragons.json` |
++| Griffes : annonce et rythme | { "annonce_s": 0.8, "intervalle_s": 5.0 } | { "annonce_s": 0.8, "intervalle_s": 5.0 } | `scripts/bdd/data/duel_dragons.json` |
++
+ ## Squelettes en morceaux
+ 
+ **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+@@ -1041,10 +1064,10 @@ De l'herbe, de la terre et de la roche au sol, de la pierre sur le château, des
+ 
+ **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+ 
+-Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.
++Des zones annoncées au sol, puis des météorites : 15 % de la vie chacune. Avec Vorndrak, c'est Cethiel qui choisit quand, si le joueur est loin.
+ 
+ - **Où** : Contre Cethiel, au bord du lac.
+-- **Comment l'essayer** : Attaquer Cethiel et sortir des zones rouges.
++- **Comment l'essayer** : Attaquer Cethiel et sortir des zones.
+ - **Pour le mettre dans le jeu** : Mettre "meteores_boss": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+@@ -1429,6 +1452,24 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
+ | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+ | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+ 
++## Runes des boss
++
++**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
++
++Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de loin en allume une ; à la cinquième, elles frappent là où le joueur va être. S'approcher les éteint une à une. L'épée et les sorts n'en allument pas.
++
++- **Où** : Contre Cethiel et Vorndrak.
++- **Comment l'essayer** : Équiper l'arc ou l'arbalète, tirer sur Cethiel à plus de 8 m, puis changer de direction quand le bord de braise paraît.
++- **Pour le mettre dans le jeu** : Mettre "runes_boss": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Nombre de runes | 5 | 5 | `scripts/bdd/data/runes_boss.json` |
++| Distance qui allume (m) | 8 | 8 | `scripts/bdd/data/runes_boss.json` |
++| Temps pour s'écarter (s) | 1 | 1 | `scripts/bdd/data/runes_boss.json` |
++| Dégâts de la salve (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/runes_boss.json` |
++| Extinction de près : une rune toutes les (s) | 0.5 | 0.5 | `scripts/bdd/data/runes_boss.json` |
++
+ ## Squelettes et joueur perché
+ 
+ **État** : en préparation (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 7caf758fc..c2f874f77 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -82,6 +82,13 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Dégâts reçus (système `degats_recus`, `degats_recus.gd`, `degats_recus.json`) : sur la barre de vie du héros, la partie perdue reste grise 0,8 s avec le nombre reçu, puis se vide. Des coups rapprochés s'additionnent. Il écoute le signal `blesse` de `stats_vitales.gd`.
+ - Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. Retombé dans la rampe de l'escalier, il en sort à plat avant d'attaquer. La vie des boss suit le niveau (`vie_selon_niveau.json`), et l'arme portée là où il n'y a pas d'équipement de référence.
+ - Équipement de référence (système `equipement_de_reference`, réservé à la carte d'essai) : les ennemis normaux sont réglés pour un équipement complet peu commun du niveau du joueur, les boss pour un rare, le Sorcier pour un épique (`regle_degats.json`). `RegleDegats.rarete_de_reference()` renvoie "" sur les autres cartes : vies et coups d'avant.
++- Cethiel et Vorndrak ensemble (`duel_dragons`, réservé à la carte d'essai, `scripts/duel_dragons/`, tous les chiffres dans `duel_dragons.json`) : un seul chef d'orchestre, `duel_dragons.gd`, remplace leurs deux horloges. Trois temps sans pause : Vorndrak ferme le côté le plus ouvert, Cethiel attaque selon la distance et la place, ils frappent ensemble. Pendant que la roche de Cethiel est ouverte, Vorndrak ferme déjà ; seule leur dispute laisse le joueur tranquille. Les feux durent 30 s et s'ajoutent, sur 60 % du terrain au plus et sans jamais fermer la dernière sortie. `/dragons`, `/dragons 2` ou `/dragons 3` au terminal lance le combat à ce tour. Chaque script existant a une variable `duel` ; vide (carte de jeu, Jeanzantest), il fait comme avant.
++  - `espace_libre.gd` mesure la place autour du joueur, dans 16 directions ; l'eau peu profonde (`gue`) se traverse et aucun feu n'y tient.
++  - `coups_dragons.gd` est la seule règle de qui est touché : tout ce qui est dans la zone, joueur ou dragon. Le joueur perd 25 % de sa vie pour une grosse erreur, 15 % pour une petite ; seul le piqué l'étourdit en plus. Au troisième coup échangé, les dragons se disputent.
++  - Hors ouverture, la roche de Cethiel ne laisse passer qu'un quart des coups.
++  - `test_duel_dragons.gd` fait jouer un pilote avec les vraies touches et mesure la durée de Cethiel à chaque tour ; `juge_dragons.gd` vérifie que chaque coup reçu était annoncé et qu'une sortie existait.
++- Runes (`runes_boss`, carte d'essai, `runes_boss.json`) : cinq éclats de roche gravés tournent autour de chaque dragon. Une flèche tirée de loin en allume un ; au cinquième, ils frappent où le joueur va être ; s'approcher les éteint. Distances et hauteurs sont dans les données : à revoir si un dragon change de corps.
++- Dragonnets (`dragonnets`, éteint, à l'essai par `F1`) : les dernières météorites de Cethiel en laissent chacune un.
+ - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`). Le dragon volant vaincu, les îles restent, mais plus aucun monstre n'y vient et les ponts sont ouverts (`veiller()`).
+ - Coffre personnel (clic droit ou `F`, dans le donjon, 100 cases) : son contenu survit à la mort, même quand elle efface la partie. Le sac se range en glissant ses objets.
+ - Un objet glissé hors du sac tombe au sol et se reprend comme du butin (`objets_au_sol.gd`) ; la mort l'efface.
+diff --git a/scripts/bdd/data/duel_dragons.json b/scripts/bdd/data/duel_dragons.json
+new file mode 100644
+index 000000000..566d6b0ef
+--- /dev/null
++++ b/scripts/bdd/data/duel_dragons.json
+@@ -0,0 +1,108 @@
++{
++	"_lisez_moi": "Le combat de Cethiel et Vorndrak ensemble (système « duel_dragons », carte d'essai seulement). Vorndrak réduit la place, Cethiel tue. Secondes, mètres, degrés ; une « part » est une part de 1. Ce qui est sous « cethiel », « vorndrak », « vol » et « meteorites » remplace, pendant ce combat, les valeurs de pnjs.json, dragon_attaques.json, dragon_combat.json et boss_meteores.json. Réglages provisoires : issue 131.",
++
++	"_vie_part": "Multiplie la vie de Cethiel calculée par vie_selon_niveau.json, tour par tour : debout la première fois, puis à chaque résurrection. Sa roche arrête une partie des coups. Réglé pour que le pilote la fasse tomber en « duree_du_tour_s ».",
++	"vie_part": [1.25, 1.55, 1.5],
++	"duree_du_tour_s": 120.0,
++
++	"_espace": "Le terrain libre autour du joueur (espace_libre.gd) : « par_image » directions mesurées à chaque image.",
++	"espace": {
++		"directions": 16,
++		"portee_m": 40.0,
++		"pas_m": 2.5,
++		"par_image": 1,
++		"pente_max_deg": 45.0
++	},
++
++	"_gue": "L'eau peu profonde, jusqu'à « profondeur_m » sous la limite de l'eau : on y passe et on s'y bat, Cethiel aussi, mais aucun feu n'y tient. Plus profond (le lac) : interdit.",
++	"gue": { "profondeur_m": 0.7 },
++
++	"_visee": "Où sera le joueur : course_joueur.gd.",
++	"visee": { "lissage_s": 0.2, "avance_max_m": 25.0 },
++
++	"_fermer": "Le mur que Vorndrak pose du côté le plus ouvert. « garde_deg » : jamais à moins de cet angle de la direction de Cethiel. « sorties_min » directions doivent garder « sortie_m » mètres libres, sinon le plus vieux feu s'éteint d'abord. « brule_max » : part du terrain que les feux peuvent prendre, le nouveau mur compris ; il choisit le côté le plus ouvert qui tient dedans et qui prend au moins « gain_min ». « encore_si_part » : pendant que Cethiel attaque, il ferme une seconde fois s'il reste plus de place que ça (1 : jamais).",
++	"fermer": {
++		"duree_s": 30.0,
++		"brule_max": 0.6,
++		"gain_min": 0.08,
++		"demi_angle_deg": 55.0,
++		"garde_deg": 60.0,
++		"ouverture_min_m": 10.0,
++		"sorties_min": 2,
++		"sortie_m": 14.0,
++		"arcs": 8,
++		"flaques": 6,
++		"extinction_s": 1.5,
++		"encore_si_part": 0.45,
++		"encore_apres_s": 1.2
++	},
++
++	"_cadence": "Il ferme, elle attaque, ils frappent ensemble, et ça recommence, sans pause : dès que son piqué a touché Cethiel, il ferme déjà pendant que le joueur la frappe. « fermer_s » : ce qu'elle attend après le début du mur. « attaque_max_s » : sans attaque possible, elle s'approche jusque-là.",
++	"cadence": { "fermer_s": 1.6, "attaque_max_s": 4.0 },
++
++	"_choix": "Comment Cethiel choisit : distance au bord de son corps et place du joueur. « poche_part » : en dessous, le joueur est dans une petite poche. Un joueur qui reste collé à elle : après « percee_apres » attaques au contact, elle charge à travers le terrain (« percee_min_m » à « percee_max_m »), de préférence sur lui et dans un feu, qu'elle perce. Il faut la suivre. 0 : jamais.",
++	"choix": { "contact_m": 3.0, "loin_m": 13.0, "poche_part": 0.3, "part_du_souffle": 0.85, "percee_apres": 2, "percee_min_m": 14.0, "percee_max_m": 26.0 },
++
++	"_ensemble": "Leurs coups à deux. Secondes entre le coup de l'un et celui de l'autre. « apres_pique_s » laisse à qui a esquivé le piqué le temps d'esquiver aussi Cethiel. Un coup à deux ne part que si le joueur peut encore sortir des deux zones : « reaction_s », puis en courant.",
++	"ensemble": {
++		"apres_pique_s": 1.6,
++		"pied_puis_pique_s": 1.4,
++		"mur_puis_charge_s": 0.4,
++		"souffle_puis_pique_s": 0.9,
++		"couloir_m": 9.0,
++		"reaction_s": 0.5,
++		"vitesse_joueur_m_s": 10.0
++	},
++
++	"_dispute": "Au troisième coup qu'ils se donnent. Secondes depuis son début : quand il plonge sur elle, quand elle prépare son souffle contre lui.",
++	"dispute": { "duree_s": 6.0, "pique_a_s": 0.3, "souffle_a_s": 1.6 },
++
++	"_attaques": "Tout ce que font les deux dragons. « prix » : ce que paie le joueur, « majeure » ou « mineure » (les parts sont celles du boss final, boss_final/commun.json). « entre_eux » : part de sa vie que perd l'autre dragon. « etourdit_s » : le joueur (le coup de pied a déjà le sien, pnjs.json). « sonne_s » : Cethiel étourdie. « cloue_s » : Vorndrak retenu au sol. « ouvre_s » : sa roche s'ouvre. « passage_s » : un feu qui dure ne compte qu'une fois tant qu'on n'en est pas sorti depuis ce temps ; le joueur qui y reste paie de nouveau après « repete_s ».",
++	"attaques": {
++		"coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 },
++		"souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 },
++		"charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 },
++		"griffes": { "prix": "mineure", "entre_eux": 0.01 },
++		"météorite": { "prix": "mineure", "entre_eux": 0.03 },
++		"piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 },
++		"mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 },
++		"flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 },
++		"morsure": { "prix": "mineure", "entre_eux": 0.02 },
++		"crachat": { "prix": "mineure", "entre_eux": 0.02 },
++		"runes": { "prix": "majeure", "entre_eux": 0.03 }
++	},
++
++	"_entre_eux": "« plancher_part » : un dragon ne tombe jamais sous cette part de sa vie par les coups de l'autre. « feu_tous_les_s » : à quel rythme on regarde si Cethiel traverse un feu. « breche_m » : rayon du trou qu'elle y fait. « blessure_s » : combien de temps sa plaie brûle. « meme_coup_s » : les flammes d'un piqué allumées sous elle depuis moins longtemps font partie du piqué.",
++	"entre_eux": { "plancher_part": 0.1, "feu_tous_les_s": 0.1, "breche_m": 5.0, "breche_en_charge_ouvre_s": 3.0, "blessure_s": 6.0, "meme_coup_s": 1.5 },
++
++	"_roche": "Hors ouverture, la roche de Cethiel ne laisse passer que cette part des coups du joueur. « choc_s » : étourdie après une charge finie dans un rocher ou un mur, roche ouverte « choc_ouvre_s ».",
++	"roche": { "part_fermee": 0.25, "choc_s": 2.5, "choc_ouvre_s": 4.0 },
++
++	"_griffes": "Entre deux attaques, au contact et devant elle. « annonce_s » : le geste et la trace au sol avant le coup.",
++	"griffes": { "annonce_s": 0.8, "intervalle_s": 5.0 },
++
++	"_vise": "Elle suit le joueur des yeux « vise_s » secondes, puis se fige : la zone paraît, et l'attaque part « annonce_s » après.",
++	"vise": {
++		"souffle": { "vise_s": 0.9, "annonce_s": 1.3 },
++		"souffle_long": { "vise_s": 0.8, "annonce_s": 1.0 },
++		"charge": { "vise_s": 0.9, "annonce_s": 1.1 }
++	},
++
++	"cethiel": {
++		"pied": { "annonce": 1.3, "rayon": 4.5, "duree_etourdi": 1.5 },
++		"souffle": { "annonce": 3.0, "portee": 22.0, "demi_angle": 45, "duree": 0.8, "marge_joueur": 0.3 },
++		"souffle_long": { "annonce": 3.0, "portee": 45.0, "demi_angle": 9, "duree": 0.8, "marge_joueur": 0.3 },
++		"charge": { "annonce": 1.1, "verrou_avant": 1.1, "essoufflement": 1.0 }
++	},
++	"vorndrak": {
++		"pique": { "annonce_s": 2.2, "descente_s": 1.1, "au_sol_s": 2.5, "remontee_s": 1.5, "flaque": { "rayon_m": 6.0, "duree_s": 30.0, "delai_mortel_s": 1.0 } },
++		"mur_boss": { "annonce_s": 2.0, "arc_deg": 110.0, "rayons_m": [15.0, 14.0, 13.0, 12.0], "largeur_m": 4.0, "bloquant": false }
++	},
++	"vol": {
++		"morsure": { "degats_part": 0.15, "annonce_s": 0.9, "intervalle_s": 4.0 },
++		"crachat": { "degats_part": 0.15, "intervalle_s": 4.0 }
++	},
++	"_dragonnets": "Système « dragonnets », ÉTEINT : à l'essai (F1). Les « par_salve » dernières météorites d'une salve en laissent un chacune, « vivants_max » à la fois. « vie_s » : secondes qu'un joueur moyen met à en abattre un. « degats_part » : part de la vie du joueur par morsure.",
++	"dragonnets": { "par_salve": 2, "vivants_max": 4, "vie_s": 2.0, "degats_part": 0.02, "echelle": 0.9, "hauteur_m": 0.4 },
++	"meteorites": { "crachat": 0.2, "annonce": 2.5, "intervalle": 0.5 }
++}
+diff --git a/scripts/bdd/data/fiches_essais/duel_dragons.json b/scripts/bdd/data/fiches_essais/duel_dragons.json
+new file mode 100644
+index 000000000..b8a3d7752
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/duel_dragons.json
+@@ -0,0 +1,56 @@
++{
++	"id": "duel_dragons",
++	"nom": "Cethiel et Vorndrak ensemble",
++	"description": "Les deux dragons se battent à deux. Vorndrak ferme le terrain : ses murs et ses flammes brûlent 30 s et s'ajoutent. Cethiel choisit son attaque selon la distance et la place qu'il te reste. Ils frappent aussi l'un sur l'autre : attire le piqué sur elle, sa roche s'ouvre et tes coups passent en entier. Au troisième coup échangé, ils se disputent.",
++	"ou": "Autour du lac. Tout de suite : taper /dragons au terminal (Entrée) ; /dragons 2 ou /dragons 3 pour commencer au deuxième ou au troisième tour. Sinon /vague 10.",
++	"lieu": null,
++	"comment": "Rester près de Cethiel quand Vorndrak plonge, puis s'écarter au dernier moment. Reculer devant un rocher quand elle charge. Hors ouverture, ses plaques arrêtent les trois quarts des coups.",
++	"trace": "\\[duel\\] ",
++	"reglages": [
++		{
++			"nom": "Vie de Cethiel (multiplie)",
++			"fichier": "scripts/bdd/data/duel_dragons.json",
++			"cle": "vie_part"
++		},
++		{
++			"nom": "Durée des feux (s)",
++			"fichier": "scripts/bdd/data/duel_dragons.json",
++			"cle": "fermer.duree_s"
++		},
++		{
++			"nom": "Terrain que les feux peuvent prendre (part)",
++			"fichier": "scripts/bdd/data/duel_dragons.json",
++			"cle": "fermer.brule_max"
++		},
++		{
++			"nom": "Coups d'un dragon sur l'autre, étourdissement, prix",
++			"fichier": "scripts/bdd/data/duel_dragons.json",
++			"cle": "attaques"
++		},
++		{
++			"nom": "Ce qui passe à travers la roche (part)",
++			"fichier": "scripts/bdd/data/duel_dragons.json",
++			"cle": "roche.part_fermee"
++		},
++		{
++			"nom": "Dispute (s)",
++			"fichier": "scripts/bdd/data/duel_dragons.json",
++			"cle": "dispute.duree_s"
++		},
++		{
++			"nom": "Annonce du piqué (s)",
++			"fichier": "scripts/bdd/data/duel_dragons.json",
++			"cle": "vorndrak.pique.annonce_s"
++		},
++		{
++			"nom": "Griffes : annonce et rythme",
++			"fichier": "scripts/bdd/data/duel_dragons.json",
++			"cle": "griffes"
++		}
++	],
++	"etat": "jouable",
++	"issue": 131,
++	"passer_au_jeu": "Mettre \"duel_dragons\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json et retirer sa ligne de scripts/bdd/data/systemes_reserves.json. Il faut les deux dragons sur la carte.",
++	"noeud": "",
++	"systeme": "duel_dragons"
++}

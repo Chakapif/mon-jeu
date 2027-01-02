@@ -99,3 +99,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/cethiel-attaques.patch` (285 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-cethiel-attaques`.
 - **Étapes du travail** : fix: la morsure du dragonnet se compte sans la vie de l'équipement, comme celle des boss ; docs: nouvelles attaques de Cethiel ; feat: les météorites suivent le mur de feu et laissent des dragonnets ; feat: Cethiel vise là où le joueur va être et ne le laisse plus tirer de loin.
+
+## combat-dragons
+- **Quoi** : combat à deux dragons : premiers réglages.
+- **D'où** : `chantier-combat-dragons`, commit da1a1dd62e61f25100aef84d02f84496db50cff3.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/combat-dragons.patch` (289 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-combat-dragons`.
+- **Étapes du travail** : Test du duel : le feu au sec se vérifie pendant le combat, pas avant ; Runes : le signe se lit à l'endroit des deux côtés, braise moins blanche ; Duel des dragons : erreur du coup « mur et charge » corrigée, vie des tours 2 et 3, tableau des essais ; Duel des dragons : son coût par image mesuré à part, tableau des essais à jour ; Runes : leur zone suit les effets en relief des dragons ; Documents : le combat à deux sans pause, /dragons, les runes gravées ; Tests d'origine des deux dragons : sans le combat à deux, qui a le sien ; Runes des boss : des éclats de roche gravés, la braise au fond du signe (écrit, pas encore vu) ; sorties mesurées ; Duel des dragons : temps de calcul mesuré, fichiers uid ; Duel des dragons : le pilote et le juge voient les runes ; Duel des dragons : un mur trop large cède la place au côté suivant ; pilote à l'arc, dragonnets à la demande (écrit, test à suivre) ; Duel des dragons : le nouveau mur compte dans les 60 %, ouvertures plus courtes.
