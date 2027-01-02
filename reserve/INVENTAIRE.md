@@ -37,3 +37,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-vorndrak-peau-2`, commit 17a750347340910ba7c0872022799aed31cf3297.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/paquet_peaux_vorndrak.gd`.
+
+## portail-sauron-3
+- **Quoi** : photo de trois arches allumées, de près et de loin.
+- **D'où** : `chantier-portail-sauron-3`, commit 99f50bf6796e64bdfdfa218a64f062cbe561213d.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/photos_arches/arches_au_loin.gd`, `outils/photos_arches/arches_au_loin.tscn`.
+- **Changements** : `reserve/changements/portail-sauron-3.patch` (240 lignes). À relire et reposer à la main, pas à appliquer tel quel.

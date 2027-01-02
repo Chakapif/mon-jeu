@@ -1,0 +1,240 @@
+diff --git a/scripts/boss_final/decor/portail_ancien.gd b/scripts/boss_final/decor/portail_ancien.gd
+index 21d048a67..7e63e1645 100644
+--- a/scripts/boss_final/decor/portail_ancien.gd
++++ b/scripts/boss_final/decor/portail_ancien.gd
+@@ -69,6 +69,7 @@ func _maillage(nom: String) -> Mesh:
+ 
+ ## Les pierres montent du sol et s'assemblent, puis le passage s'ouvre du milieu vers le bord.
+ func ouvrir() -> void:
++	noter("allumé")
+ 	visible = true
+ 	set_process(true)
+ 	_jouer(sons_ouverture)
+@@ -78,6 +79,7 @@ func ouvrir() -> void:
+ 
+ 
+ func fermer() -> void:
++	noter("éteint")
+ 	var animation := create_tween()
+ 	animation.tween_method(_montrer, 1.0, 0.0, duree_fermeture)
+ 	animation.tween_callback(_eteindre)
+diff --git a/scripts/boss_final/decor/portail_arche.gd b/scripts/boss_final/decor/portail_arche.gd
+index 53b19406e..bf28fabc9 100644
+--- a/scripts/boss_final/decor/portail_arche.gd
++++ b/scripts/boss_final/decor/portail_arche.gd
+@@ -24,6 +24,7 @@ func _ready() -> void:
+ 
+ 
+ func ouvrir() -> void:
++	noter("allumée")
+ 	_animer(1.0, duree_ouverture * (1.0 - _avance))
+ 	_animation.tween_callback(ouvert.emit)
+ 	_jouer(sons_ouverture)
+@@ -32,11 +33,19 @@ func ouvrir() -> void:
+ 
+ func fermer() -> void:
+ 	if _avance == 0.0:
++		if _animation != null and _animation.is_running():
++			noter("pas éteinte : allumée dans cette image, elle finit de s'allumer")
+ 		return
++	noter("éteinte")
+ 	_animer(0.0, duree_fermeture)
+ 	_animation.tween_callback(_eteindre)
+ 
+ 
++## Allumée, ou en train de s'allumer.
++func allumee() -> bool:
++	return _avance > 0.0 or (_animation != null and _animation.is_running())
++
++
+ func _eteindre() -> void:
+ 	_jouer(sons_fermeture)
+ 	set_process(false)
+diff --git a/scripts/portail_crocs/portail_crocs.gd b/scripts/portail_crocs/portail_crocs.gd
+index 45e737ec5..0a81b5f23 100644
+--- a/scripts/portail_crocs/portail_crocs.gd
++++ b/scripts/portail_crocs/portail_crocs.gd
+@@ -36,6 +36,8 @@ var vigueur := 1.0:
+ 		valeur = clampf(valeur, 0.0, 1.0)
+ 		if absf(valeur - vigueur) < 0.01 and valeur != 1.0:
+ 			return
++		if is_inside_tree() and (valeur < 1.0) != (vigueur < 1.0):
++			noter("sa lueur baisse" if valeur < 1.0 else "sa lueur revient")
+ 		vigueur = valeur
+ 		if _bouche != null:
+ 			_eclairer()
+@@ -100,6 +102,7 @@ func poser() -> void:
+ 
+ 
+ func fermer() -> void:
++	noter("éteint")
+ 	_jouer(sons_fermeture)
+ 	_animer(0.0, float(reglages()["fermeture_s"]))
+ 	_animation.tween_callback(_eteindre)
+diff --git a/scripts/portail_foudre.gd b/scripts/portail_foudre.gd
+index 55135de7b..72bf80aef 100644
+--- a/scripts/portail_foudre.gd
++++ b/scripts/portail_foudre.gd
+@@ -10,6 +10,9 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+ const SEGMENTS := 40
+ const ARCS := 3
+ const INTERVALLE_ARCS := 0.07
++## Pour le journal : ceux-là ne disent pas pourquoi un portail s'allume ou s'éteint.
++const SCRIPTS_DE_PORTAIL := ["portail_foudre.gd", "portail_ancien.gd", "portail_arche.gd", "portail_crocs.gd",
++	"passage.gd", "arche.gd", "arches.gd"]
+ 
+ @export var couleur := Color(0.45, 0.65, 1.0)
+ @export var largeur := 5.0
+@@ -24,6 +27,8 @@ const INTERVALLE_ARCS := 0.07
+ ## Vrai : l'ovale reste là, éteint : ni arcs, ni lumière, ni crépitement.
+ var endormi := false:
+ 	set(valeur):
++		if valeur != endormi and is_inside_tree():
++			noter("endormi" if valeur else "réveillé")
+ 		endormi = valeur
+ 		if _lumiere != null:
+ 			_lumiere.visible = not valeur
+@@ -66,6 +71,7 @@ func _ready() -> void:
+ 
+ 
+ func ouvrir() -> void:
++	noter("allumé")
+ 	visible = true
+ 	set_process(true)
+ 	_eclair(sons_ouverture)
+@@ -79,12 +85,44 @@ func ouvrir() -> void:
+ 
+ 
+ func fermer() -> void:
++	noter("éteint")
+ 	var animation := create_tween().set_parallel()
+ 	animation.tween_property(_corps, "scale", Vector3(0.02, 0.02, 1.0), duree_fermeture)
+ 	animation.tween_property(_lumiere, "light_energy", 0.0, duree_fermeture)
+ 	animation.chain().tween_callback(_eteindre)
+ 
+ 
++## Une ligne « [portail] » : lequel, ce qui lui arrive, et pourquoi. Sans [param pourquoi], le
++## premier appel venu d'ailleurs que les portails (vide dans un jeu exporté).
++func noter(quoi: String, pourquoi := "") -> void:
++	var debug := get_node_or_null("/root/Debug") if is_inside_tree() else null
++	if debug == null:
++		return
++	var nom := str(name)
++	var parent := get_parent()
++	if parent != null:  # dans un passage (passage.gd) : le passage et ce qui le porte
++		nom = "%s/%s" % [parent.get_parent().name, parent.name] if parent.has_signal("traverse") and parent.get_parent() != null \
++			else "%s/%s" % [parent.name, name]
++	if pourquoi == "":
++		pourquoi = _appelant()
++	debug.noter("portail", "%s%s %s%s" % [nom, " (%s)" % get("lieu") if get("lieu") != null else "", quoi,
++		" : " + pourquoi if pourquoi != "" else ""])
++
++
++static func _appelant() -> String:
++	for appel: Dictionary in get_stack():
++		var fichier := str(appel["source"]).get_file()
++		if not fichier in SCRIPTS_DE_PORTAIL:
++			return "demandé par %s, %s()" % [fichier, appel["function"]]
++	return ""
++
++
++# Retiré encore allumé : il disparaît sans s'éteindre.
++func _exit_tree() -> void:
++	if is_processing() and not endormi:
++		noter("retiré encore allumé")
++
++
+ func _eteindre() -> void:
+ 	_eclair(sons_fermeture)
+ 	visible = false
+diff --git a/scripts/test_journal_des_portails.gd b/scripts/test_journal_des_portails.gd
+new file mode 100644
+index 000000000..324e79134
+--- /dev/null
++++ b/scripts/test_journal_des_portails.gd
+@@ -0,0 +1,85 @@
++extends SceneTree
++## =============================================================================
++## test_journal_des_portails.gd — Chaque portail allumé ou éteint a sa ligne, avec sa raison
++## =============================================================================
++##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_journal_des_portails.gd
++## Une arche d'esprit, un passage du Néant et un portail de foudre : allumé, éteint, brisé,
++## retiré encore allumé. La raison : qui l'a demandé.
++
++const Arche := preload("res://scripts/boss_final/decor/arche.gd")
++const Passage := preload("res://scripts/boss_final/ossature/passage.gd")
++const PortailFoudre := preload("res://scripts/portail_foudre.gd")
++
++var _echecs := 0
++var _lignes: Array[String] = []
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _verifier(condition: bool, texte: String) -> void:
++	print(("[OK]    " if condition else "[ECHEC] ") + texte)
++	if not condition:
++		_echecs += 1
++
++
++func _secondes(duree: float) -> void:
++	await create_timer(duree).timeout
++
++
++func _note(morceaux: Array) -> bool:
++	return _lignes.any(func(ligne: String) -> bool: return morceaux.all(func(m: String) -> bool: return m in ligne))
++
++
++func _lancer() -> void:
++	print("=== Le journal des portails ===")
++	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
++		if ligne.begins_with("[portail]"):
++			_lignes.append(ligne))
++	var socle := Node3D.new()
++	socle.name = "Dalle"
++	root.add_child(socle)
++	var allumage := float(ReglagesBossFinal.lire("decor")["arches"]["allumage_s"])
++
++	var arche := Arche.new()
++	arche.name = "Arche_eau"
++	arche.lieu = "eau"
++	socle.add_child(arche)
++	await process_frame
++	arche.ouvrir()
++	await _secondes(allumage + 0.3)
++	arche.fermer()
++	await _secondes(1.0)
++	_verifier(_note(["Dalle/Arche_eau", "allumée", "test_journal_des_portails.gd"]), "arche allumée : laquelle, et qui l'a demandé")
++	_verifier(_note(["Dalle/Arche_eau", "éteinte", "test_journal_des_portails.gd"]), "arche éteinte : laquelle, et qui l'a demandé")
++	arche.ouvrir()
++	arche.fermer()
++	_verifier(_note(["Dalle/Arche_eau", "pas éteinte"]), "éteinte dans l'image où elle s'allume : le journal dit qu'elle reste allumée")
++
++	var passage := Passage.new()
++	passage.name = "PortailNoir"
++	socle.add_child(passage)
++	passage.ouvrir()
++	await _secondes(1.0)
++	passage.briser(0.3)
++	await _secondes(0.6)
++	_verifier(_note(["Dalle/PortailNoir", "se brise"]), "passage brisé")
++
++	var foudre := PortailFoudre.new()
++	foudre.name = "Foudre"
++	socle.add_child(foudre)
++	foudre.ouvrir()
++	foudre.endormi = true
++	foudre.endormi = false
++	await process_frame
++	foudre.queue_free()
++	await process_frame
++	_verifier(_note(["Dalle/Foudre", "allumé"]) and _note(["Foudre", "endormi"]) and _note(["Foudre", "réveillé"]),
++		"portail de foudre : allumé, endormi, réveillé")
++	_verifier(_note(["Dalle/Foudre", "retiré encore allumé"]), "retiré sans s'éteindre : écrit aussi")
++	for ligne in _lignes:
++		print("        " + ligne)
++
++	print("=== %d échec(s) ===" % _echecs)
++	quit(1 if _echecs > 0 else 0)
