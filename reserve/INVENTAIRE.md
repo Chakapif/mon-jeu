@@ -19,3 +19,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-roi-dechu-partout`, commit 2ca04ba543c522763d1b3918c6a0a607b87d747a.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/roi-dechu-partout.patch` (1080 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## sauron-modele
+- **Quoi** : combat final : description du corps du Sorcier.
+- **D'où** : `chantier-sauron-modele`, commit 67d7de9c548e892ee9402055db11ea33fbaba749.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/sauron-modele.patch` (742 lignes). À relire et reposer à la main, pas à appliquer tel quel.

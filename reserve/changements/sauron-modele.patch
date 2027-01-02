@@ -1,0 +1,742 @@
+diff --git a/BOSS_FINAL.md b/BOSS_FINAL.md
+index 6cb5b604a..41a36a39c 100644
+--- a/BOSS_FINAL.md
++++ b/BOSS_FINAL.md
+@@ -1,7 +1,7 @@
+ # Boss final : le Sorcier et le Néant
+ 
+-Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, pour la carte d'essai.**
+-Le combat est en construction et reste éteint. Les cinq esprits et le Sorcier **restent seulement sur la carte d'essai**. Aucune autre carte ne peut les allumer, même si elle reprend ses réglages (`scripts/bdd/data/systemes_reserves.json`).
++Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, d'abord pour la carte d'essai.**
++Le combat est en construction et reste éteint. Une fois fini, il pourra aussi aller sur **Jeanzantest** ([#297](https://github.com/Chakapif/mon-jeu/issues/297)) : Chakapif le branchera, et les règles restent les nôtres. Avant de l'allumer là-bas, il faudra vérifier que l'examen des dégâts reste faisable avec les sorts de chaque classe. D'ici là, aucune autre carte que la carte d'essai ne peut l'allumer, même si elle reprend ses réglages (`scripts/bdd/data/systemes_reserves.json`).
+ 
+ **Comment lire ce document**
+ - Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé**.
+@@ -65,7 +65,7 @@ Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'
+ - Avec ses 20 % rendus, le Sorcier revient juste à la barrière d'avant. Exemple : le temps s'écoule chez le Phénix (barrière à 40 %), et l'eau est détruite. Le Sorcier remonte à 60 % et lève sa barrière. On refait le Kraken, on combat le Sorcier de 60 à 40 %, puis on retourne chez le Phénix.
+ - Le miniboss qu'on était en train de combattre reprend toute sa vie.
+ - L'élément perdu emporte son bonus et son esprit, mais son fantôme quitte aussi le Sorcier.
+-- Le nombre d'échecs n'est pas limité par un compteur : le sol détruit par le Sorcier ne revient jamais ([voir plus bas](#ses-trois-magies)), et après deux ou trois échecs il n'en reste presque plus.
++- Le nombre d'échecs n'est pas limité par un compteur, mais le sol détruit par le Sorcier ne revient jamais ([voir plus bas](#ses-trois-magies)) : chaque échec laisse un peu moins de place.
+ 
+ ### Mourir
+ Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre personnel, et la partie recommence. Aucune exception pour ce combat. Quitter le jeu avant la fin, c'est mourir aussi.
+@@ -73,6 +73,8 @@ Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre per
+ ### La durée
+ **Environ 23 minutes bien jouées** : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
+ 
++💡 Bien joué, chacun des cinq duels contre le Sorcier dure environ **2 minutes** (mesuré avec un pilote automatique en équipement épique, avant les dalles de 60 m : à refaire). Sa vie se règle avec `morceau_s`, dans `scripts/bdd/data/boss_final/ossature.json`.
++
+ ## Les règles générales
+ 
+ Elles valent pour les six combats. Il y en a peu, exprès : trop de variété rendrait le combat injouable.
+@@ -258,59 +260,111 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
+ 
+ **L'ombre : il nous copie.** Notre ombre se détache et refait tous nos gestes 2,5 s plus tard, coups compris. Elle nous blesse, mais elle peut aussi le frapper : il faut se placer pour qu'il se trouve entre elle et nous.
+ 
+-**Le vide : il n'y a plus ni haut ni bas.** Une seconde dalle flotte au-dessus, à l'envers et en morceaux. Régulièrement, **tout se retourne** et on tombe dessus. Il faut être sous un morceau de dalle au bon moment, sinon on tombe dans le vide.
++**Le vide : il n'y a plus ni haut ni bas.** Une seconde dalle flotte au-dessus, à l'envers. Au début, les deux sont entières et symétriques. Régulièrement, **tout se retourne** et on tombe dessus. Il faut être sous un morceau de dalle au bon moment, sinon on tombe dans le vide.
+ - 💡 Le sol luit en violet là où il y a une dalle au-dessus, pour ne pas devoir lever la caméra.
+-- 💡 Le Sorcier obéit à la même règle : attiré là où rien ne luit, il tombe aussi.
+-- 💡 À partir de 80 %, la dalle se retourne environ toutes les 30 s.
++- **Lui ne tombe jamais** : il se pose toujours sur du sol plein, corps entier, et contourne les trous. Sans chemin, **il saute** : on n'est à l'abri sur aucun îlot. Il va sur le nôtre s'il y tient, sinon au plus près.
++- 💡 Son saut s'annonce par son geste : accroupi, cape levée, pendant 0,8 s. Il saute entre deux attaques, jamais pendant l'œil ni juste avant une bascule. Son arrivée ne blesse pas (choix provisoire). Réglages : `saut` dans `sorcier.json`.
++- Tout se retourne **souvent, dès le premier duel** : 💡 toutes les 12 s, puis de plus en plus vite, jusqu'à 8 s au cinquième. Le violet s'allume 2,5 s avant.
++- **On tombe alors de 14 mètres** sur l'autre dalle. La chute coûte environ un tiers de la vie, comme partout sur la carte d'essai. **Un dash juste avant de toucher le sol, et elle ne coûte rien** : 💡 dans la dernière demi-seconde. L'anneau au sol se referme pendant la chute, et rougit quand c'est le moment.
++- 💡 Ce dash-là s'arrête au bord du sol : il ne jette pas dans un trou. Et aucune attaque n'oblige à dasher juste avant : il est toujours prêt.
++- 💡 Tomber dans un trou garde sa punition à elle. La hauteur ne compte pas en plus.
++- 💡 Un joueur étourdi ne peut pas courir : la dalle attend qu'il se relève.
+ 
+ **Le néant : il efface.**
+-- Son **rayon** efface une bande de sol, **pour tout le combat**. Un trou se saute toujours, mais la place diminue, et des deux côtés : ce qui manque en bas manquera aussi quand tout se retournera. Bien choisir où l'on fait passer le rayon est le cœur du combat.
++- Son **rayon** efface une longue bande de sol.
+ - Son **sceau** (jaune) efface un de nos sorts pendant 10 s. Paré, c'est lui qui perd une de ses magies pendant 10 s.
+-- **Le regard** est son grand sort : pendant qu'il l'incante, le sol n'existe que là où l'on regarde. Un **gong** lourd et grave résonne : on se retourne et on ne le regarde plus. Il perd son propre sol et tombe.
++- **Le regard** est son grand sort. Il retourne au milieu et son œil s'ouvre. Un **gong** lourd et grave résonne, et **tout ce que notre écran montre du sol tombe**, sur les deux dalles. Il faut donc lui tourner le dos, et regarder dehors. On n'y gagne rien : on survit.
+ 
+ 💡 Les détails :
+-- Le rayon part vers l'endroit où se trouve le joueur, annoncé 2,5 s avant. On peut donc le gâcher en l'emmenant vers un bord ou vers un trou déjà fait.
+-- Deux trous l'un au-dessus de l'autre ne coûtent qu'une place : c'est la stratégie à découvrir.
+ - Le sceau vise le dernier sort utilisé, donc varier ses sorts protège. Il ne touche jamais le dash ni le bouclier.
+-- Le gong résonne exactement 2,5 s, le temps de rester retourné. Se retourner trop tôt ne sert à rien, trop tard fait tomber.
+-- Chaque magie a aussi deux petites attaques. Ombre : des lances au sol (rouge) et une griffe (jaune). Vide : un point qui aspire puis éclate (rouge) et un orbe à renvoyer (jaune).
++- L'œil s'ouvre pendant 2,5 s, puis le gong sonne : il faut s'être retourné au plus tard **0,5 s après**. Entre les deux, ce qui va tomber s'éclaire et suit la vue. Se retourner plus tôt ne change rien : seul compte ce qu'on voit à la fin.
++- S'il est à l'écran, le sol tombe aussi sous nos pieds : au premier duel, sans l'esprit du vent, on en meurt. Si on lui tourne le dos, un rond de 2 m tient sous nous. Le sol tient aussi sous lui.
++- Tout près du bord, tourné vers le vide, on ne perd presque rien. Au milieu, on en perd bien plus.
++
++### Le sol disparaît : le cœur du combat
++**Chaque attaque de zone détruit le sol là où elle tombe, pour tout le combat.** C'est au joueur de choisir ce qu'il perd, par la place qu'il prend. 💡 À la fin du cinquième duel, il devrait en rester entre un tiers, pour qui se place bien, et presque rien : c'est un calcul fait hors du jeu, à mesurer.
++
++- La zone se fixe à l'annonce, 2,5 s avant : on l'emmène exprès au bon endroit, puis on s'écarte. Tout ce qui est annoncé tombe, et rien d'autre.
++- Une zone qui tombe en partie sur un trou détruit moins de sol. Deux trous l'un au-dessus de l'autre ne coûtent qu'une place : c'est la stratégie à découvrir.
++- **Rien ne nous aide en cachette.** Aucune attaque n'est retenue pour sauver le sol. Mal placé, on finit sans place.
++- 💡 **Dur, mais toujours possible** : si le joueur ne peut plus sortir d'une zone à temps, il en lance une autre, moins large. **Une exception** : l'effondrement gravitationnel du dernier assaut, si large qu'on n'en sort presque plus. C'est le but.
++- 💡 Entre deux bascules, il casse le sol une fois, parfois deux dans les premiers duels, d'habitude dès qu'on arrive sur la dalle. **Les deux dalles s'usent autant** : si celle où l'on est a déjà perdu plus de sol que l'autre, il attend la bascule, et la prochaine zone tombe sur l'autre.
++- 💡 Chaque dalle fait **60 m de large** (`rayon_dalle_m` dans `sorcier.json`, et `diametre` dans `ossature.json`). Du bord, on reste à portée de toutes ses attaques.
++- **Cinq arches de pierre, une par esprit, sont au bord de chaque dalle dès le début**, éteintes, aux mêmes endroits en haut et en bas. Rien ne les casse, ni le peu de sol qui les porte. Mais ce sol n'abrite personne : les attaques y blessent comme ailleurs. À la fin d'un duel, celle de l'esprit suivant s'allume, et on la traverse.
++- **Si des trous coupent le chemin jusqu'à elle, personne ne nous aide** : on saute, on dashe, ou on tombe. On voit les cinq arches dès le début, donc c'est à nous de garder un chemin.
++- 💡 Touché par une zone, on est jeté sur le sol le plus proche : l'erreur coûte de la vie, pas une chute en plus. Sauf le rayon et l'effondrement gravitationnel : on tombe dans leur trou, et c'est la seule punition.
++- 💡 Les zones s'étendent à chaque duel (`ampleur` dans `sorcier.json`), séparément de sa taille.
++
++### Ses attaques
++**Toutes servent dans tous les duels, dès le premier**, une seule à la fois, annoncée 2,5 s avant. Rouge : on esquive. Jaune : on pare.
++
++| Attaque | Magie | Ce qu'on fait |
++|---|---|---|
++| Les lances (zone) | ombre | s'écarter des trois lignes rouges |
++| La croix (zone) | ombre | des lances sortent en croix sous nos pieds, puis en diagonale là où l'on vient d'aller : changer de place deux fois |
++| Le cercle | ombre | des lances basses se referment sur nous : sauter par-dessus |
++| La griffe | ombre | parer |
++| Les deux griffes | ombre | deux coups de suite : garder le même bouclier levé jusqu'au second |
++| L'effondrement gravitationnel (zone) | vide | un point noir nous aspire, puis fait un trou là où il est apparu : en sortir en courant, il nous ralentit de moitié |
++| L'orbe | vide | petite et jaune : la renvoyer en parant |
++| Le rayon (zone) | néant | s'écarter, et choisir où il passe ; il revient deux fois plus souvent que les autres zones, jamais deux fois de suite |
++| Le sceau | néant | parer |
+ 
+ ### Quand le frapper
+-💡 Chaque grand sort retourné contre lui le met à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
++💡 Trois coups de ton ombre le mettent à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+ 
+ ### Il grandit
+-Le Sorcier **grandit de 50 % à chaque phase**, et cela s'accumule : 2 m au départ, puis 3, 4,5, 6,8, 10 et enfin 15 m. Il frappe plus loin et prend de la place sur un sol qui rétrécit, mais il est plus facile à toucher.
+-- 💡 Son rayon ne grandit pas (4 m de large), pour qu'un trou se saute toujours. Les annonces restent à 2,5 s.
++Le Sorcier **grandit de 38 % à chaque phase**, et cela s'accumule : 2 m au départ, puis 2,8, 3,8, 5,3, 7,2 et enfin **10 m, son maximum**. Il frappe plus loin et prend de la place sur un sol qui rétrécit, mais il est plus facile à toucher.
++- 💡 Ses zones s'allongent, mais leurs bandes restent assez étroites pour être sautées (4 à 5 m). Les annonces restent à 2,5 s.
+ - 💡 Après un échec, il rapetisse d'un cran : sa taille montre où l'on en est.
+ 
+ ### Ses fantômes
+ Un de plus à chaque retour, et ils restent. Le combat est donc de plus en plus difficile, sans règle nouvelle.
+ - 💡 Chacun n'a qu'une attaque, déjà apprise sur sa plateforme et annoncée par son cri : le piqué du Griffon, la tentacule du Kraken, le coup d'aile du Phénix, le Ver qui jaillit sous celui qui bouge, la boule de l'Élémentaire.
+ - 💡 Chacun attaque toutes les 20 s, à tour de rôle, jamais deux ensemble.
++- 💡 Aucun ne frappe pendant que tout se retourne, car on ne peut alors rien esquiver : celui dont c'est le tour attend la fin (`fantomes_attendent` dans `sorcier.json`).
+ 
+-### Les six morceaux
+-💡 Une chose nouvelle à la fois :
++### Les six duels
++Ses attaques ne changent pas : ce sont sa taille, ses fantômes et son rythme qui montent.
+ 
+-| Vie du Sorcier | Ses magies | Fantômes |
+-|---|---|---|
+-| 100 à 80 % | ombre | aucun |
+-| 80 à 60 % | vide | Griffon |
+-| 60 à 40 % | néant | + Kraken |
+-| 40 à 20 % | ombre et vide | + Phénix |
+-| 20 à 0 % | les trois | + Ver géant |
+-| 0 %, dernier duel | le Néant se déchire | + Élémentaire |
++| Vie du Sorcier | Taille | Fantômes | 💡 Répit entre deux attaques | 💡 Tout se retourne toutes les |
++|---|---|---|---|---|
++| 100 à 80 % | 2 m | aucun | 1 s | 12 s |
++| 80 à 60 % | 2,8 m | Griffon | 0,75 s | 11 s |
++| 60 à 40 % | 3,8 m | + Kraken | 0,5 s | 10 s |
++| 40 à 20 % | 5,3 m | + Phénix | 0,25 s | 9 s |
++| 20 à 0 % | 7,2 m | + Ver géant | aucun | 8 s |
++| 1 %, dernier assaut | 10 m | + Élémentaire | aucun | jamais |
++
++**Le premier duel montre les règles tout de suite.** Il commence toujours par le rayon qui efface le sol, puis tout se retourne : les deux en moins de 20 secondes (`ouverture` dans `sorcier.json`).
++
++💡 Pendant le dernier assaut, ni bascule, ni grand sort, ni néant : il ne dure que 10 secondes.
+ 
+ ### Se tromper contre lui
+-Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau.
++Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Dès le premier duel, il faut donc se méfier du rayon et du gong. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau.
+ 
+ 💡 Les autres esprits font pareil avec une sorte d'erreur chacun : l'eau quand on est touché, le feu contre notre propre ombre, la terre contre les points qui aspirent. Tant que l'esprit n'est pas acquis, l'erreur coûte 25 % de vie.
+ 
+ ## La fin et la récompense
+ 
+-La foudre déchire le Néant, et le Sorcier redevient mortel. Commence un **dernier duel de 10 secondes** : nos cinq bonus contre ses cinq fantômes.
+-Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes se retournent contre le Sorcier et l'emportent.
++La foudre déchire le Néant, et le Sorcier redevient mortel. Commence un **dernier assaut de 10 secondes** : nos cinq bonus contre ses cinq fantômes.
++- Il est à **1 % de vie et se soigne sans arrêt**. Chaque coup l'y ramène, jamais plus bas.
++- S'il remonte trop, ou s'il n'est pas à 1 % à la fin, **il explose et nous tue**. Rien ne pare cette explosion.
++- 💡 On le voit venir sans un mot : sa barre remonte, il gonfle et se fend de rouge.
++- 💡 Il se soigne aussi vite que 80 % des dégâts d'un joueur parfait. Il explose à 5 %.
++
++Puis **il meurt sous nos yeux**, en une dizaine de secondes, sans un mot :
++1. Il tombe à genoux, et la vue se tourne vers lui.
++2. Les cinq esprits se placent en cercle autour de lui, sous la forme de leurs anciens gardiens.
++3. Ils lancent un sort ensemble : cinq rayons, chacun de sa couleur. Le Sorcier se fend de lumière et gonfle.
++4. **Il explose, et le Néant avec lui.** Les deux dalles se brisent et partent dans l'espace, l'écran devient blanc.
++5. On se retrouve au sommet de l'île la plus haute, debout devant un coffre. Le portail noir se brise derrière nous.
++
++Pendant toute la scène, rien ne peut nous blesser. L'explosion est blanche ; celle du dernier assaut perdu, qui tue, est rouge.
+ 
+-**Récompense : une arme légendaire du Néant**, au choix parmi les six sortes d'armes. Une ombre répète chacun de ses coups 2,5 s plus tard.
++**Récompense : une arme légendaire du Néant.** Un clic droit ouvre le coffre : les six sortes d'armes en sortent, on en prend une. Une ombre répète chacun de ses coups 2,5 s plus tard.
++- 💡 Le coffre reste là tant qu'il n'est pas vidé : sac plein, jeu quitté, même pendant la scène. Après une mort, il attend le retour des îles.
++- 💡 Refaire le combat donne une arme de plus. Un essai (`/phase`) montre le même coffre, mais ne donne rien. Si les îles ne sont pas encore apparues, il est posé devant nous.
+ - **Aucun niveau gagné** : on entre déjà au niveau 60, le plus haut.
+ - 💡 L'ombre frappe à moitié force. À pleine force, l'arme doublerait les dégâts.
+ 
+@@ -318,7 +372,7 @@ Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes
+ 
+ ## La réalisation
+ 
+-Carte d'essai seulement. Tout le combat dépend d'un seul interrupteur, `boss_final`, éteint tant que tout n'est pas prêt. On commence avec des formes simples, les vrais modèles viennent après.
++Sur la carte d'essai d'abord, puis sur Jeanzantest une fois fini. Tout le combat dépend d'un seul interrupteur, `boss_final`, éteint tant que tout n'est pas prêt. On commence avec des formes simples, les vrais modèles viennent après.
+ 
+ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches marquées « à venir » n'existaient pas encore quand ce document a été écrit, leur nom peut changer.
+ 
+@@ -326,7 +380,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches
+ |---|---|---|
+ | 1. Les gestes | quatre petits essais séparés : la dalle qui se retourne et le regard ; le courant et la lave | `chantier-gestes-neant`, `chantier-gestes-eau-feu` |
+ | 2. L'ossature | tout le combat du début à la fin, avec des mannequins à la place des minibosses | `chantier-boss-ossature` |
+-| 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | à venir |
++| 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | `chantier-sauron` ([#486](https://github.com/Chakapif/mon-jeu/pull/486)) |
+ | 4. Le Griffon | | `chantier-boss-air` |
+ | 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
+ | 6. Le Phénix | la lave, la boucle, les trois vies, l'œuf et son fantôme | `chantier-boss-feu` |
+@@ -340,12 +394,14 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches
+ 
+ **Ce qui peut mal tourner**
+ - La dalle qui se retourne peut donner la nausée, le regard dépend de la caméra, et le dos du Ver bouge sous les pieds. Les deux premiers font partie des essais de l'étape 1. Chacun aura une solution de repli.
+-- Cinq fantômes et un Sorcier de 15 m : il faudra mesurer les images par seconde.
++- Cinq fantômes et un Sorcier de 10 m : il faudra mesurer les images par seconde.
+ - La mana doit suffire à esquiver, parer et incanter à ce rythme. À vérifier.
+ 
+ ### À regarder en essayant
+ 
+ - [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
++- [ ] Le Sorcier (`/phase 1` à `/phase 6`) : chaque attaque se comprend-elle du premier coup, surtout la croix, le cercle à sauter et les deux griffes ? Neuf attaques dès le premier duel, est-ce trop ? Peut-on vraiment retourner ton ombre contre lui ? Le sol part-il au bon rythme, sur les deux dalles ? Trop dense, trop calme ?
++- [ ] La fin (`/phase 6`, puis le garder à 1 % pendant 10 s) : comprend-on qu'il meurt ? La scène est-elle trop longue ? Trouve-t-on le coffre tout de suite ? Sait-on quelle arme on prend ?
+ - [ ] Le Kraken (`/plateforme eau`) : voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir
+ - [ ] Le Phénix (`/plateforme feu`) : fermer la boucle autour de lui, reconnaître le vrai à son reflet, suivre la lueur de la vie bleue
+ - [ ] L'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index b323a4ff1..8ee510b6d 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -52,6 +52,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
+ | Gardiens des îles | jouable |
+ | Geste : conduire dans les courants | jouable |
+ | Geste : fabriquer son chemin sur la lave | jouable |
++| Gestes du boss final | jouable |
+ | Le gros coup du porteur de hache | jouable |
+ | Le héros est un rôdeur encapuchonné | jouable |
+ | Sorti de la carte : on revient | pris dans le jeu |
+@@ -254,19 +255,23 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
+ 
+ **État** : en préparation (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
+ 
+-Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
++Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq arches de pierre à traverser, cinq éléments à rapporter, une explosion à parer, un sol qui part en morceaux, un dernier assaut, le Sorcier que les cinq esprits font exploser, puis un coffre avec une arme légendaire au choix.
+ 
+ - **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.
+ - **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.
+-- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
++- **Pour le mettre dans le jeu** : Pas prévu pour la carte de jeu. Sur Jeanzantest, une fois fini : ajouter "jeanzantest" à "boss_final" dans scripts/bdd/data/systemes_reserves.json, puis le mettre à true dans scripts/bdd/data/jeanzantest/systemes.json.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+ |---|---|---|---|
+ | Niveau pour entrer | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
+ | Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
+ | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
+-| Durée d'un cinquième de sa vie, joueur moyen (s) | 120 | 120 | `scripts/bdd/data/boss_final/ossature.json` |
+-| Dernier duel (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
++| Durée d'un cinquième de sa vie, joueur moyen (s) | 165 | 165 | `scripts/bdd/data/boss_final/ossature.json` |
++| Le Sorcier annonce chaque attaque (s) | 2.5 | 2.5 | `scripts/bdd/data/boss_final/sorcier.json` |
++| Le haut et le bas s'inversent toutes les (s), duel par duel | [12.0, 11.0, 10.0, 9.0, 8.0, 0.0] | [12.0, 11.0, 10.0, 9.0, 8.0, 0.0] | `scripts/bdd/data/boss_final/sorcier.json` |
++| Effondrement gravitationnel : force de l'aspiration (m/s) | 5 | 5 | `scripts/bdd/data/boss_final/sorcier.json` |
++| Dash qui annule la chute : secondes avant de toucher | 0.5 | 0.5 | `scripts/bdd/data/boss_final/sorcier.json` |
++| Dernier assaut (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
+ | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
+ 
+ ## Bouclier sur la touche 2
+@@ -858,6 +863,25 @@ Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis f
+ | Largeur en retombant d'un saut (m) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
+ | Vitesse de la lueur (m/s) | 1.6 | 1.6 | `scripts/bdd/data/gestes/lave.json` |
+ 
++## Gestes du boss final
++
++**État** : jouable (suivi : [#312](https://github.com/Chakapif/mon-jeu/issues/312))
++
++Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « bascule » : le haut et le bas s'inversent, un rayon efface le sol. « regard » : se retourner au gong. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.
++
++- **Où** : Très haut au-dessus de la carte : la commande y emmène, et ramène à la fin.
++- **Comment l'essayer** : Entrée, puis /geste bascule ou /geste regard ; /geste stop pour arrêter.
++- **Pour le mettre dans le jeu** : Rien à passer : ces essais servent à choisir. Le boss final reprendra les gestes gardés.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Bascule : secondes entre deux | 30 | 30 | `scripts/bdd/data/gestes/bascule.json` |
++| Bascule : durée du demi-tour (0 : d'un coup) | 1.4 | 1.4 | `scripts/bdd/data/gestes/bascule.json` |
++| Rayon : secondes entre deux | 20 | 20 | `scripts/bdd/data/gestes/bascule.json` |
++| Rayon : largeur du trou, en mètres | 4 | 4 | `scripts/bdd/data/gestes/bascule.json` |
++| Regard : tolérance autour du gong, en secondes | 0.4 | 0.4 | `scripts/bdd/data/gestes/regard.json` |
++| Regard : réussites pour finir | 3 | 3 | `scripts/bdd/data/gestes/regard.json` |
++
+ ## Le gros coup du porteur de hache
+ 
+ **État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 800e27f8b..c8373d8e1 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -101,13 +101,15 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Tour de guet ouverte (système `tour_ouverte`, `tour_ouverte.gd`, `scenes/tour_ouverte.tscn`) : salle ronde, escalier en colimaçon calculé par `escalier_colimacon.gd`, sommet plat. Mêmes règles que le donjon pour les ennemis.
+ - Tours du dôme ouvertes (système `tours_du_dome`, `tour_du_dome.gd`, une seule scène `scenes/tour_du_dome.tscn` pour les quatre) : posées par `dome_magique.gd`. La porte orange du modèle devient le battant, l'escalier monte à 33,6 m, le cristal est aminci pour qu'on tourne autour. Les ennemis montent sur le perron, mais n'entrent pas. De l'intérieur, les coups du héros ne les blessent pas non plus (`abri_sans_tirs` dans la scène, lu par `coup_donne.gd`) ; au donjon et à la tour de guet, si.
+ - Portes qui s'ouvrent (`porte_battante.gd`, `scenes/porte_battante.tscn`) : `F` ouvre et referme, au donjon, à la tour de guet et aux tours du dôme. `F` y suit l'ordre commun de `touche_fouiller.gd`. Un clic droit bref fait comme `F` sur tout ce qui entre dans son `GROUPE` (coffre personnel, portes, canon). Les textes à portée viennent de `ToucheFouiller.invite()` : « Clic droit : … » sur la carte d'essai (`textes_clic_droit`), « F : … » sur la carte de jeu. `test_clic_droit_partout.gd` échoue si on en oublie un.
+-- Boss final (système `boss_final`, éteint) : le récit et les règles sont dans [`BOSS_FINAL.md`](./BOSS_FINAL.md). `scripts/boss_final/ossature/combat_final.gd` décide de tout l'enchaînement ; les plateformes, les fantômes et le vrai Sorcier se branchent tout seuls dès que leur scène existe (`LISEZMOI.md` du même dossier). Règles partagées : `scripts/boss_final/commun/`. Nombres : `scripts/bdd/data/boss_final/`. Commandes d'essai, sans perte ni sauvegarde : `/phase`, `/plateforme`, `/element`, `/chrono`. `combat_joueur.gd` signale chaque coup porté (`coup_porte`).
++- Boss final (système `boss_final`, éteint) : le récit et les règles sont dans [`BOSS_FINAL.md`](./BOSS_FINAL.md). `scripts/boss_final/ossature/combat_final.gd` décide de tout l'enchaînement ; les plateformes, les fantômes et le vrai Sorcier se branchent tout seuls dès que leur scène existe (`LISEZMOI.md` du même dossier). Règles partagées : `scripts/boss_final/commun/`. Nombres : `scripts/bdd/data/boss_final/`. Commandes d'essai, sans perte ni sauvegarde : `/phase`, `/plateforme`, `/element`, `/chrono`. `combat_joueur.gd` signale chaque coup porté (`coup_porte`). La fin : `mort_du_sorcier.gd` (la scène), puis `coffre_du_neant.gd` au sommet de l'île la plus haute, le joueur devant lui (`place_du_portail.gd`) ; l'arme due est comptée dans `Sauvegarde.compte`, donc jamais perdue.
++- Le Sorcier (`scripts/boss_final/sorcier/`) : `sorcier_neant.gd` décide QUAND (rythme, bascule, grands sorts) et le garde toujours sur du sol plein, chaque magie (`ombre.gd`, `vide.gd`, `neant.gd`) sait COMMENT. Une attaque = une fiche avec une « couleur » dans `sorcier.json` et ses fonctions `_annoncer_nom`, `_suivre_nom`, `_frapper_nom`. `pilote.gd` joue tout le combat (`test_boss_final_sorcier_pilote.gd`). Une attaque en plusieurs coups : « temps » dans sa fiche, et `sorcier.coup`. Toutes servent dans les cinq grands duels ; ce qui monte (fantômes, taille, répit) : `phases`. `terrain.gd` remplace le disque du Néant par les deux dalles du geste « bascule » ; ce que ses attaques de zone (« efface ») détruisent ne revient pas de tout le combat : `prevoir()` fixe ce qui tombera, `effondrer()` le retire, et rien n'épargne le sol, sauf sous les arches (`arches.gd`, `Dalle.protegees`). `reception.gd` : la chute après une bascule, et le dash qui l'annule (`degats_de_chute.gd` compte la perte). `combat_joueur.geler(sort, durée)` rend un sort inutilisable un moment.
+ - Vagues (`vagues.gd`, `vagues.json`) : chaque vague ajoute 10 % de vie et 5 % de dégâts, cinq fois moins après la vague 20, sans plafond (`Vagues.renfort()`, donné à l'ennemi par `renforcer()`). Un squelette de vague ne garde que 35 % de son coup (`part_du_coup`, avec l'équipement de référence), car ils frappent à plusieurs. Toutes les dix vagues, des boss à la place des squelettes : la même hausse, comptée depuis la vague 10. Plus la vague est dure, plus un squelette donne d'expérience et de butin (`Vagues.gain_en_plus()`, système `recompenses_des_vagues`, réservé à la carte d'essai) : rien en plus à la vague 1, +50 % dès la vague 20 (`gain_en_plus_max`). Les boss de vague ne donnent rien de plus.
+ - Météorites (système `meteorites`, `meteorites.json`) : `meteorites.gd` choisit quand et où (toutes les 90 s sur la carte d'essai, à l'écart du départ et du château, ou `/meteorite`), `meteorite.gd` décide du choc (zone annoncée 2,5 s, 25 % de la vie, recul), `meteorite_vue.gd` montre la chute et le cratère, sans collision. `bousculade.gd` : le recul, commun au héros et aux ennemis.
+ - Canon (`canon.gd`, `scenes/canon.tscn`, nœud `Essais/Canon`, réglages `canon.json`) au sommet de la tour de guet : clic droit ou `F` pour entrer, la souris vise, clic gauche pour partir. La courbe montrée et le vol viennent de `vol_plane.gd` (`prevoir()`, `tirer()`). Barrière de l'escalier des îles fermée : un tir vers les îles, ou qui les frôle, est refusé, et y planer quand même tue (barrière de foudre, ci-dessus).
+ - Piqué (système `pique`, dans `vol_plane.gd`, réglages `vol.json`) : en vol plané, avancer en regardant vers le bas (dès 25°) descend et accélère, vers le haut remonte en dépensant la vitesse. La jauge (`barre_vitesse.gd`, sous la mana) est la vitesse au-dessus de 20 m/s. On regagne au plus 70 % de la hauteur descendue : pas de vol infini. Le vol de combat ne change pas.
+ - Dégâts de chute (système `degats_de_chute`, `degats_de_chute.gd`) : 1 point de vie par mètre au-delà d'un saut. Le vol ne blesse jamais (`VolPlane.actif()`), même s'il s'arrête contre un mur ; une voile fermée par le joueur, si. Tout nouveau moyen de voler passe par `VolPlane`. Chaque carte peut avoir sa règle (réglages `chute_*`, `chute_moins_pct` d'un objet) ; un geste qui rattrape une chute appelle `se_rattraper()`. Les ennemis, sauf les boss : réglage `chute_ennemis`, 0 partout (rien) ; 1 leur applique la même règle. Un ennemi tué ainsi compte comme tué par le joueur ; hors de la carte, il meurt et son corps revient au dernier sol touché, pour le butin.
+ - Terminal de test : `Entrée`, puis `/aide`, `/vague 5`, `/kill`, `/immortel` (la vie s'arrête à 1) ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ; onglets privés avec « + », seul le premier va à l'assistant ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
++- Gestes du boss final (système `gestes_boss`) : `/geste bascule`, `/geste regard`, `/geste stop`. Un geste est une scène de `scenes/essais/gestes/`, créée au lancement à 600 m de haut et détruite à la fin ; ce qu'elle doit avoir est en tête de `gestes_boss.gd`. Pendant l'essai, la sauvegarde est suspendue (`Sauvegarde.suspendre()`), la mort devient un retour au départ (`Personnage.filet`), et tout est rendu à la fin.
+ - Liste des essais (`F2`, à droite de l'écran, `liste_a_tester.gd`) : elle se coche seule quand l'essai est fait, ou d'un clic. Avec `--terminal`, elle montre ce qu'il y a à tester (`messages/a_tester.jsonl`), sinon les fiches jouables ([détail](./scripts/README_debug.md)).
+ - Porte de l'assistant (système `actions_essai`, réservé à cette carte) : avec `--terminal`, l'assistant lit et change la partie ouverte, par un serveur MCP ([mode d'emploi](./outils/porte_mcp/LISEZMOI.md)). `porte_mcp.gd` reçoit, `actions_essai.gd` agit. Les mêmes actions s'écrivent au chat (`/heros`, `/objet_donner`, `/teleporter`…) : une action de plus s'ajoute par `Commandes.ajouter()` (`commandes_terminal.gd`), nulle part ailleurs.
+ 
+diff --git a/scripts/boss_final/sorcier/corps_sorcier.gd b/scripts/boss_final/sorcier/corps_sorcier.gd
+new file mode 100644
+index 000000000..5ffaaebe8
+--- /dev/null
++++ b/scripts/boss_final/sorcier/corps_sorcier.gd
+@@ -0,0 +1,445 @@
++extends Node3D
++## =============================================================================
++## corps_sorcier.gd — Le corps que l'on voit du Sorcier : le roi déchu
++## =============================================================================
++## Seulement son allure : ni vie, ni coup, ni place. Celui qui se bat (sorcier_combat.gd)
++## lui dit quel geste faire et de combien le vide l'a déjà fendu :
++##     corps.jouer("frappe", 2.5)   lève l'épée, attend, et l'abat dans 2,5 s pile
++##     corps.fendre(3)              les fissures et le contour du quatrième duel
++##     corps.pointe()               où est la pointe de son épée : ses sorts en partent
++## Il regarde vers +Z et mesure « hauteur_m » ; on le grandit avec son échelle.
++## Réglages : corps_sorcier.json. Gestes : outils/gestes_roi_dechu.gd.
++
++const EffetsSorts := preload("res://scripts/effets_sorts.gd")
++const MATIERE := preload("res://scripts/boss_final/sorcier/corps_sorcier.gdshader")
++const CONTOUR := preload("res://scripts/boss_final/sorcier/corps_contour.gdshader")
++const AMBIANCE := "res://scripts/bdd/data/ambiance.json"
++const JAMBES := ["hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperleg.r", "lowerleg.r", "foot.r", "toes.r"]
++const FONDU := 0.18         # secondes entre deux gestes
++const RETENUE := 0.04       # l'épée levée bouge à peine, le temps que le coup parte
++const TROP_VITE := 40.0     # m/s : au-delà il n'a pas marché, il a changé de place
++const ALLURE := 0.6         # m/s : à partir de là, il marche
++
++var _fiche: Dictionary = ReglagesBossFinal.lire("corps_sorcier")
++var _gestes: AnimationLibrary
++var _arbre: AnimationTree
++var _corps: Skeleton3D
++var _cape: SpringBoneSimulator3D
++var _repere: Node3D          # l'endroit d'où Godot calcule la cape, à la taille du corps
++var _lampe: OmniLight3D
++var _eclair: OmniLight3D
++var _matieres: Array[ShaderMaterial] = []
++var _contours := {}          # le contour de chaque morceau -> la part qu'il en garde
++var _main := -1
++var _bout: Transform3D       # du repos de la main à la pointe de l'épée
++
++var _geste := "attente"
++var _fait := 0.0             # secondes du geste déjà jouées
++var _depuis := 0.0           # secondes depuis son début
++var _coup_dans := 0.0        # secondes entre son début et le coup ; 0 : à son rythme
++var _tenue := -1.0           # il s'arrête à cette part ; moins de 0 : jamais
++var _marche := 0.0           # 0 : immobile, 1 : il marche
++var _avant: Vector3
++var _fissures := 0.0
++var _duel := 0.0             # entre deux duels, une valeur entre les deux
++var _fente: Tween
++
++
++func _ready() -> void:
++	var modele: Node3D = (load(_fiche["modele"]) as PackedScene).instantiate()
++	add_child(modele)
++	_corps = modele.find_children("*", "Skeleton3D", true, false)[0]
++	_gestes = load(_fiche["gestes_prets"])
++	_habiller(modele)
++	_montrer_le_duel(0.0)
++	_assouplir_la_cape()
++	_poser_les_yeux()
++	_poser_le_vide()
++	_animer(modele)
++	_avant = global_position
++	a_l_echelle(global_basis.y.length())
++	_reposer_la_cape()
++
++
++# --- Ce qu'on lui demande ---------------------------------------------------------
++
++## Un geste de corps_sorcier.json. [param coup_dans] : secondes avant que le coup touche ;
++## il garde l'arme levée jusque-là. 0 : à son rythme. Fini, il se remet en garde.
++func jouer(geste: String, coup_dans := 0.0) -> void:
++	_commencer(geste, coup_dans, float(_fiche["gestes"][geste].get("tenue", -1.0)))
++
++
++## L'épée vers le ciel, sans bouger, jusqu'au prochain jouer().
++func tenir_le_geste() -> void:
++	jouer("incante")
++	# L'éclair part de son épée levée vers le ciel.
++	await get_tree().create_timer(_longueur("incante") * _tenue, false).timeout
++	if _geste != "incante" or not is_inside_tree():
++		return
++	EffetsSorts.eclair(get_parent(), pointe(), pointe() + Vector3(randf_range(-3, 3), 25.0, randf_range(-3, 3)))
++	var lueur := create_tween()
++	lueur.tween_property(_eclair, "light_energy", 6.0, 0.15)
++	lueur.tween_property(_eclair, "light_energy", 0.0, 0.9)
++
++
++## Les fissures de ce duel : [param duel] = le nombre d'éléments déjà posés.
++func fendre(duel: int, duree := 0.0) -> void:
++	if _fente != null:
++		_fente.kill()
++	if duree <= 0.0:
++		_montrer_le_duel(duel)
++		return
++	_fente = create_tween()
++	_fente.tween_method(_montrer_le_duel, _duel, float(duel), duree)
++
++
++func fissures() -> float:
++	return _fissures
++
++
++## La pointe de son épée, dans le monde.
++func pointe() -> Vector3:
++	return _corps.global_transform * (_corps.get_bone_global_pose(_main) * _bout.origin)
++
++
++## Le geste en cours, et la part déjà faite (tests, journaux).
++func geste() -> String:
++	return _geste
++
++
++func avance() -> float:
++	return _fait / _longueur(_geste)
++
++
++# --- Les gestes -------------------------------------------------------------------
++
++func _longueur(geste: String) -> float:
++	return _gestes.get_animation(geste).length
++
++
++func _commencer(geste: String, coup_dans: float, tenue: float) -> void:
++	_geste = geste
++	_fait = 0.0
++	_depuis = 0.0
++	_coup_dans = coup_dans
++	_tenue = tenue
++	_arbre["parameters/gestes/transition_request"] = geste
++	for i in _cape.setting_count:
++		_cape.set_gravity(i, float(_fiche["cape"]["poids"]) * float(_fiche["gestes"][geste].get("cape", 1.0)))
++
++
++func _process(delta: float) -> void:
++	_suivre_ses_pas(delta)
++	var boucle: bool = _fiche["gestes"][_geste].get("boucle", false)
++	var vitesse := _vitesse_du_geste() if not boucle else 1.0
++	_arbre["parameters/tempo/scale"] = vitesse
++	_depuis += delta
++	_fait += delta * vitesse
++	if not boucle and _tenue < 0.0 and _fait >= _longueur(_geste) - FONDU:
++		_commencer("attente", 0.0, -1.0)
++
++
++# À quelle vitesse jouer le geste maintenant.
++func _vitesse_du_geste() -> float:
++	var fiche: Dictionary = _fiche["gestes"][_geste]
++	var long := _longueur(_geste)
++	if _tenue >= 0.0 and _fait >= long * _tenue - 0.02:
++		return 0.0
++	var vitesse := float(fiche.get("vitesse", 1.0))
++	if _coup_dans <= 0.0 or not fiche.has("impact") or _fait >= long * float(fiche["impact"]):
++		return vitesse
++	var au_coup := long * float(fiche["impact"])
++	var leve := long * float(fiche["leve"])
++	var reste := maxf(_coup_dans - _depuis, 0.001)
++	if au_coup - _fait >= reste * vitesse:
++		return (au_coup - _fait) / reste  # pressé : il accélère pour tomber juste
++	if _fait < leve:
++		return vitesse
++	return RETENUE if _fait < (leve + au_coup) / 2.0 else 0.0  # un geste court n'atteint pas le coup trop tôt
++
++
++# Il marche s'il avance, quel que soit son geste ; ses jambes suivent sa taille.
++func _suivre_ses_pas(delta: float) -> void:
++	var pas := (global_position - _avant) * Vector3(1, 0, 1)
++	_avant = global_position
++	if delta <= 0.0:
++		return
++	var vitesse := pas.length() / delta
++	if vitesse > TROP_VITE:
++		_reposer_la_cape()
++		return
++	var marche: bool = vitesse > ALLURE and not _fiche["gestes"][_geste].get("jambes", false)
++	_marche = move_toward(_marche, 1.0 if marche else 0.0, delta * 5.0)
++	var allure := vitesse / (float(_fiche["marche_m_s"]) * global_basis.y.length())
++	if marche:
++		allure = clampf(allure, 0.4, float(_fiche["pas_max"]))
++		_arbre["parameters/allure/scale"] = allure
++		_arbre["parameters/allure_jambes/scale"] = allure
++	_arbre["parameters/buste/blend_amount"] = _marche if _geste == "attente" else 0.0
++	_arbre["parameters/jambes/blend_amount"] = _marche
++
++
++# gestes -> tempo -> buste (il marche sans rien faire d'autre) -> jambes (il marche).
++func _animer(modele: Node3D) -> void:
++	var lecteur := AnimationPlayer.new()
++	modele.add_child(lecteur)
++	lecteur.add_animation_library("", _gestes)
++	var suite := AnimationNodeTransition.new()
++	suite.xfade_time = FONDU
++	suite.allow_transition_to_self = true
++	var plan := AnimationNodeBlendTree.new()
++	plan.add_node("gestes", suite)
++	for nom: String in _gestes.get_animation_list():
++		var clip := AnimationNodeAnimation.new()
++		clip.animation = nom
++		plan.add_node(nom, clip)
++		if nom != "marche":
++			suite.add_input(nom)
++			plan.connect_node("gestes", suite.get_input_count() - 1, nom)
++	plan.add_node("tempo", AnimationNodeTimeScale.new())
++	plan.connect_node("tempo", 0, "gestes")
++	plan.add_node("allure", AnimationNodeTimeScale.new())
++	plan.connect_node("allure", 0, "marche")
++	var clip_jambes := AnimationNodeAnimation.new()
++	clip_jambes.animation = "marche"
++	plan.add_node("marche_jambes", clip_jambes)
++	plan.add_node("allure_jambes", AnimationNodeTimeScale.new())
++	plan.connect_node("allure_jambes", 0, "marche_jambes")
++	var buste := AnimationNodeBlend2.new()
++	buste.sync = true
++	plan.add_node("buste", buste)
++	plan.connect_node("buste", 0, "tempo")
++	plan.connect_node("buste", 1, "allure")
++	var jambes := AnimationNodeBlend2.new()
++	jambes.sync = true
++	jambes.filter_enabled = true
++	for os: String in JAMBES:
++		jambes.set_filter_path(NodePath("%s:%s" % [modele.get_path_to(_corps), os]), true)
++	plan.add_node("jambes", jambes)
++	plan.connect_node("jambes", 0, "buste")
++	plan.connect_node("jambes", 1, "allure_jambes")
++	plan.connect_node("output", 0, "jambes")
++	_arbre = AnimationTree.new()
++	_arbre.tree_root = plan
++	modele.add_child(_arbre)
++	_arbre.anim_player = _arbre.get_path_to(lecteur)
++	_arbre.active = true
++	_commencer("attente", 0.0, -1.0)
++
++
++# --- Son allure -------------------------------------------------------------------
++
++func _habiller(modele: Node3D) -> void:
++	var ciel: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AMBIANCE))["ciel"]
++	var tour: Array = ciel["rotation_etoiles_deg"]
++	var commun := {
++		"bruit": load(_fiche["bruit"]),
++		"etoiles": load(ciel["images"]["etoiles"]),
++		"nebuleuse": load(ciel["images"]["nebuleuse"]),
++		"vers_ciel": Basis.from_euler(Vector3(deg_to_rad(tour[0]), deg_to_rad(tour[1]), deg_to_rad(tour[2]))),
++		"vif": Color(_fiche["vif"]),
++		"autour": Color(_fiche["autour"]),
++		"reflet": _fiche["reflet"],
++	}
++	commun.merge(_fiche["commun"])
++	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
++		maille.extra_cull_margin = 2.0  # l'épée et la cape sortent de la boîte du repos
++		var origine := maille.mesh.surface_get_material(0) as BaseMaterial3D
++		var matiere := ShaderMaterial.new()
++		matiere.shader = MATIERE
++		var propre: Dictionary = commun.merged(_fiche["matieres"].get(origine.resource_name, {}), true)
++		var contour := float(propre.get("contour", 1.0))
++		propre.erase("contour")
++		for nom: String in propre:
++			matiere.set_shader_parameter(nom, Color(propre[nom]) if propre[nom] is String else propre[nom])
++		matiere.set_shader_parameter("couleur", origine.albedo_texture)
++		matiere.set_shader_parameter("facteur", origine.albedo_color)
++		matiere.set_shader_parameter("orm", origine.roughness_texture)
++		matiere.set_shader_parameter("relief", origine.normal_texture)
++		if contour > 0.0:
++			matiere.next_pass = _contour(contour, float(propre.get("bas", -1.0)))
++		maille.set_surface_override_material(0, matiere)
++		_matieres.append(matiere)
++		if origine.resource_name == "lame":
++			_mesurer_l_epee(maille)
++
++
++func _contour(part: float, bas: float) -> ShaderMaterial:
++	var contour := ShaderMaterial.new()
++	contour.shader = CONTOUR
++	contour.set_shader_parameter("vif", Color(_fiche["vif"]))
++	_contours[contour] = part
++	contour.set_shader_parameter("bas", bas + 0.15 if bas > -0.5 else -1.0)
++	return contour
++
++
++# Au repos, l'épée pointe devant lui (+Z) : sa pointe est au bout de sa boîte.
++func _mesurer_l_epee(lame: MeshInstance3D) -> void:
++	var boite := lame.get_aabb()
++	var bout := Vector3(boite.get_center().x, boite.get_center().y, boite.end.z)
++	_main = _corps.find_bone("hand.r")
++	_bout = Transform3D(Basis.IDENTITY, _corps.get_bone_global_rest(_main).affine_inverse() * bout)
++
++
++func _montrer_le_duel(duel: float) -> void:
++	_duel = duel
++	_fissures = _de_ce_duel("fissures")
++	for matiere in _matieres:
++		matiere.set_shader_parameter("fissures", _fissures)
++	for contour: ShaderMaterial in _contours:
++		contour.set_shader_parameter("force", _de_ce_duel("contour_force") * _contours[contour])
++		contour.set_shader_parameter("epaisseur", _de_ce_duel("contour_px"))
++
++
++# Une liste de corps_sorcier.json, une valeur par duel.
++func _de_ce_duel(liste: String) -> float:
++	var valeurs: Array = _fiche[liste]
++	var ici := clampf(_duel, 0.0, valeurs.size() - 1.0)
++	return lerpf(valeurs[floori(ici)], valeurs[ceili(ici)], fposmod(ici, 1.0))
++
++
++# Trois chaînes de quatre os pendent de ses épaules : Godot les fait flotter.
++func _assouplir_la_cape() -> void:
++	var fiche: Dictionary = _fiche["cape"]
++	_repere = Node3D.new()
++	_repere.top_level = true
++	add_child(_repere)
++	_cape = SpringBoneSimulator3D.new()
++	_corps.add_child(_cape)
++	_cape.setting_count = 3
++	for i in 3:
++		_cape.set_root_bone_name(i, "cape_%d_0" % i)
++		_cape.set_end_bone_name(i, "cape_%d_3" % i)
++		_cape.set_extend_end_bone(i, true)
++		_cape.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
++		_cape.set_end_bone_length(i, 0.3)
++		_cape.set_stiffness(i, fiche["raideur"])
++		_cape.set_drag(i, fiche["frein"])
++		_cape.set_radius(i, 0.03)
++		_cape.set_enable_all_child_collisions(i, true)
++		_cape.set_center_from(i, SpringBoneSimulator3D.CENTER_FROM_NODE)
++		_cape.set_center_node(i, _cape.get_path_to(_repere))
++	for piece: Array in fiche["corps"]:
++		var de := _corps.find_bone(piece[0])
++		var ici := _corps.get_bone_global_rest(de)
++		var la := _corps.get_bone_global_rest(_corps.find_bone(piece[1])).origin
++		var capsule := SpringBoneCollisionCapsule3D.new()
++		capsule.radius = piece[2]
++		capsule.height = ici.origin.distance_to(la) + 2.0 * float(piece[2])
++		_cape.add_child(capsule)
++		capsule.bone_name = piece[0]
++		var axe := ici.basis.orthonormalized().inverse() * (la - ici.origin).normalized()
++		capsule.position_offset = axe * ici.origin.distance_to(la) / 2.0
++		capsule.rotation_offset = Quaternion(Vector3.UP, axe)
++
++
++# Il a changé de place d'un coup : la cape repart de sa forme de repos, sans être traînée.
++func _reposer_la_cape() -> void:
++	_repere.global_position = global_position
++	_cape.reset()
++
++
++func _poser_les_yeux() -> void:
++	var tete := BoneAttachment3D.new()
++	_corps.add_child(tete)
++	tete.bone_name = "head"
++	var repos := _corps.get_bone_global_rest(_corps.find_bone("head")).affine_inverse()
++	var vif := Color(_fiche["vif"])
++	for place: Array in _fiche["yeux"]:
++		var oeil := Sprite3D.new()
++		oeil.texture = _rond([Color.WHITE, Color(vif, 0.6), Color(vif, 0.12), Color(vif, 0.0)], [0.0, 0.16, 0.5, 1.0])
++		oeil.pixel_size = float(_fiche["oeil_m"]) / oeil.texture.get_width()
++		oeil.billboard = BaseMaterial3D.BILLBOARD_ENABLED
++		oeil.shaded = false
++		oeil.position = repos * Vector3(place[0], place[1], place[2])
++		tete.add_child(oeil)
++
++
++# La lumière violette derrière lui, la fumée à ses pieds, les éclats qui s'en détachent.
++func _poser_le_vide() -> void:
++	_lampe = _lumiere(float(_fiche["lampe_force"]), Vector3(0.0, 0.55, -0.75))
++	_eclair = _lumiere(0.0, Vector3(0.0, 2.6, 0.3))
++	var noir := StandardMaterial3D.new()
++	noir.albedo_texture = _rond([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)], [0.0, 1.0])
++	noir.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
++	noir.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
++	noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
++	noir.vertex_color_use_as_albedo = true
++	var voile := QuadMesh.new()
++	voile.size = Vector2.ONE * 0.68
++	voile.material = noir
++	var fumee := _nuee(int(_fiche["fumee"]), voile, Vector3(0.0, 0.12, -0.1), Vector3(0.52, 0.1, 0.4), Vector2(0.04, 0.14))
++	fumee.color_ramp = _degrade([Color(0.014, 0.01, 0.03, 0.0), Color(0.02, 0.012, 0.04, 0.9), Color(0.04, 0.024, 0.08, 0.0)], [0.0, 0.25, 1.0])
++	var fer := StandardMaterial3D.new()
++	fer.albedo_color = Color(0.03, 0.03, 0.045)
++	fer.metallic = 0.6
++	fer.roughness = 0.35
++	fer.emission_enabled = true
++	fer.emission = Color(_fiche["autour"]) * 0.35
++	var eclat := PrismMesh.new()
++	eclat.size = Vector3(0.044, 0.1, 0.016)
++	eclat.left_to_right = 0.2
++	eclat.material = fer
++	var eclats := _nuee(int(_fiche["eclats"]), eclat, Vector3(0.0, 0.7, -0.24), Vector3(0.66, 0.7, 0.28), Vector2(0.06, 0.2))
++	eclats.angle_max = 360.0
++	eclats.scale_amount_min = 0.25
++	eclats.scale_amount_max = 1.3
++	eclats.scale_amount_curve = Curve.new()
++	for point: Vector2 in [Vector2(0, 0), Vector2(0.2, 1), Vector2(1, 0)]:
++		eclats.scale_amount_curve.add_point(point)
++
++
++func _nuee(combien: int, forme: Mesh, ou: Vector3, etendue: Vector3, vitesse: Vector2) -> CPUParticles3D:
++	var nuee := CPUParticles3D.new()
++	nuee.amount = combien
++	nuee.mesh = forme
++	nuee.lifetime = 3.0
++	nuee.preprocess = 3.0
++	nuee.local_coords = true
++	nuee.gravity = Vector3.ZERO
++	nuee.direction = Vector3(0.0, 1.0, 0.15)
++	nuee.spread = 30.0
++	nuee.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
++	nuee.emission_box_extents = etendue
++	nuee.initial_velocity_min = vitesse.x
++	nuee.initial_velocity_max = vitesse.y
++	nuee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	nuee.position = ou
++	add_child(nuee)
++	return nuee
++
++
++func _lumiere(force: float, ou: Vector3) -> OmniLight3D:
++	var lumiere := OmniLight3D.new()
++	lumiere.light_color = Color(_fiche["vif"])
++	lumiere.light_energy = force
++	lumiere.omni_range = float(_fiche["lampe_m"])
++	lumiere.light_specular = 0.2
++	lumiere.position = ou
++	add_child(lumiere)
++	return lumiere
++
++
++## Celui qui le grandit le dit ici : ni une lumière ni la souplesse de la cape ne suivent
++## l'échelle de leur parent.
++func a_l_echelle(echelle: float) -> void:
++	_repere.scale = Vector3.ONE * echelle
++	_lampe.omni_range = float(_fiche["lampe_m"]) * echelle
++	_lampe.light_energy = float(_fiche["lampe_force"]) * echelle
++	_eclair.omni_range = 7.0 * echelle
++
++
++static func _degrade(couleurs: Array, places: Array) -> Gradient:
++	var degrade := Gradient.new()
++	degrade.offsets = PackedFloat32Array(places)
++	degrade.colors = PackedColorArray(couleurs)
++	return degrade
++
++
++static func _rond(couleurs: Array, places: Array) -> GradientTexture2D:
++	var rond := GradientTexture2D.new()
++	rond.gradient = _degrade(couleurs, places)
++	rond.fill = GradientTexture2D.FILL_RADIAL
++	rond.fill_from = Vector2(0.5, 0.5)
++	rond.fill_to = Vector2(1.0, 0.5)
++	return rond
