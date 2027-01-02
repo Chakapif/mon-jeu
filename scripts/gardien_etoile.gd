@@ -5,7 +5,8 @@ extends "res://scripts/ennemi.gd"
 ## Un ennemi de la table (pnjs.json, « gardien_etoile »), appelé par
 ## pluie_d_etoiles.gd. Trois coups, tous annoncés par le sol (effets_zone), exactement
 ## sur ce qui touche :
-##  - la taille, devant lui, or pâle : le bouclier l'arrête, et il reste ouvert ;
+##  - la taille, devant lui, or pâle : le bouclier l'arrête, et il reste ouvert ; pas parée,
+##    sa zone dorée étourdit en frappant (effet_zone.gd, par CoupDore) ;
 ##  - le fracas, tout autour : il faut en sortir ; manqué, son épée est prise dans le sol
 ##    et il reste ouvert ;
 ##  - les éclats : il lève son épée, des étoiles tombent où est le héros, l'une après

@@ -11,6 +11,7 @@
 - **Gardiens des îles** : au niveau 1, ils tombent trop vite au bâton et trop lentement à l'épée ; plus tard, trop vite. Monter les six îles est un peu long.
 - **Combat final** : l'orbe du Sorcier est coupé à plat par le sol ; un joueur maladroit bat trop souvent le Griffon. Le reste à regarder est dans [BOSS_FINAL.md](BOSS_FINAL.md#à-regarder-en-essayant).
 - **Château** : un ennemi peut se coincer devant le donjon, sans bloquer la vague : loin des yeux du héros, il est ramené (`vagues.gd`) ; deux ferrures de portes sont toutes noires.
+- **Infernal**, dans une vague au château : si le héros reste dans la cour, il peut attendre dehors, et la vague ne finit pas tant qu'on ne sort pas le battre. Quand il ne reste que peu d'ennemis, la flèche le montre. Lu dans le code, pas rejoué.
 - **Obstacles** : en courant droit, le héros bute sur une quarantaine d'endroits hors de la zone des combats (`test_obstacles.gd`) : surtout des tombes, l'épave, le train et des rebords de moins de 60 cm.
 - **Objets** : une dizaine tombent par terre en image plate (os de métier, fer d'étoile, grands sacs) ; les cinq images de nourriture sont des dessins simples.
 - **Maëlle**, fin de la quête 1 : un clic droit pendant qu'elle marche n'a rien fait, une fois. Elle vient jusqu'au héros, et répond une fois arrivée.
