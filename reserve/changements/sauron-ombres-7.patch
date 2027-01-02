@@ -1,0 +1,208 @@
+diff --git a/scripts/boss_final/sorcier/sorcier_neant.gd b/scripts/boss_final/sorcier/sorcier_neant.gd
+index 2676d83fb..5c1c93f19 100644
+--- a/scripts/boss_final/sorcier/sorcier_neant.gd
++++ b/scripts/boss_final/sorcier/sorcier_neant.gd
+@@ -39,6 +39,7 @@ const MAGIES := {
+ const LE_TEMPS_DE_TOMBER_S := 1.5  # après une attaque qui efface le sol, avant que la chute compte
+ const JAMAIS := 1000.0
+ const REESSAI_S := 0.1       # rien n'était possible : pas la peine de recalculer à chaque image
++const MARGE_S := 0.1         # la jaune d'après la bascule s'annonce une image plus tard : de quoi tenir encore
+ const UN_PAS_M := 1.0        # d'un coup, au-delà, c'est une téléportation
+ const CHEMIN_S := 0.25       # il revoit alors son chemin
+ const SAUT_S := 0.5          # nulle part où sauter : il cherche de nouveau après ce temps
+@@ -104,6 +105,8 @@ var _vue_m := 0.0            # la vue recule au moins comme s'il avait cette tai
+ ## Une seule attaque, refaite en boucle (/boucle, essai_mj.gd) : ni bascule, ni grand sort.
+ ## Le sol tombe comme en vrai ; combat_final.gd refait la dalle ensuite. Vide : le vrai combat.
+ var entrainement := ""
++var _doree_due := false      # une jaune d'abord, juste après la bascule (« apres_bascule »)
++var _lente := {}             # attaque -> son annonce allongée, s'il y en a une
+ 
+ 
+ func _init() -> void:
+@@ -429,7 +432,13 @@ func _souffle() -> float:
+ func _prevoir_la_suite() -> void:
+ 	var fiche: Dictionary = reglages["rythme"]["suite"]
+ 	var joueur := OutilsJoueur.plus_proche(joueurs, global_position)
+-	if not fiche["duels"][phase()] or _temps_de(_attaque).size() > 1 or joueur == null:
++	# Juste après une bascule (« apres_bascule ») : elle s'annonce en même temps que la zone, plus longtemps.
++	var doree := _doree_due
++	_doree_due = false
++	var lente := float(reglages["rythme"]["apres_bascule"]["annonce_s"]) if doree else 0.0
++	if not (fiche["duels"][phase()] or doree) or _temps_de(_attaque).size() > 1 or joueur == null:
++		if doree:
++			noter("rien à parer après la bascule : %s ne laisse pas la place" % _attaque)
+ 		return
+ 	var sac: Array = _sacs.get_or_add("jaune", [])
+ 	if sac.is_empty():
+@@ -439,15 +448,32 @@ func _prevoir_la_suite() -> void:
+ 	var d_abord: Array = fiche["de_pres" if pres else "de_loin"]
+ 	var ensuite: Array = fiche["de_loin" if pres else "de_pres"]
+ 	var place := func(nom: String) -> int: return 0 if nom in d_abord else 2 if nom in ensuite else 1
+-	var reste := temps_libre() + float(reglages["bascule"]["retard_max_s"]) - float(fiche["apres_s"])
++	var reste := temps_libre() + float(reglages["bascule"]["retard_max_s"]) - (0.0 if doree else float(fiche["apres_s"]))
++	# Dorée : son annonce, aussi longue que le temps le permet ; jamais moins que celle d'une autre
++	# jaune, et son coup après celui de la zone. Un second coup (deux griffes) fait attendre la bascule.
++	var sienne := func(nom: String) -> float:
++		return minf(lente, reste - MARGE_S) if doree else float(_temps_de(nom)[0])
++	var loge := func(nom: String) -> bool:
++		if not doree:
++			return duree_de(nom) <= reste
++		return sienne.call(nom) >= maxf(float(_temps_de(nom)[0]), _reste + float(fiche["ecart_s"]))
+ 	var choisie := ""
+-	for nom: String in sac:
+-		if _magie_de[nom] != _magie_de[_attaque] and duree_de(nom) <= reste \
+-				and (choisie == "" or place.call(nom) < place.call(choisie)):
+-			choisie = nom
++	# La dorée a sa place réservée : si le sac n'en a plus d'une autre magie que la zone, elle
++	# prend une des autres du duel.
++	for parmi: Array in [sac, _hors_du_sac(sac) if doree else []]:
++		for nom: String in parmi:
++			if _magie_de[nom] != _magie_de[_attaque] and loge.call(nom) \
++					and (choisie == "" or place.call(nom) < place.call(choisie)):
++				choisie = nom
++		if choisie != "":
++			break
+ 	if choisie != "":
+ 		sac.erase(choisie)
+-		_suite = {"attaque": choisie, "reste": _temps_de(choisie)[0], "annoncee": false}
++		if doree:
++			_lente = {choisie: sienne.call(choisie)}
++		_suite = {"attaque": choisie, "reste": _temps_de(choisie)[0], "annoncee": false, "doree": doree}
++	elif doree:
++		noter("rien à parer après la bascule : aucune n'a le temps (avec %s, %.1f s avant la lueur, sac %s)" % [_attaque, reste, sac])
+ 
+ 
+ # Elle s'annonce le plus tard possible, pour finir juste avant la lueur de la bascule.
+@@ -455,13 +481,18 @@ func _suivre_la_suite(delta: float) -> void:
+ 	var fiche: Dictionary = reglages["rythme"]["suite"]
+ 	var nom: String = _suite["attaque"]
+ 	if not _suite["annoncee"]:
+-		if _temps_de(_attaque)[0] - _reste < float(fiche["apres_s"]) or temps_libre() > duree_de(nom):
++		if not _suite["doree"] and (_temps_de(_attaque)[0] - _reste < float(fiche["apres_s"]) or temps_libre() > duree_de(nom)):
+ 			return
+-		if not _jaune_permise() or not _possible(nom) or float(_suite["reste"]) < _reste + float(fiche["ecart_s"]):
++		if not _jaune_permise(float(_suite["reste"]) if _suite["doree"] else -1.0) or not _possible(nom) \
++				or float(_suite["reste"]) < _reste + float(fiche["ecart_s"]):
+ 			_sacs["jaune"].push_front(nom)  # ce n'est que partie remise
++			if _suite["doree"]:
++				noter("rien à parer après la bascule : %s" % ("bouclier pas revenu" if not _jaune_permise(float(_suite["reste"])) else "pas le temps"))
+ 			_suite = {}
+ 			return
+ 		_annoncer_la_suite(nom)
++		if _suite["doree"]:
++			noter("à parer après la bascule : %s, annoncée %.1f s, avec %s" % [nom, float(_suite["reste"]), _attaque])
+ 	_suite["reste"] -= delta
+ 	magies[_magie_de[nom]].suivre(nom, clampf(1.0 - float(_suite["reste"]) / _temps_de(nom)[0], 0.0, 1.0), delta)
+ 
+@@ -526,7 +557,11 @@ func _fiche_de(attaque: String) -> Dictionary:
+ 
+ ## Les secondes avant chacun de ses coups.
+ func _temps_de(attaque: String) -> Array:
+-	return _fiche_de(attaque).get("temps", [reglages["rythme"]["annonce_s"]])
++	var temps: Array = _fiche_de(attaque).get("temps", [reglages["rythme"]["annonce_s"]])
++	if _lente.has(attaque):
++		temps = temps.duplicate()
++		temps[0] = maxf(float(temps[0]), float(_lente[attaque]))
++	return temps
+ 
+ 
+ func duree_de(attaque: String) -> float:
+@@ -546,8 +581,14 @@ func _choisir() -> void:
+ 	if entrainement != "":
+ 		_choisir_l_entrainement()
+ 		return
+-	if terrain.eclaire() or _avant_grand <= 0.0 and _au_sol() and _lancer_un_grand():
++	# Juste après une bascule, la jaune passe avant un grand sort : il attend la suite du passage.
++	if terrain.eclaire() or not _doree_due and _avant_grand <= 0.0 and _au_sol() and _lancer_un_grand():
+ 		return
++	_lente = {}
++	if _doree_due and not _doit_casser():
++		_doree_due = false
++		if _lancer_la_doree():
++			return
+ 	if _cycle.is_empty():
+ 		_cycle = _tirer_un_cycle()
+ 	if _doit_casser() and _cycle[0][1] != "zone":
+@@ -587,6 +628,39 @@ func _choisir_l_entrainement() -> void:
+ 	_annoncer(entrainement)
+ 
+ 
++# Juste après une bascule, dans les duels où elle revient vite : une jaune d'abord, annoncée
++# plus longtemps, le temps de se retrouver à l'envers. La zone vient ensuite. Rien de permis
++# (le bouclier pas revenu, un fantôme jaune trop près, plus le temps) : le passage commence
++# comme d'habitude.
++func _lancer_la_doree() -> bool:
++	var fiche: Dictionary = reglages["rythme"]["apres_bascule"]
++	var sac: Array = _sacs.get_or_add("jaune", [])
++	if sac.is_empty():
++		sac.append_array(_attaques("jaune"))
++		_melanger(sac)
++	if _jaune_permise(float(fiche["annonce_s"])):
++		for nom: String in sac + _hors_du_sac(sac):
++			_lente = {nom: float(fiche["annonce_s"])}
++			if _possible(nom):
++				sac.erase(nom)
++				_annoncer(nom)
++				_derniere["jaune"] = nom
++				_lancee["jaune"] = nom
++				_attaques_du_passage += 1
++				noter("à parer après la bascule : %s, annoncée %.1f s" % [nom, _temps_de(nom)[0]])
++				return true
++	_lente = {}
++	noter("rien à parer après la bascule : %s" % ("bouclier pas revenu" if not _jaune_permise(float(fiche["annonce_s"]))
++		else "aucune n'a le temps (%.1f s avant la lueur)" % temps_libre()))
++	return false
++
++
++# Les jaunes du duel qui ne sont plus dans le sac, sauf la dernière parue : celle d'après la
++# bascule passe avant le sac.
++func _hors_du_sac(sac: Array) -> Array:
++	return _attaques("jaune").filter(func(nom: String) -> bool: return nom not in sac and nom != _lancee.get("jaune", ""))
++
++
+ # Une à esquiver et une à parer, qui ne cassent rien. Celles qui cassent le sol viennent en
+ # plus, à leur heure : _doit_casser().
+ func _tirer_un_cycle() -> Array:
+@@ -713,9 +787,10 @@ func _retenir(nom: String) -> void:
+ 
+ # Le bouclier dure 2 s et met 5 s à revenir, et les fantômes ont aussi des attaques
+ # jaunes : trop près d'une autre, avant ou après, personne ne pourrait la parer.
+-func _jaune_permise() -> bool:
++# [param annonce] : la sienne, si elle est plus longue que d'habitude (« apres_bascule »).
++func _jaune_permise(annonce := -1.0) -> bool:
+ 	var ecart: float = reglages["rythme"]["entre_deux_jaunes_s"]
+-	return minf(_depuis_jaune, _depuis_fantome) + float(reglages["rythme"]["annonce_s"]) >= ecart \
++	return minf(_depuis_jaune, _depuis_fantome) + (annonce if annonce >= 0.0 else float(reglages["rythme"]["annonce_s"])) >= ecart \
+ 		and _fantomes_jaunes().all(func(fantome: Fantome) -> bool:
+ 			return not fantome.en_attaque() and fantome.get_parent().avant_son_tour(fantome.element) >= ecart)
+ 
+@@ -778,11 +853,20 @@ func _fantome_permis(element: String) -> bool:
+ 
+ func _possible(attaque: String) -> bool:
+ 	var nom: String = _magie_de[attaque]
+-	return not _scelles.has(nom) and temps_libre() + float(reglages["bascule"]["retard_max_s"]) >= duree_de(attaque) \
++	# Une zone en deux coups (la croix) ne laisse pas de place à la jaune d'après la bascule.
++	if _doree_due and sorte_de(attaque) == "zone" and _temps_de(attaque).size() > 1:
++		return false
++	return not _scelles.has(nom) and temps_libre() + float(reglages["bascule"]["retard_max_s"]) >= _avant_la_lueur(attaque) \
+ 		and (not _fiche_de(attaque).get("sans_le_ver", false) or _ver_loin(duree_de(attaque))) \
+ 		and magies[nom].prete(attaque) and _laisse_une_issue(attaque)
+ 
+ 
++# Ce qui doit tomber avant la lueur de la bascule : tout, sauf pour la jaune d'après la bascule
++# (« apres_bascule ») : son premier coup, la bascule attend les autres (les deux griffes).
++func _avant_la_lueur(attaque: String) -> float:
++	return float(_temps_de(attaque)[0]) if _lente.has(attaque) else duree_de(attaque)
++
++
+ # Dur, mais toujours possible : il ne casse pas tout le sol qu'un joueur peut atteindre. Il
+ # essaie alors une autre zone, moins large. Sauf au dernier assaut, où certaines sont faites
+ # pour qu'on ne puisse presque plus en sortir.
+@@ -1019,6 +1103,7 @@ func _apres_la_bascule() -> void:
+ 	noter("bascule %d" % terrain.fois)
+ 	magies["ombre"].apres_la_bascule()
+ 	_entrer_sur_la_dalle()
++	_doree_due = bool(reglages["rythme"]["apres_bascule"]["duels"][phase()])
+ 	sol_parti("bascule")
+ 	moment = Moment.RETOMBE
+ 	# Sur du sol plein, même s'il n'y en a pas juste en face : lui ne tombe jamais.
