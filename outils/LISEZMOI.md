@@ -40,6 +40,7 @@ Choisir l’instrument d’après la question. Les résultats à distinguer sont
 | `poste/degager-liaison` | répare WSL quand les programmes de Windows ne répondent plus |
 | `depot/verifier_prive.py` | cherche clés, adresses et noms privés avant un enregistrement : ce dépôt est public |
 | `depot/lister_outils.py` | réécrit le tableau de tous les outils d'après leurs en-têtes ; `--verifier` signale un en-tête manquant |
+| `remerciements/fabriquer.py` | réécrit `REMERCIEMENTS.md` d'après les crédits d'`assets/` et dit quel auteur n'a pas de lien ou de licence ; `--verifier` dit s'il n'est plus à jour |
 | `banque/lister.py` | réécrit la liste de la banque (nom, auteur, licence, lien) d'après ses `SOURCES.md` |
 | `depot/controler_branche.py` | ce qu'une branche change, et ce qu'il faut regarder avant de la fusionner |
 | `depot/perdu_entre.py` | ce qu'une version a perdu ou gagné par rapport à une autre : systèmes, commandes, valeurs |

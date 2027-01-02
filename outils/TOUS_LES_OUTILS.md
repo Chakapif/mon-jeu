@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-526 outils, 1 sans en-tête.
+527 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -436,6 +436,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `quetes_c2/photos.gd` | Les sept choses de la route des quêtes 7 à 9, dans la vraie carte d'essai |
 | `reglages.py` | Les réglages du poste pour les outils en Python : lire("MON_JEU_CACHE"). |
 | `reglages.sh` | Lu par les outils en bash : les réglages du poste, sinon leurs valeurs habituelles (reglages.exemple). |
+| `remerciements/fabriquer.py` | fabriquer.py [--verifier] [--projet dossier] : écrit REMERCIEMENTS.md, à la racine, d'après les fichiers de crédits d'assets/ et outils/remerciements/auteurs.json. |
 | `remplacements/carre_uv.py` | carre_uv.py scan.gltf : le plus grand carré de pierre pleine dans l image du scan, pour peindre le dessous que mailles.py ferme |
 | `remplacements/mailles.py` | mailles.py (Blender) source.gltf sortie_dossier modeles.json [clé] : les remplaçants d'anciens modèles, tirés d'un scan |
 | `remplacements/objets.py` | objets.py (Blender) modeles.json famille sortie_dossier : les remplaçants d'objets peints (tonneau, caisse…), pris d'un modèle |

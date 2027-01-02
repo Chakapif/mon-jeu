@@ -68,6 +68,8 @@ Ce dépôt est un prototype écrit en GDScript : il sert à essayer vite. La V1 
 
 ## Licences et crédits
 
+**Merci** à tous ceux dont le travail est dans ce jeu : [`REMERCIEMENTS.md`](./REMERCIEMENTS.md).
+
 Le code est sous [GNU AGPL v3](LICENSE) : on peut le copier, le modifier et le redistribuer ; une version modifiée proposée à travers un réseau doit publier son code source.
 
 Les modèles, images, sons, musiques et polices gardent chacun leur licence. Certaines demandent de citer l'auteur, d'autres interdisent de vendre. Voir les [crédits des ressources](assets/CREDITS.md), les [auteurs des icônes](assets/icones/CREDITS.md) et le fichier de licence de chaque pack.
