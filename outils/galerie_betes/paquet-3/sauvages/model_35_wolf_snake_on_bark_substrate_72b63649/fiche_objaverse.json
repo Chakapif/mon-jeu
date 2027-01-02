@@ -1,0 +1,25 @@
+{
+ "uid": "72b63649525d43f3bbb9248b71ff401a",
+ "nom": "Model 35 - Wolf Snake on bark substrate",
+ "auteur": "DigitalLife3D",
+ "compte": "DigitalLife3D",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 4691438,
+ "gestes": 0,
+ "likes": 70,
+ "vues_sketchfab": 3194,
+ "adresse": "https://sketchfab.com/3d-models/72b63649525d43f3bbb9248b71ff401a",
+ "tags": [
+  "snake",
+  "snakes",
+  "reptiles",
+  "3d-model",
+  "photogrammetry"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 045)",
+ "sujet": "sauvages",
+ "ou_dans_le_jeu": "serpent sur une écorce, sous-bois humide, bord d'un marais",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

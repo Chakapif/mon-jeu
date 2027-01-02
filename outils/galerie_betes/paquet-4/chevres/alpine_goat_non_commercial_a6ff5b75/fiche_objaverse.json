@@ -1,0 +1,27 @@
+{
+ "uid": "a6ff5b75d81a40ffa6a9dc00481765c6",
+ "nom": "Alpine Goat (Non-commercial)",
+ "auteur": "Nyilonelycompany",
+ "compte": "Nyilonelycompany",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 34790,
+ "gestes": 1,
+ "likes": 71,
+ "vues_sketchfab": 3253,
+ "adresse": "https://sketchfab.com/3d-models/a6ff5b75d81a40ffa6a9dc00481765c6",
+ "tags": [
+  "goat",
+  "animals",
+  "myanmar",
+  "nyilonelycompany",
+  "armyanmar",
+  "google3d",
+  "alphine"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 005)",
+ "sujet": "chevres",
+ "ou_dans_le_jeu": "chèvre sur les rochers au-dessus du village ou dans l'enclos d'une ferme, animée",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

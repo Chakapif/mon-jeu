@@ -1,0 +1,30 @@
+{
+ "uid": "607d62b0b902405b98496453cd80c0d7",
+ "nom": "Yule Goat",
+ "auteur": "toendra",
+ "compte": "toendra",
+ "licence": "CC-BY 4.0",
+ "triangles": 91881,
+ "gestes": 0,
+ "likes": 1,
+ "vues_sketchfab": 116,
+ "adresse": "https://sketchfab.com/3d-models/607d62b0b902405b98496453cd80c0d7",
+ "tags": [
+  "goat",
+  "winter",
+  "christmas",
+  "thor",
+  "scandinavian",
+  "pagan",
+  "krampus",
+  "yuletide",
+  "yule",
+  "joulupukki"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 049)",
+ "sujet": "chevres",
+ "ou_dans_le_jeu": "bouc de paille tressée devant une maison du Nord, sur la place du village pendant la fête d'hiver",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
