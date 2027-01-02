@@ -1,0 +1,53 @@
+diff --git a/scripts/bdd/data/a_tester.json b/scripts/bdd/data/a_tester.json
+index ce464ed71..cb1218f70 100644
+--- a/scripts/bdd/data/a_tester.json
++++ b/scripts/bdd/data/a_tester.json
+@@ -628,6 +628,12 @@
+ 					"trace": "\\[siege\\] .*48 cavaliers derrière la crête",
+ 					"commande": "/nuit charge"
+ 				},
++				{
++					"id": "siege_derniere_charge",
++					"texte": "La dernière charge : derrière le roi, à cheval",
++					"trace": "\\[siege\\] .*la dernière charge : .* part à cheval",
++					"commande": "/derniere_charge"
++				},
+ 				{
+ 					"id": "siege_coffre",
+ 					"texte": "La nuit tenue : ouvre le coffre de l'aube",
+diff --git a/scripts/bdd/data/a_tester_details.json b/scripts/bdd/data/a_tester_details.json
+index df7577d83..461b76be4 100644
+--- a/scripts/bdd/data/a_tester_details.json
++++ b/scripts/bdd/data/a_tester_details.json
+@@ -98,6 +98,7 @@
+ 		"siege_breche": {"faire": "Recule vers la cour haute.", "regarder": "Le mur qui tombe."},
+ 		"siege_herse": {"faire": "Vite, les autres passent dessous.", "regarder": "La herse qui plie."},
+ 		"siege_porte": {"faire": "Tiens la grande salle, abats le chef.", "regarder": "Le chef est-il assez fort ?"},
++		"siege_derniere_charge": {"faire": "Reste derrière le roi, à cheval, à travers l'armée. Au milieu, tiens.", "regarder": "La traversée, l'encerclement, les cavaliers qui tombent, puis le cor à l'aube."},
+ 		"siege_charge": {"faire": "Regarde la crête quand le jour se lève.", "regarder": "La charge des cavaliers."},
+ 		"siege_coffre": {"faire": "Choisis une pièce parmi trois.", "regarder": "La récompense vaut-elle la nuit ?"},
+ 		"son_cor_des_morts": {"faire": "Clique et écoute le cor des morts.", "regarder": "Fait-il peur ?"},
+diff --git a/scripts/bdd/data/chat_lisible.json b/scripts/bdd/data/chat_lisible.json
+index 48926a361..6e648a65f 100644
+--- a/scripts/bdd/data/chat_lisible.json
++++ b/scripts/bdd/data/chat_lisible.json
+@@ -50,6 +50,7 @@
+ 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
+ 		"stop": {"famille": "combats", "exemple": "/stop"},
+ 		"nuit": {"famille": "combats", "exemple": "/nuit belier", "groupe": "lieu", "mots": {"nuit": "/nuit {suite}"}, "phrase": "au grand siège : la nuit repart de ce moment"},
++		"derniere_charge": {"famille": "combats", "exemple": "/derniere_charge", "groupe": "technique", "cachee": true, "phrase": "au grand siège : la nuit repart juste avant la dernière charge, derrière le roi"},
+ 		"histoire": {"famille": "deplacer", "exemple": "/histoire 5", "groupe": "lieu", "mots": {"histoire": "/histoire {suite}"}, "systeme": "histoire", "phrase": "au début d'une quête de l'histoire, avec le niveau et la mémoire du monde qui vont avec"},
+ 		"histoire_choix": {"famille": "reglages", "exemple": "/histoire_choix emmene", "groupe": "technique", "systeme": "histoire", "phrase": "choisit à la place du joueur, à une étape de choix de l'histoire"},
+ 		"histoire_passer": {"famille": "reglages", "exemple": "/histoire_passer", "groupe": "technique", "systeme": "histoire", "phrase": "l'étape en cours de l'histoire est faite"},
+diff --git a/scripts/grand_siege/carte.gd b/scripts/grand_siege/carte.gd
+index d4df272c0..7e14db671 100644
+--- a/scripts/grand_siege/carte.gd
++++ b/scripts/grand_siege/carte.gd
+@@ -28,6 +28,7 @@ func _enter_tree() -> void:
+ 	nuit = Nuit.new()
+ 	add_child(nuit)
+ 	nuit.add_child(Creux.new())  # le héros resté dans un creux : au journal
++	nuit.add_child(load("res://scripts/grand_siege/derniere_charge.gd").new())  # la dernière charge, avant l'aube
+ 
+ 
+ func _ready() -> void:

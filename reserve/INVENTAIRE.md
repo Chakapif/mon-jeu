@@ -22,3 +22,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
   - `creatures/elephant_afrique` — « African Elephant Bull - Rigged & Animated » (https://sketchfab.com/3d-models/african-elephant-bull-rigged-animated-436483857ce84c77bd0f6c76fb3d4d2d, https://animalanimator.com, https://animalanimator.com/the-ultimate-african-elephant-for-animal-animators/) : allégé, à sa vraie taille, images réduites, une ombre simple ajoutée, noms raccourcis ; forme, peau et gestes tels quels (`outils/elephant/alleger_elephant.py`, détail dans `creatures/elephant_afrique/License.txt`) | Animal Animator | CC-BY 4.0 | citer l'auteur, le titre, la page, les deux liens, la licence et les modifications, aussi dans le jeu distribué
   - L'éléphant d'Afrique (elephant_afrique.glb et les images elephant_afrique_*.webp)
+
+## siege-deux-temps-3
+- **Quoi** : siège : la dernière charge à cheval derrière le roi.
+- **D'où** : `chantier-siege-deux-temps-3`, commit a28e916af50fb3553843d93fb162fe3e9b2d56d2.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/grand_siege/cheval/SOURCES.md`, `scripts/bdd/data/mondes/grand_siege/derniere_charge.json`, `scripts/grand_siege/derniere_charge.gd`, `scripts/photo_derniere_charge.gd`, `scripts/test_derniere_charge.gd`.
+- **Changements** : `reserve/changements/siege-deux-temps-3.patch` (53 lignes). À relire et reposer à la main, pas à appliquer tel quel.
