@@ -98,6 +98,8 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 				return false
 			await _vivres.avant_le_combat(horloge)
 			_temps = float(horloge[0])
+			if not _vivant():
+				return false
 			_pretre = _messe.get("pretre")
 			_depart = _temps
 			var stats: Node = _heros.get_node("StatsVitales")
@@ -120,6 +122,8 @@ func debut(pilote: SceneTree, etape: Dictionary) -> bool:
 			var horloge := [_temps]
 			await _vivres.avant_le_combat(horloge)
 			_temps = float(horloge[0])
+			if not _vivant():
+				return false
 			_registre = Registre.new(MainsSouris.new(pilote), _messe)
 			if not _registre.la():
 				_noter("pas d'église sur cette carte : le pilote commun lit le registre")

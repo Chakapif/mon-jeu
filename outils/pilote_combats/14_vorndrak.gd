@@ -124,6 +124,8 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 			_noter("vers la rive : " + dit)
 	_temps = float(horloge[0])
 	_depart = _temps
+	if not _vivant():
+		return false
 	var stats: Node = _heros.get_node("StatsVitales")
 	_noter("étape %s : héros %d / %d, arme « %s »" % [_cle, stats.pv_courants, stats.pv_max, _arme()])
 	return true

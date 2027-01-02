@@ -103,6 +103,8 @@ func debut(pilote: SceneTree, _etape: Dictionary) -> bool:
 		_noter(await _vivres.ravitailler(horloge))
 	await _vivres.avant_le_combat(horloge)
 	_temps = float(horloge[0])
+	if not _vivres.heros_la():
+		return false
 	_echec = await _aller_au_lac(_cle)
 	if _echec == "":
 		_echec = await _attendre_les_dragons(_cle)

@@ -465,6 +465,9 @@ func _lancer() -> void:
 		_noter("horloge du monde : elle tourne, comme en jeu (imposee = 1)")
 	await _ouvrir_la_carte()
 	_dire_la_version()
+	if _partie_de_depart != "":
+		await _attendre(6.0)  # le temps que l'histoire remette chacun à sa place
+		_dire_les_services("partie rouverte")
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	_morts = plan.get("morts", [])
 	_pas_su = plan.get("pas_su", {})
@@ -3090,6 +3093,29 @@ func _garder_la_partie(numero: int, id_q := "") -> void:
 			f.close()
 	_noter("partie gardée après la quête %s : %s (%d octets)" % [id_q if id_q != "" else str(numero),
 		dossier.path_join("apres_%s.json" % (id_q if id_q != "" else "%02d" % numero)), lu.length()])
+	_dire_les_services("fin de %s" % (id_q if id_q != "" else str(numero)))
+
+
+## Qui vend (et quoi), qui entraîne, qui enchante : ceux qui sont là, et ce que le catalogue dit d'eux.
+## À la fin d'une quête, puis en rouvrant la partie : les deux doivent dire la même chose.
+func _dire_les_services(quand: String) -> void:
+	var rayons: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
+	var dits: PackedStringArray = []
+	for pnj: Node in get_nodes_in_group("pnj_amicaux"):
+		if not pnj is Node3D or not (pnj as Node3D).is_visible_in_tree():
+			continue
+		var id := str(pnj.get("id_pnj"))
+		var fiche: Dictionary = Catalogue.obtenir_pnj(id)
+		if fiche.get("marchand", false):
+			for rayon: Variant in rayons.get(id, ["sans rayon"]):
+				dits.append("%s vend %s" % [id, rayon])
+		for metier: String in ["maitre_d_armes", "enchanteur"]:
+			if fiche.get(metier, false):
+				dits.append("%s est %s" % [id, metier])
+	dits.sort()
+	var ligne := "SERVICES | %s | %s" % [quand, " ; ".join(dits) if not dits.is_empty() else "PERSONNE"]
+	print(ligne)
+	_noter(ligne)
 
 
 ## Une vieille partie : niveau 60, les anciennes quêtes rendues, sauvée et rouverte.
@@ -5976,6 +6002,15 @@ const PORTE_DE_GUERRE := [Vector3(-76.0, 1.0, -222.0), Vector3(-74.0, 0.0, -199.
 func _par_la_porte_de_guerre(vers: Vector3) -> bool:
 	if _sur_une_autre_carte() or _dans_un_monde():
 		return false
+	# Relevé au château, le but au nord : ce pays-là n'est posé qu'à 150 m de la porte, et avant, aucun chemin
+	# n'y mène. Il va d'abord à la porte, où le repère du jeu l'envoie (056113 : collé au mur, à 199 m d'elle).
+	var pays := get_first_node_in_group(&"pays_voisins")
+	if pays != null and not pays.est_la() and pays.chez_lui(vers) and not pays.chez_lui(_joueur.global_position) \
+			and _mene(_joueur.global_position, PORTE_DE_GUERRE[1]):
+		_retour.assign([PORTE_DE_GUERRE[1]])
+		_retour_pour = vers
+		_noter("aucun chemin d'ici vers %s, le pays du nord n'est pas posé : d'abord la porte de guerre, %s" % [_arrondi(vers), _arrondi(PORTE_DE_GUERRE[1])])
+		return true
 	for bouts: Array in [PORTE_DE_GUERRE, [PORTE_DE_GUERRE[1], PORTE_DE_GUERRE[0]]]:
 		if _mene(_joueur.global_position, bouts[0]) and _mene(bouts[1], vers):
 			_retour.assign(bouts)

@@ -175,9 +175,19 @@ func avant_le_combat(secondes: Array) -> void:
 	for quoi in ["equiper", "manger"]:
 		var parti: bool = s_equiper_si_mieux(false) if quoi == "equiper" else manger_si_il_faut(false, 0.95)
 		while parti and _etat != "":
+			if not heros_la():
+				# Mort à table : la carte se recharge et ce héros disparaît. Sans cet arrêt, la boucle ne finit
+				# jamais, avec une erreur par image (056151 : 6 490 218 en neuf heures).
+				_etat = ""
+				_noter("mort avant le combat : il ne mange plus")
+				return
 			image(false)
 			await _mains.image_suivante()
 			secondes[0] = float(secondes[0]) + 1.0 / 60.0
+
+
+func heros_la() -> bool:
+	return is_instance_valid(_heros) and _heros.is_inside_tree() and _heros.get_node("CombatJoueur").est_vivant()
 
 
 func occupe() -> bool:
