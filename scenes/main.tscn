@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/bulle_ennemis.gd" id="9_bulle"]
 [ext_resource type="PackedScene" path="res://scenes/decors_collines.tscn" id="7_collines"]
 [ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="7_ennemi"]
+[ext_resource type="Script" path="res://scripts/bulle_decor.gd" id="11_bulle_decor"]
 [ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="9_minimap"]
 [ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="10_carte"]
 
@@ -91,6 +92,9 @@ id_pnj = "squelette_guerrier"
 
 [node name="BulleEnnemis" type="Node3D" parent="."]
 script = ExtResource("9_bulle")
+
+[node name="BulleDecor" type="Node" parent="."]
+script = ExtResource("11_bulle_decor")
 
 [node name="Pnjs" type="Node3D" parent="."]
 
