@@ -111,10 +111,10 @@ static func _cause(bilan: Dictionary) -> String:
 	if bilan["genre"] == "chateau":
 		return "%s. %s." % [Assaut.mot("tombe"), Assaut.mot("partie_finie")]
 	if bilan["genre"] == "foule":
-		return "Tué par : une foule de %d squelettes" % bilan["autour"]
+		return "Tué par : " + Assaut.mot("foule") % bilan["autour"]
 	var dit: String = bilan["cause"] if bilan["cause"] != "" else "on ne sait pas quoi"
 	if bilan["autour"] > 1:
-		dit += ", avec %d squelettes autour de toi" % bilan["autour"]
+		dit += Assaut.mot("autour") % bilan["autour"]
 	return "Tué par : " + dit
 
 
@@ -134,7 +134,7 @@ func _construire(bilan: Dictionary, record: Dictionary, moquerie: String) -> voi
 	if bilan["victoire"]:
 		_ligne(colonne, "VICTOIRE", 60, OR)
 	else:
-		_ligne(colonne, "VAGUE %d" % bilan["vague"] if bilan["vague"] > 0 else "AVANT LA PREMIÈRE VAGUE", 60, Color.WHITE)
+		_ligne(colonne, Assaut.mot("titre") % bilan["vague"] if bilan["vague"] > 0 else Assaut.mot("avant_la_premiere"), 60, Color.WHITE)
 		_ligne(colonne, _cause(bilan), 28, ROUGE)
 	var chiffres := ["Ennemis tués : %d" % bilan["tues"], "Temps : %s" % duree(bilan["temps_s"])]
 	if bilan["foule"] > 0:
@@ -147,7 +147,7 @@ func _construire(bilan: Dictionary, record: Dictionary, moquerie: String) -> voi
 	elif Assaut.bat(bilan, record):
 		_ligne(colonne, "Nouveau record !", 30, OR)
 	if not record.is_empty() and (bilan["essai"] or not Assaut.bat(bilan, record)):
-		var ancien := "Record : vague %d, %d ennemis, %s" % [record["vague"], record["tues"], duree(record["temps_s"])]
+		var ancien := Assaut.mot("record") % [record["vague"], record["tues"], duree(record["temps_s"])]
 		if int(record.get("foule", 0)) > 0:
 			ancien += "   ·   Coup de foule : %d" % record["foule"]
 		_ligne(colonne, ancien, 22, GRIS)

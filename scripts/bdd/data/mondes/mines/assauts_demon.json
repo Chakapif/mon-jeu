@@ -1,0 +1,4 @@
+{
+	"_": "Agent « démon ». Ses réglages, lus dans scripts/mines/demon.gd par Assaut.reglages()[\"demon\"]. place : le nom de son lieu dans lieux.json. apres_la_vague : il vient quand le dernier ennemi de cette vague est mort.",
+	"demon": { "fiche": "demon_des_mines", "place": "demon", "apres_la_vague": 10 }
+}

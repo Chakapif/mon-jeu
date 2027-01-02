@@ -1,0 +1,13 @@
+[
+	{
+		"id": "pnj_villageoise",
+		"nom": "Brugnon le fossoyeur",
+		"description": "Un nain qui creuse des tombes. Il avait déjà pris tes mesures.",
+		"modele": "res://scenes/mines/nain.tscn"
+	},
+	{
+		"id": "pnj_marchand",
+		"nom": "Gaspard le marchand",
+		"description": "Il a suivi l'odeur de l'or jusque sous la montagne."
+	}
+]
