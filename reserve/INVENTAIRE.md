@@ -189,3 +189,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-mesure-memoire-depart`, commit 9acc5b408c45ad2a832deadcd046d6a6d46e03cf.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/serveur/memoire_depart.gd`.
+
+## dessins
+- **Quoi** : mesure des dessins et de la pose du Nord.
+- **D'où** : `chantier-dessins`, commit 044cf8dc49f89bfd19d4e29c922b2412719735af.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/rendu/mesure_dessins.gd`, `outils/rendu/mesure_nord.gd`.
