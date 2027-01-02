@@ -208,3 +208,8 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/serveur/NEBULA.md`, `outils/serveur/nebula`, `outils/serveur/nebula-serveur/cage`, `outils/serveur/nebula-serveur/dans-cage/godot-tour`, `outils/serveur/nebula-serveur/detache`, `outils/serveur/nebula-serveur/jeu.py`, `outils/serveur/nebula-serveur/limites`.
 - **Changements** : `reserve/changements/outils-serveur.patch` (115 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## agents-serveur
+- **Quoi** : lancer et suivre des agents sur le serveur.
+- **D'où** : `chantier-agents-serveur`, commit bbb736d9493f1d6fb0ce4784ce38e2ee3201318f.
+- **Essayé** : pas sur le main du 2 janvier.
