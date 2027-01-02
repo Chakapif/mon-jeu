@@ -1,0 +1,28 @@
+{
+	"_aide": "Un thème = une entrée ici et une ressource .tres. 'police' est facultative.",
+	"par_defaut": "bois",
+	"variantes": {
+		"BarrePV": "BarreVie",
+		"BarreMana": "BarreMana",
+		"BarreExperience": "BarreExperience",
+		"BarreReputation": "BarreReputation",
+		"PV": "BarreVie"
+	},
+	"themes": [
+		{
+			"id": "bois",
+			"nom": "Bois et parchemin",
+			"theme": "res://themes/bois.tres"
+		},
+		{
+			"id": "pierre",
+			"nom": "Pierre et métal",
+			"theme": "res://themes/pierre.tres"
+		},
+		{
+			"id": "sobre",
+			"nom": "Sobre",
+			"theme": "res://themes/sobre.tres"
+		}
+	]
+}
