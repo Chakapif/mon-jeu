@@ -1,0 +1,27 @@
+{
+ "uid": "3bbac28fecde437f8af01543abfbbe62",
+ "nom": "Dom Utka | Domestic duck",
+ "auteur": "darwinmuseum.ru",
+ "compte": "darwinmuseum.ru",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 148424,
+ "gestes": 0,
+ "likes": 28,
+ "vues_sketchfab": 1654,
+ "adresse": "https://sketchfab.com/3d-models/3bbac28fecde437f8af01543abfbbe62",
+ "tags": [
+  "bird",
+  "birds",
+  "duck",
+  "museum",
+  "domestic-duck",
+  "ixobrychus-minutus",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 029)",
+ "sujet": "volaille",
+ "ou_dans_le_jeu": "canard de basse-cour dans la cour de la ferme ou près de la mare",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

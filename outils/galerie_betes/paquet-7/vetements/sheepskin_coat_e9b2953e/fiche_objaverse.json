@@ -1,0 +1,24 @@
+{
+ "uid": "e9b2953e3f70476bb3a5d85f0e0dfc9b",
+ "nom": "Sheepskin coat",
+ "auteur": "Virtual Museums of Małopolska",
+ "compte": "WirtualneMuzeaMalopolski",
+ "licence": "CC0",
+ "triangles": 478269,
+ "gestes": 0,
+ "likes": 101,
+ "vues_sketchfab": 2474,
+ "adresse": "https://sketchfab.com/3d-models/e9b2953e3f70476bb3a5d85f0e0dfc9b",
+ "tags": [
+  "clothes",
+  "tatra",
+  "highlanders",
+  "xix-century"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 037)",
+ "sujet": "vetements",
+ "ou_dans_le_jeu": "manteau en peau de mouton d'un berger, pendu dans une maison du Nord ou porté par un villageois",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

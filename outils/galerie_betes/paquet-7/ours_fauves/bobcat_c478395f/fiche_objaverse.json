@@ -1,0 +1,24 @@
+{
+ "uid": "c478395f3d5f4effa62224aadf2bb89c",
+ "nom": "Bobcat",
+ "auteur": "Innovation Studio",
+ "compte": "cmp_innovation_studio",
+ "licence": "CC-BY 4.0",
+ "triangles": 34611,
+ "gestes": 0,
+ "likes": 25,
+ "vues_sketchfab": 1412,
+ "adresse": "https://sketchfab.com/3d-models/c478395f3d5f4effa62224aadf2bb89c",
+ "tags": [
+  "bobcat",
+  "museum",
+  "naturalhistory",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 042)",
+ "sujet": "ours_fauves",
+ "ou_dans_le_jeu": "lynx couché sur une branche ou un rocher de la forêt profonde",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
