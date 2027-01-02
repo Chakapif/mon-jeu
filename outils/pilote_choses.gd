@@ -299,8 +299,9 @@ func _reparer(objet: String, pres_de: Vector3, limite: float) -> void:
 # --- Les étapes ------------------------------------------------------------------------------
 
 ## Quête 10 : payer Thibault. Trop pauvre (ou il ne prend pas) : dire à Roland qu'on s'en passe.
+## « sans_mercenaires=1 » : il les refuse tout de suite, comme un joueur avare ; Thibault meurt alors dans la brèche.
 func _mercenaires(_etape: Dictionary) -> void:
-	for qui: String in ["thibault", "thibault", "roland"]:
+	for qui: String in (["roland", "roland"] if "sans_mercenaires=1" in OS.get_cmdline_user_args() else ["thibault", "thibault", "roland"]):
 		if _arret():
 			return
 		var lui: Node3D = p._pnj(load("res://scripts/histoire/recit.gd").pnj_de(qui))

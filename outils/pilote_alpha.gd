@@ -3112,6 +3112,13 @@ func _dire_les_services(quand: String) -> void:
 		for metier: String in ["maitre_d_armes", "enchanteur"]:
 			if fiche.get(metier, false):
 				dits.append("%s est %s" % [id, metier])
+		# Celui qui fait aussi le métier d'un mort (un bouton chez lui), et la place d'un mort où son métier s'ouvre.
+		for metier: Array in root.get_node("Histoire").reprise(pnj).get("metiers", []):
+			if str(metier[2].get("id_pnj")) != id:
+				dits.append("%s reprend %s de %s" % [id, metier[1], metier[2].get("id_pnj")])
+	for place: Node in get_nodes_in_group(load("res://scripts/touche_fouiller.gd").GROUPE):
+		if place.get("fiche") is Dictionary and place.get("fiche").has("ouvre"):
+			dits.append("%s ouvre %s" % [place.get("fiche").get("nom", "?"), place.get("fiche")["ouvre"][1]])
 	dits.sort()
 	var ligne := "SERVICES | %s | %s" % [quand, " ; ".join(dits) if not dits.is_empty() else "PERSONNE"]
 	print(ligne)
