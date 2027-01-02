@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-525 outils, 1 sans en-tête.
+526 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -14,6 +14,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `armes/marteler.py` | Refait l'acier du marteau de guerre d'Isaure : martelé, sombre, usé aux arêtes ; et amincit son manche. |
 | `attentes_roi_dechu.py` | Compose les attentes du Sorcier : assets/boss_final/roi_dechu/attentes.glb. |
 | `balayer_chemins.gd` | Où les ennemis se coincent, sur toute la carte d'essai |
+| `banque/lignes_sautees.py` | Ce que les deux listes fabriquées (assets/CATALOGUE.md et outils/banque/LISTE.md) laissent de côté. |
 | `banque/lister.py` | Écrit la liste de la banque (pack, nom, auteur, licence, lien) d'après les SOURCES.md de banque/, sans ouvrir un modèle. |
 | `beaux_sorts/photos.gd` | Quatre photos des beaux sorts dans la vraie carte d'essai, puis la planche qui les réunit : feu dans la main, explosion, foudre dans la main, éclair. |
 | `benkei/alleger.py` | alleger.py <motif dans $BANQUE> <sortie.glb> [triangles 250000] [image 2048] : ouvre le .zip s'il le faut, simplifie, images en WebP, un seul .glb sans extension de compression |

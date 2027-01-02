@@ -326,14 +326,6 @@ Licence : par fichier, voir `assets/enchanteresse/lutrin/SOURCES.md`. 1 modèles
 
 - Utilisé dans le jeu (glb) : `lutrin`
 
-### `assets/epave`
-
-Licence : voir `assets/epave/LICENSE.txt`. 1 modèles, dont 1 utilisés.
-
-#### Objets (1)
-
-- Utilisé dans le jeu (glb) : `epave`
-
 ### `assets/gare`
 
 Licence : par fichier, voir `assets/gare/SOURCES.md`. 17 modèles, dont 17 utilisés.
@@ -860,14 +852,6 @@ Licence : par fichier, voir `assets/reperes/SOURCES.md`. 2 modèles, dont 2 util
 
 - Utilisé dans le jeu (glb) : `reine_voilee`, `reine_voilee_loin`
 
-### `assets/soldat`
-
-Licence : MIT. 3 modèles, dont 3 utilisés.
-
-#### Objets (3)
-
-- Utilisé dans le jeu (glb) : `carabine`, `fusil_et_bras`, `precision`
-
 ### `assets/the_dark_mod/epaves`
 
 Licence : par fichier, voir `assets/the_dark_mod/epaves/SOURCES.md`. 2 modèles, dont 2 utilisés.
@@ -1384,7 +1368,7 @@ Licence : par fichier, voir `banque/sketchfab/garlon/SOURCES.md`. 2 modèles, do
 | `assets/heros_realiste` | images | 6 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/heros_realiste/License.txt`) |
 | `assets/histoire/ombres` | images | 5 | 0 | par fichier, voir `assets/histoire/ombres/SOURCES.md` |
 | `assets/icones/ameliorations` | images | 17 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/capacites` | images | 10 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/capacites` | images | 9 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/classes` | images | 5 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/jeu` | images | 1 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
@@ -1451,7 +1435,6 @@ Licence : par fichier, voir `banque/sketchfab/garlon/SOURCES.md`. 2 modèles, do
 | `assets/quaternius/rodeur` | images | 8 | 0 | CC0 |
 | `assets/quaternius/sorcier` | images | 1 | 0 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/reperes` | images | 6 | 0 | par fichier, voir `assets/reperes/SOURCES.md` |
-| `assets/soldat` | images | 6 | 0 | MIT |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/coeur` | sons | 1 | 0 | CC0 |
 | `assets/sons/gong` | sons | 2 | 0 | CC0 |

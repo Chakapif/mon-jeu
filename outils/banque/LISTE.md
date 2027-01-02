@@ -4,7 +4,7 @@
 corriger le `SOURCES.md` du pack puis relancer. Les modèles ne sont jamais listés ici que par leur nom ; la
 licence qui fait foi est celle de la page d'origine. Un « ? » : la source ne le dit pas, à lire.
 
-37 packs, 713 lignes, 9 à compléter.
+36 packs, 710 lignes, 9 à compléter.
 
 | Pack | Nom | Auteur | Licence | Lien |
 |---|---|---|---|---|
@@ -20,9 +20,6 @@ licence qui fait foi est celle de la page d'origine. Un « ? » : la source ne l
 | `camp` | pierres du foyer (modèle) | Sebastian Platen | CC0 | https://polyhaven.com/a/stone_fire_pit |
 | `effets/cercle_de_lances` | Cercle de lances basses | fait pour le jeu | celle du jeu | — |
 | `effets/orbe_du_vide` | L'orbe du vide | fait pour le jeu | celle du jeu | — |
-| `freesound/sons-remplaces` | Airsoft GBB-r M4 | IlDucci | CC-BY 3.0 | https://freesound.org/s/198952/ |
-| `freesound/sons-remplaces` | Shell_.30-06_Winchester_01.wav | CGEffex | CC-BY 3.0 | https://freesound.org/s/158993/ |
-| `freesound/sons-remplaces` | Shell_.30-06_Winchester_03.wav | CGEffex | CC-BY 3.0 | https://freesound.org/s/158997/ |
 | `maison-torchis` | torchis (une bande de l'image) | Rob Tuytel | CC0 | https://polyhaven.com/a/yellow_plaster_02 |
 | `maison-torchis` | chaume | Rob Tuytel, Dimitrios Savva | CC0 | https://polyhaven.com/a/thatch_roof_angled |
 | `mesh2motion/cheval` | Cheval et gestes de cheval de Mesh2Motion : licence relue le 30/12/2026 | Mesh2Motion et ses contributeurs | CC0 | https://github.com/Mesh2Motion/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/horse |
