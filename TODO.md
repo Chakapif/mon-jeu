@@ -10,16 +10,17 @@
 - **Vorndrak** est parfois caché par le décor pendant le duel des dragons.
 - **Gardiens des îles** : au niveau 1, ils tombent trop vite au bâton et trop lentement à l'épée ; plus tard, trop vite. Monter les six îles est un peu long.
 - **Combat final** : l'orbe du Sorcier est coupé à plat par le sol ; un joueur maladroit bat trop souvent le Griffon. Le reste à regarder est dans [BOSS_FINAL.md](BOSS_FINAL.md#à-regarder-en-essayant).
-- **Château** : un ennemi peut se coincer devant le donjon ; deux ferrures de portes sont toutes noires.
+- **Château** : un ennemi peut se coincer devant le donjon, sans bloquer la vague : loin des yeux du héros, il est ramené (`vagues.gd`) ; deux ferrures de portes sont toutes noires.
 - **Obstacles** : en courant droit, le héros bute sur une quarantaine d'endroits hors de la zone des combats (`test_obstacles.gd`) : surtout des tombes, l'épave, le train et des rebords de moins de 60 cm.
 - **Objets** : cinq os de métier tombent par terre en image plate ; les cinq images de nourriture sont des dessins simples.
-- **Maëlle**, fin de la quête 1 : un clic droit pendant qu'elle marche n'a rien fait, une fois.
+- **Maëlle**, fin de la quête 1 : un clic droit pendant qu'elle marche n'a rien fait, une fois. Elle vient jusqu'au héros, et répond une fois arrivée.
 - **Carcasse du phare** : un modèle très lourd, vu de loin aussi.
 
 ## Priorités techniques
 
 Pour l'alpha, les plus utiles d'abord.
 
+- [ ] **Jamais vus dans une partie jouée**, à regarder avant de les reprendre : la gare et le train, les pioches et haches de qualité, le lit et le coffre de la maison, le plongeon, les objets à lancer, les potions rouge et bleue, les quatre potions à effet, la haute lande, l'herbe sèche.
 - [ ] **Retour du siège.** Séparer chargement, catalogue, navigation, décor et première image qui accepte les commandes ; mesurer à froid puis à chaud sur la même machine. L'objectif est de [5 s au plus](docs/PRE_ALPHA_FINIE.md).
 - [ ] **Ancienne partie de la version c.** Niveau 60, 20 talents : la vie maximale est passée de 7 200 à 8 280 à la réouverture. Comparer sur une copie vie de base, équipement, effets et talents avant et après [relecture](scripts/README_donnees.md). `test_talents_rouverts.gd` ne couvre pas ce cas.
 - [ ] **Navire.** Comparer sa première arrivée et les suivantes ; préparer le modèle dès l'annonce si la lecture domine.
@@ -29,8 +30,6 @@ Pour l'alpha, les plus utiles d'abord.
 - [ ] **Jeanzantest.** Huit instances encore enregistrées à la fermeture : comparer la mémoire après chaque cycle accueil, partie, accueil.
 - [ ] **Doublons.** Les trois versions de `_fermer_les_autres()`, puis les cinq modèles du village ([relevé des copies](docs/doublons.md)).
 - [ ] **Outils.** [verifier_monde.gd](outils/verifier_monde.gd#L370) annonce une bande libre de 4 m autour du couloir, mais vérifie seulement que rien n'en touche l'axe : aligner le libellé et le seuil. [verifier_terrain.gd](outils/verifier_terrain.gd#L78) ne compare pas les couleurs.
-
-Jamais vus en partie, à regarder avant de les reprendre dans l'alpha : la gare et le train, les pioches et haches de qualité, le lit et le coffre de la maison, le plongeon, les objets à lancer, les potions, la haute lande et l'herbe sèche.
 
 ## Carte de jeu (Chakapif)
 
