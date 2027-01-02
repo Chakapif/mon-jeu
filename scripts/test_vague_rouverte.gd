@@ -59,8 +59,8 @@ func _lancer() -> void:
 	var seule := VagueSeule.new(vagues)
 	vagues.add_child(seule)
 	var porte := Porte.new()
-	porte.set_process(false)
 	carte.add_child(porte)
+	porte.set_process(false)  # pas d'histoire ici : on ne lui demande que visee()
 
 	_verifier(horloge.en_cours() == "vagues", "la partie est rouverte pendant les signes")
 	var visee: Dictionary = porte.visee()
