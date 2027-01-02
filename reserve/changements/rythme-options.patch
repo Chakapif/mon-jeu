@@ -1,0 +1,147 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index 47f0ae9d0..6ce6231a2 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -3706,7 +3706,7 @@ Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un
+ 
+ Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Trois niveaux : Haute (high), la plus nette ; Moyenne (middle), équilibrée ; Basse (low), la plus fluide. Au départ : Haute. Le choix reste d'une partie à l'autre.
+ 
+-- **Où** : Échap > Options, partout sur la carte d'essai ; F1 aussi, avec le rythme.
++- **Où** : Échap > Options, partout sur la carte d'essai ; F1 aussi.
+ - **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, Échap > Options, « Qualité de l'image » : comparer Haute et Basse sur les branches et l'herbe. Dans F1, « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
+ - **Pour le mettre dans le jeu** : Ajouter "jeu" à "reglages_image" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+ 
+diff --git a/scripts/bdd/data/fiches_essais/reglages_image.json b/scripts/bdd/data/fiches_essais/reglages_image.json
+index af0066b88..92afc3f97 100644
+--- a/scripts/bdd/data/fiches_essais/reglages_image.json
++++ b/scripts/bdd/data/fiches_essais/reglages_image.json
+@@ -2,7 +2,7 @@
+ 	"id": "reglages_image",
+ 	"nom": "Qualité et rythme de l'image",
+ 	"description": "Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Trois niveaux : Haute (high), la plus nette ; Moyenne (middle), équilibrée ; Basse (low), la plus fluide. Au départ : Haute. Le choix reste d'une partie à l'autre.",
+-	"ou": "Échap > Options, partout sur la carte d'essai ; F1 aussi, avec le rythme.",
++	"ou": "Échap > Options, partout sur la carte d'essai ; F1 aussi.",
+ 	"lieu": null,
+ 	"comment": "Agrandir la fenêtre, aller en forêt, Échap > Options, « Qualité de l'image » : comparer Haute et Basse sur les branches et l'herbe. Dans F1, « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.",
+ 	"trace": "\\[image\\] (finesse|qualité|rythme) :",
+diff --git a/scripts/bdd/data/reglages_image.json b/scripts/bdd/data/reglages_image.json
+index 93400f59c..02118d789 100644
+--- a/scripts/bdd/data/reglages_image.json
++++ b/scripts/bdd/data/reglages_image.json
+@@ -10,9 +10,9 @@
+ 	],
+ 	"_rythmes": "« synchro » : chaque image attend l'écran ; en retard d'un rien, elle attend le tour suivant. Sans elle, l'image sort dès qu'elle est prête, au plus « au_plus » fois par seconde (0 : sans limite) ; elle peut se couper en deux quand on tourne vite.",
+ 	"rythmes": [
+-		{ "id": "ecran", "nom": "Suivre l'écran", "synchro": true, "au_plus": 0 },
+-		{ "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60 },
+-		{ "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0 }
++		{ "id": "ecran", "nom": "Suivre l'écran", "aide": "jamais coupée en deux", "synchro": true, "au_plus": 0 },
++		{ "id": "libre_60", "nom": "Sans attendre, 60 au plus", "aide": "plus fluide si l'ordinateur peine", "synchro": false, "au_plus": 60 },
++		{ "id": "libre", "nom": "Sans attendre, sans limite", "aide": "le plus d'images possible", "synchro": false, "au_plus": 0 }
+ 	],
+ 	"_ombres": "CHOIX PROVISOIRE du 31/12 : « Ombres » dans Échap > Options. « reduites » d'office ; « avant » rend exactement les ombres d'avant (soleil : ambiance.json, « ombres_au_loin », même id ; lampes : lumieres_a_ombre.json, à la carte suivante). Carte d'essai seulement : les autres cartes gardent leurs ombres.",
+ 	"ombres": [
+diff --git a/scripts/menu_pause.gd b/scripts/menu_pause.gd
+index c67cd587a..94d10f03c 100644
+--- a/scripts/menu_pause.gd
++++ b/scripts/menu_pause.gd
+@@ -111,9 +111,9 @@ func _creer_les_options(cadre: Control, image: Node) -> void:
+ 	if ThemeInterface.actif():
+ 		_creer_les_styles()
+ 	if image != null:
+-		_creer_la_qualite(image)
+-		if ReglagesImage.listes.has("ombres"):
+-			_creer_les_ombres(image)
++		_creer_un_choix(image, "finesses", "Qualité de l'image", "Qualite", "Qualite_")
++		_creer_un_choix(image, "rythmes", "Rythme des images", "Rythme", "Rythme_")
++		_creer_un_choix(image, "ombres", "Ombres", "Ombres", "OmbresImage_")
+ 		_options.add_child(RelanceRendu.creer_le_reglage(get_node("/root/Debug")))
+ 	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
+ 		_options.add_child(AfficheFps.case())
+@@ -152,43 +152,25 @@ func _creer_les_styles() -> void:
+ 		habillage.change.connect(func(id: String) -> void: bouton.set_pressed_no_signal(id == style["id"]))
+ 
+ 
+-# Les niveaux côte à côte, chacun avec ce qu'il fait ; F1 les propose aussi.
+-func _creer_la_qualite(image: Node) -> void:
+-	_titre("Qualité de l'image")
+-	var rangee := HBoxContainer.new()
+-	rangee.name = "Qualite"
+-	rangee.add_theme_constant_override("separation", 8)
+-	_options.add_child(rangee)
+-	var groupe := ButtonGroup.new()
+-	for niveau: Dictionary in ReglagesImage.listes["finesses"]:
+-		var bouton := _bouton(rangee, "%s\n%s" % [niveau["nom"], niveau["aide"]], image.choisir.bind("finesses", niveau["id"]))
+-		bouton.name = "Qualite_" + niveau["id"]
+-		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+-		bouton.toggle_mode = true
+-		bouton.button_group = groupe
+-		bouton.set_pressed_no_signal(niveau["id"] == image.choisi("finesses"))
+-		image.change.connect(func(sorte: String, id: String) -> void:
+-			if sorte == "finesses":
+-				bouton.set_pressed_no_signal(id == niveau["id"]))
+-
+-
+-# Les ombres : un seul réglage, à côté de la qualité.
+-func _creer_les_ombres(image: Node) -> void:
+-	_titre("Ombres")
++# Les choix d'une liste de reglages_image.json côte à côte, chacun avec ce qu'il fait ; F1 les propose aussi.
++func _creer_un_choix(image: Node, sorte: String, titre: String, nom: String, debut: String) -> void:
++	if not ReglagesImage.listes.has(sorte):
++		return
++	_titre(titre)
+ 	var rangee := HBoxContainer.new()
+-	rangee.name = "Ombres"
++	rangee.name = nom
+ 	rangee.add_theme_constant_override("separation", 8)
+ 	_options.add_child(rangee)
+ 	var groupe := ButtonGroup.new()
+-	for niveau: Dictionary in ReglagesImage.listes["ombres"]:
+-		var bouton := _bouton(rangee, "%s\n%s" % [niveau["nom"], niveau["aide"]], image.choisir.bind("ombres", niveau["id"]))
+-		bouton.name = "OmbresImage_" + niveau["id"]
++	for niveau: Dictionary in ReglagesImage.listes[sorte]:
++		var bouton := _bouton(rangee, "%s\n%s" % [niveau["nom"], niveau["aide"]], image.choisir.bind(sorte, niveau["id"]))
++		bouton.name = debut + niveau["id"]
+ 		bouton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ 		bouton.toggle_mode = true
+ 		bouton.button_group = groupe
+-		bouton.set_pressed_no_signal(niveau["id"] == image.choisi("ombres"))
+-		image.change.connect(func(sorte: String, id: String) -> void:
+-			if sorte == "ombres":
++		bouton.set_pressed_no_signal(niveau["id"] == image.choisi(sorte))
++		image.change.connect(func(laquelle: String, id: String) -> void:
++			if laquelle == sorte:
+ 				bouton.set_pressed_no_signal(id == niveau["id"]))
+ 
+ 
+diff --git a/scripts/reglages_image.gd b/scripts/reglages_image.gd
+index 27711e7dd..8b3010890 100644
+--- a/scripts/reglages_image.gd
++++ b/scripts/reglages_image.gd
+@@ -2,8 +2,8 @@ extends Node
+ ## =============================================================================
+ ## reglages_image.gd — Qualité et rythme de l'image, au choix du joueur
+ ## =============================================================================
+-## Système « reglages_image », créé par main.gd. La qualité se choisit dans Échap > Options
+-## (menu_pause.gd) et dans F1, le rythme dans F1 ; les choix proposés sont dans
++## Système « reglages_image », créé par main.gd. La qualité, le rythme et les ombres se choisissent dans
++## Échap > Options (menu_pause.gd) et dans F1 ; les choix proposés sont dans
+ ## bdd/data/reglages_image.json. Ils restent dans user://reglages.cfg, à côté des volumes,
+ ## d'une partie à l'autre. Qui n'a rien choisi a ceux de « depart ».
+ ##
+diff --git a/scripts/test_reglages_image.gd b/scripts/test_reglages_image.gd
+index c16dcd70a..5a610e7aa 100644
+--- a/scripts/test_reglages_image.gd
++++ b/scripts/test_reglages_image.gd
+@@ -122,6 +122,11 @@ func _essayer_le_menu(image: Node) -> void:
+ 	# Les ombres : un seul réglage, réduites d'office, celles d'avant à un clic.
+ 	var Ambiance: GDScript = load("res://scripts/ambiance.gd")
+ 	var Lampes: GDScript = load("res://scripts/lumieres_a_ombre.gd")
++	var libre: Button = menu._options.get_node("Rythme/Rythme_libre_60")
++	libre.pressed.emit()
++	_verifier(image.choisi("rythmes") == "libre_60" and Engine.max_fps == 60, "le rythme se choisit aussi dans Échap > Options")
++	image.choisir("rythmes", "ecran")
++	_verifier((menu._options.get_node("Rythme/Rythme_ecran") as Button).button_pressed, "et le menu montre le rythme en place")
+ 	var ombres: Array = menu._options.get_node("Ombres").get_children()
+ 	_verifier(ombres.size() == Reglages.listes["ombres"].size() and image.choisi("ombres") == Reglages.listes["depart"]["ombres"]
+ 		and Ambiance.ombres_choisies == image.choisi("ombres"), "Ombres : %d choix, « %s » d'office" % [ombres.size(), image.choisi("ombres")])
