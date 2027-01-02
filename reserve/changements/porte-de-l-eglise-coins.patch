@@ -1,0 +1,104 @@
+diff --git a/scripts/lieux/eglise/nef.gd b/scripts/lieux/eglise/nef.gd
+index 54c8e0d3a..1fe6f1710 100644
+--- a/scripts/lieux/eglise/nef.gd
++++ b/scripts/lieux/eglise/nef.gd
+@@ -10,6 +10,7 @@ extends Node3D
+ const Calques := preload("res://scripts/calques.gd")
+ const BOIS := preload("res://assets/chateau_nord/bois_sans_uv.tres")
+ const EPAIS := 0.3  # m : murs et plancher
++const ARRONDI_M := 0.15  # m : le rayon des coins du passage, côté salle
+ 
+ var _reuni := SurfaceTool.new()
+ var _corps := StaticBody3D.new()
+@@ -39,17 +40,50 @@ func batir(f: Dictionary) -> void:
+ 	_piliers(f, haut)
+ 
+ 
+-# Deux pans de part et d'autre du passage, un linteau au-dessus.
++# Deux pans de part et d'autre du passage, un linteau au-dessus. Le passage qu'on touche
++# (« choc_largeur_m ») est plus large que celui qu'on voit : rien n'y accroche l'épaule.
+ func _mur_de_la_porte(f: Dictionary, long: float, large: float, haut: float) -> void:
+ 	var x: float = f["porte"]["x"]
+-	var l: float = f["porte"]["largeur_m"]
+ 	var h: float = f["porte"]["hauteur_m"]
+ 	var z := large / 2.0 + EPAIS / 2.0
+ 	var gauche := -long / 2.0 - EPAIS
+ 	var droite := long / 2.0 + EPAIS
+-	_boite(Vector3((gauche + x - l / 2.0) / 2.0, haut / 2.0, z), Vector3(x - l / 2.0 - gauche, haut, EPAIS))
+-	_boite(Vector3((droite + x + l / 2.0) / 2.0, haut / 2.0, z), Vector3(droite - x - l / 2.0, haut, EPAIS))
+-	_boite(Vector3(x, (haut + h) / 2.0, z), Vector3(l, haut - h, EPAIS))
++	var vue: float = f["porte"]["largeur_m"]
++	var largeurs := [vue] if is_equal_approx(vue, largeur_du_passage(f)) else [vue, largeur_du_passage(f)]
++	for i in largeurs.size():
++		var l: float = largeurs[i]
++		var vu := i == 0
++		var touche := i == largeurs.size() - 1
++		if vu:
++			_boite(Vector3((gauche + x - l / 2.0) / 2.0, haut / 2.0, z), Vector3(x - l / 2.0 - gauche, haut, EPAIS), Basis.IDENTITY, touche and not vu, true)
++			_boite(Vector3((droite + x + l / 2.0) / 2.0, haut / 2.0, z), Vector3(droite - x - l / 2.0, haut, EPAIS), Basis.IDENTITY, touche and not vu, true)
++		if touche:
++			_pans_arrondis(x, l, large / 2.0, gauche, droite, haut)
++		_boite(Vector3(x, (haut + h) / 2.0, z), Vector3(l, haut - h, EPAIS), Basis.IDENTITY, touche, vu)
++
++
++# Les deux pans qu'on touche, leurs coins côté salle arrondis : arrivé droit sur un coin vif,
++# le héros s'y arrêtait net au lieu de glisser.
++func _pans_arrondis(x: float, l: float, dedans: float, gauche: float, droite: float, haut: float) -> void:
++	var r := ARRONDI_M
++	for cote: float in [-1.0, 1.0]:
++		var bord := x + cote * l / 2.0                 # le bord du passage
++		var bout := gauche if cote < 0.0 else droite   # le bout du mur
++		var plein_de := bord + cote * r
++		_boite(Vector3((plein_de + bout) / 2.0, haut / 2.0, dedans + EPAIS / 2.0), Vector3(absf(bout - plein_de), haut, EPAIS), Basis.IDENTITY, true, false)
++		_boite(Vector3(bord + cote * r / 2.0, haut / 2.0, dedans + (r + EPAIS) / 2.0), Vector3(r, haut, EPAIS - r), Basis.IDENTITY, true, false)
++		var forme := CollisionShape3D.new()
++		var cylindre := CylinderShape3D.new()
++		cylindre.radius = r
++		cylindre.height = haut
++		forme.shape = cylindre
++		forme.position = Vector3(plein_de, haut / 2.0, dedans + r)
++		_corps.add_child(forme)
++
++
++## La largeur du passage qu'on touche, porte et porche.
++static func largeur_du_passage(f: Dictionary) -> float:
++	return maxf(float(f["porte"].get("choc_largeur_m", 0.0)), float(f["porte"]["largeur_m"]))
+ 
+ 
+ # Le toit monte vers le milieu ; une ferme tous les trois mètres.
+@@ -88,10 +122,15 @@ func _porche(f: Dictionary, large: float) -> void:
+ 	if profond <= 0.0:
+ 		return
+ 	var z := large / 2.0 + EPAIS + profond / 2.0
+-	_boite(Vector3(x, -EPAIS / 2.0, z), Vector3(l + EPAIS * 2.0, EPAIS, profond))
+-	_boite(Vector3(x, h + 0.1, z), Vector3(l + EPAIS * 2.0, 0.2, profond))
++	var lc := largeur_du_passage(f)
++	# Le plancher qu'on touche part de la salle : une seule planche jusqu'au bout du porche.
++	_boite(Vector3(x, -EPAIS / 2.0, z), Vector3(l + EPAIS * 2.0, EPAIS, profond), Basis.IDENTITY, false)
++	_boite(Vector3(x, -EPAIS / 2.0, (large / 2.0 - 1.0 + large / 2.0 + EPAIS + profond) / 2.0),
++		Vector3(lc + EPAIS * 2.0, EPAIS, EPAIS + profond + 1.0), Basis.IDENTITY, true, false)
++	_boite(Vector3(x, h + 0.1, z), Vector3(lc + EPAIS * 2.0, 0.2, profond))
+ 	for cote: float in [-1.0, 1.0]:
+-		_boite(Vector3(x + cote * (l + EPAIS) / 2.0, h / 2.0, z), Vector3(EPAIS, h, profond))
++		_boite(Vector3(x + cote * (l + EPAIS) / 2.0, h / 2.0, z), Vector3(EPAIS, h, profond), Basis.IDENTITY, false)
++		_boite(Vector3(x + cote * (lc + EPAIS) / 2.0, h / 2.0, z), Vector3(EPAIS, h, profond), Basis.IDENTITY, true, false)
+ 
+ 
+ # Bas exprès : on saute par-dessus, et la caméra ne bute pas dessus.
+@@ -126,11 +165,12 @@ func _piliers(f: Dictionary, haut: float) -> void:
+ 	_poser(outil, "Piliers", true)
+ 
+ 
+-func _boite(milieu: Vector3, taille: Vector3, tour := Basis.IDENTITY, arrete := true) -> void:
+-	var boite := BoxMesh.new()
+-	boite.size = taille
++func _boite(milieu: Vector3, taille: Vector3, tour := Basis.IDENTITY, arrete := true, montre := true) -> void:
+ 	var place := Transform3D(tour, milieu)
+-	_reuni.append_from(boite, 0, place)
++	if montre:
++		var boite := BoxMesh.new()
++		boite.size = taille
++		_reuni.append_from(boite, 0, place)
+ 	if not arrete:
+ 		return
+ 	var forme := CollisionShape3D.new()
