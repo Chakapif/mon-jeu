@@ -1,0 +1,23 @@
+{
+	"id": "siege",
+	"nom": "Le siège du château",
+	"description": "Dix vagues attaquent le château pour détruire ton coffre personnel. Les ennemis arrivent par la grande porte, par la porte de gauche ou par celle de droite : la cloche sonne et une ligne à l'écran le dit cinq secondes avant. Entre deux vagues, tu as trente secondes pour réparer les murs et les portes. Tu gagnes si la dernière vague est battue. Tu perds si le coffre est détruit, si tu tombes, ou si tu quittes le jeu avant la fin.",
+	"ou": "La cour du château. La cloche est à gauche en entrant, le coffre personnel est dans la cour.",
+	"lieu": [64, 0.5, -10],
+	"comment": "Clic droit sur la cloche, puis encore une fois pour confirmer. Dans le terminal : /siege, /siege 5 pour partir de la vague 5, /siege stop pour arrêter sans rien perdre. Le système « Château qui se casse » doit être allumé aussi.",
+	"trace": "\\[château\\] siège : (commence|vague \\d+|gagné|perdu|arrêté)",
+	"reglages": [
+		{"nom": "durée de l'alerte avant la première vague (s)", "fichier": "siege.json", "cle": "alerte_s"},
+		{"nom": "temps pour réparer entre deux vagues (s)", "fichier": "siege.json", "cle": "pause_s"},
+		{"nom": "vie du coffre pendant le siège", "fichier": "siege.json", "cle": "vie_du_coffre"},
+		{"nom": "vie en plus à chaque vague (0,12 = 12 %)", "fichier": "siege.json", "cle": "montee.vie"},
+		{"nom": "dégâts en plus à chaque vague (0,05 = 5 %)", "fichier": "siege.json", "cle": "montee.degats"},
+		{"nom": "perdre le siège vide le coffre détruit", "fichier": "siege.json", "cle": "defaite.coffre"},
+		{"nom": "distance à laquelle un ennemi te préfère au coffre (m)", "fichier": "missions.json", "cle": "repere_m"}
+	],
+	"etat": "en préparation",
+	"issue": 352,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « siege » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il a besoin de « chateau_cassable ».",
+	"noeud": "",
+	"systeme": "siege"
+}
