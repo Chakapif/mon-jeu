@@ -31,3 +31,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-pilote-essai-derniers-image`, commit 58300a2474b2ee00c8f671e06fd8e540f50b1f99.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/photo_derniers.gd`.
+
+## vorndrak-peau-2
+- **Quoi** : photos des quatre peaux de Vorndrak pour la galerie.
+- **D'où** : `chantier-vorndrak-peau-2`, commit 17a750347340910ba7c0872022799aed31cf3297.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/paquet_peaux_vorndrak.gd`.
