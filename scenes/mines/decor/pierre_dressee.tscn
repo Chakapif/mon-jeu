@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/pierre_dressee.glb" id="pierre_dressee"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(1, 3, 0.85)
+
+[node name="PierreDressee" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("pierre_dressee")]
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Forme1")

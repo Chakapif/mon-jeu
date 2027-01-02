@@ -15,10 +15,14 @@ extends Node
 ##     d'ouverture et de fermeture ;
 ##   - musique de combat et bruit de l'eau : vérifiés 4 fois par seconde.
 
+const CoupsGroupes := preload("res://scripts/coups_groupes.gd")
 const INTERVALLE_SURVEILLANCE := 0.25
 const CELLULE_EAU := 4.0  # m : précision de la recherche de l'eau
+const COUPS_PRES_M := 6.0
 
 var en_combat := false
+## Vrai : la carte joue sa propre musique (un grand combat), les deux autres se taisent.
+var musique_a_part := false
 
 var _sons: Node
 var _personnage: Personnage
@@ -139,7 +143,10 @@ func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	_pv = pv
 	if pv >= avant or _personnage.change_d_equipement or _trouver_joueur() == null:
 		return
-	_sons.jouer("joueur_mort" if pv <= 0 else "joueur_blesse")
+	if pv <= 0:
+		_sons.jouer("joueur_mort")
+	elif CoupsGroupes.laisse("joueur_blesse"):
+		_sons.jouer("joueur_blesse")
 
 
 func _sur_niveau_monte(_niveau: int) -> void:
@@ -290,6 +297,11 @@ func _sur_coup_ennemi(id: int) -> void:
 		return
 	var nom: String = _sons.reglages.get("tirs", {}).get(ennemi.id_pnj, "ennemi_coup")
 	var position := ennemi.global_position + Vector3.UP
+	var heros := _trouver_joueur()
+	# Ceux qui tapent au loin ne font pas taire ceux qui le frappent.
+	var pres := heros != null and heros.global_position.distance_to(position) < COUPS_PRES_M
+	if not CoupsGroupes.laisse(nom + (" près" if pres else " loin")):
+		return
 	_sons.jouer(nom, position)
 	_jouer_l_effet(nom, position)
 

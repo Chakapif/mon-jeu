@@ -75,6 +75,7 @@ const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
 const CHEMIN_PNJS_ESSAI := "res://scripts/bdd/data/pnjs_essai.json"  # entrées générées
+const PNJS_EN_PLUS := "pnjs_en_plus"  # début du nom, dans le dossier d'une carte : ses créatures à elle
 const ATTITUDES := ["hostile", "neutre", "amical"]
 const CHEMIN_APPARENCES := "res://scripts/bdd/data/apparences_ennemis.json"
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
@@ -166,6 +167,9 @@ static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
 static var _ids: Dictionary = {}      # table -> {id: true}
 static var _a_verifier: Array = []    # [table, fichier, entrée]
+## Un de plus à chaque carte ouverte : ce qui garde des données en mémoire sait qu'il faut
+## les relire (assaut.gd).
+static var edition := 0
 ## Seuls les tests le changent : autre dossier que data/.
 static var dossier: String = ""
 static var _raretes: Dictionary = {}
@@ -293,10 +297,39 @@ static func choisir_reglages(nom: String) -> bool:
 	if nom == _surcouche:
 		return false
 	_surcouche = nom
+	edition += 1
 	_ecartes = {}
 	_forces = {}
 	_charge = false
 	return true
+
+
+## Pour un système qui lit lui-même ses réglages : ceux de [param chemin], puis ce que les
+## dossiers de la carte ouverte changent (fichiers_de_la_carte). Une clé écrite par une
+## carte remplace la clé entière ; ce qu'elle n'écrit pas reste celui de tout le monde.
+static func reglages_de_la_carte(chemin: String) -> Dictionary:
+	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+	if not lu is Dictionary:
+		push_error("Catalogue : %s illisible" % chemin)
+		return {}
+	for morceau in fichiers_de_la_carte(chemin):
+		var change = _differences(chemin.get_base_dir().path_join(morceau.get_file()), chemin.get_file().get_basename(), morceau.get_base_dir())
+		if change is Dictionary:
+			lu.merge(change, true)
+	return lu
+
+
+## Les fichiers de la carte ouverte qui changent [param chemin], dans l'ordre, rangés depuis
+## son dossier. Un gros fichier peut être coupé en morceaux : assauts_lieu.json,
+## assauts_ennemis.json... comptent comme assauts.json.
+static func fichiers_de_la_carte(chemin: String) -> PackedStringArray:
+	var trouves := PackedStringArray()
+	var nom := chemin.get_file().get_basename()
+	for couche in _couches():
+		for fichier in DirAccess.get_files_at(chemin.get_base_dir().path_join(couche)):
+			if fichier.get_extension() == "json" and (fichier.get_basename() == nom or fichier.begins_with(nom + "_")):
+				trouves.append(couche.path_join(fichier))
+	return trouves
 
 
 ## Les réglages qui diffèrent des données communes : [{fichier, cle}], "cle"
@@ -325,6 +358,8 @@ static func _lister_une_couche(couche: String) -> Array:
 		if fichier.get_extension() != "json" or fichier == CHEMIN_SYSTEMES.get_file() \
 				or fichier == CHEMIN_DEPLACEMENTS.get_file() or fichier in Monde.FICHIERS:
 			continue
+		if couche.begins_with(Monde.PREFIXE) and not FileAccess.file_exists(racine.trim_suffix(couche).path_join(fichier)):
+			continue  # à ce monde seulement : aucune valeur commune à retrouver
 		var lu = JSON.parse_string(FileAccess.get_file_as_string(racine.path_join(fichier)))
 		if lu is Dictionary:
 			for cle in lu:
@@ -999,6 +1034,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"touche": animations.get("touche", "Hit_B"),
 			"recul": animations.get("recul", "Walking_Backwards"),
 			"mort": animations.get("mort", "Death_A"),
+			"parler": animations.get("parler", ""),  # les mains, quand on lui parle (pnj_amical.gd)
 		},
 		"gestes": p.get("gestes", {}),  # {"bonjour": clip, "travail": clip} (pnj_amical.gd)
 		"reactions": p.get("reactions", {}),  # {"tisseombre": {"phrase"...}} (tisseombre.gd)
@@ -1444,6 +1480,13 @@ static func _charger_pnjs() -> Dictionary:
 		dict[p.id] = completer_pnj(p)
 	for p in _lire_json(CHEMIN_PNJS):
 		dict[p.id] = completer_pnj(p)
+	# Les créatures qu'une carte est seule à avoir.
+	for couche in _couches():
+		var racine := CHEMIN_PNJS.get_base_dir().path_join(couche)
+		for fichier in DirAccess.get_files_at(racine):
+			if fichier.begins_with(PNJS_EN_PLUS) and fichier.get_extension() == "json":
+				for p in _lire_json(racine.path_join(fichier)):
+					dict[p.id] = completer_pnj(p)
 	return dict
 
 

@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mines/decor/feu.gd" id="feu"]
+[ext_resource type="PackedScene" path="res://assets/mines/decor/vasque.glb" id="vasque"]
+[ext_resource type="PackedScene" path="res://scenes/effets/flamme_torche.tscn" id="flamme_torche"]
+
+[sub_resource type="CylinderShape3D" id="Forme1"]
+radius = 0.45
+height = 1.9
+
+[node name="Vasque" type="StaticBody3D"]
+collision_mask = 0
+script = ExtResource("feu")
+
+[node name="Modele" parent="." instance=ExtResource("vasque")]
+
+[node name="Forme" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("Forme1")
+
+[node name="Feu" parent="." instance=ExtResource("flamme_torche")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)

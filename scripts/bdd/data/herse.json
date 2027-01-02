@@ -2,10 +2,15 @@
 	"_": "La herse en fer de la porte du château (herse.gd, système « herse », la seule Jeanzantest). « tient_s » : secondes à partir du premier coup, contre « foule » squelettes ou plus. Moins nombreux, ils mettent plus longtemps. La Brute la casse en un coup.",
 	"tient_s": 30,
 	"foule": 8,
+	"_place": "cap_deg : d'où viennent les ennemis. 0 : de l'ouest, 90 : du sud, 180 : de l'est, 270 : du nord. ouverture : largeur et hauteur de la porte, en mètres.",
 	"place": [59.2, 0, -10],
+	"cap_deg": 0,
+	"ouverture": [2.9, 4.8],
 	"_frappe_m": "À cette distance, un squelette la frappe. Plus loin, jusqu'à « attend_m », il attend son tour.",
 	"frappe_m": 2.5,
 	"attend_m": 7,
 	"levee_m": 3.5,
+	"_script": "Celui qui la dessine. Une carte peut mettre le sien, comme la porte de bois des mines.",
+	"script": "res://scripts/herse.gd",
 	"cassee": "La herse a cédé !"
 }

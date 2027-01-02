@@ -506,7 +506,7 @@ Inactifs sans `--debug` : journal de partie, journal de combat (`combat_<date>.j
 
 Un nouvel essai laisse une trace dans le journal, et sa fiche dit laquelle (champ `trace`).
 
-Toujours écrites au journal normal de Godot, les lignes `[partie]` : les étapes du dragon, et chaque objet gagné ou perdu avec d'où il vient (`journal_objets.gd`).
+Toujours écrites au journal normal de Godot, les lignes `[partie]` : les étapes du dragon, chaque objet gagné ou perdu avec d'où il vient (`journal_objets.gd`), et dans les mines chaque coup reçu et l'instant où la porte cède (`journal_des_coups.gd`).
 
 ## Tenir ce fichier à jour
 

@@ -6,6 +6,10 @@ extends RefCounted
 ## les phrases dans bdd/data/luthien.json. Le déroulé est dans vagues_chateau.gd, la
 ## force des coups dans danger_des_vagues.gd.
 ##
+## Une autre carte a ses propres vagues sans rien changer ici : dans son dossier de données,
+## assauts.json (ou assauts_lieu.json, assauts_ennemis.json...) ne contient que les clés
+## qu'elle remplace, chacune en entier.
+##
 ## Aucun numéro de vague n'est écrit ici. Les premières vagues sont dans la table
 ## « vagues » ; au-delà, la formule « sans_fin » les calcule. La même graine redonne
 ## toujours la même foule : quitter puis revenir ne change rien.
@@ -35,6 +39,8 @@ const _DIZAINES := ["", "dix", "vingt", "trente", "quarante", "cinquante", "soix
 
 static var _lus := {}
 static var _phrases := {}
+static var _edition := -1  # voir _suivre_la_carte
+static var _fichiers := PackedStringArray()
 static var _derniere_dite := {}  # clé -> rang de la dernière phrase
 
 ## La vague en cours, ou celle qu'on s'apprête à jouer.
@@ -77,14 +83,16 @@ static func actif() -> bool:
 
 
 static func reglages() -> Dictionary:
+	_suivre_la_carte()
 	if _lus.is_empty():
-		_lus = _lire(CHEMIN)
+		_lus = Catalogue.reglages_de_la_carte(CHEMIN)
 	return _lus
 
 
 static func textes() -> Dictionary:
+	_suivre_la_carte()
 	if _phrases.is_empty():
-		_phrases = _lire(CHEMIN_TEXTES)
+		_phrases = _lire(reglages()["luthien"].get("textes", CHEMIN_TEXTES))
 	return _phrases
 
 
@@ -173,12 +181,15 @@ static func _en_groupes(ennemis: Array[String]) -> Array:
 
 
 # Un groupe à la porte toutes les [param intervalle] secondes. Ceux d'un même départ
-# partent ensemble, chacun un peu plus loin que le précédent.
+# partent ensemble, chacun un peu plus loin que le précédent. « ensemble » : tous à la même
+# distance, ils arrivent d'un coup, et rien ne vient avant le départ suivant.
 static func _espacer(groupes: Array, intervalle: float) -> void:
-	var routes: int = reglages()["groupes"]["routes"].size()
+	var fiche: Dictionary = reglages()["groupes"]
+	var routes: int = fiche["routes"].size()
+	var recul := 0.0 if fiche.get("ensemble", false) else intervalle * float(reglages()["marche"]["allure"])
 	for i in groupes.size():
 		groupes[i]["apres_s"] = i / routes * routes * intervalle
-		groupes[i]["recul_m"] = i % routes * intervalle * float(reglages()["marche"]["allure"])
+		groupes[i]["recul_m"] = i % routes * recul
 
 
 # Le compte de « depart », et un de plus toutes les quelques vagues.
@@ -195,18 +206,19 @@ static func _calculer(numero: int, graine: int) -> Array:
 	var total := _nombre_de(numero)
 	var mages := _combien("mages", numero)
 	var ennemis: Array[String] = []
-	_ajouter(ennemis, "brute", _combien("brutes", numero))
-	_ajouter(ennemis, "elephant_guerre", int((numero - ecrites()) % int(fiche["elephant"]["une_vague_sur"]) == 0))
-	_ajouter(ennemis, "squelette_hache_bouclier", _combien("briseurs", numero))
-	_ajouter(ennemis, "squelette_arbaletrier", _combien("arbaletriers", numero))
-	_ajouter(ennemis, "squelette_mage_foudre", mages - mages / 2)
-	_ajouter(ennemis, "squelette_mage_feu", mages / 2)
+	var sortes: Dictionary = reglages()["sortes"]
+	_ajouter(ennemis, sortes["brute"], _combien("brutes", numero))
+	_ajouter(ennemis, sortes["elephant"], int((numero - ecrites()) % int(fiche["elephant"]["une_vague_sur"]) == 0))
+	_ajouter(ennemis, sortes["briseur"], _combien("briseurs", numero))
+	_ajouter(ennemis, sortes["arbaletrier"], _combien("arbaletriers", numero))
+	_ajouter(ennemis, sortes["mage_foudre"], mages - mages / 2)
+	_ajouter(ennemis, sortes["mage_feu"], mages / 2)
 	var haches := roundi(total * float(fiche["part_hache"]))
 	var bretteurs := roundi(total * float(fiche["part_bretteur"]))
 	var ordinaires: Array[String] = []
-	_ajouter(ordinaires, "squelette_hache", haches)
-	_ajouter(ordinaires, "squelette_bretteur", bretteurs)
-	_ajouter(ordinaires, "squelette_guerrier", total - ennemis.size() - haches - bretteurs)
+	_ajouter(ordinaires, sortes["hache"], haches)
+	_ajouter(ordinaires, sortes["bretteur"], bretteurs)
+	_ajouter(ordinaires, sortes["guerrier"], total - ennemis.size() - haches - bretteurs)
 	_melanger(ordinaires, hasard)
 	ennemis.append_array(ordinaires)
 	var groupes := _en_groupes(ennemis)
@@ -220,12 +232,13 @@ static func _descente_des_gardiens(boss: Dictionary, numero: int, graine: int) -
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash([graine, numero])
 	var sortes: Array = fiche["sortes"].duplicate()
+	var garde_de: Dictionary = reglages()["sortes"]
 	var routes: Array = reglages()["groupes"]["routes"].duplicate()
 	_melanger(sortes, hasard)
 	_melanger(routes, hasard)
 	var garde := int(boss["garde"])
 	var groupes := [{"route": routes[0], "apres_s": 0.0, "recul_m": 0.0,
-		"ennemis": {"squelette_bretteur": garde / 3, "squelette_guerrier": garde - garde / 3}}]
+		"ennemis": {garde_de["bretteur"]: garde / 3, garde_de["guerrier"]: garde - garde / 3}}]
 	for i in mini(int(boss["nombre"]), sortes.size()):
 		groupes.append({"route": routes[i % routes.size()], "apres_s": i * float(fiche["decale_s"]),
 			"recul_m": float(fiche["recul_m"]), "ennemis": {sortes[i]: 1}})
@@ -278,7 +291,8 @@ static func vie_de(numero: int) -> float:
 ## L'expérience et le butin d'un ennemi : plus il y en a, moins chacun rapporte.
 static func part_de_recompense(numero: int) -> float:
 	var parts: Array = reglages()["renfort"]["part_de_recompense"]
-	return float(parts[clampi(numero, 1, parts.size()) - 1])
+	var fois: Array = reglages()["recompense_x"]
+	return float(parts[clampi(numero, 1, parts.size()) - 1]) * float(fois[clampi(numero, 1, fois.size()) - 1])
 
 
 ## Les chances de chaque couleur, total 100 : de « depart » à « arrivee ».

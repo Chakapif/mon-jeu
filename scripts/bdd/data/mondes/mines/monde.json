@@ -1,0 +1,10 @@
+{
+	"_": "Les mines : un tombeau de nain, une grande salle à colonnes et trois galeries, creusés dans la roche par outils/mines/relief.py. Le nord est vers les z négatifs. La porte du tombeau est au point zéro et regarde le nord. Mode d'emploi : docs/conception/2026-12-30-mines-contrat.md.",
+	"carte": { "nom": "Les mines", "explication": "Un tombeau à défendre sous la montagne, contre des gobelins sans fin.", "comme": "jeanzantest" },
+	"terrain": { "centre": [0, 0], "cote_m": 488, "pas_m": 2.0 },
+	"matieres": {
+		"base": { "image": "res://assets/matieres/terre.webp", "relief": "res://assets/matieres/terre_relief.webp", "taille_m": 4.0, "teinte": [0.62, 0.6, 0.62, 0.35] },
+		"roche": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 9.0, "teinte": [0.55, 0.56, 0.62, 0.3] },
+		"speciale": { "image": "res://assets/matieres/mur.webp", "taille_m": 6.0, "teinte": [0.6, 0.63, 0.72, 0.3] }
+	}
+}

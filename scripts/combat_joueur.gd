@@ -168,6 +168,8 @@ var incantation_en_moins := 0.0
 var porte := false
 ## Mètres de plus pour ses coups de près, tant que ce courant l'emporte.
 var allonge := 0.0
+## Agrippé par la foule, il va moins vite (foule_qui_presse.gd).
+var allure_dans_la_foule := 1.0
 ## Vrai : lutter contre ce courant ne coupe pas un sort.
 var incante_en_tournant := false
 ## Vrai : le bouclier et le dash suspendent un sort au lieu de le couper. Il reprend après,
@@ -1023,11 +1025,11 @@ func plane() -> bool:
 	return pouvoirs != null and pouvoirs.plane()
 
 
-## Ce qui multiplie sa vitesse en ce moment (l'esquive, le tourbillon).
+## Ce qui multiplie sa vitesse en ce moment (l'esquive, le tourbillon, la foule).
 func facteur_vitesse() -> float:
 	if sorts_talents != null:
 		return sorts_talents.frappes.facteur_vitesse()
-	return pouvoirs.facteur_vitesse() if pouvoirs != null else 1.0
+	return (pouvoirs.facteur_vitesse() if pouvoirs != null else 1.0) * allure_dans_la_foule
 
 
 ## Mort immédiate, quels que soient le niveau et l'armure. [param imparable] :
