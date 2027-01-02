@@ -226,3 +226,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-quetes-c2-route-2`, commit a1d6a7d2385de749b693d11c9f5c7e4ef131f389.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/quetes-c2-route-2.patch` (236 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## graines-des-boss
+- **Quoi** : rejouer le même combat avec la même graine.
+- **D'où** : `chantier-graines-des-boss`, commit ce7c32909f7d0d90058cb117b816f3af7eee26a4.
+- **Essayé** : non, son auteur le dit.
+- **Changements** : `reserve/changements/graines-des-boss.patch` (68 lignes). À relire et reposer à la main, pas à appliquer tel quel.

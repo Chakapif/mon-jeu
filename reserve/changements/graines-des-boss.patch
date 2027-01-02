@@ -1,0 +1,68 @@
+diff --git a/scripts/test_boss_final_feu.gd b/scripts/test_boss_final_feu.gd
+index f20085ca8..ef1beb64a 100644
+--- a/scripts/test_boss_final_feu.gd
++++ b/scripts/test_boss_final_feu.gd
+@@ -82,13 +82,15 @@ func _jusqu_a(condition: Callable, secondes: float) -> float:
+ 
+ 
+ ## [param calme] : aucune attaque. [param vie] : 0, 1 ou 2.
+-func _ouvrir(calme := true, vie := 0) -> void:
++func _ouvrir(calme := true, vie := 0, graine := -1) -> void:
+ 	_fermer()
+ 	_joueur.get_node("StatsVitales").soigner(100000)
+ 	OutilsJoueur.relever(_joueur)
+ 	_p = load(SCENE).instantiate()
+ 	_p.position = LIEU
+ 	_monde.add_child(_p)
++	if graine >= 0:
++		_p.hasard.seed = graine  # avant qu'il choisisse sa première place
+ 	if calme:
+ 		_p.fiche = _p.fiche.duplicate(true)
+ 		_p.fiche["phenix"]["repit_s"] = 100000.0
+@@ -800,8 +802,8 @@ func _combats() -> void:
+ 		seed(graine)
+ 		personnage.restaurer_tout()
+ 		_joueur.get_node("CombatJoueur")._recharges.clear()
+-		await _ouvrir(false)
+-		_p.hasard.seed = graine
++		await _ouvrir(false, 0, graine)
++		var image := [0]
+ 		var pieges := [0]
+ 		_p.phenix_piege.connect(func() -> void: pieges[0] += 1)
+ 		# La mort relève le héros et peut lui prendre ses affaires : une victoire ne compte que sans elle.
+@@ -810,6 +812,9 @@ func _combats() -> void:
+ 		personnage.pv_change.connect(suivre)
+ 		var pilote := Pilote.new(_joueur, _p)
+ 		var duree := await _jusqu_a(func() -> bool:
++			# À chaque image : un effet chargé plus tôt ou plus tard ne change plus le combat.
++			image[0] += 1
++			seed(graine * 100000 + image[0])
+ 			pilote.jouer(1.0 / 60.0)
+ 			return not _autels.is_empty() or not _joueur.get_node("CombatJoueur").est_vivant(), 300.0)
+ 		Pilote.tout_relacher()
+diff --git a/scripts/test_boss_final_terre.gd b/scripts/test_boss_final_terre.gd
+index b91541063..e95956446 100644
+--- a/scripts/test_boss_final_terre.gd
++++ b/scripts/test_boss_final_terre.gd
+@@ -1728,14 +1728,21 @@ func _tester_un_combat_maladroit() -> void:
+ 		var pilote := _pilote
+ 		_pilote = null
+ 		pilote.hasard.seed = graine
++		# Le dos a ses propres tirages. Et le tirage commun repart d'une graine à chaque image :
++		# un effet chargé un peu plus tôt ou plus tard ne change plus le combat.
++		_plateforme._phases[1].rodeo.tirage.seed = graine
++		_plateforme._phases[1].petits_vers.tirage.seed = graine
+ 		pilote.reaction = 0.4
+ 		pilote.rate = 0.2
++		var image := [0]
+ 		var fini := [false]
+ 		_plateforme.autel_touche.connect(func(_e: String) -> void: fini[0] = true)
+ 		var perdu := [0.0]
+ 		var pertes := []  # [quand, combien, pourquoi]
+ 		var debut := _temps
+ 		await _attendre(func() -> bool: return fini[0], 300.0, func() -> void:
++			image[0] += 1
++			seed(graine * 100000 + image[0])
+ 			pilote.jouer(IMAGE)
+ 			if _vie() < 1.0:
+ 				perdu[0] += 1.0 - _vie()
