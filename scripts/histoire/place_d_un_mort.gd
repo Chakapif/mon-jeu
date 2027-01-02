@@ -2,8 +2,8 @@ extends Area3D
 ## =============================================================================
 ## place_d_un_mort.gd — À la place d'un mort : qui il était, et où est passé son métier
 ## =============================================================================
-## Un étal sans marchand, le lutrin sans Mélusine : un joueur qui revient doit y lire ce qui s'est passé. Clic droit
-## dessus : la fenêtre des conversations le dit et, si le métier se fait encore là (« ouvre »), un
+## Un étal sans marchand, le lutrin sans Mélusine : un joueur qui revient doit y lire ce qui s'est
+## passé. Clic droit dessus : la fenêtre des conversations le dit et, si le métier se fait encore là (« ouvre »), un
 ## bouton y mène. Posée par histoire.gd quand il cache le mort, ôtée s'il revient.
 ## Fiche : « place » dans data/essai/histoire/personnages.json : « noeud » et « forme » (ce qu'on
 ## clique, sous la carte), « nom », « texte », « ouvre ».
@@ -12,7 +12,7 @@ extends Area3D
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const MARGE := 0.14     # m : juste devant la zone à réparer d'un étal (etals_pilles.gd)
-const PORTEE := 3.0     # m, du héros au bord de ce qu'on clique
+const PORTEE := 2.5     # m, du héros au bord de ce qu'on clique
 const HAUTEUR_TEXTE := 1.9
 
 var mort: Node3D        # le personnage caché : ses données, et son métier s'il s'ouvre encore ici
@@ -71,7 +71,8 @@ func a_portee() -> bool:
 	if heros == null or _dialogue() == null or not get_node("/root/Joueur").personnage.est_vivant():
 		return false
 	var ici := to_local(heros.global_position)
-	return ici.distance_to(ici.clamp(-_taille / 2.0, _taille / 2.0)) <= PORTEE
+	# La conversation se ferme trop loin du milieu (dialogue.gd) : là, elle ne s'ouvre pas.
+	return ici.distance_to(ici.clamp(-_taille / 2.0, _taille / 2.0)) <= PORTEE and _dialogue()._a_portee(self)
 
 
 func clic_droit() -> bool:

@@ -8,6 +8,7 @@ extends "res://scripts/test_horloge_du_monde.gd"
 ## plus de bois. La partie rouverte, tout y est. Vivants, rien n'est posé. Code 1 si échec.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const PlaceDUnMort := preload("res://scripts/histoire/place_d_un_mort.gd")
 const PARTIS := {"thibault": "Essais/Marche/EtalArmures", "gaspard": "Essais/Marche/EtalPotions",
 	"melusine": "Essais/Enchanteresse/Pupitre"}
 
@@ -47,8 +48,7 @@ func _lancer() -> void:
 
 
 func _places() -> Array:
-	return current_scene.get_children().filter(func(n: Node) -> bool: return n.get_script() != null
-		and n.get_script().resource_path == "res://scripts/histoire/place_d_un_mort.gd")
+	return current_scene.get_children().filter(func(n: Node) -> bool: return n is PlaceDUnMort)
 
 
 func _tester(quand: String) -> void:
@@ -89,4 +89,16 @@ func _tester(quand: String) -> void:
 			fenetre.fermer()
 		else:
 			dialogue.fermer()
+			# Au bout de l'étal et à son coin : si la fenêtre s'ouvre, elle reste ouverte.
+			for cote: Vector3 in [Vector3(1.0, 0.0, 0.0), Vector3(0.8, 0.0, 0.6)]:
+				var tenues := 0
+				for loin in range(20, 46):
+					_corps.global_position = Vector3(place.global_position.x, 0.2, place.global_position.z) + place.global_basis * cote * (loin / 10.0)
+					if not place.clic_droit():
+						continue
+					await process_frame
+					await process_frame
+					tenues += 1 if dialogue.est_ouvert() else -100
+					dialogue.fermer()
+				_verifier(tenues > 0, "%s, de %s : ouverte, elle ne se referme pas seule (%d)" % [qui, cote, tenues])
 		camera.queue_free()
