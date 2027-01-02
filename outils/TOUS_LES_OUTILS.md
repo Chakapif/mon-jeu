@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-515 outils, 1 sans en-tête.
+525 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -261,6 +261,14 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `mesurer_lointains.gd` | Ce que coûtent les ennemis vus de très loin (ennemis_lointains.gd), carte d'essai : au-dessus du château et de la plaine, à 110 m, sans puis avec. |
 | `mesurer_sorts.gd` | Ce que vaut chaque sort du héros sur la carte d'essai, en chiffres |
 | `metiers/outils_metiers.py` | Le couteau à dépecer et la lame rougie de la forge. |
+| `modeles_a_noter/abimer.py` | abimer.py <Skydown-modeles.pck> <dossier> : de quoi faire un petit paquet abîmé (essayer_noter.sh). |
+| `modeles_a_noter/assembler.py` | assembler.py <sortie de fabriquer.py> <dossier des vignettes> : range les petites images. |
+| `modeles_a_noter/essayer_noter.sh` | essayer_noter.sh <…-linux.zip> <Skydown-modeles.pck> <dossier du rapport> : noter des modèles dans le jeu exporté. |
+| `modeles_a_noter/fabriquer.py` | fabriquer.py <projet> <sortie> [--galerie galerie.json] : la liste des modèles à noter, et le paquet facultatif. |
+| `modeles_a_noter/paquet.gd` | Ferme le dossier « paquet » de fabriquer.py en un .pck que le jeu ouvre (PCKPacker de Godot). |
+| `modeles_a_noter/pilote_noter.gd` | Note des modèles dans une version exportée (essayer_noter.sh le pose, avec pilote_paquet.gd). |
+| `modeles_a_noter/verifier.gd` | Chaque modèle de la liste et du paquet s'ouvre, se voit et se mesure, comme dans la fenêtre. |
+| `modeles_a_noter/vignettes.gd` | La petite image de chaque modèle, comme dans la fenêtre (il faut un écran). |
 | `monde/bruit.py` | Le bruit des ciels, des nuages et du sable des plateformes : assets/boss_final/monde/bruit.webp. |
 | `monde/roches.py` | De la roche calculée, pour les mondes du combat final : ce que partagent les scripts de |
 | `monde_foudre/fissures.py` | Les fissures où court la foudre : assets/boss_final/foudre/fissures.webp, qui se répète sans couture. |
@@ -291,9 +299,11 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `mondes/leger.py` | Allège un scan : maillage réduit, dépliage neuf, couleur et relief d'origine cuits dessus. |
 | `mondes/matieres_feu.py` | fabrique assets/boss_final/monde/croute[_relief].webp, la croûte de la lave, et scories[_relief].webp, le basalte cassé de la rive et des plateaux. |
 | `mondes/matieres_roches.py` | matieres_roches.py <dossier des images> <sortie> <nom>=<image>:<saturation>:<clarté>… : prépare des roches Poly Haven. |
+| `mondes/mesure_combat_talos.gd` | Ce que coûte le combat de Talos : calcul, physique, dessin |
 | `mondes/parois.py` | parois.py <dossier des sources> : les parois du cratère et les blocs de sa rive, tirés de vrais relevés. |
 | `mondes/photographier_carte.gd` | Images d'une carte faite d'un monde, comme en jouant |
 | `mondes/photographier_monde.gd` | Images d'un autre monde, sans ouvrir la carte ni jouer |
+| `mondes/photographier_pieges.gd` | Les trois états d'un piège du labyrinthe, vus de loin |
 | `mondes/photos_tombe.gd` | Photos de la tombe du Livre, seule, sans la carte d'essai |
 | `mondes/pieces.py` | Bâtit les pièces d'architecture des vues : pierres usées, colonnes, arbres géants, lames, chaîne, clocher, pont. |
 | `mondes/pont_des_sabres_images.py` | Le relief et les images du pont des mille sabres. |

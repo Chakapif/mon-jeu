@@ -4,7 +4,7 @@
 corriger le `SOURCES.md` du pack puis relancer. Les modèles ne sont jamais listés ici que par leur nom ; la
 licence qui fait foi est celle de la page d'origine. Un « ? » : la source ne le dit pas, à lire.
 
-33 packs, 703 lignes, 9 à compléter.
+37 packs, 713 lignes, 9 à compléter.
 
 | Pack | Nom | Auteur | Licence | Lien |
 |---|---|---|---|---|
@@ -20,11 +20,15 @@ licence qui fait foi est celle de la page d'origine. Un « ? » : la source ne l
 | `camp` | pierres du foyer (modèle) | Sebastian Platen | CC0 | https://polyhaven.com/a/stone_fire_pit |
 | `effets/cercle_de_lances` | Cercle de lances basses | fait pour le jeu | celle du jeu | — |
 | `effets/orbe_du_vide` | L'orbe du vide | fait pour le jeu | celle du jeu | — |
+| `freesound/sons-remplaces` | Airsoft GBB-r M4 | IlDucci | CC-BY 3.0 | https://freesound.org/s/198952/ |
+| `freesound/sons-remplaces` | Shell_.30-06_Winchester_01.wav | CGEffex | CC-BY 3.0 | https://freesound.org/s/158993/ |
+| `freesound/sons-remplaces` | Shell_.30-06_Winchester_03.wav | CGEffex | CC-BY 3.0 | https://freesound.org/s/158997/ |
 | `maison-torchis` | torchis (une bande de l'image) | Rob Tuytel | CC0 | https://polyhaven.com/a/yellow_plaster_02 |
 | `maison-torchis` | chaume | Rob Tuytel, Dimitrios Savva | CC0 | https://polyhaven.com/a/thatch_roof_angled |
 | `mesh2motion/cheval` | Cheval et gestes de cheval de Mesh2Motion : licence relue le 30/12/2026 | Mesh2Motion et ses contributeurs | CC0 | https://github.com/Mesh2Motion/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/horse |
 | `mesh2motion/gestes` | mesh2motion/gestes | Mesh2Motion et ses contributeurs | CC0 | https://github.com/Mesh2Motion/mesh2motion-app |
 | `mesh2motion/humains` | mesh2motion/humains | Mesh2Motion et ses contributeurs | CC0 | https://github.com/Mesh2Motion/mesh2motion-app |
+| `mesh2motion/metiers` | mesh2motion/metiers | Mesh2Motion et ses contributeurs | CC0 | https://github.com/Mesh2Motion/mesh2motion-app |
 | `neant/sols` | fissures*.webp, encre.webp, parvis*.webp, verre*.webp | fait pour le jeu | celle du projet | — |
 | `neant/sols` | ages*.webp | ? | CC0 | https://polyhaven.com |
 | `neant/sols` | Castle Brick Broken 06 | Rob Tuytel | CC0 | https://polyhaven.com/a/castle_brick_broken_06 |
@@ -703,6 +707,10 @@ licence qui fait foi est celle de la page d'origine. Un « ? » : la source ne l
 | `quaternius/personnages` | Woman in Dress | Quaternius | CC0 | https://poly.pizza/m/zMyPlQXBzq |
 | `quaternius/personnages` | Worker | Quaternius | CC-BY 3.0 | https://poly.pizza/m/E8079Ahx7k |
 | `quaternius/personnages` | Worker | Quaternius | CC0 | https://poly.pizza/m/Yg2bQZO6Hj |
+| `quaternius/train` | Railway Track Straight | Quaternius | CC0 | https://poly.pizza/m/huCpr8nhu0 |
+| `quaternius/train` | Locomotive Front | Quaternius | CC0 | https://poly.pizza/m/WY84FHug9s |
+| `quaternius/train` | Locomotive Passenger Carriage | Quaternius | CC0 | https://poly.pizza/m/woQPFlzPHM |
+| `quaternius/train` | Locomotive Wagon | Quaternius | CC0 | https://poly.pizza/m/JCwr52pnuO |
 | `rocketbox/habitants` | rocketbox/habitants | Microsoft Rocketbox, © 2020 Microsoft | MIT | https://github.com/microsoft/Microsoft-Rocketbox |
 | `rocketbox/tetes-non-retenues` | rocketbox/tetes-non-retenues | Microsoft Rocketbox, © 2020 Microsoft | MIT | https://github.com/microsoft/Microsoft-Rocketbox |
 | `sketchfab/batons` | sorcerer's staff | captanpro111 | CC-BY 4.0 | https://sketchfab.com/3d-models/6d308c44ee6e48b6bcd77c0382108387 |
@@ -711,3 +719,5 @@ licence qui fait foi est celle de la page d'origine. Un « ? » : la source ne l
 | `sketchfab/chevaliers-sombres` | Corrupted Knight | Soulskor | CC-BY 4.0 | https://sketchfab.com/3d-models/corrupted-knight-1f65bd1264074107939656fbcc5e9bb3 |
 | `sketchfab/chevaliers-sombres` | Overlord | bumstrum | CC-BY 4.0 | https://sketchfab.com/3d-models/overlord-4e61da8bb7f3440db3df42ee26c4b797 |
 | `sketchfab/chevaliers-sombres` | Armored Guard Knight Rig | SuperKapoo913 | CC-BY 4.0 | https://sketchfab.com/3d-models/armored-guard-knight-rig-b7bba7eddb13470b88eb8b24531cb6b3 |
+| `sketchfab/garlon` | Strong Knight | DJMaesen (bumstrum) | CC-BY 4.0 | https://sketchfab.com/3d-models/9d912e0fedb44b619fbd2a083bbf174f |
+| `sketchfab/garlon` | le même, à cheval | le même | CC-BY 4.0 | https://quaternius.com |
