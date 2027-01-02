@@ -14,7 +14,7 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 | Marchand | Gaspard, au château ; réputation (trois marchands sur la carte d'essai) |
 | Sons (partie de 3) | musique, ambiance, bruitages |
 | Deux cartes | carte de jeu et carte d'essai, chacune avec sa partie ; écran d'accueil et menu (Échap) |
-| Carte d'essai | le [résumé](./README.md#en-plus-sur-la-carte-dessai) et la [liste complète](./CARTE_D_ESSAI.md) |
+| Carte d'essai | les [commandes](./docs/commandes.md) et la [liste complète](./CARTE_D_ESSAI.md) |
 | Caméra | caméra et souris comme dans WoW |
 | Hors plan | niveaux (60 au maximum), minimap et grande carte, barres de vie, icônes, écran de chargement |
 
