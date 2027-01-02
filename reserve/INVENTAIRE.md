@@ -19,3 +19,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-pilote-essai-sortie-2`, commit 82be6ba7bb25da06603b6b699c1573701f68d66d.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-pilote-essai-sortie-2/outils/pilote_alpha.gd`, `outils/pilote_combats_essai/essai_cour.gd`, `outils/pilote_combats_essai/essai_sortie_lieu.gd`.
+
+## pilote-essai-feu-image
+- **Quoi** : photo des feux.
+- **D'où** : `chantier-pilote-essai-feu-image`, commit 11486aeffbfa00737fae70d1f562d1a9f7b26353.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/photo_feux.gd`.
