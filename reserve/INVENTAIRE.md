@@ -84,3 +84,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : non, son auteur le dit.
 - **Fichiers** : `outils/rendu/photo_herbe.gd`.
 - **Changements** : `reserve/changements/rendu-herbe-calcul.patch` (94 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## rendu-sol
+- **Quoi** : sol allégé ; pas fini.
+- **D'où** : `chantier-rendu-sol`, commit 61d74287d2a2b26acd39a5f51a7c521ee5cd4df1.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `outils/rendu/photo_double.gd`, `outils/rendu/photo_sol.gd`.
+- **Changements** : `reserve/changements/rendu-sol.patch` (109 lignes). À relire et reposer à la main, pas à appliquer tel quel.
