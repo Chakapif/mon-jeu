@@ -8,12 +8,15 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const Lieu := preload("res://scripts/mines/lieu.gd")
+const HEROS_M := 2.27  # du sol à son crâne
 
 var _echecs := 0
 var _heros: CharacterBody3D
 var _demon: Node3D
 var _vagues: Node3D
 var _perso: Personnage
+var _rond := {}             # la dernière zone annoncée
+var _pointe := Vector3.INF  # le bas de sa lame quand le coup est tombé
 
 
 func _init() -> void:
@@ -86,6 +89,35 @@ func _sa_venue() -> void:
 	_verifier(corps.global_position.distance_to(Lieu.place("demon")) < 3.0, "il entre dans la salle sans attaquer en chemin")
 	_verifier(corps.pv_max == _perso.degats_au_niveau(int(Assaut.reglages()["demon"]["vie"])) and corps.barre.visible and corps.barre.valeur() == corps.pv_max,
 		"%d points de vie, sur sa grande barre" % corps.pv_max)
+	_verifier(not corps.has_node("BarreVie"), "et pas de petite barre au-dessus de lui")
+	var os: Skeleton3D = corps.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	var taille := (os.global_transform * os.get_bone_global_rest(os.find_bone("Head_end"))).origin.y - corps.global_position.y
+	_verifier(taille >= HEROS_M * 4.0 - 0.02, "%.2f m au crâne, quatre fois le héros" % taille)
+	await _secondes(1.5)
+	_verifier(is_equal_approx(_camera().recul_ajoute, _camera_reculee()), "la caméra recule de %.1f m pour le montrer" % _camera().recul_ajoute)
+	corps.coup_annonce.connect(func(zone: Dictionary) -> void: _rond = zone.duplicate())
+	corps.coup_donne.connect(func() -> void: _pointe = _bas_de_la_lame(corps))
+
+
+func _camera() -> Node3D:
+	return _heros.get_node("CameraPivot")
+
+
+func _camera_reculee() -> float:
+	return float(Assaut.reglages()["demon"]["combat"]["camera"]["recul_m"])
+
+
+func _bas_de_la_lame(corps: Node3D) -> Vector3:
+	var lame: MeshInstance3D = corps.modele_racine.find_child("Lame", true, false)
+	var os: Skeleton3D = lame.get_node(lame.skeleton)
+	var tableaux := lame.mesh.surface_get_arrays(0)
+	var lien: int = tableaux[Mesh.ARRAY_BONES][0]
+	var place := os.global_transform * os.get_bone_global_pose(os.find_bone(lame.skin.get_bind_name(lien))) * lame.skin.get_bind_pose(lien)
+	var bas := Vector3.INF
+	for point: Vector3 in tableaux[Mesh.ARRAY_VERTEX]:
+		if (place * point).y < bas.y:
+			bas = place * point
+	return bas
 
 
 # Le démon au milieu de la salle, le héros à [param ou] de lui. Il prépare [param attaque],
@@ -124,11 +156,14 @@ func _ses_attaques() -> void:
 	var parts: Dictionary = Assaut.reglages()["demon"]["combat"]["attaques"]
 	_perso.immortel = false
 	var avant: float = await _essayer("poings", Vector3(0, 0, 4))
-	_verifier(_demon.corps.coup.get("nom") == "poings", "il lève les poings")
+	_verifier(_demon.corps.coup.get("nom") == "poings", "il lève son épée")
 	await _fin(1.0)
 	_verifier(is_zero_approx(_perdu(avant)), "l'annonce ne blesse pas")
 	await _fin(0.6)
-	_verifier(absf(_perdu(avant) - 0.35) < 0.02, "devant lui, ses poings prennent %d %%" % roundi(_perdu(avant) * 100.0))
+	_verifier(absf(_perdu(avant) - 0.35) < 0.02, "devant lui, son épée prend %d %%" % roundi(_perdu(avant) * 100.0))
+	var ecart := Vector2(_pointe.x - _rond["centre"].x, _pointe.z - _rond["centre"].z).length()
+	_verifier(_pointe.y < 1.5 and ecart < _rond["rayon"], "sa lame tombe dans le rond annoncé, à %.1f m du milieu pour %.1f m de rayon, et à %.1f m du sol" % [
+		ecart, _rond["rayon"], _pointe.y])
 	avant = await _essayer("poings", Vector3(0, 0, 4))
 	_heros.global_position = Lieu.place("salle") + Vector3(0, 0.05, -4)
 	await _fin(1.6)
@@ -200,6 +235,7 @@ func _il_s_en_va() -> void:
 	_vagues.commande(PackedStringArray(["stop"]))
 	await _secondes(1.5)
 	_verifier(_demon.corps == null and _demon.etape == _demon.Etape.ATTEND and _vagues._retenues.is_empty(), "il n'est plus là")
+	_verifier(is_zero_approx(_camera().recul_ajoute), "la caméra a repris sa place")
 	_verifier(_allumees() == _torches().size(), "les %d torches brûlent sur %d" % [_allumees(), _torches().size()])
 
 
@@ -220,5 +256,6 @@ func _sa_mort() -> void:
 	_verifier(is_instance_valid(corps) and not corps.butin.is_empty(), "un objet l'attend sur son corps : %s" % corps.butin)
 	_verifier(joueur.inventaire.pieces >= bourse + 500, "et de l'or dans la bourse")
 	await _secondes(5.0)
+	_verifier(is_zero_approx(_camera().recul_ajoute), "la caméra revient près du héros")
 	_verifier(_allumees() == _torches().size(), "les torches se rallument, %d sur %d" % [_allumees(), _torches().size()])
 	_verifier(_demon.etape == _demon.Etape.ATTEND and is_instance_valid(corps), "son corps reste jusqu'à la fouille")

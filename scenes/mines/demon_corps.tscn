@@ -9,7 +9,7 @@ script = ExtResource("2_corps")
 id_pnj = "demon_des_mines"
 
 [node name="Transparent" parent="."]
-rayon = 1.9
+rayon = 2.6
 
 [node name="Feux" type="Node3D" parent="."]
 script = ExtResource("3_feux")

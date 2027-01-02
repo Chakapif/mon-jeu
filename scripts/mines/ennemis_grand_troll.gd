@@ -11,11 +11,7 @@ extends "res://scripts/elephant.gd"
 const PORTE_ARCHER := "res://scenes/mines/ennemis_archer_porte.tscn"
 const TETE := "Head"
 const EPAULES := "Body"
-## Les deux gestes d'elephant.gd que son modèle n'a pas, tirés des siens.
-const COURSE := "EnemyArmature|EnemyArmature|EnemyArmature|Run"
-const ATTENTE := "EnemyArmature|EnemyArmature|EnemyArmature|Idle"
-const GESTES := {ANIM_CHARGE: COURSE, ANIM_SONNE: ATTENTE}
-const BARRE_M := 6.3  # sa barre de vie, au-dessus des archers
+const BARRE_M := 7.3  # sa barre de vie, au-dessus des archers
 
 var _squelette: Skeleton3D
 
@@ -36,18 +32,6 @@ func _varier_les_animations() -> void:
 func _installer_modele() -> void:
 	super()
 	_squelette = modele_racine.find_children("*", "Skeleton3D", true, false)[0]
-	var gestes := lecteur.get_animation_library(bibliotheque_animations)
-	for nom: String in GESTES:
-		if not gestes.has_animation(nom):
-			gestes.add_animation(nom, gestes.get_animation(GESTES[nom]))
-
-
-func _clips_en_plus() -> Array:
-	return [COURSE]
-
-
-func _boucles_en_plus() -> Array:
-	return [COURSE]
 
 
 func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:

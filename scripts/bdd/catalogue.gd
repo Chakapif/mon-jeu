@@ -1034,6 +1034,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"touche": animations.get("touche", "Hit_B"),
 			"recul": animations.get("recul", "Walking_Backwards"),
 			"mort": animations.get("mort", "Death_A"),
+			"parler": animations.get("parler", ""),  # les mains, quand on lui parle (pnj_amical.gd)
 		},
 		"gestes": p.get("gestes", {}),  # {"bonjour": clip, "travail": clip} (pnj_amical.gd)
 		"reactions": p.get("reactions", {}),  # {"tisseombre": {"phrase"...}} (tisseombre.gd)

@@ -8,7 +8,7 @@ La vraie dixième manche aussi : les derniers gobelins s'enfuient, il vient, la 
 ## À sentir en jouant
 
 - [ ] Sa vie : 74 000 au niveau 1, celle de Cethiel à la vague 10. Combien de temps dure le combat avec chaque classe ? Un seul nombre à changer : `vie`, dans `assauts_demon.json`.
-- [ ] Ses coups : poings 35 % de la vie, coulée 40 %, cercle 30 %, braise 25 %. L'armure n'y change rien, le bouclier et la bulle les arrêtent.
+- [ ] Ses coups : épée 35 % de la vie, coulée 40 %, cercle 30 %, braise 25 %. L'armure n'y change rien, le bouclier et la bulle les arrêtent.
 - [ ] Le cercle de feu se saute d'un simple saut, avec les trois classes.
 - [ ] L'elfe et le magicien : de loin, est-ce trop facile de tourner autour des colonnes ?
 - [ ] Le noir : on voit encore les colonnes et le sol quand toutes les torches sont éteintes.
@@ -22,6 +22,7 @@ La vraie dixième manche aussi : les derniers gobelins s'enfuient, il vient, la 
 
 ## Plus tard
 
-- Un vrai corps de démon, avec ses ailes et son arme, et ses propres sons.
+- Ses propres sons.
+- Son fouet : il reste enroulé à la hanche, aucune de ses quatre attaques n'est un coup de fouet.
 - Une musique à lui.
 - Ce qu'il fait aux manches 20, 30 et après : pour l'instant il ne revient pas.

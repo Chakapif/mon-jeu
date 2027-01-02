@@ -1,10 +1,10 @@
 extends "res://scripts/infernal.gd"
 ## =============================================================================
-## demon_corps.gd — Le démon d'en bas : la créature de feu, en boss
+## demon_corps.gd — Le démon d'en bas : le boss des mines
 ## =============================================================================
-## Le corps, la sortie de terre et la chaleur viennent d'infernal.gd. Ici, ses quatre
+## La sortie de terre et la chaleur viennent d'infernal.gd, la créature de feu. Ici, ses quatre
 ## attaques. Chacune a sa réponse, et ce qui est dessiné au sol est ce qui touche :
-##   poings   un rond devant lui             s'écarter, ou passer derrière lui ;
+##   poings   son épée, un rond devant lui   s'écarter, ou passer derrière lui ;
 ##   coulee   une ligne de feu               sortir de la ligne, ou se mettre derrière une colonne ;
 ##   onde     un cercle de feu qui grandit   sauter par-dessus ;
 ##   braises  du feu qui tombe sur le héros  ne pas rester en place (deuxième phase).
@@ -20,7 +20,7 @@ const BarreBoss := preload("res://scripts/barre_boss.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Feux := preload("res://scripts/mines/demon_feux.gd")
-const IMPACT_DU_GESTE := 1.3  # s, dans le clip « Ecrase » : ses poings touchent le sol
+const IMPACT_DU_GESTE := 1.33  # s, dans le clip « Ecrase » : son épée vient de toucher le sol
 const BANDES := 5             # une coulée est faite de bandes, chacune arrêtée par son mur
 const PRES_DU_HEROS := 14.0   # m : plus près, il se bat où il est
 const SOUFFLE := 0.7          # m au-dessus du sol : ce qu'un mur doit couvrir pour abriter
@@ -39,6 +39,7 @@ var _derniere := ""
 var _voulue := ""                 # la prochaine, quoi qu'il arrive
 var _a_semer := 0
 var _semer_dans := 0.0
+var _recul := 0.0                 # m ajoutés au bras de la caméra
 
 @onready var feux: Feux = $Feux
 
@@ -51,7 +52,7 @@ func _ready() -> void:
 	barre = BarreBoss.new()
 	add_child(barre)
 	personnage.pv_change.connect(func(pv: int, _maximum: int) -> void: barre.actualiser(pv))
-	get_node("BarreVie").visible = false  # la grande suffit
+	get_node("BarreVie").queue_free()  # la grande suffit
 	butin_pris.connect(_partir)
 
 
@@ -86,6 +87,29 @@ func _physics_process(delta: float) -> void:
 
 func _avancer(delta: float, cible: Vector3) -> void:
 	super(delta, cible if entree == Vector3.INF else entree)
+
+
+# --- La caméra -------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var camera: Dictionary = combat["camera"]
+	var pres := _joueur != null and est_sorti() and etat != Etat.MORT and _joueur_vivant() \
+			and Bulle.distance_a_plat(global_position, _joueur.global_position) < float(camera["a_moins_de_m"])
+	_reculer_la_camera(move_toward(_recul, float(camera["recul_m"]) if pres else 0.0, float(camera["vitesse"]) * delta))
+
+
+func _exit_tree() -> void:
+	_reculer_la_camera(0.0)
+
+
+# Comme en vol (vol_plane.gd) : le zoom choisi à la molette n'est pas touché.
+func _reculer_la_camera(recul: float) -> void:
+	if recul == _recul or not is_instance_valid(_joueur):
+		return
+	var vue := _joueur.get_node("CameraPivot")
+	vue.spring_arm.spring_length += recul - _recul
+	vue.recul_ajoute += recul - _recul
+	_recul = recul
 
 
 # --- Choisir et annoncer ---------------------------------------------------------------
@@ -166,7 +190,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		if coup["avant"] <= 0.0:
 			_porter_le_coup()
 	else:
-		coup["apres"] -= delta  # les poings au sol : le moment de le frapper
+		coup["apres"] -= delta  # l'épée au sol : le moment de le frapper
 		if coup["apres"] <= 0.0:
 			coup = {}
 			_pause = float(combat["pause_s"][phase - 1])
@@ -178,7 +202,7 @@ func _porter_le_coup() -> void:
 	lecteur.speed_scale = 1.0
 	match coup["nom"]:
 		"poings":
-			_toucher(dans_la_zone, float(infernal["part_de_vie"]), "ses poings", float(infernal["recul_m"]))
+			_toucher(dans_la_zone, float(infernal["part_de_vie"]), "son épée", float(infernal["recul_m"]))
 			zone = {}
 			coup_fini.emit(true)
 		"coulee":

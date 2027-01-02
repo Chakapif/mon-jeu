@@ -18,7 +18,7 @@ const ATTENDUS := {
 	"vieux_troll": ["Idle", "Walk", "Run", "Attack", "HitRecieve", "Death", "charge", "sonne"],
 	"demon_des_profondeurs": ["Repos", "Marche", "Ecrase", "Touche", "Mort", "Surgit", "Rage", "Menace", "SautAvant", "SautArriere", "GrandSaut",
 		"GrandSautArriere", "EsquiveGauche", "DemiTour"],
-	"roi_nain": ["Idle", "Walk", "Attack", "Parler"],
+	"roi_nain": ["Idle", "Walk", "Attack", "Parler", "Death"],
 }
 const OS_ATTENDUS := {
 	"gobelin": ["Head_end", "Arme"], "gobelin_chamane": ["Head_end", "Arme"], "gobelin_archer": ["Head_end", "Arme"],

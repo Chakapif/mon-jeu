@@ -90,6 +90,9 @@
      },
      "mort": {
       "type": "string"
+     },
+     "parler": {
+      "type": "string"
      }
     },
     "additionalProperties": false

@@ -1,9 +1,9 @@
-"""Le roi nain : des pièces rigides, un seul enregistrement à découper. Il parle, il ne meurt pas."""
+"""Le roi nain : des pièces rigides, un seul enregistrement à découper. Il parle, et il fait le mort."""
 
 import numpy as np
 
 from commun import ecrire_image, lire_image, ranger, sommet_du_crane
-from gobelins import pieces
+from gobelins import pieces, tomber
 
 OS = {"Lower_body": "Hip", "Body": "Body", "Head": "Head", "Beard": "Barbe", "Leg_Leg": "LegUpper_L", "Left_foot": "Foot_L", "Right_leg": "LegUpper_R",
 	"Right_foot": "Foot_R", "Left_shoulder": "ArmUpper_L", "Left_arm": "ArmLower_L", "Sphere004": "Hand_L", "Shield": "Bouclier",
@@ -18,6 +18,7 @@ def roi_nain(taille_m=1.5):
 	c.boucler("Idle", 8)
 	c.boucler("Walk", 6)
 	_parler(c)
+	tomber(c)  # quand les gobelins entrent (scripts/mines/manches.gd)
 	sommet_du_crane(c, "Head", hauteur=taille_m)
 	ranger(c, "roi_nain", MATIERE, ["roi_nain.webp"], pieds=("Foot_L", "Foot_R"), armes=("Arme", "Bouclier"))
 

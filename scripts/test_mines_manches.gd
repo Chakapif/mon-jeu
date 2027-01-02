@@ -98,6 +98,7 @@ func _les_trois_premiers() -> void:
 	print("\n-- Trois gobelins --")
 	await _parler()
 	_verifier("Trois gobelins" in _dialogue.texte.text and _dialogue.bouton_accepter.visible, "le nain : « %s »" % _dialogue.texte.text)
+	_verifier(_nain.lecteur.current_animation.ends_with("Parler"), "il parle avec les mains")
 	_dialogue.bouton_accepter.pressed.emit()
 	_dialogue.fermer()
 	for gobelin in _manches.get_children():
@@ -167,6 +168,7 @@ func _la_foule_s_entasse() -> void:
 	_verifier(au_plus >= 25, "%d gobelins tapent dessus ensemble, à %.1f m au plus (%d places)" % [au_plus, loin, _manches._places.combien()])
 	_verifier(_joueur.assaut.vie < 1.0, "le tombeau souffre : %.0f %%" % (_joueur.assaut.vie * 100.0))
 	_verifier(not _joueur.assaut.atteinte and _manches._nain_couche, "le nain fait le mort, sa récompense n'est pas perdue")
+	_verifier(_nain.lecteur.assigned_animation.ends_with("Death"), "couché pour de vrai")
 
 
 func _frappeurs() -> int:
