@@ -156,3 +156,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-tests-efficaces-photos`, commit f4e651f6931ebd094c814f149040766e28a33e23.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/photos/exemple.json`, `outils/photos/photographier.py`, `outils/photos/pilotes.gd`, `outils/photos/pilotes.py`, `outils/photos/planche.gd`.
+
+## tests-efficaces-pilote
+- **Quoi** : le dernier duel joué en morceaux.
+- **D'où** : `chantier-tests-efficaces-pilote`, commit 6a1dd4f8f8628544cc7b76a8c2278deaf39e7ff2.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/test_boss_final_sorcier_pilote_duel_1.gd`, `scripts/test_boss_final_sorcier_pilote_duel_2.gd`, `scripts/test_boss_final_sorcier_pilote_duel_3.gd`, `scripts/test_boss_final_sorcier_pilote_duel_4.gd`, `scripts/test_boss_final_sorcier_pilote_duel_5.gd`.
+- **Changements** : `reserve/changements/tests-efficaces-pilote.patch` (89 lignes). À relire et reposer à la main, pas à appliquer tel quel.

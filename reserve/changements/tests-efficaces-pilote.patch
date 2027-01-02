@@ -1,0 +1,89 @@
+diff --git a/scripts/test_boss_final_sorcier_pilote.gd b/scripts/test_boss_final_sorcier_pilote.gd
+index 067b0efe6..fdf7dc7f0 100644
+--- a/scripts/test_boss_final_sorcier_pilote.gd
++++ b/scripts/test_boss_final_sorcier_pilote.gd
+@@ -25,6 +25,14 @@ extends SceneTree
+ ## en épique, à l'arc), par la commande /phase : à 1 point de vie, c'est perdu. Les
+ ## plateformes sont les mannequins de l'ossature ; les fantômes sont les vrais, s'ils existent.
+ ## Code de sortie 1 si un test échoue.
++## Partagé en six morceaux de moins de cinq minutes, chacun lancé à part et en parallèle (945 s d'affilée le 31/12) :
++##   test_boss_final_sorcier_pilote.gd          le demi-tour au bord et le passage vers l'arche (95 s)
++##   test_boss_final_sorcier_pilote_duel_N.gd   le duel N seul, N de 1 à 5, de « /phase N » au début du suivant
++##                                              (150, 150, 140, 285, 230 s) ; le dernier va jusqu'à la fin
++## Sur chaque duel, ce que vérifiait la partie entière : ni mort ni affaibli, aucun coup injuste, le Sorcier sur du sol
++## plein ; les duels 1 et 2 passés (« au moins DUELS_MIN duels ») ; la fin, si le dernier est gagné. Chaque duel part
++## de deux dalles neuves, avec le tirage de sa graine. Rien demandé à un morceau : « -- tout » rejoue l'ancien
++## test d'affilée (une partie entière).
+ 
+ const Pilote := preload("res://scripts/boss_final/sorcier/pilote.gd")
+ const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
+@@ -85,7 +93,8 @@ var _coups := {}           # attaque du Sorcier -> combien de ses coups sont tom
+ var _vues := {}            # attaque ou esprit -> l'heure de son annonce, ou de son coup d'avant
+ var _heure := 0.0
+ var _injustes: Array = []  # les coups reçus sans annonce assez longue
+-var _pendant_le_tour: Array = []  # les coups reçus, chutes à part, pendant que la bascule le porte
++var _pendant_le_tour: Array = []
++var _seul := 0             # un seul duel : la partie s'arrête quand le suivant commence ; 0 : jusqu'à la fin  # les coups reçus, chutes à part, pendant que la bascule le porte
+ 
+ 
+ func _initialize() -> void:
+@@ -98,8 +107,17 @@ func _verifier(ok: bool, texte: String) -> void:
+ 		_echecs += 1
+ 
+ 
++## Ce que joue ce morceau-ci quand rien n'est demandé ; chaque duel a le sien (test_boss_final_sorcier_pilote_duel_N.gd).
++func _morceau() -> PackedStringArray:
++	return PackedStringArray(["demi_tour"])
++
++
+ func _lancer() -> void:
+ 	var arguments := OS.get_cmdline_user_args()
++	if arguments.is_empty():
++		arguments = _morceau()
++	elif "tout" in arguments:
++		arguments = PackedStringArray()  # l'ancien test entier : le demi-tour, puis une partie
+ 	var depart := int(arguments[0]) if not arguments.is_empty() else 1
+ 	_trace = "trace" in arguments
+ 	var graine := 7
+@@ -132,6 +150,11 @@ func _lancer() -> void:
+ 		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+ 		quit(1 if _echecs > 0 else 0)
+ 		return
++	if "seul" in arguments:
++		await _jouer_un_duel(depart, "fin" in arguments)
++		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
++		quit(1 if _echecs > 0 else 0)
++		return
+ 	var parties := 0
+ 	for argument in arguments:
+ 		if argument.begins_with("parties="):
+@@ -184,6 +207,20 @@ func _jouer_plusieurs_parties(depart: int, parties: int) -> void:
+ 			"une victoire prend de %d à %d minutes : %s" % [DUREE_MIN[0], DUREE_MIN[1], gagnees.map(func(duree: float) -> String: return "%.1f" % duree)])
+ 
+ 
++## Un duel seul, de « /phase N » au début du suivant (le dernier : jusqu'à la fin). Ce qui doit être vrai de la partie
++## entière l'est de chaque duel ; les DUELS_MIN premiers doivent être passés, comme dans la partie entière.
++func _jouer_un_duel(duel: int, jusqu_a_la_fin := false) -> void:
++	_seul = 0 if jusqu_a_la_fin else duel  # le dernier va jusqu'au coffre : la fin se vérifie avec lui
++	var temps := await _jouer(duel)
++	var passe := _gagne or _phase > duel
++	print("\n== duel %d : %s en %s, vie %d %% au plus bas%s" % [duel, "passé" if passe else "perdu", _minutes(temps), _vie_min,
++		"" if passe else ", " + _pourquoi_perdue(temps)])
++	_dire_la_partie(temps)
++	_verifier_la_partie()
++	if duel <= DUELS_MIN:
++		_verifier(passe, "le duel %d est passé, comme dans une partie entière (au moins %d duels)" % [duel, DUELS_MIN])
++
++
+ func _pourquoi_perdue(temps: float) -> String:
+ 	if _perte != "":
+ 		return _perte
+@@ -279,7 +316,7 @@ func _jouer(depart: int) -> float:
+ 	var etape := -1
+ 	var temps := 0.0
+ 	_force = _force_du_heros()
+-	while _final.en_cours() and temps < LIMITE_S and _reprises.is_empty() and _perdus == 0:  # vaincu : c'est fini
++	while _final.en_cours() and temps < LIMITE_S and _reprises.is_empty() and _perdus == 0 and (_seul == 0 or _phase <= _seul):  # vaincu : c'est fini
+ 		_vie_min = mini(_vie_min, _vie())
+ 		if not _personnage.est_vivant():
+ 			_perte = "mort"
