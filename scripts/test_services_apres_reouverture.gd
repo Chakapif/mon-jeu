@@ -3,24 +3,29 @@ extends "res://scripts/test_horloge_du_monde.gd"
 ## test_services_apres_reouverture.gd — Un marchand mort dans l'histoire, le jeu fermé puis rouvert
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_services_apres_reouverture.gd
-## Thibault mort à la quête 10, Gaspard et Roland à la 11, Mélusine partie à la 14, Maëlle à la 18.
-## Après chacune : la partie s'écrit, le jeu se ferme, puis la rouvre, par le vrai fichier. Tout ce
-## que le marché vend se trouve encore chez quelqu'un de vivant, avant comme après, et la carte
-## rouverte montre les mêmes gens et les mêmes rayons. Code 1 si échec.
+## Thibault mort à la quête 10, Gaspard et Roland à la 11, Mélusine partie à la 14. Après chacune, la
+## partie s'écrit et un autre Godot la rouvre, comme un joueur qui revient : dans le même programme,
+## ce que l'histoire a posé reste en vie et cacherait le défaut. Tout ce que le marché vend se trouve
+## encore chez quelqu'un, avant comme après. Code 1 si échec.
 
 const Histoire := preload("res://scripts/histoire/histoire.gd")
 const Butin := preload("res://scripts/butin.gd")
-const APRES := ["10b", "12", "15", "18"]  # le début de l'id des fiches ; rouvrir une fois la quête d'avant finie
-
-var _lignes: Array[String] = []
+const APRES := ["10b", "12", "15", "18"]  # le début de l'id des fiches : rouvrir une fois la quête d'avant finie
+const ROUVERTE := "rouverte"  # le second Godot : il rouvre la partie, écrit ce qu'il voit, et s'arrête
+const VU := "user://test_services_apres_reouverture_vu.json"
 
 
 func _lancer() -> void:
-	DirAccess.remove_absolute(CHEMIN)
 	_dragons_a_leur_heure = false
+	if ROUVERTE in OS.get_cmdline_user_args():
+		await _rouvrir()
+		await _secondes(4.0)
+		FileAccess.open(VU, FileAccess.WRITE).store_string(JSON.stringify(_etat()))
+		quit(0)
+		return
+	DirAccess.remove_absolute(CHEMIN)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
-	root.get_node("Debug").ligne_notee.connect(_lignes.append)
 	await _rouvrir()
 	print("\n-- Partie neuve --")
 	_verifier(_sans_vendeur().is_empty(), "tout se vend (sans vendeur : %s)" % [_sans_vendeur()])
@@ -29,9 +34,10 @@ func _lancer() -> void:
 	for numero: String in APRES:
 		await _jusqu_a(numero)
 		await _fermer_et_comparer(numero)
-	_verifier(_nb >= 1 + APRES.size() * 5, "tout a été vérifié : %d" % _nb)
+	_verifier(_nb >= 1 + APRES.size() * 6, "tout a été vérifié : %d" % _nb)
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	DirAccess.remove_absolute(CHEMIN)
+	DirAccess.remove_absolute(VU)
 	quit(1 if _echecs > 0 else 0)
 
 
@@ -58,21 +64,27 @@ func _fermer_et_comparer(numero: String) -> void:
 	var morts := ["thibault", "gaspard", "roland", "melusine", "maelle"].filter(func(q: String) -> bool: return memoire.est_mort(q))
 	print("\n-- Avant la quête %s ; morts ou partis : %s --" % [numero, ", ".join(morts)])
 	_verifier("thibault" in morts, "Thibault est mort")
-	var avant := _sans_vendeur()
-	_verifier(avant.is_empty(), "sans fermer le jeu, tout se vend (sans vendeur : %s)" % [avant])
-	var etat := _etat()
+	var avant := _etat()
+	_juger("sans fermer le jeu", avant)
 	await _quitter()
-	_lignes.clear()
+	DirAccess.remove_absolute(VU)
+	OS.execute(OS.get_executable_path(), ["--headless", "--fixed-fps", "60", "--audio-driver", "Dummy",
+		"--path", ProjectSettings.globalize_path("res://"), "-s", "res://scripts/test_services_apres_reouverture.gd", "--", ROUVERTE])
 	await _rouvrir()
-	await _secondes(4.0)
-	var apres := _sans_vendeur()
-	_verifier(apres.is_empty(), "le jeu rouvert, tout se vend (sans vendeur : %s)" % [apres])
-	var la := _etat()
-	_verifier(la["rayons"] == etat["rayons"], "les mêmes rayons qu'avant de fermer : %s puis %s" % [etat["rayons"], la["rayons"]])
-	_verifier(la["gens"] == etat["gens"], "les mêmes gens : %s puis %s" % [etat["gens"], la["gens"]])
+	var apres: Variant = JSON.parse_string(FileAccess.get_file_as_string(VU))
+	_verifier(apres is Dictionary, "un autre Godot a rouvert la partie")
+	if not apres is Dictionary:
+		return
+	_juger("le jeu rouvert", apres)
+	_verifier(apres["gens"] == avant["gens"], "les mêmes gens : %s puis %s" % [avant["gens"], apres["gens"]])
 	# Pour lire, pas pour juger : ce qui n'est pas reposé.
-	print("  posé avant, plus après : %s" % [etat["noeuds"].filter(func(n: String) -> bool: return n not in la["noeuds"])])
-	print("  sous l'histoire avant, plus après : %s" % [etat["histoire"].filter(func(n: String) -> bool: return n not in la["histoire"])])
+	for quoi: String in ["carte", "histoire"]:
+		print("  %s, posé avant et plus après : %s" % [quoi, avant[quoi].filter(func(n: String) -> bool: return n not in apres[quoi])])
+
+
+func _juger(quand: String, etat: Dictionary) -> void:
+	_verifier(etat["sans_vendeur"].is_empty(), "%s, tout se vend (sans vendeur : %s)" % [quand, etat["sans_vendeur"]])
+	_verifier(etat["etals_vides"].is_empty(), "%s, aucun étal ne s'ouvre vide (vides : %s)" % [quand, etat["etals_vides"]])
 
 
 # Ceux à qui on peut acheter : les marchands vivants, et le mort dont un vivant reprend l'étal.
@@ -114,5 +126,6 @@ func _etat() -> Dictionary:
 	gens.sort()
 	var noms := func(ou: Node) -> Array: return ou.get_children().map(
 		func(n: Node) -> String: return str(n.name).rstrip("0123456789@")) if ou != null else []
-	return {"gens": gens, "rayons": Catalogue.reglages_marchand().get("rayons", {}).duplicate(true),
-		"noeuds": noms.call(current_scene), "histoire": noms.call(Histoire.ici(current_scene))}
+	return {"gens": gens, "sans_vendeur": _sans_vendeur(),
+		"etals_vides": _marchands_atteints().filter(func(id: String) -> bool: return _joueur.marchand.articles_de(id).is_empty()),
+		"carte": noms.call(current_scene), "histoire": noms.call(Histoire.ici(current_scene))}
