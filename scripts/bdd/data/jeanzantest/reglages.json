@@ -23,6 +23,7 @@
 	"mort_noir_s": 0.0,
 	"mort_ouverture_s": 0.4,
 	"camera_regard_haut_deg": 20.0,
+	"camera_meurtriere_m": 0.0,
 	"decor_efface_s": 0.0,
 	"mana_payee_est_un_combat": 1.0
 }
