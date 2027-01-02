@@ -182,3 +182,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-siege-brute-2`, commit 822dcae78f171751a82b66cbfca1fc806bf0949e.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/siege-brute-2.patch` (231 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## herbe-legere
+- **Quoi** : moins de touffes d'herbe au loin.
+- **D'où** : `chantier-herbe-legere`, commit 90228040142542513276b8780b39350274623b19.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-herbe-legere/scripts/bdd/data/fiches_essais/herbe_legere.json`.
+- **Changements** : `reserve/changements/herbe-legere.patch` (214 lignes). À relire et reposer à la main, pas à appliquer tel quel.

@@ -1,0 +1,214 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index 3258aa390..c0fd673f3 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -76,6 +76,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
+ | Gestes lointains moins souvent | jouable |
+ | Gobelin voleur | jouable |
+ | Le gros coup du porteur de hache | jouable |
++| Herbe plus légère au loin | jouable |
+ | Le héros est un rôdeur réaliste, en cape de laine | jouable |
+ | Le héros est un rôdeur encapuchonné | jouable |
+ | Sorti de la carte : on revient | pris dans le jeu |
+@@ -1317,6 +1318,21 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
+ | Héros étourdi, au plus (s) | 0.8 | 0.8 | `scripts/bdd/data/controles.json` |
+ | Puis à l'abri pendant (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
+ 
++## Herbe plus légère au loin
++
++**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
++
++Pour gagner des images par seconde : loin de la vue, l'herbe a moins de touffes, et elles sont plus simples. Elles rapetissent avant de disparaître. Plus près, rien ne change.
++
++- **Où** : Dans la plaine de la carte d'essai.
++- **Comment l'essayer** : Regarder l'herbe devant le héros en marchant, puis comparer en éteignant le système dans F1.
++- **Pour le mettre dans le jeu** : Demande d'abord le sol de la lande (système sol_lande). Ensuite, ajouter "jeu" à "herbe_legere" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Distances où l'herbe s'éclaircit (m) | [12.0, 24.0] | [12.0, 24.0] | `scripts/bdd/data/sol_lande.json` |
++| Part des touffes retirées au loin | 0.65 | 0.65 | `scripts/bdd/data/sol_lande.json` |
++
+ ## Le héros est un rôdeur réaliste, en cape de laine
+ 
+ **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index a7fc53474..35df098e4 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -116,6 +116,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Étoiles rondes (carte d'essai, système `etoiles_rondes`) : le ciel spatial dessine lui-même ses étoiles vives (`ambiance_ciel.gdshader`), sur une Voie lactée sans étoiles (`voie_lactee.webp`). Jeanzantest garde `etoiles.webp`.
+ - Des cascades tombent de trois îles dans le lac et la rivière.
+ - Haute lande froide (carte d'essai, système `nature_lande`, `nature.gd`, `nature.json`) : pins, sapins, arbres morts et rochers réalistes dessinés à la place des anciens. Les corps qui bloquent, le bois et la pierre ne changent pas. Trois niveaux de détail selon la distance, un `MultiMesh` par modèle et par niveau ; au loin, deux panneaux croisés jusqu'au bout de la carte. Les gros rochers ont une version à 150 triangles au-delà de 45 m. L'ombre vient d'une silhouette pleine (`_ombre`), à moins de 40 m seulement. `arbres.gd` reste le seul accès à un arbre : il lit la fiche (`dessin_nature`) que `nature.gd` laisse sur le corps.
++- Herbe plus légère au loin (carte d'essai, système `herbe_legere`, dans `sol_lande.gd`) : à partir de 12 m de la vue environ, des touffes rapetissent puis disparaissent ; `alleger(false)` remet l'ancienne en pleine partie.
+ - Sol et herbe de la lande (carte d'essai, système `sol_lande`, `sol_lande.gd`, `sol_lande.json`) : seul le dessin du sol change, pas le relief. Une image répétée au sol se lit par `lire()` (`sol_lande.gdshader`), jamais par `texture()` : elle est tournée et décalée par plaques, sinon ses carreaux se voient de haut. Les montagnes du bord : roche grise, neige sur les replats (`neige_pente`, `neige_haut`). L'herbe est un tapis de touffes qui suit la vue ; `assets/nature/masque.png` (un point par mètre) dit où il n'y en a pas. Une annonce posée au sol la couche : `call_group("herbe_lande", "coucher", centre, rayon, duree)` ; une flamme la noircit avec `bruler`. L'eau (`eau_lande.gdshader`, lacs et rivières) : rides de vent sans houle, sombre avec la profondeur ; elle garde son maillage, donc sa hauteur.
+ - Îles volantes en vraie roche (carte d'essai, système `iles_realistes`, `iles_realistes.json`) : le dessin seul change, l'ancien maillage reste la forme que l'on touche.
+ - Attaques des gardiens des îles en relief (système `zones_en_relief`, réservé à la carte d'essai) : le sol se fend et se soulève là où le coup va porter, puis un cratère, une onde, une gerbe ou des sillons selon l'attaque ; la matière de chaque monstre est dans `gardiens_iles.json`. Ailleurs, la zone rouge reste.
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index 1011246aa..ae2179d9b 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -59,6 +59,7 @@
+ 	"etoiles_rondes": true,
+ 	"reflets_du_ciel": true,
+ 	"ombres_legeres": true,
++	"herbe_legere": true,
+ 	"lumiere_spatiale": true,
+ 	"matieres_sobres": true,
+ 	"nature_lande": true,
+diff --git a/scripts/bdd/data/sol_lande.json b/scripts/bdd/data/sol_lande.json
+index 0060fbe17..7f3cc0468 100644
+--- a/scripts/bdd/data/sol_lande.json
++++ b/scripts/bdd/data/sol_lande.json
+@@ -29,6 +29,8 @@
+ 		"part_verte": 0.5, "part_rousse": 0.06,
+ 		"allegee": [12.0, 20.0]
+ 	},
++	"_herbe_legere": "Système herbe_legere, carte d'essai : pour gagner des images par seconde. « allegee » remplace celle de « herbe ». « eclaircie » : entre ces deux distances de la vue (m), des touffes rapetissent et se retirent ; « part_retiree » : la part qui manque à la seconde. Plus près, rien ne change.",
++	"herbe_legere": { "allegee": [10.0, 16.0], "eclaircie": [12.0, 24.0], "part_retiree": 0.65 },
+ 	"_eau": "Le lac et la rivière (scripts/eau_lande.gdshader). « trouble » : plus c'est grand, plus vite le fond disparaît. « vent » : sens et vitesse des rides (m/s), puis leur force. « reflet » : la couleur du ciel dans l'eau. La hauteur de l'eau ne se règle pas ici.",
+ 	"eau": {
+ 		"rides": "rides.png", "trouble": 1.5, "vent": [0.30, 0.18, 1.0],
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index d63ca0dab..ef727f572 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -68,6 +68,7 @@
+ 	"etoiles_rondes": false,
+ 	"reflets_du_ciel": false,
+ 	"ombres_legeres": false,
++	"herbe_legere": false,
+ 	"lumiere_spatiale": false,
+ 	"matieres_sobres": false,
+ 	"nature_lande": false,
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index b69830ec1..0fd65de3b 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -20,6 +20,7 @@
+ 	"heros_realiste": ["essai"],
+ 	"etoiles_rondes": ["essai"],
+ 	"ombres_legeres": ["essai"],
++	"herbe_legere": ["essai"],
+ 	"reflets_du_ciel": ["essai"],
+ 	"nature_lande": ["essai"],
+ 	"sol_lande": ["essai"],
+diff --git a/scripts/herbe_lande.gdshader b/scripts/herbe_lande.gdshader
+index 071fe5bf1..191e12439 100644
+--- a/scripts/herbe_lande.gdshader
++++ b/scripts/herbe_lande.gdshader
+@@ -20,6 +20,8 @@ uniform vec3 oeil;
+ uniform float cote = 56.0;      // côté du tapis (m)
+ uniform float taille = 0.95;
+ uniform vec2 allegee = vec2(12.0, 20.0); // au-delà, une touffe n'a plus que deux rectangles sur trois, puis un (m)
++uniform vec2 eclaircie = vec2(12.0, 24.0); // entre ces distances de la vue (m), des touffes se retirent peu à peu
++uniform float part_retiree = 0.0; // et cette part manque à la seconde ; 0 : aucune
+ uniform vec3 teinte = vec3(1.0);
+ uniform vec3 teinte_sol = vec3(0.1); // le pied prend la couleur de la terre
+ uniform float couleur = 0.4;   // ce qui reste des couleurs de l'image : 0 gris, 1 tout
+@@ -62,6 +64,9 @@ void vertex() {
+ 	float ech = taille * mix(0.55, 1.45, a * a) * presence;
+ 	float de_la_vue = distance(p, CAMERA_POSITION_WORLD.xz) * mix(0.8, 1.2, b); // jamais toutes à la même distance
+ 	if (UV2.x > 1.5 && de_la_vue > allegee.x || UV2.x > 0.5 && de_la_vue > allegee.y) { ech = 0.0; }
++	// Une touffe retirée rapetisse d'abord : rien ne disparaît d'un coup quand on marche.
++	float retrait = smoothstep(eclaircie.x, eclaircie.y, de_la_vue) * part_retiree;
++	ech *= smoothstep(retrait - 0.15, retrait, alea(cle + 4.4));
+ 	float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
+ 	float d = alea(cle + 2.2);
+ 	COLOR.rgb *= d < part_verte * 2.0 * tache ? vert_gris : (d > 1.0 - part_rousse * 2.0 * (1.0 - tache) ? roux : paille);
+diff --git a/scripts/panneau_f1.gd b/scripts/panneau_f1.gd
+index 78b03bdb1..11389e98a 100644
+--- a/scripts/panneau_f1.gd
++++ b/scripts/panneau_f1.gd
+@@ -30,6 +30,7 @@ const DUREE_ANNONCE := 6.0
+ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
+ 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
+ 	"gestes_lointains": "Gestes lointains moins souvent",
++	"herbe_legere": "Herbe plus légère au loin (sinon toutes les touffes)",
+ 	"murs_cassables": "Murs qui se cassent", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
+ 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
+ 	"heros_realiste": "Héros réaliste, à la cape de laine",
+diff --git a/scripts/sol_lande.gd b/scripts/sol_lande.gd
+index c1bdeee17..b08703f40 100644
+--- a/scripts/sol_lande.gd
++++ b/scripts/sol_lande.gd
+@@ -10,9 +10,11 @@ extends Node3D
+ ## dessin. Elle se couche sous une annonce d'attaque et noircit sous une flamme :
+ ##     get_tree().call_group("herbe_lande", "coucher", centre, rayon, duree)
+ ##     get_tree().call_group("herbe_lande", "bruler", centre, rayon, duree)
++## Système « herbe_legere » : moins de touffes et de rectangles loin de la vue.
+ ## Tous les réglages sont dans bdd/data/sol_lande.json.
+ 
+ const SYSTEME := "sol_lande"
++const HERBE_LEGERE := "herbe_legere"
+ const GROUPE := "herbe_lande"
+ const CHEMIN_REGLAGES := "res://scripts/bdd/data/sol_lande.json"
+ const SOL := preload("res://scripts/sol_lande.gdshader")
+@@ -50,6 +52,7 @@ func _ready() -> void:
+ 		_lire_un_monde(terrain, matiere_sol)
+ 	else:
+ 		_lire_la_carte(terrain.get_node("Sol/Mesh"), matiere_sol)
++	alleger(Catalogue.systeme_actif(HERBE_LEGERE))
+ 	_semer()
+ 	if terrain.has_node("Eau"):
+ 		_habiller_l_eau(terrain.get_node("Eau"), monde_de_donnees)
+@@ -69,6 +72,15 @@ func _exit_tree() -> void:
+ 	_monde = null
+ 
+ 
++## L'herbe loin de la vue : allégée, ou comme avant. Se change en pleine partie.
++func alleger(oui: bool) -> void:
++	var r: Dictionary = reglages["herbe_legere"]
++	var rangs: Array = r["allegee"] if oui else reglages["herbe"]["allegee"]
++	_matiere_herbe.set_shader_parameter("allegee", Vector2(rangs[0], rangs[1]))
++	_matiere_herbe.set_shader_parameter("eclaircie", Vector2(r["eclaircie"][0], r["eclaircie"][1]))
++	_matiere_herbe.set_shader_parameter("part_retiree", float(r["part_retiree"]) if oui else 0.0)
++
++
+ ## Couche l'herbe dans ce cercle (m) pendant [param duree] secondes : on y lit
+ ## une annonce posée au sol.
+ func coucher(centre: Vector3, rayon: float, duree: float) -> void:
+diff --git a/scripts/test_jeanzantest.gd b/scripts/test_jeanzantest.gd
+index 1ce8f8580..b8a346428 100644
+--- a/scripts/test_jeanzantest.gd
++++ b/scripts/test_jeanzantest.gd
+@@ -150,7 +150,7 @@ func _controler_ses_regles() -> void:
+ 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
+ 		"meteorites", "lieu_sorcier", "portails_de_pierre", "chemins_ennemis", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
+ 		"actions_essai", "chat_lisible", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
+-		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres"].filter(
++		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "herbe_legere"].filter(
+ 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
+ 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
+ 		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
+diff --git a/scripts/test_sol_lande.gd b/scripts/test_sol_lande.gd
+index 2421d36e8..e1e47b2ec 100644
+--- a/scripts/test_sol_lande.gd
++++ b/scripts/test_sol_lande.gd
+@@ -70,6 +70,13 @@ func _lancer() -> void:
+ 	var rangs: PackedVector2Array = lande.herbe.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ 	_verifier(matiere.get_shader_parameter("allegee") is Vector2 and [0.0, 1.0, 2.0].all(func(k: float) -> bool: return rangs.has(Vector2(k, 0.0))),
+ 		"une touffe qui s'éloigne perd un rectangle, puis deux")
++	var legere: Dictionary = lande.reglages["herbe_legere"]
++	_verifier(Catalogue.systeme_actif("herbe_legere") and is_equal_approx(matiere.get_shader_parameter("part_retiree"), legere["part_retiree"])
++		and matiere.get_shader_parameter("eclaircie").x >= 10.0, "l'herbe est allégée au loin, pas près de la vue")
++	lande.alleger(false)
++	_verifier(matiere.get_shader_parameter("part_retiree") == 0.0
++		and is_equal_approx(matiere.get_shader_parameter("allegee").x, lande.reglages["herbe"]["allegee"][0]), "et revient comme avant en pleine partie")
++	lande.alleger(true)
+ 	var avant: Vector3 = matiere.get_shader_parameter("oeil")
+ 	carte.get_node("Player").global_position += Vector3(0.0, 0.0, 12.0)
+ 	for i in 10:
+diff --git a/scripts/test_traces_essais.gd b/scripts/test_traces_essais.gd
+index eeff643bb..b9fdc1deb 100644
+--- a/scripts/test_traces_essais.gd
++++ b/scripts/test_traces_essais.gd
+@@ -16,7 +16,7 @@ const Plan := preload("res://scripts/plan_maison.gd")
+ const FichesEssais := "res://scripts/bdd/data/fiches_essais"
+ ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
+ const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "deplacements_fins", "dome_magique",
+-	"etoiles_rondes", "gestes_lointains", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
++	"etoiles_rondes", "gestes_lointains", "herbe_legere", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
+ 	"porte_chateau", "reflets_du_ciel", "squelette_perche", "vitesses"]
+ 
+ var _traces := {}      # fiche -> RegEx
