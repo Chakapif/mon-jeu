@@ -3,6 +3,7 @@ extends "res://scripts/test_pouvoirs.gd"
 ## test_meteores_mur.gd — La pluie de météores s'arrête devant un mur
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_meteores_mur.gd
+## Le réglage « murs_arretent » à vrai (Jeanzantest l'a à faux : test_meteores_visee.gd).
 ## Devant la vraie muraille ouest du château et sa porte, puis en terrain libre, où
 ## rien ne doit changer. La base (la carte, les squelettes) vient de test_pouvoirs.gd.
 
@@ -24,6 +25,7 @@ var _dessin: Array[Vector3] = []  # les sommets du cercle dessiné, au milieu de
 
 func _lancer() -> void:
 	await _ouvrir()
+	Catalogue.obtenir_capacite("pluie_meteores")["murs_arretent"] = true
 	node_added.connect(_suivre)
 	await _style("robe_magicien", "baton")
 	for distance: float in [2.0, 3.0, 6.0, 9.0, 12.0]:
@@ -51,11 +53,24 @@ func _venir(ici: Vector3, vers: Vector3) -> void:
 	await _preparer()
 	_joueur.global_position = ici + Vector3.UP * 0.2
 	_regarder((vers - ici).normalized())
+	_viser_a(12.0)
 	await _temps(0.4)
 
 
 func _regarder(direction: Vector3) -> void:
 	_joueur.get_node("CameraPivot").rotation.y = atan2(-direction.x, -direction.z)
+
+
+# Incline la caméra pour mettre le cercle à [param metres] du héros (ultimes.gd).
+func _viser_a(metres: float) -> void:
+	var fiche := Catalogue.obtenir_capacite("pluie_meteores")
+	_incliner(lerpf(fiche["regard_pieds_deg"], fiche["regard_loin_deg"], metres / float(fiche["distance"])))
+
+
+# Ce que fait la souris : la caméra à [param degres] au-dessus de l'horizon.
+func _incliner(degres: float) -> void:
+	var camera: Node3D = _joueur.camera_rig
+	camera.tourner(0.0, deg_to_rad(degres) - camera.pitch_pivot.rotation.x - camera.levee(), false)
 
 
 func _squelette(place: Vector3) -> CharacterBody3D:
@@ -216,6 +231,7 @@ func _escalier() -> StaticBody3D:
 func _ce_qui_n_est_pas_un_mur() -> void:
 	print("\n-- Un arbre, un rocher, une pente, un escalier, un mur --")
 	await _preparer()
+	_viser_a(12.0)
 	_pouvoirs.ultimes.commencer(Catalogue.obtenir_capacite("pluie_meteores"))
 	for cas in [["un arbre de la carte", _bloc(Vector3(1.0, 6.0, 1.0), true, Calques.ARBRES), 12.0],
 			["le plus gros arbre des îles, 1,7 m", _bloc(Vector3(1.7, 6.0, 1.7), true), 12.0],
@@ -239,6 +255,7 @@ func _ce_qui_n_est_pas_un_mur() -> void:
 func _terrain_libre() -> void:
 	print("\n-- En terrain libre, rien ne change --")
 	await _preparer()
+	_viser_a(12.0)
 	var ultimes: Node = _pouvoirs.ultimes
 	ultimes.commencer(Catalogue.obtenir_capacite("pluie_meteores"))
 	var espace := _joueur.get_world_3d().direct_space_state
@@ -258,11 +275,14 @@ func _terrain_libre() -> void:
 		essais += 1
 		pentes += int(sol.normal.y < 0.9)
 		_regarder(Vector3.FORWARD.rotated(Vector3.UP, hasard.randf() * TAU))
+		ultimes._ecart = ultimes.ecart_vise()  # sans attendre qu'il glisse
 		var centre: Vector3 = ultimes.centre_du_cercle(sol.position)
 		if absf(centre.distance_to(sol.position) - 12.0) > 0.001:
 			fautes.append([sol.position.snapped(Vector3.ONE * 0.1), snappedf(centre.distance_to(sol.position), 0.1)])
 	_verifier(fautes.is_empty(), "%d endroits, dont %d en pente : toujours à 12 m %s" % [essais, pentes, fautes.slice(0, 10)])
 	_regarder(Vector3.BACK)
+	ultimes._ecart = ultimes.ecart_vise()
+	ultimes._effacer_la_zone()
 	await _temps(0.3)
 	var temoin := EffetsDanger.disque(ultimes._ancre, 7.0, Color.RED, 8.0) as MeshInstance3D
 	var dessin: MeshInstance3D = ultimes._zone[0]

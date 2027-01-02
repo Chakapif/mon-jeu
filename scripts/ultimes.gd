@@ -5,9 +5,10 @@ extends Node
 ## Enfant de pouvoirs.gd, qui gère la jauge et décide du moment. Un seul coup
 ## ultime à la fois ; arreter() remet tout en place, à n'importe quel instant.
 ##
-## Le cône de l'elfe et le cercle du magicien sont toujours devant le héros : on
-## les promène en se tournant. Rouges comme demandé, mais bordés d'or, pour ne pas
-## les confondre avec les zones de danger du dragon.
+## Le cône de l'elfe est toujours devant le héros : on le promène en se tournant. Le
+## cercle du magicien se place avec la caméra seule (#2007) : regarder ses pieds l'amène
+## sur lui, relever la caméra l'éloigne. Rouges comme demandé, mais bordés d'or, pour ne
+## pas les confondre avec les zones de danger du dragon.
 ##
 ## La carte d'essai en hérite (ultimes_talents.gd), avec ses propres règles.
 
@@ -44,6 +45,8 @@ var _zone: Array = []      # maillages du cône ou du cercle
 var _dessin := {}          # là où elle a été dessinée : point, héros, angle ; vide en vol
 var _depuis_dessin := 0.0
 var _ancre: Node3D         # centre de la zone dessinée
+var _ecart := Vector3.ZERO # du héros au centre du cercle de météores, à plat
+var _place := Vector2.ZERO # au plus près et au plus loin où le joueur l'a mis, pour le journal
 var _aura: Node3D
 var _voile: CanvasLayer    # le ciel rouge
 var _croissance: Tween
@@ -99,6 +102,9 @@ func commencer(capacite: Dictionary) -> void:
 			_allumer_l_aura(Color(1.0, 0.15, 0.1), 1.6)
 		"pluie_meteores":
 			_capacite["nombre"] = roundi(_valeur("nombre_meteores", capacite["nombre"]))
+			if _place_a_la_camera():
+				_ecart = ecart_vise()
+				_place = Vector2.ONE * _ecart.length()
 			_rougir_le_ciel()
 			_allumer_l_aura(Color(1.0, 0.4, 0.1), 1.6)
 	_restant = float(_capacite["duree"])
@@ -110,6 +116,8 @@ func arreter() -> void:
 	if _capacite.is_empty():
 		return
 	var effet := en_cours()
+	if _place_a_la_camera():
+		get_node("/root/Debug").noter("combat", "pluie de météores : cercle de %.0f à %.0f m du héros" % [_place.x, _place.y])
 	_capacite = {}
 	_restant = 0.0
 	_combat.regard_tenu = Vector3.ZERO
@@ -144,6 +152,9 @@ func _process(delta: float) -> void:
 	if en_cours() == "pluie_fleches":
 		_dessiner_le_cone()
 	elif en_cours() == "pluie_meteores":
+		if _place_a_la_camera():
+			_ecart = glisser(_ecart, ecart_vise(), delta)
+			_place = Vector2(minf(_place.x, _ecart.length()), maxf(_place.y, _ecart.length()))
 		_dessiner_le_cercle()
 
 
@@ -280,11 +291,37 @@ func _faire_pleuvoir(delta: float) -> void:
 	_lacher(point)
 
 
-## Le cercle est toujours à la même distance devant le héros. Un mur plus proche
-## l'arrête à son pied.
+# Vrai pour la fiche de Jeanzantest. Celle de l'arbre de talents n'a pas ces réglages, et
+# place son cercle elle-même (ultimes_talents.gd).
+func _place_a_la_camera() -> bool:
+	return _capacite.has("regard_pieds_deg")
+
+
+## Où le joueur veut le cercle, depuis le héros : du côté où regarde la caméra, de 0 m quand
+## elle regarde ses pieds à « distance » quand elle se relève. C'est l'inclinaison du regard
+## qui donne les mètres, pas le point du sol au milieu de l'écran : celui-ci ne vient jamais
+## sous le héros, et file de 10 à 20 m en moins de 4 degrés. Dos à un mur, la caméra se
+## baisse toute seule (camera_rig.gd) : seul compte ce que le joueur a choisi.
+## En vol de combat, pencher la caméra en avançant fait plonger : la distance y reste fixe.
+func ecart_vise() -> Vector3:
+	if _combat._en_vol_de_combat():
+		return _pouvoirs.direction_de_coup() * float(_capacite["distance_en_vol"])
+	var regard: float = _joueur.camera_rig.pitch_pivot.rotation.x + _joueur.camera_rig.levee()
+	var part := inverse_lerp(float(_capacite["regard_pieds_deg"]), float(_capacite["regard_loin_deg"]), rad_to_deg(regard))
+	return _pouvoirs.direction_de_coup() * float(_capacite["distance"]) * clampf(part, 0.0, 1.0)
+
+
+## [param ecart] s'approche de [param but] sans à-coup, pareil quel que soit le nombre
+## d'images par seconde, et jamais plus vite que « cercle_m_s ».
+func glisser(ecart: Vector3, but: Vector3, delta: float) -> Vector3:
+	var pas := ecart.distance_to(but) * (1.0 - exp(-delta / float(_capacite["cercle_glisse_s"])))
+	return ecart.move_toward(but, minf(pas, float(_capacite["cercle_m_s"]) * delta))
+
+
+## Un mur plus proche que le cercle l'arrête à son pied, sauf si « murs_arretent » est faux.
 func centre_du_cercle(depuis: Vector3) -> Vector3:
-	var direction: Vector3 = _pouvoirs.direction_de_coup()
-	var distance := float(_capacite["distance"])
+	var distance := _ecart.length()
+	var direction := _ecart.normalized()
 	return depuis + direction * clampf(_mur_vers(depuis, direction, distance + RECUL_CENTRE) - RECUL_CENTRE, 0.0, distance)
 
 
@@ -309,9 +346,10 @@ static func _a_plat(vecteur: Vector3) -> Vector3:
 
 
 # À combien de mètres un mur barre le passage, INF s'il n'y en a aucun avant
-# [param distance]. En vol de combat, rien n'arrête les météores.
+# [param distance]. En vol de combat, ou avec « murs_arretent » à faux, rien n'arrête les
+# météores : ils tombent du ciel.
 func _mur_vers(depuis: Vector3, direction: Vector3, distance: float) -> float:
-	if _combat._en_vol_de_combat():
+	if _combat._en_vol_de_combat() or not _capacite.get("murs_arretent", true):
 		return INF
 	var haut := depuis + Vector3.UP * HAUTEUR_MUR
 	var fait := 0.0
@@ -406,6 +444,10 @@ func _dessiner_le_cercle() -> void:
 		_poser_a_plat(anneau, _couleur_bord)
 		return
 	var bord := PackedVector3Array()
+	if not _capacite.get("murs_arretent", true):
+		_dessiner_sous_les_murs(rayon)
+		_noter_le_dessin(0.0)
+		return
 	var lignes := _cercle_coupe(_ancre.global_position, rayon)
 	if lignes.is_empty():
 		_garder(EffetsDanger.disque(_ancre, rayon, _couleur_zone, 8.0))
@@ -419,6 +461,32 @@ func _dessiner_le_cercle() -> void:
 		_garder(EffetsDanger._maillage(_ancre, lignes, _couleur_zone, 8.0))
 	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, _couleur_bord, 8.0))
 	_noter_le_dessin(0.0)
+
+
+# Le cercle entier, des deux côtés d'un mur. Il passe dessous : sinon il y grimperait en pointes.
+func _dessiner_sous_les_murs(rayon: float) -> void:
+	var centre := _ancre.global_position
+	var lignes: Array[PackedVector3Array] = []
+	var bord := PackedVector3Array()
+	for i in TRANCHES + 1:
+		var rayon_i := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / TRANCHES) * rayon
+		var ligne := PackedVector3Array()
+		for k in 5:
+			ligne.append(_au_pied(centre + rayon_i * k / 4.0))
+		lignes.append(ligne)
+		if i < TRANCHES:
+			bord.append(ligne[-1])
+	_garder(EffetsDanger._maillage(_ancre, lignes, _couleur_zone, HAUTEUR_MUR))
+	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, _couleur_bord, HAUTEUR_MUR))
+
+
+# Le sol à cet endroit. Sous un mur ou un rocher, celui qui les porte ; sur une colline, son flanc.
+func _au_pied(point: Vector3) -> Vector3:
+	var dessus := EffetsDanger._au_sol(_joueur, point, 8.0)
+	if dessus.y - point.y < HAUTEUR_MUR:
+		return dessus
+	var dessous := _toucher_le_decor(point + Vector3.UP * HAUTEUR_MUR, point + Vector3.DOWN * 7.0)
+	return dessus if dessous.is_empty() else dessous.position
 
 
 # Ce que le héros voit du cercle, en lignes qui partent de lui et que les murs
