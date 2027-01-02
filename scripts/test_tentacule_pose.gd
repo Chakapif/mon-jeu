@@ -1,12 +1,12 @@
 extends SceneTree
 ## =============================================================================
-## test_tentacule_pose.gd — Un bras du Kraken se pose sans erreur du moteur
+## test_tentacule_pose.gd — La peau d'un bras du Kraken reste autour de sa courbe
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tentacule_pose.gd
-## Dans un virage, la déformation d'un os passe au suivant et grossit jusqu'au bout du bras.
-## Le repère d'un os peut finir presque à plat, et le moteur refusait sa rotation : « Basis
-## […] must be normalized ». On repose ici un bras sur deux courbes relevées pendant un coup,
-## qui faisaient l'erreur, et sur une ordinaire, dont la pose ne doit pas bouger.
+## Un os étiré passait son étirement au suivant. Dans un virage, la déformation se multipliait
+## d'os en os : la peau partait en longues lames, et le moteur refusait parfois une rotation
+## (« Basis […] must be normalized »). On repose ici un bras sur deux courbes relevées pendant
+## un coup, qui faisaient les deux, et sur une ordinaire, dont la pose ne doit pas bouger.
 ##   -- --relever    écrit la pose de la courbe ordinaire, pour remplir AVANT
 
 const Kraken := preload("res://scripts/boss_final/eau/kraken.gd")
@@ -24,15 +24,15 @@ const REFUSEES := {
 		"grosseurs": "PackedFloat32Array(1, 1.0405524, 1.143013, 1.2785875, 1.4184812, 1.5338995, 1.5960479, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6)",
 	},
 }
-# Une courbe ordinaire, et la rotation de quelques os avant la réparation.
+# Une courbe ordinaire, et la rotation de quelques os (repère du squelette) avant la réparation.
 const ORDINAIRE: Array[Vector3] = [Vector3(0.0, 0.0, 0.0), Vector3(0.0, 9.0, 0.0), Vector3(6.0, 16.0, 2.0), Vector3(18.0, 18.0, 5.0)]
 const AVANT: Dictionary[int, Quaternion] = {
-	1: Quaternion(0.0054770187, 2.6830264e-08, -0.015931392, 0.9998581),
-	4: Quaternion(0.010779459, 1.1882953e-08, -0.036458436, 0.99927706),
-	8: Quaternion(0.010167562, -2.3190604e-07, -0.038210023, 0.999218),
-	12: Quaternion(0.00910236, -1.19717e-07, -0.03324994, 0.9994056),
-	16: Quaternion(0.0078029917, 2.4679125e-07, -0.025109574, 0.99965423),
-	21: Quaternion(0.0032387124, 7.4941504e-08, -0.0079810005, 0.9999629),
+	1: Quaternion(0.010631626, 1.417017e-06, -0.032409154, 0.99941814),
+	4: Quaternion(0.043229025, 8.553916e-05, -0.13627258, 0.98972774),
+	8: Quaternion(0.08496385, 0.0007582888, -0.28106973, 0.9559186),
+	12: Quaternion(0.11981616, 0.0024787907, -0.4151929, 0.9018053),
+	16: Quaternion(0.14523809, 0.0052876985, -0.525206, 0.8384728),
+	21: Quaternion(0.16381815, 0.009385593, -0.61819816, 0.7687045),
 }
 
 
@@ -48,8 +48,7 @@ class Oreille extends Logger:
 var _echecs := 0
 var _oreille := Oreille.new()
 var _bras: Tentacule
-var _tours: Array[Quaternion] = []  # la pose que le bras vient de prendre, os par os
-var _valable := false
+var _poses: Array[Transform3D] = []  # celles que Godot dessine, os par os, dans le squelette
 
 
 func _initialize() -> void:
@@ -70,14 +69,16 @@ func _lancer() -> void:
 		ReglagesBossFinal.lire("ossature")["tentacules"])
 	_bras._lecteur.active = false
 	_bras._plieur.influence = 1.0
-	# Après l'image, Godot rend aux os leur pose d'avant : on la lit tout de suite.
-	_bras._plieur.modification_processed.connect(_lire)
+	# Après l'image, Godot rend aux os leur pose d'avant : on la lit au moment où il la dessine.
+	_bras._squelette.skeleton_updated.connect(_lire)
 	OS.add_logger(_oreille)
 	for nom: String in REFUSEES:
 		var cas: Dictionary = REFUSEES[nom]
 		await _poser(str_to_var(cas["monde"]), str_to_var(cas["points"]), str_to_var(cas["grosseurs"]))
 		_verifier(_oreille.erreurs.is_empty(), "%s : %d erreur(s) du moteur %s" % [nom, _oreille.erreurs.size(), _oreille.erreurs.slice(0, 1)])
-		_verifier(_tours.size() == 22 and _valable, "%s : les 22 os ont une pose valable" % nom)
+		_verifier(_poses.size() == 22 and _trop() < 0.01 and _penche() < 0.001,
+			"%s : la peau reste autour de la courbe (%.2f fois trop grosse, axes faux de %.4f)" % [nom, _trop(), _penche()])
+		_verifier(_loin() < 0.01, "%s : chaque os est sur la courbe (%.4f m)" % [nom, _loin()])
 	var points := PackedVector3Array()
 	var grosseurs := PackedFloat32Array()
 	for part: float in _bras._parts:
@@ -86,11 +87,11 @@ func _lancer() -> void:
 	await _poser(Transform3D.IDENTITY, points, grosseurs)
 	if "--relever" in OS.get_cmdline_user_args():
 		for os in [1, 4, 8, 12, 16, 21]:
-			print("	%d: %s," % [os, var_to_str(_tours[os])])
+			print("	%d: %s," % [os, var_to_str(_poses[os].basis.get_rotation_quaternion())])
 	# Chiffre par chiffre : angle_to() arrondit les tout petits angles.
 	var ecart := 0.0
 	for os in AVANT:
-		var de := _tours[os] - AVANT[os]
+		var de := _poses[os].basis.get_rotation_quaternion() - AVANT[os]
 		ecart = maxf(ecart, de.length())
 	_verifier(_oreille.erreurs.is_empty() and ecart < 0.000001,
 		"courbe ordinaire : la même pose qu'avant la réparation (écart : %.7f)" % ecart)
@@ -103,7 +104,7 @@ func _poser(monde: Transform3D, points: PackedVector3Array, grosseurs: PackedFlo
 	_bras._squelette.global_transform = monde
 	_bras._plieur.points = points
 	_bras._plieur.grosseurs = grosseurs
-	_tours.clear()
+	_poses.clear()
 	_oreille.erreurs.clear()
 	_bras._plieur.active = true
 	for i in 3:
@@ -112,8 +113,35 @@ func _poser(monde: Transform3D, points: PackedVector3Array, grosseurs: PackedFlo
 
 
 func _lire() -> void:
-	_tours.clear()
-	_valable = true
+	if not _bras._plieur.active:
+		return
+	_poses.clear()
 	for os in _bras._plieur.os:
-		_tours.append(_bras._squelette.get_bone_pose_rotation(os))
-		_valable = _valable and _bras._squelette.get_bone_pose(os).is_finite() and _tours[-1].is_normalized()
+		_poses.append(_bras._squelette.get_bone_global_pose(os))
+
+
+# De combien un os est trop gros en travers, en parts de sa grosseur voulue ; 0 : juste.
+func _trop() -> float:
+	var pire := 0.0
+	for i in _poses.size():
+		for axe in [0, 2]:
+			pire = maxf(pire, _poses[i].basis[axe].length() / _bras._plieur.grosseurs[i] - 1.0)
+	return pire
+
+
+# Ses trois axes doivent être d'équerre : 0, juste ; 1, à plat.
+func _penche() -> float:
+	var pire := 0.0
+	for pose in _poses:
+		var x := pose.basis.x.normalized()
+		var y := pose.basis.y.normalized()
+		var z := pose.basis.z.normalized()
+		pire = maxf(pire, maxf(absf(x.dot(y)), maxf(absf(y.dot(z)), absf(z.dot(x)))))
+	return pire
+
+
+func _loin() -> float:
+	var pire := 0.0
+	for i in _poses.size():
+		pire = maxf(pire, (_bras._squelette.global_transform * _poses[i].origin).distance_to(_bras._plieur.points[i]))
+	return pire

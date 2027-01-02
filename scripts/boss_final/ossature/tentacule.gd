@@ -60,7 +60,6 @@ void fragment() {
 const PORTEE_VUE := 100.0    # au moins sa plus longue portée : au-delà de sa boîte, on ne la verrait plus
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const RETARD_DU_BOUT_S := 0.7
-const PASSAGES_DE_PLUS := 4  # pour remettre d'équerre un os écrasé ; presque toujours, aucun
 const LAMPES := [0.6, 1.0]  # où elles sont sur la tentacule, du corps au bout
 
 
@@ -81,8 +80,10 @@ class Plieur extends SkeletonModifier3D:
 			sens.append((vers * points[mini(i + 1, os.size() - 1)] - vers * points[maxi(i - 1, 0)]).normalized())
 		# Le repère suit la courbe sans se tordre, à partir de celui du premier os.
 		var tourne := Quaternion.IDENTITY
+		# L'os d'avant, sans sa grosseur : là où la courbe le veut, et là où le fondu le met.
 		var parent := squelette.get_bone_parent(os[0])
 		var avant := squelette.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
+		var fondu := avant
 		for i in os.size():
 			var de := mini(i, os.size() - 2)
 			var axe := (repos[de + 1].origin - repos[de].origin).normalized()
@@ -90,33 +91,26 @@ class Plieur extends SkeletonModifier3D:
 			if not sens[i].is_zero_approx() and actuel.dot(sens[i]) > -0.999:
 				tourne = Quaternion(actuel, sens[i]) * tourne
 			# Dans sa longueur, chaque os s'étire autant que la courbe : sinon elle fait des
-			# bosses. Là où elle tourne, non : un os étiré déforme de travers ceux qui le
-			# suivent. En travers, il grossit.
+			# bosses. Là où elle tourne, non : il déformait ceux qui le suivent, et la pose a été
+			# validée ainsi. En travers, il grossit.
 			var etire := (vers * points[de + 1]).distance_to(vers * points[de]) \
 				/ maxf(repos[de + 1].origin.distance_to(repos[de].origin), 0.0001)
 			var droite := minf(sens[i].dot(sens[maxi(i - 1, 0)]), sens[i].dot(sens[mini(i + 1, os.size() - 1)]))
 			var long := (repos[i].basis.inverse() * axe).abs()
 			var taille := Vector3.ONE * grosseurs[i]
 			taille[long.max_axis_index()] = lerpf(grosseurs[i], etire, smoothstep(0.93, 0.99, droite))
-			# La pose par rapport à l'os d'avant. set_bone_global_pose() la calcule aussi, mais
-			# perd en précision après un os étiré, et Godot écrit une erreur par os et par image.
-			var ici := avant.affine_inverse() * Transform3D(
-				Basis(tourne) * repos[i].basis * Basis.from_scale(taille), vers * points[i])
-			var equerre := ici.basis.orthonormalized().orthonormalized()
-			# Dans un virage, la déformation d'un os passe au suivant et grossit : vers le bout, ce
-			# repère peut être presque à plat. Deux passages n'y suffisent plus : on continue.
-			for encore in PASSAGES_DE_PLUS:
-				if equerre.is_orthonormal():
-					break
-				equerre = equerre.orthonormalized()
-			# Tout à fait à plat, il n'a plus de sens : l'os garde celui de son animation.
-			var tour := equerre.get_rotation_quaternion() if equerre.is_orthonormal() \
-				else squelette.get_bone_pose_rotation(os[i])
-			var grandeur := ici.basis.get_scale()
-			squelette.set_bone_pose_position(os[i], ici.origin)
-			squelette.set_bone_pose_rotation(os[i], tour)
-			squelette.set_bone_pose_scale(os[i], grandeur)
-			avant *= Transform3D(Basis(tour) * Basis.from_scale(grandeur), ici.origin)
+			# Elle quitte son animation en douceur, et la retrouve de même : os par os, pour que le
+			# bras tourne au lieu de glisser.
+			var ici := Transform3D(Basis(tourne) * repos[i].basis, vers * points[i])
+			fondu = fondu * squelette.get_bone_pose(os[i]).interpolate_with(avant.affine_inverse() * ici, influence) \
+				if influence < 1.0 else ici
+			avant = ici
+			# L'os reçoit sa pose entière, sans hériter de la grosseur de celui d'avant : ils se
+			# passaient leur étirement, et dans un virage la peau partait en longues lames.
+			# Godot déconseille cette fonction (« deprecated »), mais set_bone_global_pose() passe
+			# par l'os d'avant, et aucune autre n'impose une pose entière.
+			squelette.set_bone_global_pose_override(os[i], Transform3D(
+				fondu.basis * Basis.from_scale(Vector3.ONE.lerp(taille, influence)), fondu.origin), 1.0)
 
 
 ## Là où elle se dresse et d'où elle s'abat.
