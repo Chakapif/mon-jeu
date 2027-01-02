@@ -477,11 +477,13 @@ func _tester_la_porte() -> void:
 	await _secondes(0.8)
 	await _marcher(Vector3.FORWARD, 0.5)
 	_verifier(_maison.porte(_joueur.global_position) and _joueur.is_on_floor(), "clic droit sur la porte : il monte sur le sol et entre")
+	_verifier(_maison.is_in_group(&"abris") and _maison.abrite(_joueur.global_position), "sous le toit, il ne pleut pas sur lui")
 	_verifier(absf(_joueur.global_position.y - y) < 0.1, "debout sur le plancher (%.2f m, plancher à %.2f m)" % [_joueur.global_position.y, y])
 	await _marcher(Vector3.FORWARD, 1.0)
 	_verifier(_maison.porte(_joueur.global_position), "le mur du fond l'arrête")
 	var haut := _centre() + Vector3.UP * (y + Maison.HAUT_TOIT + 2.0)
 	_verifier(_maison.porte(haut) and not _maison.porte(_centre() + Vector3(12.0, y, 0.0)), "sur le toit aussi il est à l'abri, ailleurs non")
+	_verifier(not _maison.abrite(haut), "mais il y pleut")
 
 
 # Pousse le héros tout droit, comme s'il marchait.

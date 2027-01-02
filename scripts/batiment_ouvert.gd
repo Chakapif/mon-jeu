@@ -76,6 +76,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_to_group("batiments_ouverts")
+	add_to_group(&"abris")  # pluie.gd
 	ennemis_entrent = Catalogue.systeme_actif("ennemis_dans_les_tours")
 	_batiment.rotation_degrees.y = orientation_degres
 	_deja_creux = _batiment.has_meta("deja_creux")
@@ -117,6 +118,11 @@ func devant() -> Vector3:
 ## Vrai si ce point, déjà dans le bâtiment, est tout en haut.
 func au_sommet(_point: Vector3) -> bool:
 	return false
+
+
+## Vrai si [param point] est sous le toit, pas dessus : il n'y pleut pas (pluie.gd).
+func abrite(point: Vector3) -> bool:
+	return porte(point) and not au_sommet(point)
 
 
 # Quatre fois par seconde, et seulement les pieds au sol : passer au-dessus en
