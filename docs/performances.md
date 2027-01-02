@@ -1,8 +1,43 @@
 # Performances et limites des mesures
 
-Relevé du 2 janvier 2027 sur `main` à `57c05b01f`, Godot 4.8 stable. Ce bilan exploite les journaux existants et le code. Aucune comparaison graphique entre révisions n’est disponible. **On observe des dépassements de seuil au chargement. On ne sait pas encore combien d’images par seconde une modification a fait perdre.**
+Les chemins de code décrivent `main` à `57c05b01f` le 2 janvier 2027. Les chiffres viennent de journaux existants. La révision exacte des sessions Windows n’est pas établie. On peut y repérer une difficulté récurrente, sans en déduire une régression entre commits.
 
-## Ce que montrent les journaux
+## Mesures en fenêtre sous Windows
+
+Sur la carte d’essai, **937 relevés sur 2 171 passent sous 30 images/s** malgré une médiane de 33,2. Un ralentissement durable et un gel ponctuel demandent deux lectures différentes. Pour le premier, commencer par le coût du rendu sur la durée. Pour le second, chercher l’événement qui précède l’image bloquée, comme lors de [l’apparition du navire](#apparition-du-navire).
+
+### Deux périodes de la même session
+
+Le 1ᵉʳ janvier 2027, la session retenue passe de l’essai à Jeanzantest puis revient à l’essai. Elle tourne depuis les sources sous Godot 4.8 stable avec le rendu Compatibility. Les journaux Windows confirment l’utilisation de la carte dédiée NVIDIA Quadro K2100M de 2 Gio avec le pilote 398.36. La machine dispose de quatre cœurs, huit processeurs logiques, 16 Gio de RAM installée et un SSD SATA.
+
+| Indicateur | Jeanzantest | Carte d’essai |
+|---|---:|---:|
+| Minutes retenues depuis le début de la session, fin exclue | 3 à 40 | 41 à 78 |
+| Vue 3D rendue | 1 920 × 1 017 | 1 480 × 783 |
+| Relevés de performance | 2 182 | 2 171 |
+| Fréquence médiane | 48,0 images/s | 33,2 images/s |
+| Relevés sous 30 images/s | 577 (26,4 %) | 937 (43,2 %) |
+| Temps médian de la carte graphique par image | 16,3 ms | 27,9 ms |
+| Préparation du dessin par le processeur | 5,7 ms | 9,8 ms |
+| Phase des scripts | 2,9 ms | 6,6 ms |
+| Phase physique | 3,1 ms | 6,1 ms |
+| Mémoire vidéo indiquée par Godot | 1 663 Mio | 1 969 Mio |
+| Nœuds de scène, médiane arrondie | 4 442 | 11 896 |
+
+Chaque colonne couvre 37 minutes hors des transitions principales. Le tri se fait sur le temps écoulé dans le journal. Pour chaque période, prendre la médiane des valeurs `fps`, `memoire`, `noeuds` et de la **première** valeur de chaque paire moyenne/maximum de [temps_image.gd](../scripts/temps_image.gd). Les lignes de performance sont émises environ une fois par seconde. Chaque relevé pèse autant dans le calcul, même s’il couvre moins d’images. Les pourcentages comptent des relevés, ils ne donnent pas la durée exacte passée sous 30 images/s.
+
+### Ce que ces chiffres permettent de dire
+
+- **Rendu.** À 30 images/s, une image dure 33,3 ms. Sur l’essai, le temps graphique médian atteint déjà 27,9 ms avec une qualité moyenne et des ombres réduites. Les temps processeur et graphique se recouvrent. Les additionner donnerait une durée trompeuse.
+- **Mémoire.** Le compteur vidéo de l’essai culmine à 2 126 Mio, au-dessus des 2 048 Mio dédiés. Godot donne une estimation des allocations. Il faudrait observer les transferts et la mémoire résidente pour établir qu’un manque de mémoire provoque une pause.
+- **Physique.** Sur Jeanzantest, la phase physique dépasse la moitié de la durée de l’image dans 461 des 873 alertes de lenteur, contre 109 sur 1 270 sur l’essai. Le [journal](../scripts/README_debug.md#retrouver-le-début-du-ralentissement) limite ces alertes à une par seconde. On ne peut généraliser ces proportions à toutes les images ni isoler les collisions à partir de ce seul champ.
+- **Comparaison.** La vue, le nombre de nœuds, les événements et les réglages diffèrent. La seconde carte profite aussi des ressources déjà lues. Ces chiffres ne mesurent ni le coût d’une fonctionnalité isolée ni un gain possible en passant à Forward+.
+
+### Ouverture et retour en mémoire
+
+Au premier passage sur l’essai, la lecture anticipée annonce 870 fichiers en 14,2 s. L’écran de chargement reste animé pendant l’attente. Au retour, la scène est déjà en mémoire et la lecture anticipée n’attend plus. Une image dure pourtant **6,42 s**, dont **6,22 s** entre le début du traitement et le dessin. Cela justifie de chercher aussi dans l’installation de la scène et les scripts d’initialisation. Le journal ne désigne pas une fonction unique. Ce trajet passe par Jeanzantest et l’accueil. Le signalement du retour du Grand Siège reste à étudier séparément.
+
+## Autres observations et lancements sans fenêtre
 
 | Observation | Localisation | Portée |
 |---|---|---|
