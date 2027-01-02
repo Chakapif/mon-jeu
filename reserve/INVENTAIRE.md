@@ -104,3 +104,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/jamais_ecrase.gd`, `scripts/test_jamais_ecrase.gd`.
 - **Changements** : `reserve/changements/decor-des-deux-cotes-2.patch` (14 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## maillages-pleins
+- **Quoi** : le décor arrête des deux côtés.
+- **D'où** : `chantier-maillages-pleins`, commit 7056472180c3b194235728728bd847552a96db85.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-maillages-pleins/scripts/jamais_ecrase.gd`.
+- **Changements** : `reserve/changements/maillages-pleins.patch` (14 lignes). À relire et reposer à la main, pas à appliquer tel quel.
