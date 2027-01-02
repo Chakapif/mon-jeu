@@ -283,6 +283,10 @@ func _ouvrir(carte: String) -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
 	await _banc.ouvrir(carte)
+	# Les coups comptent, aucun ne le tue. Sans armure, trois étoiles du gardien de l'étoile, appelées
+	# avant que l'allié l'attire, le tuaient : il se relevait au départ de la carte, à 348 m, et
+	# l'ennemi n'avait plus personne à reprendre (11 tours sur 64).
+	_banc.donnees.personnage.immortel = true
 
 
 func _vagues() -> void:
@@ -409,6 +413,7 @@ func _fins() -> void:
 # --- Le héros meurt ------------------------------------------------------------------------------
 
 func _mort_du_heros() -> void:
+	_banc.donnees.personnage.immortel = false  # ici, il meurt pour de vrai
 	for id: String in ["squelette_guerrier", "squelette_arbaletrier", "elephant_guerre", "infernal"]:
 		await _banc.vider()
 		var e := await _venir(id)
@@ -424,6 +429,7 @@ func _mort_du_heros() -> void:
 		_verifier(allie.perdu() == perdu, "%s : et ne le frappe plus" % id)
 		await _attendre(func() -> bool: return _banc.combat.est_vivant(), 20.0)
 		_verifier(_banc.combat.est_vivant() and is_instance_valid(e), "%s : le héros est revenu au château, la partie continue" % id)
+	_banc.donnees.personnage.immortel = true
 
 
 # --- Un autre monde --------------------------------------------------------------------------------
