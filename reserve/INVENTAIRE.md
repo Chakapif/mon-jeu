@@ -176,3 +176,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-rythme-options`, commit 1f02e66d13703aec86c6ff9066e4e8ae1cac013c.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/rythme-options.patch` (147 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## siege-brute-2
+- **Quoi** : ceux qui frappent la herse restent devant la grille.
+- **D'où** : `chantier-siege-brute-2`, commit 822dcae78f171751a82b66cbfca1fc806bf0949e.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/siege-brute-2.patch` (231 lignes). À relire et reposer à la main, pas à appliquer tel quel.

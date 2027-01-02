@@ -1,0 +1,231 @@
+diff --git a/scripts/bdd/data/mondes/grand_siege/nuit.json b/scripts/bdd/data/mondes/grand_siege/nuit.json
+index 2e8c2b568..c8b57e33d 100644
+--- a/scripts/bdd/data/mondes/grand_siege/nuit.json
++++ b/scripts/bdd/data/mondes/grand_siege/nuit.json
+@@ -79,13 +79,15 @@
+ 	"coups": {"ordinaire_part": 0.15, "tours_s": [1.4, 2.2], "entre_gros_coups_s": 3.0, "entre_parades_s": 5.0},
+ 	"_coups": "ordinaire_part : la part de vie que retire un coup ordinaire au héros équipé comme prévu ; les gros coups annoncés ont la leur dans pnjs.json (24 à 29 %). tours_s : deux ennemis au plus lèvent leur arme en même temps, et le temps avant que chaque tour serve à nouveau (tours_de_frappe.gd).",
+ 	"repere_m": 5.0,
+-	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 3, "brute": {"pnj": "squelette_golem", "echelle": 1.0, "vie": 2.4, "degats": 1.0, "place": [16.6, 0, -9.4]}},
+-	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",
++	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 3, "brute": {"pnj": "squelette_golem", "echelle": 1.0, "vie": 2.4, "degats": 1.0, "place": [16.6, 0, -9.4], "ecart_porte_m": 2.6}},
++	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. ecart_porte_m : elle ne s'approche pas plus de la porte fermée, rien d'elle ne passe au travers à l'image. apres_perte_s : le suivant.",
+ 	"porteurs_du_belier": {"pnj": ["squelette_hache", "squelette_bretteur"], "nombre": 6, "vie": 1.0, "releve_s": 20},
+ 	"_porteurs_du_belier": "De vrais squelettes, qu'on tue : à chaque mort le bélier perd une part de son allure (nombre de porteurs debout sur « nombre ») ; sans porteurs il s'arrête jusqu'à la relève, releve_s plus tard. vie : multiplie celle de la fiche. Choix d'essai, à revoir.",
+ 	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "entrent_d_abord": 3, "entrent_s": 8},
+ 	"_porte": "coups : coups de bélier qu'elle encaisse ; etaye : en plus, si on l'a étayée avant l'assaut ; etai_s : le temps de remettre un étai, qui vaut un coup. dedans_vie : dégâts qu'un ennemi descendu dans la cour lui fait pour compter un coup.",
+ 	"sortie": {"rentrer_s": 12, "poursuivants": 3},
++	"herse_frappee_a_m": 0.9,
++	"_herse_frappee_a_m": "Ceux qui frappent la herse baissée visent ce point, tant de mètres devant la grille : ni leur corps ni leur arme ne passe à travers. Choix d'essai, à revoir.",
+ 	"preparatifs": {
+ 		"signal": {"texte": "allumer le feu du signal", "s": 5.0, "ou": [8, 7, 58], "aube_plus_tot_s": 60},
+ 		"etayer": {"texte": "étayer la porte", "s": 5.0, "ou": [12, 0, -0.6]},
+diff --git a/scripts/grand_siege/belier.gd b/scripts/grand_siege/belier.gd
+index e6490486c..e67c2ea4e 100644
+--- a/scripts/grand_siege/belier.gd
++++ b/scripts/grand_siege/belier.gd
+@@ -8,6 +8,7 @@ extends Node3D
+ ## Ses porteurs sont de vrais squelettes, qu'on peut tuer : à chaque mort il va moins vite ; sans
+ ## porteurs il s'arrête, jusqu'à la relève (nuit.json, « porteurs_du_belier »).
+ 
++const Porte := preload("res://scripts/grand_siege/porte.gd")
+ const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
+ const Flamme := preload("res://scripts/grand_siege/flamme.gd")
+ const Apparition := preload("res://scripts/apparition.gd")
+@@ -182,6 +183,7 @@ func _passer(nouveau: Etat) -> void:
+ func _physics_process(delta: float) -> void:
+ 	# Sans porteurs, il ne monte ni ne frappe : il attend la relève.
+ 	_temps += delta * (_allure() if etat == Etat.MONTE or etat == Etat.FRAPPE else 1.0)
++	_tenir_la_brute_au_large()
+ 	match etat:
+ 		Etat.S_OUVRE:
+ 			if _temps >= float(_regles["ouvrir_s"]):
+@@ -231,6 +233,18 @@ func _arriver() -> void:
+ 	a_la_porte.emit()
+ 
+ 
++# Contre la porte fermée, ses bras et sa masse passeraient au travers, à l'image : elle s'arrête
++# avant, à « ecart_porte_m » de son bois (nuit.json, belier.brute).
++func _tenir_la_brute_au_large() -> void:
++	if not is_instance_valid(brute) or not brute.est_vivant() or nuit.porte.est_tombee():
++		return
++	var ecart := float(_regles["brute"]["ecart_porte_m"])
++	var face: float = nuit.porte.global_position.z - Porte.EPAISSEUR / 2.0 - ecart
++	if brute.global_position.z > face and absf(brute.global_position.x - nuit.porte.global_position.x) < Porte.LARGEUR / 2.0 + ecart:
++		brute.global_position.z = face
++		brute.velocity.z = minf(brute.velocity.z, 0.0)
++
++
+ # Un tour : il attend, recule pendant elan_s, part et touche en un dixième de seconde.
+ func _balancer() -> void:
+ 	var tour := float(_regles["coup_s"])
+diff --git a/scripts/grand_siege/herse.gd b/scripts/grand_siege/herse.gd
+index a1a303866..f54a498d8 100644
+--- a/scripts/grand_siege/herse.gd
++++ b/scripts/grand_siege/herse.gd
+@@ -49,7 +49,7 @@ func _ready() -> void:
+ 	_grille = Forteresse.poser(self, "herse", _seuil + Vector3.UP * RELEVEE_M)
+ 	_preparer_le_metal()
+ 	var repere := Node3D.new()
+-	repere.position = _seuil
++	repere.position = _seuil + Vector3(0, 0, -float(nuit.reglages["herse_frappee_a_m"]))  # rien ne passe la grille
+ 	add_child(repere)
+ 	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), 1.4)
+ 	cible.touchee.connect(func(_pv: int, _de: Node3D) -> void: _plier())
+diff --git a/scripts/grand_siege/porte.gd b/scripts/grand_siege/porte.gd
+index 5005503cd..ee7a7e010 100644
+--- a/scripts/grand_siege/porte.gd
++++ b/scripts/grand_siege/porte.gd
+@@ -13,6 +13,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
+ const Calques := preload("res://scripts/calques.gd")
+ const LARGEUR := 4.0
+ const HAUTEUR := 5.0
++const EPAISSEUR := 0.3
+ ## L'ordre où cèdent les planches : le milieu d'abord, là où frappe le tronc.
+ const ORDRE := [3, 4, 2, 5, 1, 6, 0, 7]
+ const PLACES_ETAIS := [0.0, -1.2, 1.2]
+@@ -60,7 +61,7 @@ func _ready() -> void:
+ 	corps.collision_layer = Calques.DECOR
+ 	corps.collision_mask = 0
+ 	var boite := BoxShape3D.new()
+-	boite.size = Vector3(LARGEUR, HAUTEUR, 0.3)
++	boite.size = Vector3(LARGEUR, HAUTEUR, EPAISSEUR)
+ 	_forme.shape = boite
+ 	_forme.position.y = HAUTEUR / 2.0
+ 	corps.add_child(_forme)
+diff --git a/scripts/test_rien_ne_depasse.gd b/scripts/test_rien_ne_depasse.gd
+new file mode 100644
+index 000000000..e54e0513a
+--- /dev/null
++++ b/scripts/test_rien_ne_depasse.gd
+@@ -0,0 +1,130 @@
++extends SceneTree
++## =============================================================================
++## test_rien_ne_depasse.gd — Rien d'un ennemi ne passe à travers une porte fermée, à l'image
++## =============================================================================
++##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_rien_ne_depasse.gd
++## Le point le plus avancé de leur corps et de leurs armes (os du squelette, armes portées), image
++## par image : la brute du bélier contre la grande porte, ceux qui la frappent du dedans, ceux qui
++## frappent la herse baissée, ceux qui frappent la porte de la grande salle. Code 1 si échec.
++
++const Banc := preload("res://scripts/grand_siege/banc.gd")
++const Navigation := preload("res://scripts/navigation_ennemis.gd")
++const EPAISSEUR := 0.3   # la grande porte (porte.gd)
++
++var _echecs := 0
++var _nuit: Node3D
++var _heros: CharacterBody3D
++
++
++func _initialize() -> void:
++	_tout.call_deferred()
++
++
++func _verifier(vrai: bool, quoi: String) -> void:
++	print("[%s] %s" % ["OK" if vrai else "ECHEC", quoi])
++	if not vrai:
++		_echecs += 1
++
++
++## Le plus loin que va [param ennemi] le long de z, dans le sens [param sens] (1 : vers +z).
++static func le_plus_avance(ennemi: Node3D, sens: float) -> float:
++	var pire := -INF
++	for os: Skeleton3D in ennemi.find_children("*", "Skeleton3D", true, false):
++		for i in os.get_bone_count():
++			pire = maxf(pire, (os.global_transform * os.get_bone_global_pose(i).origin).z * sens)
++	for vue: MeshInstance3D in ennemi.find_children("*", "MeshInstance3D", true, false):
++		if vue.skin != null or not vue.is_visible_in_tree():
++			continue  # un corps qui suit les os : les os le disent
++		var boite := vue.get_aabb()
++		for k in 8:
++			pire = maxf(pire, (vue.global_transform * boite.get_endpoint(k)).z * sens)
++	return pire * sens
++
++
++func _tout() -> void:
++	root.get_node("Sauvegarde").actif = false
++	Catalogue.choisir_reglages("essai+mondes/grand_siege")
++	var banc := Banc.new()
++	banc.avec_image = false
++	root.add_child(banc)
++	_nuit = banc.nuit
++	_heros = banc.heros
++	_heros.set_physics_process(false)
++	for i in 60 * 120:
++		await physics_frame
++		if Navigation.pour(_nuit).est_prete():
++			break
++	await _la_brute()
++	await _du_dedans()
++	await _la_herse()
++	await _la_salle()
++	print("RIEN NE DÉPASSE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
++	quit(1 if _echecs > 0 else 0)
++
++
++# Pendant [param secondes], le plus avancé de ceux que [param qui] rend, vers [param sens].
++func _mesurer(qui: Callable, sens: float, secondes: float) -> float:
++	var pire := -INF * sens
++	for i in roundi(secondes * 60.0):
++		await physics_frame
++		root.get_node("Joueur").personnage.restaurer_tout()
++		for e: Node3D in qui.call():
++			var z := le_plus_avance(e, sens)
++			pire = maxf(pire * sens, z * sens) * sens
++	return pire
++
++
++func _la_brute() -> void:
++	print("-- La brute du bélier --")
++	var dehors: float = _nuit.porte.global_position.z - EPAISSEUR / 2.0
++	for ou: Vector3 in [Vector3(12, 0.1, -2.2), Vector3(12, 9.1, 0.2)]:  # derrière la porte, puis sur le mur au-dessus
++		_nuit.aller_au_moment(PackedStringArray(["belier"]))
++		_heros.global_position = ou
++		for i in 60 * 60:
++			await physics_frame
++			if is_instance_valid(_nuit.belier.brute):
++				break
++		var pire := await _mesurer(func() -> Array: return [_nuit.belier.brute] if is_instance_valid(_nuit.belier.brute) else [], 1.0, 30.0)
++		_verifier(pire < dehors, "le héros en %s : la brute va jusqu'à z = %.2f, la porte commence à %.2f" % [ou, pire, dehors])
++
++
++func _du_dedans() -> void:
++	print("-- Du dedans, contre la grande porte --")
++	_nuit.aller_au_moment(PackedStringArray(["belier"]))
++	_heros.global_position = Vector3(30, 9.1, 0.8)
++	var dedans: float = _nuit.porte.global_position.z + EPAISSEUR / 2.0
++	var eux: Array = []
++	for i in 4:
++		var e: CharacterBody3D = _nuit.creer_un_soldat(Vector3(10.5 + i, 0.1, 4.0), "un essai")
++		_nuit.envoyer(e, null)
++		eux.append(e)
++	var pire := await _mesurer(func() -> Array: return eux.filter(func(e: Variant) -> bool: return is_instance_valid(e) and e.est_vivant()), -1.0, 25.0)
++	_verifier(pire > dedans, "ceux qui la frappent du dedans vont jusqu'à z = %.2f, la porte finit à %.2f" % [pire, dedans])
++
++
++func _la_herse() -> void:
++	print("-- La herse baissée --")
++	_nuit.aller_au_moment(PackedStringArray(["herse"]))
++	_heros.global_position = Vector3(-9.0, 7.1, 52.5)
++	var herse: Node3D = _nuit.suite.herse
++	var plan: float = herse._seuil.z
++	# Seulement herse baissée : soulevée, on passe dessous.
++	var pire := await _mesurer(func() -> Array:
++		if herse.etat != herse.Etat.BASSE:
++			return []
++		return _nuit.vivants().filter(func(e: Node3D) -> bool: return e != herse.brute and e.global_position.z < plan), 1.0, 20.0)
++	_verifier(pire < plan, "ceux qui la frappent vont jusqu'à z = %.2f, la herse est à %.2f" % [pire, plan])
++
++
++func _la_salle() -> void:
++	print("-- La porte de la grande salle --")
++	_nuit.aller_au_moment(PackedStringArray(["porte"]))
++	_heros.global_position = Vector3(30, 9.1, 0.8)
++	var plan := 97.0 - 34.0 / 2.0 + 0.5  # forteresse.json : la salle à z = 97 ; forteresse.py : 34 m de long, la porte 0,55 m sous l'arche
++	var eux: Array = []
++	for i in 4:
++		var e: CharacterBody3D = _nuit.creer_un_soldat(Vector3(-1.5 + i, 7.1, 70.0), "un essai")
++		_nuit.envoyer(e, null)
++		eux.append(e)
++	var pire := await _mesurer(func() -> Array: return eux.filter(func(e: Variant) -> bool: return is_instance_valid(e) and e.est_vivant()), 1.0, 25.0)
++	_verifier(pire < plan, "ceux qui la frappent vont jusqu'à z = %.2f, sa porte est à %.2f" % [pire, plan])
