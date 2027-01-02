@@ -151,3 +151,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
   - `lieux/ville_de_garm/arche_sombre.glb` et `_loin` — « Ancient arch » (https://sketchfab.com/3d-models/ancient-arch-499ca58b5f8f4d59bb0109e43e570a85), mise à l'échelle de la ville, images réduites | Marsy | CC-BY 4.0 | citer auteur, titre, page, licence et modifications
   - `arche_sombre.glb` | Ancient arch | Marsy (https://sketchfab.com/Olexandr.Dotsenko) | https://sketchfab.com/3d-models/ancient-arch-499ca58b5f8f4d59bb0109e43e570a85 | CC-BY 4.0 | 43,6 × 8,1 m, 26 m de haut ; passage de 16,3 m sur 20,5 m
+
+## poseur-3-bucher
+- **Quoi** : bûcher funéraire : un seul objet, qui s'allume et s'éteint.
+- **D'où** : `chantier-poseur-3-bucher`, commit 0962f1cfeb93eaa295bfa5b7e9954b1c543148ae.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scenes/lieux/bucher_funeraire.tscn`, `scripts/bdd/data/bucher_funeraire.json`, `scripts/lieux/bucher_funeraire.gd`.
