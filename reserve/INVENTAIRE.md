@@ -78,3 +78,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-alpha-pilote-pc/outils/essai_combats_10_13.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_alpha.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_choses.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/05_trois_coups_de_cloche.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/06_l_eglise_noire.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/07_le_cercle_des_orages.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/09_le_roi_sans_couronne.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/11_la_nuit_du_grand_siege.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/12_le_visiteur.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/12_le_visiteur/portes.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/13_la_dame_du_lac.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/14_vorndrak.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/15_celle_qui_attendait.gd`, `reserve/autres-versions/chantier-alpha-pilote-pc/outils/pilote_combats/16_les_cinq_prisonniers.gd` et 13 autres.
 - **Changements** : `reserve/changements/alpha-pilote-pc.patch` (40 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## outils-pilote-combats
+- **Quoi** : pilote : compte des morts par étape.
+- **D'où** : `chantier-outils-pilote-combats`, commit 093a9af8169c11641c57dfbb3dae3b18f539e13c.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-outils-pilote-combats/outils/pilote_alpha.gd`.
+- **Changements** : `reserve/changements/outils-pilote-combats.patch` (12 lignes). À relire et reposer à la main, pas à appliquer tel quel.
