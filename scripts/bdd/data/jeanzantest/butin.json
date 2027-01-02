@@ -3,7 +3,7 @@
 	"_sans_hasard": "Le butin sans hasard de la carte d'essai ne s'applique pas ici.",
 	"sans_hasard": {},
 	"cases_sac": 24,
-	"fournis": {},
+	"fournis": {"longue_vue": ["longue_vue"]},
 	"retires": ["hache_bucheron"],
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.8,

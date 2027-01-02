@@ -96,7 +96,7 @@ func _lancer() -> void:
 	_verifier(Catalogue.reglage("mana_payee_est_un_combat") == 1.0, "lancer un sort coupe le repos, comme avant")
 	_verifier(not carte.has_node("Player/BoutonSpecial") and get_nodes_in_group("exploits").is_empty(),
 		"ni bouton du moment, ni titres de Sauron")
-	_verifier(_joueur.inventaire.vers_dictionnaire().is_empty(), "le sac est vide au départ, sans hache de bûcheron (test_sans_hache.gd)")
+	_verifier(_joueur.inventaire.vers_dictionnaire() == {"longue_vue": 1}, "le sac contient seulement la longue_vue au départ, sans hache de bûcheron (test_sans_hache.gd)")
 	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0, "le tremplin du donjon à sa hauteur d'avant")
 	_verifier(carte.has_node("Essais/Canon") and carte.has_node("Essais/Ambiance/Dome"), "le canon et le dôme sont là")
 	var ciel: ShaderMaterial = carte.get_node("WorldEnvironment").environment.sky.sky_material
@@ -151,10 +151,10 @@ func _controler_ses_regles() -> void:
 	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
 	var allumes := ["butin_a_niveau", "equipement_16", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
 		"lieu_feux", "lieu_tumulus", "horloge_du_monde", "etals_pilles", "murs_arretent_les_coups", "dragonnets", "lit_et_coffre", "meubles_maison",
-		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "nage", "textes_clic_droit", "boss_final", "roi_dechu",
+		"traverser_personnages", "attaque_1_zone", "pique", "nage", "textes_clic_droit", "boss_final", "roi_dechu",
 		"bois", "vieux_poulpe", "pierre", "outils_qualite", "gestes_realistes", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
-		"esquive_parfaite", "mise_a_mort", "valeurs_en_direct",
-		"degats_recus", "degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
+		"esquive_parfaite", "mise_a_mort",
+		"degats_de_chute", "hors_carte", "controles", "mise_a_terre", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
 		"essai_garm", "histoire", "epave", "pont_des_sabres", "lieu_village_abandonne", "metiers",
 		"marche_vers_le_nord", "paysage", "navire_fantome", "mana_a_niveau", "muraille", "pays_du_nord", "lieu_tombe_du_geant", "lieu_champs_des_morts",
 		"gare", "nourriture", "barres_en_haut", "orage_des_iles", "sons_provisoires", "sacs_a_vendre", "clic_ce_qui_est_vise",
@@ -250,9 +250,10 @@ func _controler_le_depart(carte: Node) -> void:
 	var equipement: Equipement = _joueur.personnage.equipement
 	# La hache de bûcheron est un outil de la carte d'essai, pas une arme.
 	var sac: Array = _joueur.inventaire.vers_dictionnaire().keys().filter(
-		func(c: String) -> bool: return Catalogue.obtenir_objet(c)["emplacement"] != "")
-	_verifier(equipement.vers_dictionnaire() == {"arme": "dague_rouillee"} and sac.is_empty(),
-		"une dague rouillée, rien d'autre")
+		func(c: String) -> bool: return Catalogue.obtenir_objet(c)["emplacement"] != "" and c != "longue_vue")
+	_verifier(equipement.vers_dictionnaire() == {"arme": "dague_rouillee"} and sac.is_empty()
+		and _joueur.inventaire.compter("longue_vue") == 1,
+		"une dague rouillée, la longue-vue, rien d'autre")
 	_verifier(_barre() == ["coup_simple", "coup_brutal", "", "", "", ""], "sans tenue, les deux sorts de la dague %s" % [_barre()])
 	_verifier(Styles.force("dague_rouillee") < Styles.force("dague") and Styles.force("dague") < Styles.force("epee")
 		and Styles.force("epee") < Styles.force("hache"), "dague rouillée < dague < épée < hache")
@@ -1236,7 +1237,7 @@ func _controler_la_recompense_due() -> void:
 	await _images(2)
 	_verifier(carte.get_node("EcranChoix").est_ouvert(), "la question est posée")
 	var sac: Dictionary = _joueur.inventaire.vers_dictionnaire()
-	_verifier(sac.size() == 1, "l'arme est déjà dans le sac %s" % [sac])
+	_verifier(sac.size() == 2 and sac.has("longue_vue"), "l'arme est déjà dans le sac, avec la longue-vue %s" % [sac])
 	carte = await _fermer_et_reprendre()
 	var ecran: Node = carte.get_node("EcranChoix")
 	_verifier(ecran.est_ouvert() and ecran.cartes_affichees().size() == 3 and str(ecran._question.get("titre", "")).begins_with("Luthien"),
