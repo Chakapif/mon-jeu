@@ -1,0 +1,29 @@
+{
+ "uid": "4119ac2975e84a659f164b37025c558e",
+ "nom": "Tiger Swallowtail",
+ "auteur": "University Libraries at Virginia Tech",
+ "compte": "VirginiaTechUnivLibraries",
+ "licence": "CC-BY 4.0",
+ "triangles": 149520,
+ "gestes": 0,
+ "likes": 15,
+ "vues_sketchfab": 746,
+ "adresse": "https://sketchfab.com/3d-models/4119ac2975e84a659f164b37025c558e",
+ "tags": [
+  "insect",
+  "butterfly",
+  "vt",
+  "virginia",
+  "preservation",
+  "photogrammetry-agisoft",
+  "metashape",
+  "photogrammetry",
+  "swallowtailbutterfly"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 024)",
+ "sujet": "papillons",
+ "ou_dans_le_jeu": "grand papillon au bord d'un ruisseau, dans une clairière fleurie",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

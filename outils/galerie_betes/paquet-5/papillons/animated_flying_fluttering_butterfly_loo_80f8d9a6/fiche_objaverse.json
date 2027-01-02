@@ -1,0 +1,24 @@
+{
+ "uid": "80f8d9a6dadc411e89ca366cb0cfb0d9",
+ "nom": "Animated Flying Fluttering Butterfly Loop",
+ "auteur": "LasquetiSpice",
+ "compte": "LasquetiSpice",
+ "licence": "CC-BY 4.0",
+ "triangles": 9356,
+ "gestes": 1,
+ "likes": 217,
+ "vues_sketchfab": 10898,
+ "adresse": "https://sketchfab.com/3d-models/80f8d9a6dadc411e89ca366cb0cfb0d9",
+ "tags": [
+  "flying",
+  "butterfly",
+  "animated",
+  "fluttering"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 047)",
+ "sujet": "papillons",
+ "ou_dans_le_jeu": "papillon qui vole autour des fleurs, animé (battement d'ailes)",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

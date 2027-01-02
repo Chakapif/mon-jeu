@@ -1,0 +1,25 @@
+{
+ "uid": "aa8082f3408c470093afaa8372db6787",
+ "nom": "Inachis io (Peacock Butterfly)",
+ "auteur": "wattinstitution",
+ "compte": "wattinstitution",
+ "licence": "CC-BY 4.0",
+ "triangles": 353056,
+ "gestes": 0,
+ "likes": 1,
+ "vues_sketchfab": 74,
+ "adresse": "https://sketchfab.com/3d-models/aa8082f3408c470093afaa8372db6787",
+ "tags": [
+  "natural",
+  "butterfly",
+  "museum",
+  "lepidoptera",
+  "museumcollection"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 050)",
+ "sujet": "papillons",
+ "ou_dans_le_jeu": "papillon paon-du-jour sur les fleurs d'un pré ou d'un jardin",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
