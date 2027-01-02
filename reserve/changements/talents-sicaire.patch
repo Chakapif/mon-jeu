@@ -1,0 +1,277 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index 10f6637ca..b37b0a61d 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -186,14 +186,15 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
+ 
+ **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+ 
+-Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
++Un point par niveau, à dépenser dans trois branches et une partie commune. Les branches se mélangent : tous les talents appris agissent ensemble, quelle que soit la tenue. Un sort qui demande un arc ou une épée le dit dans son info-bulle. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
+ 
+ - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
+-- **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
++- **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Mettre des points dans deux branches et se servir des deux.
+ - **Pour le mettre dans le jeu** : Il n'y passe pas : l'arbre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Tous les talents sont dans scripts/bdd/data/talents.json.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+ |---|---|---|---|
++| Tous les talents agissent, quelle que soit la tenue | true | true | `scripts/bdd/data/talents.json` |
+ | Armure de la cape d'elfe | 8 | 30 | `scripts/bdd/data/objets.json` |
+ | Armure de la robe de magicien | 8 | 30 | `scripts/bdd/data/objets.json` |
+ 
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 1bc99a6a1..ee22f3e2c 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -278,7 +278,9 @@ Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur
+ 
+ Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
+ 
+-Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N. Un point par niveau, trois branches réveillées par la tenue portée au torse (cuirasse, cape, robe) et une partie commune. Tout est dans `data/talents.json` ; les règles dans `talents.gd`, l'écran dans `panneau_talents.gd`. Une capacité se lit par `Joueur.capacite(id)`, jamais directement dans le catalogue : sinon les talents sont oubliés. `"pret": false` : montré « Bientôt », sans effet. Une partie d'avant l'arbre perd les sorts qui s'y apprennent : une ligne à l'ouverture dit combien de points placer (`annonce_talents.gd`), et la case de chaque sort perdu dit comment le reprendre (`case_talent.gd`).
++Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N. Un point par niveau, trois branches et une partie commune, qui se mélangent : tous les talents appris agissent, quelle que soit la tenue (`toutes_les_branches` dans `talents.json` ; à faux, la tenue portée au torse réveille sa branche, comme avant). Tout est dans `data/talents.json` ; les règles dans `talents.gd`, l'écran dans `panneau_talents.gd`. Une capacité se lit par `Joueur.capacite(id)`, jamais directement dans le catalogue : sinon les talents sont oubliés. `"pret": false` : montré « Bientôt », sans effet. Une partie d'avant l'arbre perd les sorts qui s'y apprennent : une ligne à l'ouverture dit combien de points placer (`annonce_talents.gd`), et la case de chaque sort perdu dit comment le reprendre (`case_talent.gd`).
++
++Branche du Sicaire (`sicaire.gd`, posé par `sorts_talents.gd`, règles dans `data/sicaire.json`) : quatre sorts qui coûtent de la mana, des plaies sur l'ennemi, et son dos. La volte vaut un dash partout où le jeu en demande un (`CombatsDynamiques.ESQUIVES`). Test : `test_sicaire.gd`.
+ 
+ Sorts de l'arbre (carte d'essai, `sorts_talents.gd`, posé sous `CombatJoueur`) : charge, téléportation, bouclier magique, roulade arrière, soin. Trois talents changent la façon de s'en servir (`permet` dans `talents.json`) : Pas de côté, Fonceur, Souplesse. Ce qu'on voit est dans `signes_talents.gd`. La course, l'arrivée et la protection sont partagées avec `pouvoirs.gd` (Jeanzantest) : `course_de_charge.gd`, `arrivee_teleportation.gd`, `protection_totale.gd`. La charge et la téléportation s'arrêtent au bord d'un vide. Pendant le combat final, le bouclier magique n'arrête qu'un coup, ni la fin du temps ni une chute (`Punitions.CHUTES`). Un coup évité de justesse se reconnaît à un seul endroit : `coup_evite.gd`.
+ 
+diff --git a/assets/icones/CREDITS.md b/assets/icones/CREDITS.md
+index e7a9aeca8..3ee15812f 100644
+--- a/assets/icones/CREDITS.md
++++ b/assets/icones/CREDITS.md
+@@ -122,3 +122,9 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
+ | `talents/tir_en_eventail.svg` | [striking-arrows](https://game-icons.net/1x1/lorc/striking-arrows.html) | Lorc |
+ | `talents/tourbillon.svg` | [whirlwind](https://game-icons.net/1x1/lorc/whirlwind.html) | Lorc |
+ | `talents/vigueur.svg` | [heart-plus](https://game-icons.net/1x1/zeromancer/heart-plus.html) | Zeromancer |
++| `classes/piqure.svg` | [stiletto](https://game-icons.net/1x1/lorc/stiletto.html) | Lorc |
++| `classes/detourner.svg` | [sword-clash](https://game-icons.net/1x1/lorc/sword-clash.html) | Lorc |
++| `classes/volte.svg` | [backstab](https://game-icons.net/1x1/lorc/backstab.html) | Lorc |
++| `classes/rouvrir_plaies.svg` | [bleeding-wound](https://game-icons.net/1x1/lorc/bleeding-wound.html) | Lorc |
++| `classes/plaie.svg` | [drop](https://game-icons.net/1x1/lorc/drop.html) | Lorc |
++| `classes/sicaire.svg` | [cloak-dagger](https://game-icons.net/1x1/lorc/cloak-dagger.html) | Lorc |
+diff --git a/scripts/bdd/data/capacites.json b/scripts/bdd/data/capacites.json
+index 0c95103cc..bd07e6e45 100644
+--- a/scripts/bdd/data/capacites.json
++++ b/scripts/bdd/data/capacites.json
+@@ -230,6 +230,98 @@
+ 		"recul": 3.5,
+ 		"etourdit_s": 1.0
+ 	},
++	{
++		"_provisoire": "la branche du Sicaire (sicaire.json) : tous les chiffres sont à régler en jouant. Les dégâts suivent regle_degats.json",
++		"id": "piqure",
++		"nom": "Piqûre",
++		"explication": "Un coup sec qui ouvre une plaie. Dans le dos : {plaies_de_dos} plaies, et un peu de mana rendue.",
++		"icone": "res://assets/icones/classes/piqure.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"demande_arme": "contact",
++		"son": "coup_rapide",
++		"cout_mana": 15,
++		"delai_recharge": 0.9,
++		"animation": "1H_Melee_Attack_Stab",
++		"effet": "frappe",
++		"visee": "ennemi_proche",
++		"delai_impact": 0.18,
++		"duree_action": 0.35,
++		"portee": 2.6,
++		"marge_impact": 2.0,
++		"hauteur_max": 4.0,
++		"degats": 36,
++		"plaies": 1,
++		"plaies_de_dos": 2,
++		"_rend_de_dos": "part de la mana au maximum",
++		"rend_de_dos": 0.01
++	},
++	{
++		"_geste": "les deux mains sur l'arme, comme la parade des styles. Pas de « modele » : aucun bouclier ne se montre",
++		"id": "detourner",
++		"nom": "Détourner",
++		"explication": "Pare tout pendant {duree_blocage} s. Un coup paré rend de la mana et t'ouvre le dos de l'ennemi.",
++		"icone": "res://assets/icones/classes/detourner.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"son": "blocage_leve",
++		"cout_mana": 10,
++		"delai_recharge": 3.0,
++		"animation": "2H_Melee_Idle",
++		"effet": "blocage",
++		"survie": true,
++		"duree_blocage": 0.8
++	},
++	{
++		"_vitesse": "m/s le long du chemin vers le dos ; « duree » et « duree_max » bornent le temps (s). « ecart_dos » : m entre le héros et le bord de l'ennemi à l'arrivée. « distance » : m de l'esquive",
++		"id": "volte",
++		"nom": "Volte",
++		"explication": "Passe dans le dos de ta cible, à {portee} m au plus. En courant ailleurs : une esquive de {distance} m.",
++		"icone": "res://assets/icones/classes/volte.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"son": "dash",
++		"cout_mana": 15,
++		"delai_recharge": 2.0,
++		"animation": "Dodge_Forward",
++		"effet": "volte",
++		"visee": "devant",
++		"delai_impact": 0.0,
++		"duree_action": 0.3,
++		"portee": 14.0,
++		"portee_auto": 9.0,
++		"hauteur_max": 3.0,
++		"vitesse": 38.0,
++		"duree": 0.3,
++		"duree_max": 0.55,
++		"ecart_dos": 1.4,
++		"distance": 6.0
++	},
++	{
++		"_degats": "ceux de cinq plaies ; moins de plaies, moins de dégâts, en proportion",
++		"id": "rouvrir_plaies",
++		"nom": "Rouvrir les plaies",
++		"explication": "Rouvre d'un coup toutes les plaies de ta cible. Bien plus fort avec cinq plaies, et dans le dos.",
++		"icone": "res://assets/icones/classes/rouvrir_plaies.svg",
++		"type": "physique",
++		"systeme": "arbre_talents",
++		"demande_arme": "contact",
++		"son": "coup_puissant",
++		"cout_mana": 25,
++		"delai_recharge": 5.0,
++		"animation": "1H_Melee_Attack_Slice_Diagonal",
++		"effet": "frappe",
++		"visee": "ennemi_proche",
++		"delai_impact": 0.25,
++		"duree_action": 0.5,
++		"portee": 2.6,
++		"marge_impact": 2.0,
++		"hauteur_max": 4.0,
++		"degats": 200,
++		"rouvre_les_plaies": true,
++		"facteur_de_dos": 1.6,
++		"interrompt": true
++	},
+ 	{
+ 		"id": "charge",
+ 		"nom": "Charge",
+diff --git a/scripts/bdd/data/fiches_essais/arbre_talents.json b/scripts/bdd/data/fiches_essais/arbre_talents.json
+index b877464e6..34942be67 100644
+--- a/scripts/bdd/data/fiches_essais/arbre_talents.json
++++ b/scripts/bdd/data/fiches_essais/arbre_talents.json
+@@ -1,12 +1,13 @@
+ {
+ 	"id": "arbre_talents",
+ 	"nom": "Arbre de talents",
+-	"description": "Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).",
++	"description": "Un point par niveau, à dépenser dans trois branches et une partie commune. Les branches se mélangent : tous les talents appris agissent ensemble, quelle que soit la tenue. Un sort qui demande un arc ou une épée le dit dans son info-bulle. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).",
+ 	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.",
+ 	"lieu": null,
+-	"comment": "Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.",
++	"comment": "Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Mettre des points dans deux branches et se servir des deux.",
+ 	"trace": "\\[talents\\] (fenêtre ouverte|point mis)",
+ 	"reglages": [
++		{"nom": "Tous les talents agissent, quelle que soit la tenue", "fichier": "scripts/bdd/data/talents.json", "cle": "toutes_les_branches"},
+ 		{"nom": "Armure de la cape d'elfe", "fichier": "scripts/bdd/data/objets.json", "cle": "cape_elfe.armure"},
+ 		{"nom": "Armure de la robe de magicien", "fichier": "scripts/bdd/data/objets.json", "cle": "robe_magicien.armure"}
+ 	],
+diff --git a/scripts/bdd/data/fiches_essais/branche_sicaire.json b/scripts/bdd/data/fiches_essais/branche_sicaire.json
+new file mode 100644
+index 000000000..ac9f70654
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/branche_sicaire.json
+@@ -0,0 +1,19 @@
++{
++	"id": "branche_sicaire",
++	"nom": "La branche du Sicaire",
++	"description": "Une branche de plus dans l'arbre de talents, à mélanger avec les autres. Piqûre ouvre des plaies sur l'ennemi, cinq au plus, montrées sous sa vie. Rouvrir les plaies les dépense toutes d'un coup, plus fort dans le dos. Volte fait passer derrière l'ennemi, le héros et la caméra tournés vers lui ; en courant ailleurs, c'est une esquive. Détourner pare tout pendant un court instant ; un coup paré rend de la mana et la volte. Tout coûte de la mana, comme les autres sorts.",
++	"ou": "Partout sur la carte d'essai ; onglet « Sicaire » de la fenêtre des talents (N).",
++	"lieu": null,
++	"comment": "Mettre des points dans l'onglet Sicaire : Piqûre et Rouvrir les plaies d'abord. Arme de corps à corps en main, clic droit sur un squelette, Volte pour passer derrière, Piqûre plusieurs fois, puis Rouvrir les plaies quand les cinq gouttes sont pleines.",
++	"trace": "\\[sicaire\\]",
++	"reglages": [
++		{"nom": "Plaies au plus sur un ennemi", "fichier": "scripts/bdd/data/sicaire.json", "cle": "plaies_max"},
++		{"nom": "Mana rendue par un coup détourné, en part du maximum", "fichier": "scripts/bdd/data/sicaire.json", "cle": "parade_rend"},
++		{"nom": "Après la volte, le héros et la caméra se tournent vers l'ennemi", "fichier": "scripts/bdd/data/sicaire.json", "cle": "se_retourne"}
++	],
++	"etat": "jouable",
++	"issue": 530,
++	"passer_au_jeu": "Il n'y passe pas : la branche fait partie de l'arbre de talents, qui reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).",
++	"noeud": "",
++	"systeme": "arbre_talents"
++}
+diff --git a/scripts/bdd/data/sicaire.json b/scripts/bdd/data/sicaire.json
+new file mode 100644
+index 000000000..7c312614b
+--- /dev/null
++++ b/scripts/bdd/data/sicaire.json
+@@ -0,0 +1,12 @@
++{
++	"_lisez_moi": "Les règles de la branche « Sicaire » de l'arbre de talents (sicaire.gd). Ses quatre sorts et leurs nombres sont dans capacites.json, ses talents dans talents.json. PROVISOIRE : tout est à régler en jouant. « plaies_max » plaies au plus par ennemi, refermées « plaies_s » secondes après la dernière. « demi_angle_dos » : degrés de chaque côté du dos. Après une volte ou un coup détourné, la Piqûre et « Rouvrir les plaies » comptent comme dans le dos pendant « ouverture_volte_s » ou « ouverture_parade_s », même contre un boss sans dos. « surprise_s » : temps que met un ennemi ordinaire à se retourner après une volte. « parade_rend » : mana rendue par un coup détourné, en part du maximum, une fois par garde. « se_retourne » : pendant la volte, le héros et la caméra tournent avec lui et finissent face à l'ennemi. « saignent » : familles ou identifiants (pnjs.json) d'où sort du sang ; des autres, des éclats.",
++	"plaies_max": 5,
++	"plaies_s": 8.0,
++	"demi_angle_dos": 75,
++	"ouverture_volte_s": 1.5,
++	"ouverture_parade_s": 2.0,
++	"surprise_s": 0.8,
++	"parade_rend": 0.04,
++	"se_retourne": true,
++	"saignent": ["dragon", "elephant", "gobelin", "griffon", "gardien_ogre", "gardien_yeti", "gardien_geant"]
++}
+diff --git a/scripts/bdd/data/talents.json b/scripts/bdd/data/talents.json
+index 1ea16cc49..58bc1d91f 100644
+--- a/scripts/bdd/data/talents.json
++++ b/scripts/bdd/data/talents.json
+@@ -1,16 +1,18 @@
+ {
+-	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée de la branche. depart : les sorts connus sans point. tenue : l'objet porté au torse qui réveille la branche ; sans tenue, elle est toujours active. rangs : 1 si absent. arbres_enregistres : combien d'arbres le joueur garde (système maitre_d_armes). pret faux : montré « Bientôt », ne prend pas de point. debloque : une capacité de capacites.json. permet : une nouvelle façon de se servir d'un sort (sorts_talents.gd) : retour, charge_enchainee ou roulade_enchainee. agit_sur : « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, frappe_auto.intervalle, tir_auto.degats, tir_auto.portee, tir_auto.intervalle. multiplie et ajoute valent pour un rang, sans cumul : 1.1 au rang 4 donne +40 %. Les dégâts de l'arme s'ajoutent après. {n} dans effet : le total au rang montré.",
++	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée de la branche. depart : les sorts connus sans point. toutes_les_branches : vrai, tous les talents appris agissent ensemble, quelle que soit la tenue ; faux, la tenue portée au torse (« tenue ») réveille sa branche et les autres dorment. rangs : 1 si absent. arbres_enregistres : combien d'arbres le joueur garde (système maitre_d_armes). pret faux : montré « Bientôt », ne prend pas de point. debloque : une capacité de capacites.json. permet : une nouvelle façon de se servir d'un sort (sorts_talents.gd) : retour, charge_enchainee ou roulade_enchainee. agit_sur : « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, frappe_auto.intervalle, tir_auto.degats, tir_auto.portee, tir_auto.intervalle. multiplie et ajoute valent pour un rang, sans cumul : 1.1 au rang 4 donne +40 %. Les dégâts de l'arme s'ajoutent après. {n} dans effet : le total au rang montré.",
+ 	"points_au_niveau_1": 1,
+ 	"points_par_niveau": 1,
+ 	"reprise": true,
+ 	"arbres_enregistres": 3,
++	"toutes_les_branches": true,
+ 	"depart": ["coup_puissant", "blocage", "dash", "boule_de_feu"],
+ 	"paliers": [0, 3, 6, 10, 15, 20],
+ 	"branches": [
+ 		{"id": "tous", "nom": "Pour tous"},
+ 		{"id": "guerrier", "nom": "Chevalier", "tenue": "cuirasse"},
+ 		{"id": "elfe", "nom": "Elfe", "tenue": "cape_elfe"},
+-		{"id": "mage", "nom": "Magicien", "tenue": "robe_magicien"}
++		{"id": "mage", "nom": "Magicien", "tenue": "robe_magicien"},
++		{"id": "sicaire", "nom": "Sicaire"}
+ 	],
+ 	"talents": [
+ 		{"id": "lancer_poignards", "branche": "tous", "palier": 1, "nom": "Lancer de poignards", "effet": "Un poignard à 20 m, même en courant", "icone": "res://assets/icones/capacites/lancer_poignards.svg", "debloque": "lancer_poignards"},
+@@ -52,6 +54,14 @@
+ 		{"id": "pas_de_cote", "branche": "mage", "palier": 5, "nom": "Pas de côté", "effet": "Rappuie avant 3 s sur la téléportation : tu reviens d'où tu es parti", "icone": "res://assets/icones/talents/pas_de_cote.svg", "permet": "retour"},
+ 		{"id": "econome", "branche": "mage", "palier": 5, "nom": "Économe", "effet": "{n} % de mana par sort", "icone": "res://assets/icones/talents/econome.svg", "rangs": 4, "agit_sur": ["*.cout_mana"], "multiplie": 0.92},
+ 		{"id": "pluie_meteores", "branche": "mage", "palier": 6, "nom": "Pluie de météores", "effet": "S'écrase dans un cercle devant lui", "icone": "res://assets/icones/talents/pluie_de_meteores.svg", "pret": false},
+-		{"id": "ciel_en_feu", "branche": "mage", "palier": 6, "nom": "Ciel en feu", "effet": "Un météore de plus par rang", "icone": "res://assets/icones/talents/ciel_en_feu.svg", "rangs": 4, "pret": false}
++		{"id": "ciel_en_feu", "branche": "mage", "palier": 6, "nom": "Ciel en feu", "effet": "Un météore de plus par rang", "icone": "res://assets/icones/talents/ciel_en_feu.svg", "rangs": 4, "pret": false},
++		{"id": "piqure", "branche": "sicaire", "palier": 1, "nom": "Piqûre", "effet": "Un coup sec qui ouvre une plaie ; deux dans le dos, et un peu de mana rendue", "icone": "res://assets/icones/classes/piqure.svg", "debloque": "piqure"},
++		{"id": "lame_fine", "branche": "sicaire", "palier": 1, "nom": "Lame fine", "effet": "+{n} % de dégâts de la Piqûre", "icone": "res://assets/icones/classes/piqure.svg", "rangs": 4, "agit_sur": ["piqure.degats"], "multiplie": 1.1},
++		{"id": "rouvrir_plaies", "branche": "sicaire", "palier": 2, "nom": "Rouvrir les plaies", "effet": "Dépense toutes les plaies de ta cible d'un coup ; plus fort dans le dos", "icone": "res://assets/icones/classes/rouvrir_plaies.svg", "debloque": "rouvrir_plaies"},
++		{"id": "plaies_profondes", "branche": "sicaire", "palier": 2, "nom": "Plaies profondes", "effet": "+{n} % de dégâts quand les plaies se rouvrent", "icone": "res://assets/icones/classes/plaie.svg", "rangs": 4, "agit_sur": ["rouvrir_plaies.degats"], "multiplie": 1.1},
++		{"id": "volte", "branche": "sicaire", "palier": 3, "nom": "Volte", "effet": "Passe derrière ta cible, à 14 m au plus ; en courant ailleurs, une esquive", "icone": "res://assets/icones/classes/volte.svg", "debloque": "volte"},
++		{"id": "pas_vif", "branche": "sicaire", "palier": 3, "nom": "Pas vif", "effet": "{n} % d'attente entre deux voltes", "icone": "res://assets/icones/talents/main_rapide.svg", "rangs": 4, "agit_sur": ["volte.delai_recharge"], "multiplie": 0.92},
++		{"id": "detourner", "branche": "sicaire", "palier": 4, "nom": "Détourner", "effet": "Pare tout pendant 0,8 s ; un coup paré rend de la mana, et la volte", "icone": "res://assets/icones/classes/detourner.svg", "debloque": "detourner"},
++		{"id": "main_sure", "branche": "sicaire", "palier": 4, "nom": "Main sûre", "effet": "Garde de Détourner : {n} s de plus", "icone": "res://assets/icones/classes/detourner.svg", "rangs": 4, "agit_sur": ["detourner.duree_blocage"], "ajoute": 0.1}
+ 	]
+ }
+diff --git a/scripts/bdd/schemas/capacites.schema.json b/scripts/bdd/schemas/capacites.schema.json
+index 52f39f31c..f15bddfb5 100644
+--- a/scripts/bdd/schemas/capacites.schema.json
++++ b/scripts/bdd/schemas/capacites.schema.json
+@@ -145,6 +145,14 @@
+    "nombre": {"type": "integer"},
+    "champ_camera": {"type": "number"},
+    "penche_degres": {"type": "number"},
++   "plaies": {"type": "integer"},
++   "plaies_de_dos": {"type": "integer"},
++   "rend_de_dos": {"type": "number", "minimum": 0, "maximum": 1},
++   "rouvre_les_plaies": {"type": "boolean"},
++   "facteur_de_dos": {"type": "number"},
++   "vitesse": {"type": "number"},
++   "duree_max": {"type": "number"},
++   "ecart_dos": {"type": "number"},
+    "retour_s": {"type": "number", "minimum": 0},
+    "rend_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "ralentit_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
