@@ -1,0 +1,24 @@
+{
+	"id": "metiers_cristal",
+	"nom": "Ouvrir un filon de cristal et graver une rune",
+	"description": "Le deuxième duo de métiers. Le prospecteur frappe trois fois une lueur qui court dans la roche ; au dernier coup, garder le clic fait éclater le filon : le double de cristaux si on sort à temps de la zone rouge, qui blesse aussi les ennemis. Le graveur pose une rune sur le dash, la parade ou le saut : givre (le sol gèle), foudre (un éclair sur le plus proche), terre (une secousse). La rune s'allume, puis se refait de mémoire. Le savoir reste après la mort, pas les runes.",
+	"ou": "Les filons : six sur la carte, le premier au sud du château ; F1 y emmène. La pierre à graver : dans la cour du château, près de l'enclume.",
+	"lieu": [83.6, 1.0, 21.8],
+	"comment": "Avec une pioche, clic droit sur le filon, puis clic droit sur la lueur, trois fois ; au troisième, lâche (sûr) ou garde le clic, puis écarte-toi. À la pierre, clic droit, choisis un geste et un élément, « Graver », regarde la rune, puis refais-la le clic droit tenu. Bouger arrête tout. F1 donne une pioche, les matières et les rangs.",
+	"trace": "\\[metier\\] (filon ouvert|gravé|rune partie)",
+	"reglages": [
+		{"nom": "Vitesse de la lueur, précision et temps pour frapper", "fichier": "metiers.json", "cle": "prospecteur.veine"},
+		{"nom": "Cristaux par coup", "fichier": "metiers.json", "cle": "prospecteur.par_coup"},
+		{"nom": "L'éclatement : gain, zone, mèche, dégâts", "fichier": "metiers.json", "cle": "prospecteur.eclat"},
+		{"nom": "Temps avant qu'un filon revienne (s)", "fichier": "metiers.json", "cle": "prospecteur.revient_s"},
+		{"nom": "Place des filons", "fichier": "metiers.json", "cle": "prospecteur.filons"},
+		{"nom": "Dessin de la rune : temps, précision, fautes permises", "fichier": "metiers.json", "cle": "graveur.trace"},
+		{"nom": "Ce que font les runes, et leur prix", "fichier": "metiers.json", "cle": "graveur.elements"},
+		{"nom": "Place de la pierre à graver", "fichier": "metiers.json", "cle": "graveur.pierre_a_graver"}
+	],
+	"etat": "jouable",
+	"issue": 533,
+	"passer_au_jeu": "Ajouter « jeu » à \"metiers\" dans scripts/bdd/data/systemes_reserves.json, mettre \"metiers\": true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "metiers"
+}

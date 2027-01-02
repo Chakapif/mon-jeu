@@ -1,0 +1,486 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index ee317d138..3835fde77 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -76,6 +76,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
+ | Matières sobres | jouable |
+ | Météorites de Cethiel | jouable |
+ | Météorites | jouable |
++| Dépecer les ennemis et forger ce qu'on porte | jouable |
+ | 1000 points de vie et de mana | jouable |
+ | Mort du héros | jouable |
+ | Murs qui se cassent | jouable |
+@@ -1282,6 +1283,27 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
+ | Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
+ | Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
+ 
++## Dépecer les ennemis et forger ce qu'on porte
++
++**État** : jouable (suivi : [#533](https://github.com/Chakapif/mon-jeu/issues/533))
++
++Deux métiers qui se nourrissent. L'équarrisseur dépèce les corps : la dernière frappe décide de la matière (feu, foudre, tué étourdi, tué à l'arme), et un gardien, un dragon ou un boss donne de la moelle noire. Le forgeron s'en sert à l'enclume du château : une pièce portée gagne une couleur et prend le niveau du héros, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.
++
++- **Où** : Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château, près du mur du sud.
++- **Comment l'essayer** : Fouille un corps, puis clic droit de nouveau, tout près : clic droit quand la lame passe sur la jointure. À l'enclume, clic droit, choisis une pièce, « Forger », puis garde le clic droit pour chauffer et lâche à l'orange vif. Bouger arrête tout. F1 donne les matières et les rangs pour aller plus vite.
++- **Pour le mettre dans le jeu** : Ajouter « jeu » à "metiers" dans scripts/bdd/data/systemes_reserves.json, mettre "metiers": true dans scripts/bdd/data/systemes.json.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Façons de tuer et leur matière | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
++| Matières par coupe | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
++| Vitesse de la lame et largeur de la jointure | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
++| Recettes de la forge | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
++| Vitesse de chauffe et couleurs où frapper | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
++| Part perdue sur un raté | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
++| Place de l'enclume | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
++| Temps qu'un corps attend le couteau (s) | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
++
+ ## 1000 points de vie et de mana
+ 
+ **État** : jouable (suivi : [#47](https://github.com/Chakapif/mon-jeu/issues/47))
+@@ -1841,7 +1863,7 @@ Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets p
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+ |---|---|---|---|
+-| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete"] | ["consommable", "outil", "quete"] | `scripts/bdd/data/marchand.json` |
++| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete", "materiau"] | ["consommable", "outil", "quete", "materiau"] | `scripts/bdd/data/marchand.json` |
+ | Ventes gardées pour le rachat (une grande vente compte pour une) | 12 | 12 | `scripts/bdd/data/marchand.json` |
+ 
+ ## Traverser les personnages
+diff --git a/IDEES.md b/IDEES.md
+index 6db070024..b8ea8b81e 100644
+--- a/IDEES.md
++++ b/IDEES.md
+@@ -402,16 +402,16 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
+ | Métiers | L'idée | Complète |
+ |---|---|---|
+ | **L'équarrisseur et le forgeron** | la façon d'achever un ennemi décide de l'os qu'il laisse (brûlé, foudroyé, tué étourdi, boss) ; à l'enclume, ces os font gagner une couleur à la pièce qu'on porte | [4](#4-que-faire-du-bois-), [7](#7-la-forge) |
+-| **Le prospecteur et le bûcheron d'orage** | faire éclater un filon pour le double, au risque de l'explosion ; un arbre frappé par sa propre foudre donne un bois spécial | [4](#4-que-faire-du-bois-), [18](#18-la-pluie-détoiles), [25](#25-le-décor-comme-arme) |
++| **Le prospecteur et le graveur de runes** | frapper la lueur qui court dans la roche, puis faire éclater le filon pour le double, au risque de l'explosion ; le cristal sert à graver une rune sur un geste du héros (dash, parade, saut), à refaire de mémoire | [4](#4-que-faire-du-bois-), [18](#18-la-pluie-détoiles), [25](#25-le-décor-comme-arme) |
+ | **L'herboriste et l'alchimiste** | les plantes poussent là où il s'est passé quelque chose (feu, morts, foudre) ; une fiole se fabrique une fois, puis se remplit au feu | [11](#11-la-taverne) |
+-| **Le passeur d'essences et le graveur de runes** | parer un coup avec une fiole en main capture son élément ; la rune se grave sur un geste du héros (esquive, parade, saut) | [22](#22-la-parade-parfaite) |
++| **Le passeur d'essences et le bûcheron d'orage** | parer un coup avec une fiole en main capture son élément ; un arbre frappé par sa propre foudre donne un bois spécial | [22](#22-la-parade-parfaite) |
+ | **Le doubleur et le charpentier de guerre** | une doublure de cape contre un seul adversaire ; pieux, palissade et baliste avant une vague | [30](#30-construire-une-maison) |
+ 
+ - **On réutilise** : le sac, les cinq raretés, le bois, la pierre, les outils de cinq qualités.
+ - **À construire** : les gestes de récolte et de fabrication, la liste des matières, l'enclume.
+ - **Par quoi commencer** : l'équarrisseur et le forgeron.
+ - **À trancher** : ce qu'un artisan sait reste-t-il après la mort ? Tous les métiers pour tout le monde, ou deux au choix ?
+-- **État** : proposée. L'équarrisseur et le forgeron sont en préparation, pas encore jouables
++- **État** : en essai sur la carte d'essai (l'équarrisseur et le forgeron, [#611](https://github.com/Chakapif/mon-jeu/pull/611) ; le prospecteur et le graveur de runes, NUMERO) ; les autres restent proposés
+ 
+ ## 36. Le grand siège : une nuit à tenir
+ 
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index a56a4d4c7..e083d9a47 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -71,6 +71,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Étourdi, sans étoiles (système `etourdi_sans_etoiles`, réservé à la carte d'essai) : le corps titube, la tête tombe, des morceaux de sa matière en retombent, son souffle court se voit ; la vue du héros se brouille un peu (`vue_troublee.gd`). Rien ne flotte au-dessus de la tête. `signe_etourdi.gd`, matières dans `etourdi.json`. Partout ailleurs, les étoiles restent.
+ - Bois et pierre (carte d'essai) : clic droit bref sur un arbre ou un gros rocher tout proche, la hache ou la pioche vient seule en main. `mineur.gd` hérite de `bucheron.gd`. Les gros rochers (`scenes/essais/rochers.tscn`) servent aussi d'abris ; minés, ils reviennent après 3 minutes (`pierre.json`).
+ - Outils à qualités (carte d'essai, système `outils_qualite`) : pioche et hache de bûcheron en pierre, cuivre, fer, or ou cristal, temps divisé par 1 à 3, couleurs à elles. Le meilleur du sac sert seul ; vendus selon la réputation, parfois trouvés en plus du butin (`qualites_outils.json`, `outils.gd`).
++- Métiers (carte d'essai, système `metiers`, `metiers.json`) : l'équarrisseur dépèce un corps fouillé, clic droit ; la dernière frappe décide de la matière (`equarrisseur.gd`). Le forgeron retrempe à l'enclume une pièce portée, une couleur de plus et le niveau du héros, « épique » au plus (`forgeron.gd`). Le prospecteur ouvre les filons de cristal, trois coups sur une lueur ; clic gardé au dernier, le filon éclate (`prospecteur.gd`, `filon.gd`). Le graveur pose une rune sur le dash, la parade ou le saut, en la refaisant de mémoire (`graveur.gd`, `runes.gd`). Un geste d'adresse au clic droit chacun (`metier_adresse.gd`). Les points de métier restent après la mort (`Sauvegarde.compte`), pas les matières ni les runes ([détail](./scripts/README_donnees.md)).
+ - Construire une maison (carte d'essai) : `H` ouvre le mode, `1` à `4` choisissent la pièce, clic gauche pour poser, clic droit pour reprendre, `R` pour tourner. `construction.gd` dit ce que le monde permet et ce que cela coûte (`construction.json`), `plan_maison.gd` a les règles, `maison.gd` dessine. La maison est dans `Sauvegarde.compte` : elle reste après la mort. Les ennemis la contournent (`navigation_ennemis.gd`, `refaire`) et renoncent quand le joueur est dans une pièce fermée.
+ - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
+ - Traverser les personnages (`traverser_personnages`, `passage_libre.gd`) : comme dans WoW, le héros et les PNJ (ennemis, gardiens, marchands, Maëlle) ne se bloquent plus. Coups, tirs et clics touchent toujours. Un ennemi à moins de `ecart_heros_m` du héros recule d'un pas, sans le pousser. Cethiel garde son corps : dans lui, on échapperait à sa charge. Réservé à la carte d'essai (`systemes_reserves.json`) : sur Jeanzantest, un groupe doit pouvoir piéger le héros (#146).
+diff --git a/TODO.md b/TODO.md
+index 4d4af33f7..20d3e038f 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -20,6 +20,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : coup de hache de côté et pas de placement du bûcheron, hache de combat le tranchant en bas, squelette arbalétrier qui tient son arme pointée devant lui
+ - [ ] Carte d'essai : miner un gros rocher (geste de la pioche, fente, poussière, sons), et s'en servir d'abri contre les arbalétriers : assez de rochers, bien placés ?
+ - [ ] Carte d'essai : pioches et haches de bûcheron de cinq qualités (F1 en donne) : couleurs faciles à distinguer, vitesse agréable ?
++- [ ] Carte d'essai : dépecer (la lame et la jointure) puis forger à l'enclume (la couleur du fer) : gestes agréables ? prix des recettes ? F1 donne les matières et les rangs
++- [ ] Métiers : graver les runes d'autres gestes (charge, bond), et un filon de fer pour le forgeron
++- [ ] Métiers : un tas d'os et un couteau à dépecer réalistes (la dague sert de couteau)
+ - [ ] Carte d'essai : construire une maison (`H`, matériaux dans F1) : aperçu, bandeau, forme du toit, murs aux coins, porte ; la caméra à l'intérieur est-elle gênante ?
+ - [ ] Carte d'essai : arbalète et arc tenus bas sans combat, en joue avec un tir, baissés 3 s après
+ - [ ] Carte d'essai : déplacements fins (jambes en diagonale, de côté et à reculons, arrêt net, descentes) : aussi précis que dans WoW ? (#283)
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index 14d9f6e23..0e0f0f480 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -15,6 +15,9 @@
+ | `quaternius/sorcier` — « Animated Wizard » (https://poly.pizza/m/kttbFvCl2C), fichier renommé | Quaternius | CC-BY 3.0 | citer auteur, titre, page et licence, aussi dans le jeu distribué |
+ | `quaternius/maison-modulaire` — pièces du « Medieval Village MegaKit » (https://quaternius.com/packs/medievalvillagemegakit.html), images réduites | Quaternius | CC0 | aucune |
+ | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |
++| `metiers/marteau_forge.glb` — « Cross Pein Hammer » (https://polyhaven.com/a/cross_pein_hammer), images réduites | Tics, Poly Haven | CC0 | aucune |
++| `metiers/enclume.glb` et `metiers/foyer.glb` — « Anvil », « Log 02 », « Stone Fire Pit », habillés ou réduits (voir `metiers/SOURCES.md`) | The Base Mesh ; Sebastian Platen, Poly Haven | CC0 | aucune |
++| `metiers/filon.glb`, `pierre_a_graver.glb`, `pioche_fer.glb`, `ciseau.glb` — « Boulder 01 », « Pick Axe », « Chisel », refaits ou habillés (voir `metiers/SOURCES.md`) | Rico Cilliers, Poly Haven ; The Base Mesh | CC0 | aucune |
+ | `boss_final/kraken` — tête tirée de « Octopus » (https://poly.pizza/m/26XWuxd1G4R), découpée, lissée, repeinte et animée ; tentacule de Quaternius (CC0) repeinte | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `boss_final/roi_dechu` — « Deathknight » (https://sketchfab.com/3d-models/deathknight-50faa745d65741a08761f18b9df320b5), pris par Objaverse, images réduites, squelette et cape ajoutés, main refermée sur l'épée, animations de KayKit (CC0), matière changée | nagato9603 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+diff --git a/assets/icones/CREDITS.md b/assets/icones/CREDITS.md
+index e7a9aeca8..48fa27575 100644
+--- a/assets/icones/CREDITS.md
++++ b/assets/icones/CREDITS.md
+@@ -28,16 +28,22 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
+ | `objets/cape.svg` | [cape](https://game-icons.net/1x1/delapouite/cape.html) | Delapouite |
+ | `objets/casque.svg` | [light-helm](https://game-icons.net/1x1/delapouite/light-helm.html) | Delapouite |
+ | `objets/ceinture.svg` | [belt](https://game-icons.net/1x1/lucasms/belt.html) | Lucas |
++| `objets/crane_intact.svg` | [skull-crossed-bones](https://game-icons.net/1x1/lorc/skull-crossed-bones.html) | Lorc |
+ | `objets/cuirasse.svg` | [breastplate](https://game-icons.net/1x1/lorc/breastplate.html) | Lorc |
+ | `objets/dague.svg` | [plain-dagger](https://game-icons.net/1x1/lorc/plain-dagger.html) | Lorc |
+ | `objets/epaulieres.svg` | [pauldrons](https://game-icons.net/1x1/skoll/pauldrons.html) | Skoll |
+ | `objets/epee.svg` | [broadsword](https://game-icons.net/1x1/lorc/broadsword.html) | Lorc |
+ | `objets/fiole.svg` | [round-bottom-flask](https://game-icons.net/1x1/lorc/round-bottom-flask.html) | Lorc |
+ | `objets/gant.svg` | [gauntlet](https://game-icons.net/1x1/delapouite/gauntlet.html) | Delapouite |
++| `objets/cristal.svg` | [crystal-growth](https://game-icons.net/1x1/lorc/crystal-growth.html) | Lorc |
+ | `objets/gemme.svg` | [emerald](https://game-icons.net/1x1/lorc/emerald.html) | Lorc |
+ | `objets/grimoire.svg` | [spell-book](https://game-icons.net/1x1/delapouite/spell-book.html) | Delapouite |
+ | `objets/hache.svg` | [battle-axe](https://game-icons.net/1x1/lorc/battle-axe.html) | Lorc |
+ | `objets/hache_bucheron.svg` | [wood-axe](https://game-icons.net/1x1/lorc/wood-axe.html) | Lorc |
++| `objets/moelle_noire.svg` | [drop](https://game-icons.net/1x1/lorc/drop.html) | Lorc |
++| `objets/os_calcine.svg` | [broken-bone](https://game-icons.net/1x1/lorc/broken-bone.html) | Lorc |
++| `objets/os_foudroye.svg` | [spinal-coil](https://game-icons.net/1x1/lorc/spinal-coil.html) | Lorc |
++| `objets/os_long.svg` | [crossed-bones](https://game-icons.net/1x1/lorc/crossed-bones.html) | Lorc |
+ | `objets/pierre.svg` | [stone-pile](https://game-icons.net/1x1/delapouite/stone-pile.html) | Delapouite |
+ | `objets/pioche.svg` | [mining](https://game-icons.net/1x1/lorc/mining.html) | Lorc |
+ | `objets/herbe.svg` | [herbs-bundle](https://game-icons.net/1x1/delapouite/herbs-bundle.html) | Delapouite |
+diff --git a/assets/metiers/SOURCES.md b/assets/metiers/SOURCES.md
+new file mode 100644
+index 000000000..5e0bd4055
+--- /dev/null
++++ b/assets/metiers/SOURCES.md
+@@ -0,0 +1,15 @@
++# Outils des métiers
++
++| Fichier | Original | Auteur | Licence |
++|---|---|---|---|
++| `marteau_forge.glb` | [Cross Pein Hammer](https://polyhaven.com/a/cross_pein_hammer), images réduites à 512 pixels | Tics, Poly Haven | CC0 1.0 (crédit non obligatoire) |
++| `enclume.glb` : l'enclume | [Anvil](https://www.thebasemesh.com/asset/anvil), sans matière d'origine | The Base Mesh | CC0 1.0 |
++| `enclume.glb` : le billot | [Log 02](https://www.thebasemesh.com/asset/log-02), élargi, sans matière d'origine | The Base Mesh | CC0 1.0 |
++| `enclume.glb` : le fer et le bois | [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) et [Rough Wood](https://polyhaven.com/a/rough_wood), vieillis (rouille, arêtes polies, creux sombres) et cuits en une image | Poly Haven | CC0 1.0 |
++| `foyer.glb` | [Stone Fire Pit](https://polyhaven.com/a/stone_fire_pit), images réduites ; les braises sont faites dans `scenes/essais/enclume.tscn` | Sebastian Platen, Poly Haven | CC0 1.0 |
++| `filon.glb` : la roche, `pierre_a_graver.glb` | [Boulder 01](https://polyhaven.com/a/boulder_01), refait en une seule peau légère, moins roux ; la pierre à graver est dressée, taillée, gravée par nous, et porte `assets/matieres/roche.webp` | Rico Cilliers, Poly Haven | CC0 1.0 |
++| `filon.glb` : les cristaux | faits par nous | — | celle du jeu |
++| `pioche_fer.glb` | [Pick Axe](https://www.thebasemesh.com/asset/pick-axe), habillée du fer et du bois de l'enclume | The Base Mesh | CC0 1.0 |
++| `ciseau.glb` | [Chisel](https://www.thebasemesh.com/asset/chisel), habillé de même | The Base Mesh | CC0 1.0 |
++
++Pages consultées le 2026-12-29. Licence de The Base Mesh : https://www.thebasemesh.com/faq.
+diff --git a/scripts/README_donnees.md b/scripts/README_donnees.md
+index efbff0651..46f51c50e 100644
+--- a/scripts/README_donnees.md
++++ b/scripts/README_donnees.md
+@@ -1030,6 +1030,50 @@ train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
+ décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
+ minés ne sont pas sauvegardés (les pierres, si).
+ 
++## Les métiers (`metiers.gd`, `metiers.json`)
++
++Système `metiers`, sur la seule carte d'essai. `metier_adresse.gd` est leur base : rester
++en place, s'arrêter si on bouge ou si on est touché, garder le clic droit pour le geste. Le geste
++est un objet sans affichage (`geste_*.gd`), un panneau le dessine. L'enclume et la pierre à graver
++sont des postes (`poste_metier.gd`), leurs fenêtres viennent de `fenetre_metier.gd`.
++
++**Équarrisseur** (`equarrisseur.gd`) — un corps se dépèce une fois, après la fouille.
++
++| Clé | Sens |
++|---|---|
++| `facons` | façon de tuer → `matiere`, `dit` (écrit au-dessus du corps), `coups` (sorts sans `element` qui comptent aussi). L'élément du sort passe avant l'étourdissement |
++| `acquis`, `unique` | donné même si toutes les coupes sont ratées ; `unique` remplace `acquis` pour ces familles, rangs et groupes |
++| `par_coupe` | matières par note |
++| `coupe` | `aller_s` (un passage de lame), `acceleration` par coupe, `demi_bonne` et `demi_parfaite` (part de l'os), `passages_max` |
++| `rangs` | `points` pour l'atteindre, `coupes`, `jointure` (élargit la jointure) |
++
++**Forgeron** (`forgeron.gd`) — `recettes` : `de` et `vers` (raretés), `rang` demandé, `matieres`, `points` gagnés.
++Une recette de même couleur (`epique` → `epique`) ne sert qu'à remettre la pièce au niveau du
++héros. `chauffe` : `vitesses` (chaleur par seconde, une par coup), `bonne` et `parfaite` (chaleur de
++0 à 1). La clé de la pièce garde sa tendance et tout ce qui la suit. `enclume.decor` est le nom d'une
++enclume du décor ; si la carte n'en a pas, le jeu pose la sienne à `place`.
++
++**Prospecteur** (`prospecteur.gd`, `filon.gd`, `eclatement.gd`) — un filon est la scène
++`scenes/essais/filon.tscn`, à poser dans n'importe quelle carte. S'il n'y en a aucune, le jeu pose
++celles de `filons` (x, z, angle).
++
++| Clé | Sens |
++|---|---|
++| `par_coup`, `acquis` | cristaux par note ; ce qui est donné même si tout est raté |
++| `veine` | `vitesse_m_s` et `acceleration` de la lueur, `bonne_m` et `parfaite_m` (de la souris à la lueur), `temps_max_s`, `saut_m` (distance de la suivante), `levier_s` (clic gardé pour faire éclater) |
++| `eclat` | `multiplie` les cristaux si le héros est sorti, `meche_s`, `rayon_m`, `part_de_vie` perdue par le héros, `degats` aux ennemis |
++| `rangs` | `entend_m` (d'où il voit le signe d'un filon), `rayon` (multiplie celui de l'éclatement) |
++
++**Graveur** (`graveur.gd`, `runes.gd`) — une rune est un geste du héros et un élément. `traits` : les
++points de l'élément, puis ceux du geste (0 au centre, 1 à 8 autour, 1 en haut) ; `test_cristal.gd`
++refuse un trait qui passe sur un autre point. `trace` : durée de la leçon, temps, `rayon_point`,
++`fautes_max`. `elements` : `matieres`, `repos_s`, et `pure`, qui multiplie le rayon ou les dégâts
++d'une rune sans faute. `rangs.runes` : combien à la fois ; au-delà, la plus ancienne s'efface. Les
++runes sont dans `Sauvegarde.compte["runes"]` avec leur manche : une nouvelle manche les oublie.
++
++Les points sont dans `Sauvegarde.compte["metiers"]` : la mort ne les efface pas. Les matières sont
++des objets de type `materiau`, que « Tout vendre » laisse dans le sac. Un corps à dépecer reste `corps_reste_s`.
++
+ ## Qualités des outils (`outils.gd`, `qualites_outils.json`)
+ 
+ Système `outils_qualite`, sur la seule carte d'essai. La pioche et la hache de
+diff --git a/scripts/bdd/data/fiches_essais/metiers.json b/scripts/bdd/data/fiches_essais/metiers.json
+new file mode 100644
+index 000000000..0fd38f43d
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/metiers.json
+@@ -0,0 +1,24 @@
++{
++	"id": "metiers",
++	"nom": "Dépecer les ennemis et forger ce qu'on porte",
++	"description": "Deux métiers qui se nourrissent. L'équarrisseur dépèce les corps : la dernière frappe décide de la matière (feu, foudre, tué étourdi, tué à l'arme), et un gardien, un dragon ou un boss donne de la moelle noire. Le forgeron s'en sert à l'enclume du château : une pièce portée gagne une couleur et prend le niveau du héros, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.",
++	"ou": "Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château, près du mur du sud.",
++	"lieu": [87.4, 1.0, 21.4],
++	"comment": "Fouille un corps, puis clic droit de nouveau, tout près : clic droit quand la lame passe sur la jointure. À l'enclume, clic droit, choisis une pièce, « Forger », puis garde le clic droit pour chauffer et lâche à l'orange vif. Bouger arrête tout. F1 donne les matières et les rangs pour aller plus vite.",
++	"trace": "\\[metier\\] (dépecé|forgé) ",
++	"reglages": [
++		{"nom": "Façons de tuer et leur matière", "fichier": "metiers.json", "cle": "equarrisseur.facons"},
++		{"nom": "Matières par coupe", "fichier": "metiers.json", "cle": "equarrisseur.par_coupe"},
++		{"nom": "Vitesse de la lame et largeur de la jointure", "fichier": "metiers.json", "cle": "equarrisseur.coupe"},
++		{"nom": "Recettes de la forge", "fichier": "metiers.json", "cle": "forgeron.recettes"},
++		{"nom": "Vitesse de chauffe et couleurs où frapper", "fichier": "metiers.json", "cle": "forgeron.chauffe"},
++		{"nom": "Part perdue sur un raté", "fichier": "metiers.json", "cle": "forgeron.part_perdue_si_rate"},
++		{"nom": "Place de l'enclume", "fichier": "metiers.json", "cle": "forgeron.enclume"},
++		{"nom": "Temps qu'un corps attend le couteau (s)", "fichier": "metiers.json", "cle": "equarrisseur.corps_reste_s"}
++	],
++	"etat": "jouable",
++	"issue": 533,
++	"passer_au_jeu": "Ajouter « jeu » à \"metiers\" dans scripts/bdd/data/systemes_reserves.json, mettre \"metiers\": true dans scripts/bdd/data/systemes.json.",
++	"noeud": "",
++	"systeme": "metiers"
++}
+diff --git a/scripts/bdd/data/metiers.json b/scripts/bdd/data/metiers.json
+new file mode 100644
+index 000000000..01323938e
+--- /dev/null
++++ b/scripts/bdd/data/metiers.json
+@@ -0,0 +1,122 @@
++{
++	"_lisez_moi": "Les métiers (système « metiers », carte d'essai) : l'équarrisseur dépèce les corps, le forgeron retrempe ce qu'on porte, le prospecteur ouvre les filons de cristal, le graveur pose une rune sur un geste du héros. PROVISOIRE : tous les nombres sont à régler par le game designer. Les matières sont dans objets.json.",
++	"equarrisseur": {
++		"_facons": "La dernière frappe décide de la matière. L'élément d'un sort vient de capacites.json ; « coups » : les autres (objets lancés, météorite). « etourdi » : tué par un autre coup alors qu'il était étourdi.",
++		"facons": {
++			"feu": {"matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon"]},
++			"foudre": {"matiere": "os_foudroye", "dit": "foudroyé", "coups": []},
++			"etourdi": {"matiere": "crane_intact", "dit": "tué étourdi", "coups": []},
++			"normal": {"matiere": "os_long", "dit": "tué à l'arme", "coups": []}
++		},
++		"acquis": {"matiere": "os_long", "quantite": 1},
++		"_uniques": "Un boss, un gardien ou un dragon donne cette matière à la place de « acquis ».",
++		"unique": {"matiere": "moelle_noire", "quantite": 1, "familles": ["gardien", "dragon"], "rangs": ["boss"], "groupes": ["dragons_volants"]},
++		"sans_os": ["mannequin"],
++		"par_coupe": {"parfaite": 2, "bonne": 1, "ratee": 0},
++		"portee_m": 3.5,
++		"distance_m": 0.9,
++		"corps_reste_s": 20.0,
++		"rayon_clic_pixels": 160,
++		"vue_m": 40.0,
++		"_coupe": "aller_s : la lame traverse l'os en ce temps. Demi-largeurs en part de la longueur de l'os. Chaque coupe va « acceleration » fois plus vite.",
++		"coupe": {"aller_s": 0.95, "acceleration": 1.15, "demi_bonne": 0.11, "demi_parfaite": 0.035, "passages_max": 3, "pause_s": 0.3},
++		"points_par_coupe": {"parfaite": 2, "bonne": 1, "ratee": 0},
++		"rangs": [
++			{"nom": "Apprenti", "points": 0, "coupes": 2, "jointure": 1.0, "dit": "Deux coupes par corps."},
++			{"nom": "Compagnon", "points": 30, "coupes": 3, "jointure": 1.0, "dit": "Une troisième coupe par corps."},
++			{"nom": "Maître", "points": 90, "coupes": 3, "jointure": 1.35, "dit": "La jointure s'ouvre plus large."}
++		],
++		"animation": "Lockpicking",
++		"couteau": "dague"
++	},
++	"forgeron": {
++		"_recettes": "Une pièce portée passe de « de » à « vers », au niveau du héros. « de » et « vers » pareils : la pièce garde sa couleur, il lui faut alors un niveau de retard. « rang » : celui du forgeron qui l'ouvre (0 : le premier de « rangs »).",
++		"recettes": [
++			{"de": "commun", "vers": "peu_commun", "rang": 0, "points": 1, "matieres": {"os_long": 6, "pierre": 2, "buche": 2}},
++			{"de": "peu_commun", "vers": "rare", "rang": 1, "points": 2, "matieres": {"os_long": 8, "os_calcine": 4, "os_foudroye": 4, "pierre": 4, "buche": 4}},
++			{"de": "rare", "vers": "epique", "rang": 2, "points": 3, "matieres": {"os_long": 10, "crane_intact": 6, "moelle_noire": 1, "pierre": 6, "buche": 6}},
++			{"de": "epique", "vers": "epique", "rang": 0, "points": 2, "matieres": {"os_long": 8, "crane_intact": 3, "pierre": 4, "buche": 4}},
++			{"de": "legendaire", "vers": "legendaire", "rang": 0, "points": 3, "matieres": {"os_long": 10, "crane_intact": 4, "moelle_noire": 1, "pierre": 6, "buche": 6}}
++		],
++		"_chauffe": "chaleur de 0 (noir) à 1 (blanc, brûlé). vitesses : par seconde, un nombre par coup.",
++		"chauffe": {"vitesses": [0.55, 0.7, 0.9], "bonne": [0.58, 0.84], "parfaite": [0.67, 0.76], "trop_court": 0.12, "attente_max_s": 12.0, "pause_s": 0.6},
++		"bons_coups_requis": 2,
++		"part_rendue_si_parfait": 0.5,
++		"part_perdue_si_rate": 0.5,
++		"rangs": [
++			{"nom": "Apprenti", "points": 0, "dit": "Il monte une pièce à « peu commun », et remet à ton niveau une pièce épique ou légendaire."},
++			{"nom": "Compagnon", "points": 3, "dit": "Il monte une pièce à « rare »."},
++			{"nom": "Maître", "points": 9, "dit": "Il monte une pièce à « épique »."}
++		],
++		"animation": "Hammering",
++		"_delai_impact_s": "Du clip : le marteau touche l'enclume à ce moment. distance_m : du héros au centre de l'enclume.",
++		"delai_impact_s": 0.25,
++		"distance_m": 1.0,
++		"marteau": {"modele": "res://assets/metiers/marteau_forge.glb", "rotation_degres": [0, 90, 0], "taille": 2.0},
++		"_enclume": "place : où poser l'enclume (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe et ne pose rien.",
++		"enclume": {"decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0}
++	},
++	"prospecteur": {
++		"matiere": "cristal",
++		"acquis": {"matiere": "pierre", "quantite": 1},
++		"par_coup": {"parfaite": 2, "bonne": 1, "ratee": 0},
++		"portee_m": 2.4,
++		"_distance_m": "Du héros à la surface de la roche.",
++		"distance_m": 0.85,
++		"revient_s": 240.0,
++		"_veine": "La lueur court dans la roche. bonne_m, parfaite_m : de la souris à la lueur, en mètres. temps_max_s : elle s'éteint, le coup est raté. saut_m : distance de la lueur suivante. face : part de la roche où elle peut aller. levier_s : garder le dernier clic ce temps-là fait éclater le filon.",
++		"veine": {"coups": 3, "vitesse_m_s": 0.42, "acceleration": 1.3, "bonne_m": 0.24, "parfaite_m": 0.09, "temps_max_s": 4.5, "saut_m": [0.45, 1.1], "face": [0.72, 0.74], "levier_s": 0.9, "pause_s": 0.75},
++		"_eclat": "multiplie : les cristaux, si le héros est sorti à temps. meche_s : le temps pour sortir. part_de_vie : ce que perd le héros resté dedans. degats : aux ennemis, au niveau du héros.",
++		"eclat": {"multiplie": 2, "meche_s": 1.3, "rayon_m": 4.5, "recul_m": 5.0, "part_de_vie": 0.3, "degats": 60},
++		"points_par_coup": {"parfaite": 2, "bonne": 1, "ratee": 0},
++		"_rangs": "entend_m : d'où il voit le signe d'un filon. rayon : multiplie celui de l'éclatement.",
++		"rangs": [
++			{"nom": "Apprenti", "points": 0, "entend_m": 9.0, "rayon": 1.0, "dit": "Il voit un filon de tout près."},
++			{"nom": "Compagnon", "points": 15, "entend_m": 45.0, "rayon": 1.0, "dit": "Il entend les filons à 45 mètres."},
++			{"nom": "Maître", "points": 45, "entend_m": 45.0, "rayon": 0.7, "dit": "Ses filons éclatent moins large."}
++		],
++		"animation": "Pickaxing",
++		"_animation": "Du clip : pose_levee_s, la pioche est en l'air ; elle touche delai_impact_s plus tard, à cette vitesse.",
++		"pose_levee_s": 1.5,
++		"vitesse_du_coup": 2.0,
++		"delai_impact_s": 0.25,
++		"pioche": {"modele": "res://assets/metiers/pioche_fer.glb", "rotation_degres": [0, 90, 0], "taille": 1.0},
++		"_filons": "Où les poser : x, z, angle. Seulement si le décor n'en a aucun (scenes/essais/filon.tscn, groupe « filons »).",
++		"filons": [[94.0, 52.0, 0.0], [60.0, 74.0, 60.0], [-24.0, 21.0, 130.0], [-34.0, -62.0, 200.0], [22.0, -86.0, 300.0], [-88.0, -36.0, 40.0]]
++	},
++	"graveur": {
++		"_traits": "Une rune : les points de l'élément, puis ceux du geste. 0 au centre, 1 à 8 autour, dans le sens des aiguilles, 1 en haut. Aucun trait ne doit passer sur un point qui n'est pas le suivant.",
++		"gestes": {
++			"dash": {"nom": "Dash", "traits": [0, 3], "quand": "elle part d'où tu dashes", "phrase": "Là d'où tu dashes,"},
++			"parade": {"nom": "Parade", "traits": [0, 1], "quand": "elle part quand ton bouclier arrête un coup", "phrase": "Quand ton bouclier arrête un coup,"},
++			"saut": {"nom": "Saut", "traits": [0, 5], "quand": "elle part où tu retombes", "phrase": "Là où tu retombes,"}
++		},
++		"saut_min_s": 0.35,
++		"_elements": "repos_s : entre deux départs. pure : multiplie le rayon (givre, terre) ou les dégâts (foudre) d'une rune tracée sans faute. part_de_la_foudre : des dégâts du sort Foudre du héros.",
++		"elements": {
++			"givre": {"nom": "Givre", "couleur": "#8fd8ff", "traits": [1, 4, 7, 2], "matieres": {"cristal": 6, "crane_intact": 2},
++				"repos_s": 7.0, "rayon_m": 2.6, "duree_s": 3.0, "reste_de_vitesse": 0.55, "ralenti_s": 2.5, "pure": 1.4,
++				"phrase": "le sol gèle trois secondes : qui y passe perd presque la moitié de sa vitesse.", "phrase_pure": "la plaque est plus large"},
++			"foudre": {"nom": "Foudre", "couleur": "#c9b8ff", "traits": [2, 7, 4, 6], "matieres": {"cristal": 6, "os_foudroye": 4},
++				"repos_s": 7.0, "rayon_m": 8.0, "part_de_la_foudre": 0.5, "pure": 1.5,
++				"phrase": "un éclair frappe l'ennemi le plus proche.", "phrase_pure": "l'éclair frappe plus fort"},
++			"terre": {"nom": "Terre", "couleur": "#e0b070", "traits": [8, 2, 5, 8], "matieres": {"cristal": 6, "pierre": 6},
++				"repos_s": 7.0, "rayon_m": 3.2, "recul_m": 3.0, "pure": 1.4,
++				"phrase": "le sol tremble et repousse les ennemis de trois mètres.", "phrase_pure": "la secousse porte plus loin"}
++		},
++		"_trace": "trait_s : le temps de chaque trait pendant la leçon. rayon_point : 1 est la distance du centre au tour. fautes_max : au-delà, la rune ne tient pas.",
++		"trace": {"trait_s": 0.4, "temps_max_s": 7.0, "rayon_point": 0.2, "fautes_max": 2, "pause_s": 0.8},
++		"part_perdue_si_rate": 0.5,
++		"points_par_note": {"parfaite": 2, "bonne": 1},
++		"rangs": [
++			{"nom": "Apprenti", "points": 0, "runes": 1, "dit": "Une rune à la fois."},
++			{"nom": "Compagnon", "points": 3, "runes": 2, "dit": "Deux runes à la fois."},
++			{"nom": "Maître", "points": 8, "runes": 3, "dit": "Une rune sur chaque geste."}
++		],
++		"animation": "Working_A",
++		"distance_m": 0.95,
++		"ciseau": {"modele": "res://assets/metiers/ciseau.glb", "rotation_degres": [0, 0, 0], "taille": 1.6},
++		"_pierre_a_graver": "place : où la poser (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe.",
++		"pierre_a_graver": {"decor": "PierreAGraverDuDecor", "place": [83.6, 23.6], "angle_degres": 180.0, "portee_m": 3.0}
++	}
++}
+diff --git a/scripts/bdd/data/objets.json b/scripts/bdd/data/objets.json
+index 74623514b..8c4bd1d10 100644
+--- a/scripts/bdd/data/objets.json
++++ b/scripts/bdd/data/objets.json
+@@ -970,5 +970,107 @@
+    90,
+    0
+   ]
++ },
++ {
++  "id": "os_long",
++  "nom": "Os long",
++  "type": "materiau",
++  "emplacement": "",
++  "valeur": 20,
++  "poids": 0.3,
++  "rarete": "commun",
++  "degats": 0,
++  "armure": 0,
++  "description": "Tout corps dépecé en donne. La base de la forge.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/os_long.svg",
++  "modele": "",
++  "pile_max": 50,
++  "systeme": "metiers"
++ },
++ {
++  "id": "os_calcine",
++  "nom": "Os calciné",
++  "type": "materiau",
++  "emplacement": "",
++  "valeur": 50,
++  "poids": 0.3,
++  "rarete": "peu_commun",
++  "degats": 0,
++  "armure": 0,
++  "description": "D'un ennemi achevé par le feu. Il chauffe l'acier plus fort que le bois.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/os_calcine.svg",
++  "modele": "",
++  "pile_max": 50,
++  "systeme": "metiers"
++ },
++ {
++  "id": "os_foudroye",
++  "nom": "Os foudroyé",
++  "type": "materiau",
++  "emplacement": "",
++  "valeur": 50,
++  "poids": 0.3,
++  "rarete": "peu_commun",
++  "degats": 0,
++  "armure": 0,
++  "description": "D'un ennemi achevé par la foudre. Il crépite encore.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/os_foudroye.svg",
++  "modele": "",
++  "pile_max": 50,
++  "systeme": "metiers"
++ },
++ {
++  "id": "crane_intact",
++  "nom": "Crâne intact",
++  "type": "materiau",
++  "emplacement": "",
++  "valeur": 120,
++  "poids": 0.3,
++  "rarete": "rare",
++  "degats": 0,
++  "armure": 0,
++  "description": "D'un ennemi achevé à l'arme pendant qu'il était étourdi.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/crane_intact.svg",
++  "modele": "",
++  "pile_max": 50,
++  "systeme": "metiers"
++ },
++ {
++  "id": "moelle_noire",
++  "nom": "Moelle noire",
++  "type": "materiau",
++  "emplacement": "",
++  "valeur": 600,
++  "poids": 0.3,
++  "rarete": "epique",
++  "degats": 0,
++  "armure": 0,
++  "description": "D'un gardien, d'un dragon ou d'un boss. Aucune lame violette ne se forge sans elle.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/moelle_noire.svg",
++  "modele": "",
++  "pile_max": 50,
++  "systeme": "metiers"
++ },
++ {
++  "id": "cristal",
++  "nom": "Cristal",
++  "type": "materiau",
++  "emplacement": "",
++  "valeur": 150,
++  "poids": 0.4,
++  "rarete": "rare",
++  "degats": 0,
++  "armure": 0,
++  "description": "D'un filon ouvert à la pioche. Il garde la lueur de la roche : on y grave des runes.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/cristal.svg",
++  "modele": "",
++  "pile_max": 50,
++  "systeme": "metiers"
+  }
+ ]
