@@ -14,7 +14,7 @@ const Ruines := preload("res://scripts/histoire/acte2a/ruines_sous_la_neige.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const Passage := preload("res://scripts/boss_final/ossature/passage.gd")
 const NOM := "ArcheDeGnipa"
-const PRETE_M := 3.5  # m : revenu dedans, il faut s'en écarter avant qu'elle reprenne
+const PRETE_M := 2.0  # m : revenu dedans, il faut en sortir avant qu'elle reprenne ; elle prend à 1,6 m au plus
 
 var _arche: Node3D
 var _arche_prete := false
@@ -40,7 +40,8 @@ func _poser(carte: Node) -> void:
 	_arche.rotation.y = deg_to_rad(float(a.get("tour_deg", 0.0)))
 	_arche.ouvrir()
 	_arche.traverse.connect(_sur_l_arche)
-	_arche_prete = distance_a(_arche.global_position) > PRETE_M
+	# Garm vient de tomber : le héros est encore dans sa cour, et le retour le pose dans cette arche.
+	_arche_prete = sur_la_carte() and distance_a(_arche.global_position) > PRETE_M
 	noter("l'arche froide des ruines est ouverte, vers « %s »" % _monde())
 
 
