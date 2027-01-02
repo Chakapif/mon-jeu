@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""nebula : lance un calcul sur le serveur, comme s'il était ici. Mode d'emploi : NEBULA.md, à côté.
+  nebula [options] <dossier> -- <commande…>        joue la commande sur une copie du dossier
+  nebula [options] --version <branche|commit> -- <commande…>   la même chose, sur une version déjà poussée
+  nebula tests [options] <dossier|--version X> [--tous | test_a test_b…]
+  nebula etat | suivre | sortie <id> | reprendre <id> | rapporter <id> <chemins…> | arreter <id…>
+  nebula resultats [agent]                         ce qui est fini et pas encore lu, à relire sans rien relancer
+  nebula journal [40]                              les dernières lignes du journal (parties, finies, rouges), puis rend la main
+  nebula dabord [devant|ajouter|retirer <numéro|lot|branche…>]   ce qui passe juste après le lot de l'intégrateur ; nebula pr actualiser : relit les PR ouvertes
+  nebula charge [60]                               ce que la file a fait tourner ces dernières minutes : tâches, mémoire, fils, disque
+  nebula rouges <lot> | cout <lot>                 les rouges d'un lot et leur raison ; son temps de calcul, et ce qu'il prendrait seul
+  nebula traces                                    copie sur le PC le journal et une ligne par demande finie (se fait seul, une fois par heure)
+  nebula garder <id…>                              travail en pause : ses résultats ne s'effacent plus ; nebula relacher <id…> les rend au ménage
+  nebula apres [ajouter|retirer <numéro|lot…>]     chantiers en pause : leurs demandes passent après tout le reste
+  nebula raison <lot> "<une ligne>"                pourquoi plus de dix tests pour une branche
+  nebula telecharge [--go 6] <adresse> [empreinte] un fichier d'Internet (2 Go au plus, 8 avec --go), rangé dans la banque du serveur ($BANQUE)"""
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.realpath(__file__)))); import reglages
+import shutil,subprocess,json,re,argparse,tempfile,hashlib,time,random,signal,threading,shlex,uuid
+ICI=os.path.dirname(os.path.realpath(__file__)); H=os.path.expanduser('~'); CACHE=reglages.lire('MON_JEU_CACHE'); C=CACHE+'/nebula'; MAX=20e6
+SERVEUR,LA_BAS=reglages.lire('SERVEUR'),reglages.lire('SERVEUR_DOSSIER')   # son nom dans ~/.ssh/config, et notre dossier dans le dossier personnel là-bas
+if not re.fullmatch(r'[\w.-]+',SERVEUR) or not re.fullmatch(r'[\w./-]+',LA_BAS): sys.exit('nebula : SERVEUR ou SERVEUR_DOSSIER illisible (outils/reglages.exemple)')
+# la copie principale du dépôt, celle avec laquelle l'utilisateur joue, même quand cet outil est lancé depuis une copie de travail
+DEPOT=os.path.dirname(subprocess.run(['git','-C',ICI,'rev-parse','--path-format=absolute','--git-common-dir'],capture_output=True,text=True,check=True).stdout.strip()); os.makedirs(C,exist_ok=True)
+SSH=['ssh','-o','BatchMode=yes','-o','Compression=yes','-o','ControlMaster=auto','-o','ControlPersist=600','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=4','-o','ConnectTimeout=20','-o',f'ControlPath={C}/cm{random.randrange(4)}-%C']
+# les attentes, longues, ont leurs propres connexions (10 au plus chacune) ; les commandes courtes ne sont jamais refusées
+SSHL=[x.replace(f'{C}/cm',f'{C}/suivi{random.randrange(4)}') if x.startswith('ControlPath') else x for x in SSH]
+BIN='bin.neuf' if os.environ.get('NEBULA_ESSAI') else 'bin'   # bin.neuf : une version à l'essai, seulement pour « nebula installer »
+CAGE=f'{BIN}/cage /usr/bin/python3 -I {BIN}/jeu.py '; NET=f'{BIN}/cage --reseau /usr/bin/python3 -I {BIN}/jeu.py '; HORS=f'/usr/bin/python3 -I {BIN}/jeu.py '
+def dire(*m): print('nebula :',*m,file=sys.stderr,flush=True)
+def non(m,c=2): dire(m); sys.exit(c)
+def ssh(cmd,**k): return subprocess.run(SSH+[SERVEUR,f'cd ~/{LA_BAS} && '+cmd],**k)
+UN_JOUR=86400
+def silence():
+    """Épreuve du silence : au-calme/places à 0, rien ne part ni ne se rapporte sur le PC. On attend la fin (deux heures au plus)."""
+    p=CACHE+'/au-calme/places'; t0=time.time(); dit=False
+    while time.time()-t0<7200:
+        try: v=open(p).read().strip()
+        except OSError: return
+        if v!='0': return
+        if not dit: dit=True; dire('silence sur le PC : je continue à la fin, laisse-moi tourner')
+        time.sleep(30)
+def tenir(essai):
+    """Refait un échange coupé (code 255 de ssh) jusqu'au retour du réseau, un jour au plus."""
+    t0=time.time(); dit=False
+    while True:
+        r=essai()
+        if r.returncode!=255 or time.time()-t0>UN_JOUR: return r
+        if not dit: dit=True; dire('pas de liaison avec le serveur : je recommence seul jusqu\'au retour du réseau, laisse-moi tourner')
+        time.sleep(random.uniform(5,15))   # tout le monde ne revient pas à la même seconde
+def demander(cmd,donnees=b''):
+    r=tenir(lambda:ssh(cmd,input=donnees,stdout=subprocess.PIPE))
+    if r.returncode: sys.exit(75 if r.returncode==255 else r.returncode)
+    return r.stdout
+SECRET=re.compile(r'(^|/)(\.env|\.netrc|id_(rsa|ed25519|ecdsa)[^/]*|[^/]*\.(pem|key|p12)|(QUESTIONS|DEMANDES|CLAUDE\.local|AGENTS)\.md|terminal[^/]*\.jsonl|\.claude|\.ssh)($|/)',re.I)
+def lisible(p):
+    p=os.path.realpath(os.path.expanduser(p))
+    if not os.path.isdir(p): non(f'dossier introuvable : {p}')
+    if not (p==DEPOT or p.startswith(DEPOT+'/') or p.startswith(CACHE+'/') or (p.startswith('/tmp/claude-') and p.count('/')>4)) or SECRET.search(p): non(f'dossier refusé : {p}\n  seulement le dépôt du jeu et un sous-dossier de {CACHE}')
+    return p
+def nom(s): return re.sub(r'[^A-Za-z0-9._-]+','-',s).strip('-.')[:60] or 'agent'
+def git(d,*a,env=None,entree=None,brut=False):
+    r=subprocess.run(['git','-C',d,*a],capture_output=True,env=env,input=entree)
+    if r.returncode: non('git : '+r.stderr.decode()[-300:])
+    return r.stdout if brut else r.stdout.decode().strip()
+def version_locale(d):
+    """L'état exact du dossier, en un commit provisoire rangé hors du dépôt, et seulement ce que GitHub n'a pas."""
+    with tempfile.TemporaryDirectory(prefix='envoi-',dir=C) as t:
+        vrai=git(d,'rev-parse','--path-format=absolute','--git-common-dir'); ix=git(d,'rev-parse','--path-format=absolute','--git-path','index')
+        subprocess.run(['cp','--preserve=timestamps',ix,t+'/index'],check=True); os.mkdir(t+'/objets')
+        e=dict(os.environ,GIT_INDEX_FILE=t+'/index',GIT_OBJECT_DIRECTORY=t+'/objets',GIT_ALTERNATE_OBJECT_DIRECTORIES=vrai+'/objects',GIT_AUTHOR_NAME='nebula',GIT_AUTHOR_EMAIL='nebula@local',GIT_COMMITTER_NAME='nebula',GIT_COMMITTER_EMAIL='nebula@local')
+        git(d,'add','-A',env=e); a=git(d,'write-tree',env=e); tete=git(d,'rev-parse','HEAD')
+        prive=[p for p in git(d,'diff','--name-only','--no-renames','--diff-filter=AM',tete,a,env=e).split('\n') if SECRET.search(p)]
+        if prive: non('fichier privé dans ce dossier, rien n\'est parti : '+', '.join(prive[:5]))
+        if a==git(d,'rev-parse','HEAD^{tree}') and not git(d,'rev-list','-n1',tete,'--not','--remotes=origin'): return tete,[tete],b''
+        # un seul commit provisoire, posé sur ce qui est déjà en ligne ; puis seulement les fichiers absents de TOUTES les branches de GitHub
+        bases=[x[1:] for x in git(d,'rev-list','--boundary',tete,'--not','--remotes=origin').split() if x[0]=='-'] or [tete]
+        c=git(d,'commit-tree',a,*[y for x in bases for y in ('-p',x)],'-m','dossier du PC : '+git(d,'log','-1','--format=%s')[:70],env=e)
+        liste=git(d,'rev-list','--objects-edge-aggressive',c,'--not','--remotes=origin',env=e,brut=True); liste=b''.join(x+b'\n' for x in liste.split(b'\n') if x and x[:1]!=b'-')
+        p=git(d,'pack-objects','--stdout','--delta-base-offset','-q',env=e,entree=liste,brut=True)
+        bases+=[x for x in git(d,'for-each-ref','--format=%(objectname)','refs/remotes/origin').split() if x not in bases]
+    return c,bases,p
+LAISSE=re.compile(r'(^|/)(\.git|\.godot|__pycache__|journaux[^/]*|donnees[^/]*|voix[^/]*)(/|$)|\.(log|wav|mp3|ogg|blend1)$')
+def envoyer(d,gros):
+    """Dossier sans git : le serveur dit ce qui lui manque, on n'envoie que ça, compressé."""
+    e=nom(os.path.relpath(d,CACHE).replace('/','-'))+'-'+hashlib.sha256(d.encode()).hexdigest()[:6]; L={}
+    for x,ds,fs in os.walk(d):
+        r=os.path.relpath(x,d); r='' if r=='.' else r+'/'
+        ds[:]=[y for y in ds if not LAISSE.search(r+y) and not SECRET.search(r+y)]
+        for f in fs:
+            if LAISSE.search(r+f) or SECRET.search(r+f) or not os.path.isfile(x+'/'+f): continue
+            z=os.stat(x+'/'+f); L[r+f]=[z.st_size,int(z.st_mtime)]
+    if len(L)>50000: non(f'{len(L)} fichiers dans {d} : donne un dossier plus petit')
+    M=json.loads(demander(CAGE+f'ecart {e}',json.dumps(L).encode())); n=sum(L[x][0] for x in M)
+    if n>MAX and not gros:
+        g=sorted(M,key=lambda x:-L[x][0])[:4]; non(f'{n/1e6:.0f} Mo à envoyer, la limite est 20 Mo : la connexion du PC est lente. Les plus gros : '+', '.join(f'{x} ({L[x][0]/1e6:.0f} Mo)' for x in g)+'\n  Un modèle d\'Internet : nebula telecharge <adresse>. Une branche : pousse-la puis --version <branche>. Vraiment nécessaire : --gros')
+    if M:
+        dire(f'{len(M)} fichier(s) à envoyer, {n/1e6:.1f} Mo'); t=subprocess.run(['tar','czhf','-','-C',d,'--null','--verbatim-files-from','-T','-'],input='\0'.join(M).encode(),stdout=subprocess.PIPE,check=True).stdout; demander(CAGE+f'recevoir {e}',t)
+    return e
+def prendre(la,ici,*plus):
+    """Rapporte un dossier du serveur, compressé."""
+    silence()
+    for n in range(4):
+        with tempfile.TemporaryFile(dir=C) as f:
+            def essai(): f.seek(0); f.truncate(); return ssh('bin/cage tar cz -C '+la+' .',stdout=f)
+            if tenir(essai).returncode==0:
+                f.seek(0); os.makedirs(ici,exist_ok=True); return subprocess.run(['tar','xz','--no-same-permissions','-C',ici,*plus],stdin=f).returncode==0
+        time.sleep(5*(n+1))
+    return False
+def options(p):
+    for x in ('version','vers','ici','nom','memoire','raison'): p.add_argument('--'+x)
+    for x in ('fils','duree'): p.add_argument('--'+x,type=int)
+    for x in ('brut','gros','reseau','detache','sans-import','priorite','premiere','mise-au-point'): p.add_argument('--'+x,action='store_true')
+    for x in ('rapporte','avec','env'): p.add_argument('--'+x,action='append',default=[])
+def mo(s):
+    m=re.fullmatch(r'(\d+)\s*([GgMm]?)[oO]?',s) or non(f'mémoire illisible : {s} (exemple : 4G)'); return int(m[1])*(1024 if m[2] in ('G','g') else 1)
+def base(o,dossier):
+    q=dict(maison_pc=H,reseau=o.reseau,**{'import':not o.sans_import},priorite=o.priorite,premiere=o.premiere,mise_au_point=o.mise_au_point,ici=nom(o.ici) if o.ici else None,vers=os.path.abspath(os.path.expanduser(o.vers)) if o.vers else None,raison=o.raison,jeton=uuid.uuid4().hex); p=b''
+    if o.version: q.update(ref=o.version,dossier_pc=DEPOT); propr=o.version
+    elif dossier:
+        d=lisible(dossier); q['dossier_pc']=d; propr=os.path.relpath(d,CACHE) if d.startswith(CACHE+'/') else os.path.basename(d)
+        if os.path.exists(d+'/.git'):
+            c,b,p=version_locale(d); q.update(commit=c,bases=b); propr=git(d,'branch','--show-current') or propr
+            if len(p)>MAX and not o.gros: non(f'{len(p)/1e6:.0f} Mo de changements pas encore sur GitHub, la limite est 20 Mo : la connexion du PC est lente.\n  Pousse ta branche, puis relance. Vraiment nécessaire : --gros')
+            if p: dire(f'{len(p)/1e3:.0f} Ko à envoyer, le reste vient de GitHub')
+        else: q['espace']=envoyer(d,o.gros)
+    elif o.ici: propr=o.ici
+    else: non('il manque le dossier, --version ou --ici')
+    q['avec']=[dict(espace=envoyer(lisible(a),o.gros),dossier_pc=lisible(a)) for a in o.avec]; q['branche']=nom(propr.removeprefix('origin/').removeprefix('chantier-')); q['proprietaire']=nom(o.nom or propr.removeprefix('origin/').removeprefix('chantier-')); return q,p
+def montrer_regles(n):
+    """Les règles que cet agent n'a pas encore vues. Une panne ici n'empêche jamais un dépôt ; si personne ne lit la sortie d'erreur, elles attendent la fois suivante."""
+    try:
+        if os.path.realpath('/proc/self/fd/2')!='/dev/null': subprocess.run([os.path.dirname(ICI)+'/poste/regles','--nom',n],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,timeout=5)
+    except Exception: pass
+def deposer(q,p):
+    r=json.loads(demander((NET if q.get('ref') or q.get('commit') else CAGE)+'preparer && '+HORS+'reveiller',json.dumps(q).encode()+b'\n'+p)); montrer_regles(q['proprietaire']); traces_de_l_heure()
+    if not r['import_pret']: dire('les modèles de cette version ne sont pas encore importés là-bas : l\'import passe d\'abord (une seule fois). Si ta commande n\'en a pas besoin : --sans-import')
+    return r
+class Lien:
+    """Suit une commande du serveur et se reconnecte seul."""
+    def __init__(s,fait): s.fait=fait; s.fin=None; s.lu=0
+    def jouer(s,commande):
+        perdu=0; rates=0
+        while True:
+            t=time.time(); p=subprocess.Popen(SSHL+[SERVEUR,f'cd ~/{LA_BAS} && '+commande(s.lu)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+            def err():
+                for l in p.stderr:
+                    l=l.decode(errors='replace').rstrip()
+                    if l.startswith('NEBULA_FIN'):
+                        _,c,j=l.split(' ',2); s.fin=(int(c),json.loads(j))
+                        try: p.stdin.write(b'ok\n'); p.stdin.flush()   # le serveur sait que ce résultat est arrivé
+                        except OSError: pass
+                    elif l and 'mux_client' not in l and 'ControlSocket' not in l: print(l,file=sys.stderr,flush=True)
+            th=threading.Thread(target=err); th.start()
+            while b:=p.stdout.read1(65536): s.lu+=len(b); s.fait(b)
+            p.wait(); th.join()
+            if s.fin and p.returncode!=255 or p.returncode==66: return   # 66 : aucune demande de ce nom
+            s.fin=None   # coupé pendant la fin : on la redemande, le texte reprend où il s'était arrêté
+            if p.returncode not in (255,0):
+                rates+=1
+                if rates>4: return
+                time.sleep(3); continue
+            if time.time()-t>60: perdu=0
+            if not perdu: perdu=time.time(); dire('connexion coupée, le calcul continue là-bas ; je me reconnecte seul au retour du réseau, laisse-moi tourner')
+            if time.time()-perdu>UN_JOUR: non('serveur injoignable depuis un jour. Au retour du réseau : nebula resultats',75)
+            time.sleep(random.uniform(5,15))
+def ecran(b): sys.stdout.buffer.write(b); sys.stdout.buffer.flush()
+def suivre_tache(i,o):
+    def stop(*_): dire(f'je ne regarde plus ; la tâche continue là-bas. Résultat : nebula reprendre {i} ; l\'arrêter : nebula arreter {i}'); os._exit(130)
+    signal.signal(signal.SIGINT,stop); signal.signal(signal.SIGTERM,stop)
+    l=Lien(ecran); l.jouer(lambda n:CAGE+f'attendre {i} {n}')
+    if not l.fin: non('tâche introuvable : '+i,75)
+    c,m=l.fin; dire(f"code {c}, {m.get('duree',0):.0f} s, {m.get('memoire_mo',0)} Mo au plus, {m.get('attente',0):.0f} s d'attente ({i})")
+    if o.rapporte: rapporter(i,o.rapporte,o.vers,o.brut,o.gros)
+    elif m.get('produits'): dire('fichiers écrits là-bas, à prendre avec « nebula rapporter '+i+' <chemins> » : '+', '.join(m['produits'][:12])+(' …' if len(m['produits'])>12 else ''))
+    return c
+def de_l_utilisateur(p):
+    """Vrai si ce chemin est dans la copie avec laquelle l'utilisateur joue (une copie de travail rangée dessous ne compte pas)."""
+    p=os.path.realpath(p)
+    while p!='/' and not os.path.lexists(p+'/.git'): p=os.path.dirname(p)
+    return p==os.path.realpath(DEPOT)
+def rapporter(i,chemins,vers=None,brut=False,gros=False):
+    silence()
+    chemins=[re.sub('^'+re.escape(H)+'(?=/|$)','~',c) for c in chemins]
+    r=json.loads(demander(CAGE+'retour',json.dumps(dict(id=i,chemins=chemins,brut=brut)).encode()+b'\n'))
+    if not r['fichiers']: dire('rien à rapporter'); return
+    if r['octets']>MAX and not gros: dire(f"{r['octets']/1e6:.0f} Mo à rapporter, la limite est 20 Mo : choisis moins de fichiers, ou --gros. Ils restent là-bas un jour : nebula rapporter {i} <chemins>"); return
+    d=json.loads(demander(CAGE+f'sortie {i} demande')); ici=os.path.abspath(os.path.expanduser(vers)) if vers else d.get('vers') or (d['dossier_pc'] if d['dossier_pc'] and not de_l_utilisateur(d['dossier_pc']) else os.getcwd())   # --vers d'aujourd'hui, sinon celui du dépôt, sinon le dossier déposé, sinon le dossier courant
+    if de_l_utilisateur(ici): non(f'{ici} est la copie avec laquelle l\'utilisateur joue : je n\'y écris jamais. Dis où ranger : nebula rapporter {i} <chemins> --vers <ton dossier>')
+    os.makedirs(ici,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='retour-',dir=C) as t:
+        if not prendre(f'taches/{i}/retour',t): non('retour raté, à refaire : nebula rapporter '+i,75)
+        # chemins hors du dossier : au même endroit sur le PC (ou dans --vers)
+        for racine,but in ((t+'/ABS'+H,ici if vers else H),(t+'/ABS/tmp',ici),(t,ici)):
+            if not os.path.isdir(racine): continue
+            F=[os.path.relpath(os.path.join(x,f),racine) for x,_,fs in os.walk(racine) for f in fs]
+            for f in [f for f in F if de_l_utilisateur(f'{but}/{f}')]: F.remove(f); dire(f'pas écrit, c\'est la copie de l\'utilisateur : {but}/{f} (ajoute --vers <ton dossier>)')
+            for f in F: os.makedirs(os.path.dirname(f'{but}/{f}'),exist_ok=True); shutil.move(f'{racine}/{f}',f'{but}/{f}'); print('  '+f'{but}/{f}',file=sys.stderr)
+    ssh(CAGE+f'pris {i}')
+def lancer(argv):
+    if '--' not in argv: non(__doc__)
+    k=argv.index('--'); p=argparse.ArgumentParser(prog='nebula'); options(p); p.add_argument('dossier',nargs='?'); o=p.parse_args(argv[:k]); cmd=argv[k+1:]
+    if not cmd: non('il manque la commande après --')
+    if len(cmd)==1 and re.search(r'[\s;|&]',cmd[0]): cmd=['bash','-c',cmd[0]]
+    if o.rapporte and not o.vers and not o.detache and de_l_utilisateur(os.getcwd()) and (o.version or not o.dossier or de_l_utilisateur(o.dossier)): non('où ranger les fichiers ? Ils iraient dans la copie avec laquelle l\'utilisateur joue, je n\'y écris jamais. Ajoute --vers <ton dossier>')
+    q,b=base(o,o.dossier); s=next((x for x in cmd[1:] if re.search(r'\.(py|gd|sh)$',x)),''); n=nom(os.path.basename(cmd[0])+('-'+os.path.basename(s) if s else ''))
+    q.update(lot=q['proprietaire'],taches=[dict(nom=n,cmd=cmd,mem=mo(o.memoire or '4G'),fils=o.fils or 4,duree=o.duree or 1800,env=dict(e.split('=',1) for e in o.env))])
+    i=deposer(q,b)['ids'][0]
+    if o.detache: print(i); dire(f'déposée, elle continue seule. Résultat : nebula reprendre {i}'); return 0
+    dire(f'tâche {i} ; si je suis arrêté, le résultat reste là-bas : nebula reprendre {i.split("-")[0]}'); return suivre_tache(i,o)
+def tests(argv):
+    p=argparse.ArgumentParser(prog='nebula tests'); options(p); p.add_argument('--tous',action='store_true'); p.add_argument('--a-la-fois',type=int); p.add_argument('--journaux'); p.add_argument('quoi',nargs='*'); o=p.parse_args(argv)
+    d=None if o.version else (o.quoi.pop(0) if o.quoi else non('il manque le dossier ou --version'))
+    if not o.quoi and not o.tous: non('donne des noms de tests, ou --tous')
+    q,b=base(o,d)
+    if q.get('espace'): non('les tests demandent un dossier git')
+    q.update(lot='tests-'+q['proprietaire'][:50],tous=True if o.tous else [t.removeprefix('res://') for t in o.quoi],a_la_fois=o.a_la_fois,modele=dict(mem=mo(o.memoire or '1500M'),fils=o.fils or 2,duree=o.duree or 2400,env=dict(e.split('=',1) for e in o.env)))
+    r=deposer(q,b); dire(f"{len(r['ids'])} test(s) en file, lot {r['lot']} ; si je suis arrêté, les résultats restent là-bas : nebula reprendre {r['lot'].split('-')[0]}")
+    if o.detache: print(r['lot']); return 0
+    return suivre_lot(r['lot'],o.journaux)
+def suivre_lot(l,journaux=None):
+    def stop(*_): dire('je ne regarde plus ; les tests continuent là-bas. Reprendre : nebula reprendre '+l+' ; tout arrêter : nebula arreter '+l); os._exit(130)
+    signal.signal(signal.SIGINT,stop); signal.signal(signal.SIGTERM,stop); vus=set(); reste=[b'']
+    def lignes(b):
+        *L,reste[0]=(reste[0]+b).split(b'\n')
+        for x in L:
+            x=x.decode(); k=x.rsplit('[',1)[0]
+            if x and k not in vus: vus.add(k); print(x,flush=True)
+    k=Lien(lignes); k.jouer(lambda n:CAGE+f'attendre-lot {l}')
+    if not k.fin: non('lot introuvable : '+l,75)
+    c,a=k.fin; j=os.path.abspath(os.path.expanduser(journaux or f'{C}/lots/{l}')); os.makedirs(j,exist_ok=True)
+    prendre(f'lots/{l}',j)
+    dire(f"{a['verts']} verts, {a['rouges']} rouges{', '+str(a['tues'])+' tués pour la mémoire, sans résultat' if a.get('tues') else ''} sur {a['total']} ; textes dans {j}"); return c
+def journal(argv):
+    """Le journal au fil de l'eau : une ligne par événement."""
+    o=argv[0] if argv else '-1000'; perdu=0; dit=False
+    while True:
+        p=subprocess.Popen(SSHL+[SERVEUR,f'cd ~/{LA_BAS} && {CAGE}journal {o}'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        for l in p.stdout:
+            n,_,x=l.rstrip('\n').partition('\t')
+            if not n.isdigit(): continue
+            o=n
+            if dit: print('CONNEXION RETROUVÉE',flush=True)
+            perdu=0; dit=False
+            if x: print(x,flush=True)
+        p.wait(); perdu=perdu or time.time()
+        if time.time()-perdu>60 and not dit: dit=True; print('CONNEXION PERDUE avec le serveur depuis plus d\'une minute (les calculs continuent là-bas)',flush=True)
+        time.sleep(5)
+def installer():
+    """Pousse les scripts du serveur, essaie aussitôt un vrai dépôt de chaque sorte, et remet l'ancien jeu.py si l'un des deux est refusé."""
+    S=ICI+'/nebula-serveur'; compile(open(S+'/jeu.py').read(),'jeu.py','exec')
+    t=subprocess.run(['tar','cz','-C',S]+sorted(x for x in os.listdir(S) if not x.endswith('.neuf')),capture_output=True,check=True).stdout; faits=[]; moi=[sys.executable,os.path.realpath(__file__)]
+    demander('rm -rf bin.neuf && mkdir bin.neuf && tar xz -C bin.neuf',t)
+    # 1. la nouvelle version reçoit une commande et un test, à côté de l'ancienne qui sert toujours les autres
+    for e in (['--ici','installateur','--memoire','256M','--fils','1','--duree','60'],['tests','--version','main','test_catalogue']):
+        r=subprocess.run(moi+e[:1]*(e[0]=='tests')+['--nom','installateur','--detache']+e[e[0]=='tests':]+([] if e[0]=='tests' else ['--','true']),capture_output=True,text=True,env=dict(os.environ,NEBULA_ESSAI='1'))
+        if r.returncode or not r.stdout.strip(): non('la nouvelle version refuse un dépôt : elle n\'a pas été mise en service, rien n\'a changé.\n'+r.stderr[-1500:])
+        faits.append(r.stdout.split()[-1])
+    ssh(HORS+'arreter '+' '.join(map(nom,faits)),stdout=subprocess.DEVNULL)
+    # 2. en service, fichier par fichier et d'un coup, jeu.py en dernier (il lit « limites ») ; puis une vraie commande doit partir et revenir en deux minutes, sinon l'ancienne revient
+    poser=lambda d:f'(cd {d} && find . ! -type d ! -path "*/__pycache__/*" ! -path ./jeu.py -printf "%P\\n" | sort; echo jeu.py) | while read -r f; do mkdir -p "bin/$(dirname "$f")" && mv -f "{d}/$f" "bin/$f"; done'
+    demander('rm -rf bin.avant && cp -a --reflink=auto bin bin.avant && '+poser('bin.neuf'))
+    try: r=subprocess.run(moi+['--ici','installateur','--nom','installateur','--memoire','256M','--fils','1','--duree','60','--priorite','--','echo','allo'],capture_output=True,text=True,timeout=120); bien=r.returncode==0 and 'allo' in r.stdout; mot=r.stderr[-1500:]
+    except subprocess.TimeoutExpired as e: bien=False; mot='rien n\'est revenu en deux minutes'
+    if not bien:
+        demander('rm -rf bin.retour && cp -a --reflink=auto bin.avant bin.retour && '+poser('bin.retour')+' && '+HORS+'reveiller'); non('une vraie commande n\'est pas revenue : l\'ancienne version est remise.\n'+mot)
+    dire('scripts du serveur à jour : dépôts d\'essai acceptés, une vraie commande est partie et revenue')
+TRACES=reglages.lire('MON_JEU_DONNEES')+'/traces/nebula'
+def rapporter_traces():
+    """Copie ici, pour toujours, une ligne par demande finie et le journal du serveur : un fichier compressé par jour. Rien n'est jamais remplacé par moins."""
+    import gzip
+    os.makedirs(TRACES,exist_ok=True); L=sorted(x[9:19] for x in os.listdir(TRACES) if x.startswith('demandes-')); n=0
+    with tempfile.TemporaryDirectory(prefix='traces-',dir=C) as t:
+        subprocess.run(['tar','x','-C',t],input=demander(CAGE+'traces '+(L[-1] if L else '0')),check=True)
+        for x in sorted(os.listdir(t)):
+            neuf=gzip.open(f'{t}/{x}').read(); but=f'{TRACES}/{x}'; vieux=gzip.open(but).read() if os.path.exists(but) else b''
+            if neuf==vieux: continue
+            if not neuf.startswith(vieux): os.rename(but,but.replace('.gz',time.strftime('.avant-%d%m-%H%M%S.gz')))   # contenu différent : les deux restent
+            shutil.copyfile(f'{t}/{x}',but+'.tmp'); os.replace(but+'.tmp',but); n+=1
+    dire(f'{n} fichier(s) à jour dans {TRACES}, {sum(e.stat().st_size for e in os.scandir(TRACES))/1e3:.0f} Ko en tout'); return 0
+def traces_de_l_heure():
+    """Une fois par heure au plus, au premier dépôt venu, en arrière-plan : personne n'attend."""
+    m=C+'/traces-heure'
+    try:
+        if os.path.exists(m) and time.time()-os.stat(m).st_mtime<3600: return
+        open(m,'w').close(); subprocess.Popen([sys.executable,os.path.realpath(__file__),'traces'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
+    except OSError: pass
+def actualiser_pr():
+    """Les branches des PR ouvertes, lues sur GitHub depuis le PC : leurs tests passent avant les images."""
+    r=subprocess.run(['gh','pr','list','-R','Chakapif/mon-jeu','--state','open','--limit','300','--json','headRefName','-q','.[].headRefName'],capture_output=True,text=True,timeout=60); L=[nom(x) for x in r.stdout.split()]
+    if r.returncode or not L: dire('liste des PR illisible, rien n\'est changé :',r.stderr.strip()[-200:]); return 1
+    return ssh(HORS+'pr remplacer '+' '.join(L),stdout=subprocess.DEVNULL).returncode
+def main(a):
+    if not a or a[0] in ('-h','--help','aide'): print(__doc__); return 0
+    v,r=a[0],a[1:]
+    silence()
+    if v=='tests': return tests(r)
+    if v=='resultats': return tenir(lambda:ssh(CAGE+'resultats '+' '.join(map(nom,r[:1])))).returncode
+    if v=='journal': return ssh(CAGE+f'derniers {int(r[0]) if r else 40}').returncode
+    if v=='traces': return rapporter_traces()
+    if v in ('dabord','apres'): return ssh(HORS+v+' '+' '.join(map(nom,r))).returncode
+    if v=='pr': return actualiser_pr() if r==['actualiser'] else ssh(HORS+'pr '+' '.join(map(nom,r))).returncode
+    if v=='raison' and len(r)>1: return ssh(CAGE+'raison '+ssh(CAGE+'complet '+nom(r[0]),stdout=subprocess.PIPE,text=True).stdout.strip()+' '+shlex.quote(' '.join(r[1:]))).returncode
+    if v=='etat': return ssh(HORS+'etat').returncode
+    if v=='charge': return ssh(HORS+'charge '+str(float(r[0]) if r else 60)).returncode
+    if v=='suivre': return journal(r)
+    if v in ('tests-pause','tests-reprise'): return ssh(HORS+'pause-tests '+('non' if v=='tests-reprise' else nom(r[0]) if r else 'oui')).returncode
+    if v=='permis': return ssh(HORS+'permis '+' '.join(map(nom,r))).returncode
+    if v=='premiers': return ssh(HORS+'premiers '+' '.join(map(nom,r))).returncode
+    if v=='mise-au-point': return ssh(HORS+'mise-au-point '+' '.join(map(nom,r))).returncode
+    if v=='importer-main':
+        sys.stdout.write(demander(NET+'importer-main demande && '+HORS+'reveiller',json.dumps(dict(maison_pc=H,dossier_pc=DEPOT)).encode()+b'\n').decode())
+        try: actualiser_pr()   # une fusion vient de changer la liste
+        except Exception as e: dire('liste des PR pas relue :',e)
+        return 0
+    if v=='envois': return ssh(f'/usr/bin/python3 -I {BIN}/envoyeur.py '+' '.join(map(shlex.quote,r))).returncode   # outils/serveur/envoyeur : ce qui part sur GitHub
+    if v=='agents': return ssh(f'/usr/bin/python3 -I {BIN}/agents.py '+' '.join(map(shlex.quote,r))).returncode   # outils/serveur : nos agents là-bas
+    if v=='installer': return installer()
+    if v in ('arreter','sortie','reprendre','rapporter','garder','relacher','cout','rouges'):   # un numéro seul suffit : 001411 ou 1411
+        k=[n for n,x in enumerate(r) if re.fullmatch(r'\d{1,6}',x) and (v in ('arreter','garder','relacher') or n==0)]
+        if k:
+            t=ssh(CAGE+'complet '+' '.join(r[n] for n in k),stdout=subprocess.PIPE)
+            if t.returncode: return t.returncode
+            for n,x in zip(k,t.stdout.decode().split()): r[n]=x
+    if v in ('garder','relacher') and r: return ssh(CAGE+v+' '+' '.join(map(nom,r))).returncode
+    if v=='arreter' and r: return ssh(HORS+'arreter '+' '.join(map(nom,r))).returncode
+    if v in ('cout','rouges') and r: return ssh(CAGE+v+' '+nom(r[0])).returncode
+    if v=='sortie' and r: return ssh(CAGE+'sortie '+nom(r[0])).returncode
+    if v=='telecharge' and r:
+        go=2
+        if r[0]=='--go' and len(r)>2: go=int(r[1]); r=r[2:]
+        m=json.loads(demander(NET+'telecharge',json.dumps(dict(go=go,adresse=r[0],empreinte=r[1] if len(r)>1 else None)).encode()+b'\n')); print(m['chemin']); dire(f"{m['octets']/1e6:.1f} Mo, empreinte {m['empreinte']}"); return 0
+    if v in ('reprendre','rapporter') and r:
+        p=argparse.ArgumentParser(prog='nebula '+v); options(p); p.add_argument('--journaux'); p.add_argument('id'); p.add_argument('chemins',nargs='*'); o=p.parse_args(r); o.rapporte+=o.chemins
+        if v=='rapporter': rapporter(nom(o.id),o.rapporte,o.vers,o.brut,o.gros); return 0
+        return suivre_lot(nom(o.id),o.journaux) if re.match(r'^\d+-tests-',o.id) else suivre_tache(nom(o.id),o)
+    return lancer(a)
+if __name__=='__main__': sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,18 @@
+# limites : tous les nombres de notre part du serveur, à un seul endroit. Lu par « tranche » (bash) et « jeu.py » (python) : NOM=nombre, rien d'autre.
+# Après un changement : nebula installer. Baisser MEMOIRE_GO n'interrompt rien : la file attend que nous soyons redescendus.
+MEMOIRE_GO=150           # tenu par le système (jeu.slice) ; les marges de la file en découlent, dans jeu.py
+TACHE_MAX_GO=48          # le plus qu'une seule tâche peut demander
+FILS_MAX=48              # tous les fils de la machine ; nous prenons ce que les autres calculs laissent
+FILS_EN_PLUS=12          # fils promis en plus, au maximum, quand des fils dorment vraiment
+FILS_MIN=24              # notre part égale quand les autres calculs demandent tout
+DISQUE_LIBRE_GO=50       # ce qui doit rester libre sur le disque ; aucune limite pour notre dossier
+TACHES_PAR_AGENT=6       # à la fois, plus une dans le couloir des moins de cinq minutes
+TESTS_PAR_LOT=36         # à la fois ; le reste de la machine va aux photos et aux autres
+GROS_LOT=20              # au-delà de tant de tests, c'est une passe : elle partage avec les autres demandes
+PART_GROS_LOT=60         # sa part assurée de nos fils, en % ; le reste seulement si personne d'autre ne le demande
+PREMIERE_GO=8            # premier lancement ou mise au point : mémoire et fils au plus
+PREMIERE_FILS=8
+PREMIERES_MAX=12         # premiers lancements et mises au point à la fois, tous agents
+AGENTS_GO=30             # gardés aux unités jeu-agent-* dès qu'une seule tourne
+AGENTS_FILS=4
+IMPORTS_MAX=6            # imports à la fois

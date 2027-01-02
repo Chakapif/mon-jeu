@@ -201,3 +201,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-verifier-rapide`, commit 1f5bb6bdde4bfaf6a894a7e084016268f8c07dde.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/verifier-rapide.patch` (636 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## outils-serveur
+- **Quoi** : outils du serveur.
+- **D'où** : `chantier-outils-serveur`, commit e3385dd5ec787fbbc2704ef56174b9762f5af9f7.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/serveur/NEBULA.md`, `outils/serveur/nebula`, `outils/serveur/nebula-serveur/cage`, `outils/serveur/nebula-serveur/dans-cage/godot-tour`, `outils/serveur/nebula-serveur/detache`, `outils/serveur/nebula-serveur/jeu.py`, `outils/serveur/nebula-serveur/limites`.
+- **Changements** : `reserve/changements/outils-serveur.patch` (115 lignes). À relire et reposer à la main, pas à appliquer tel quel.
