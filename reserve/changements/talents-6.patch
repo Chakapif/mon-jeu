@@ -1,0 +1,292 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 0c96939ea..7613c2afb 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -352,7 +352,7 @@ Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur
+ 
+ Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
+ 
+-Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N (système `barre_au_centre` : Journal, Sac et Profil passent en bas à gauche, et la barre des sorts reste au centre exact). Un point tous les trois niveaux, vingt au niveau 60 (`niveaux_par_point`), dix au plus dans une branche (`au_plus_par_branche`). Chaque point change la façon de jouer : un sort (`debloque`), une transformation d'un sort (`demande`), ou une règle ; deux options de même `choix` s'excluent, et cliquer l'autre la prend à la place. Changer est gratuit partout, hors combat. Les branches se mélangent. Les anciens bonus chiffrés viennent avec les niveaux (`acquis`). Une partie écrite avec une autre `version` de l'arbre voit tous ses points rendus, ses anciens arbres gardés de côté, et chaque sort repris retrouve sa case (`talents.gd`). Effets : `talents_arc.gd`, `talents_epee.gd`, `talents_magie.gd`, `sicaire.gd`, `talents_communs.gd`, posés sous `sorts_talents.gd`. La mana que rendent les talents passe par une seule règle, dans `mana_des_sorts.json`. La fenêtre (`panneau_talents.gd`) a un onglet par branche et « Mon héros » ; `/talents ouvrir arc` l'ouvre au bon onglet.
++Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N (système `barre_au_centre` : Journal, Sac et Profil passent en bas à gauche, et la barre des sorts reste au centre exact). Au niveau 1, le héros ne sait aucun sort (`depart` vide) : son arme frappe seule. Un point tous les cinq niveaux, douze au niveau 60 (`niveaux_par_point`), communs à tous les onglets, dix au plus dans une branche (`au_plus_par_branche`), trois dans la branche avant son coup ultime (`paliers`). Une case vide dit où et quand un sort s'apprend (`ou_apprendre()`) ; un coup doré non paré rappelle où la parade s'apprend. Chaque point change la façon de jouer : un sort (`debloque`), une transformation d'un sort (`demande`), ou une règle ; deux options de même `choix` s'excluent, et cliquer l'autre la prend à la place. Changer est gratuit partout, hors combat. Les branches se mélangent. Les anciens bonus chiffrés viennent avec les niveaux (`acquis`). Une partie écrite avec une autre `version` de l'arbre voit tous ses points rendus, ses anciens arbres gardés de côté, et chaque sort repris retrouve sa case (`talents.gd`). Effets : `talents_arc.gd`, `talents_epee.gd`, `talents_magie.gd`, `sicaire.gd`, `talents_communs.gd`, posés sous `sorts_talents.gd`. La mana que rendent les talents passe par une seule règle, dans `mana_des_sorts.json`. La fenêtre (`panneau_talents.gd`) a un onglet par branche et « Mon héros » ; `/talents ouvrir arc` l'ouvre au bon onglet.
+ 
+ Sorts de l'arbre (carte d'essai, `sorts_talents.gd`, posé sous `CombatJoueur`) : charge, téléportation, bouclier magique, roulade arrière, soin. Trois talents changent la façon de s'en servir (`permet` dans `talents.json`) : Pas de côté, Fonceur, Souplesse. Ce qu'on voit est dans `signes_talents.gd`. La course, l'arrivée et la protection sont partagées avec `pouvoirs.gd` (Jeanzantest) : `course_de_charge.gd`, `arrivee_teleportation.gd`, `protection_totale.gd`. La charge et la téléportation s'arrêtent au bord d'un vide. Pendant le combat final, le bouclier magique n'arrête qu'un coup, ni la fin du temps ni une chute (`Punitions.CHUTES`). Un coup évité de justesse se reconnaît à un seul endroit : `coup_evite.gd`.
+ 
+diff --git a/README.md b/README.md
+index 6b2d8c225..5243b052a 100644
+--- a/README.md
++++ b/README.md
+@@ -37,7 +37,7 @@ La liste complète est dans [`CARTE_D_ESSAI.md`](./CARTE_D_ESSAI.md), et en jeu
+ 
+ - **Le décor** : un ciel de l'espace, un dôme violet porté par quatre tours, des îles volantes et leurs cascades. On entre dans le donjon, dans la tour de guet et dans les quatre tours du dôme, jusqu'en haut.
+ - **Voler** : des tremplins, un canon au sommet de la tour de guet, et un vol plané où l'on pique pour prendre de la vitesse. Quand la foudre ferme l'escalier des îles, s'y poser en volant tue.
+-- **Le héros** : un rôdeur encapuchonné, dont les jambes suivent la marche dans tous les sens. Dos à un mur, la caméra passe au-dessus de lui. Il gagne un point de talent tous les trois niveaux (`N`), chacun est un choix, et c'est là que s'apprennent les poignards, la foudre, le soin, la charge, la roulade, la téléportation et le bouclier magique.
++- **Le héros** : un rôdeur encapuchonné, dont les jambes suivent la marche dans tous les sens. Dos à un mur, la caméra passe au-dessus de lui. Au début, son arme frappe seule : il gagne un point de talent tous les cinq niveaux (`N`), douze en tout, et c'est là que s'apprennent tous ses sorts, parade et esquive comprises.
+ - **Les ennemis** : des gardiens sur les îles, un dragon dans le ciel, le boss Cethiel au bord du lac, un éléphant de guerre qui charge derrière le château, et des vagues de squelettes de plus en plus fortes (`/vague`). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
+ - **Le combat** : arc et arbalète, bouclier à lever, sorts à incanter, arme qui frappe seule, bombes et fioles à lancer. Les coups forts repoussent ou étourdissent, et un squelette à la hache annonce son gros coup par un cercle jaune. Des météorites tombent de temps en temps : une zone rouge prévient. La vie perdue reste grise un instant sur la barre du héros. Chaque niveau rend plus fort.
+ - **L'équipement** : seize emplacements, un butin à ton niveau, jusqu'au légendaire. À la mort, le héros se relève au château et la quête en cours repart du début ; il garde tout le reste : niveau, équipement, sac, or, talents, coffre, maison et quêtes finies.
+diff --git a/TODO.md b/TODO.md
+index 2efe298d3..541ee2db5 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -105,7 +105,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : `1` touche aussi les ennemis à 5 m de la cible (outil de test) : les essais vont-ils plus vite ? (#213)
+ - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
+ - [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
+-- [ ] Carte d'essai : arbre de talents (N) à vingt points : chaque choix change-t-il vraiment la façon de jouer ? commencer sans poignards ni foudre, est-ce gênant ? (#239)
++- [ ] Carte d'essai : arbre de talents (N) à douze points, un tous les 5 niveaux, aucun sort au niveau 1 : les cinq premiers niveaux à l'attaque automatique sont-ils intéressants ? douze points suffisent-ils ? (#239)
+ - [ ] Carte d'essai : charge, téléportation, bouclier magique, roulade, soin : les distances, les attentes et les effets conviennent-ils ? Pas de côté, Fonceur et Souplesse se comprennent-ils ? (#239)
+ - [ ] Carte d'essai : Roland, le maître d'armes : sa place dans la cour, son allure, les trois arbres, l'arbre qui revient après une mort (#239)
+ - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol. Insister pour se poser sur une île ramène au sol après 5 s : bon délai ? (#123)
+diff --git a/scripts/bdd/data/a_tester.json b/scripts/bdd/data/a_tester.json
+index 94619d211..ba079fe87 100644
+--- a/scripts/bdd/data/a_tester.json
++++ b/scripts/bdd/data/a_tester.json
+@@ -631,7 +631,7 @@
+ 				{
+ 					"id": "tisseombre",
+ 					"fiche": "tisseombre",
+-					"texte": "Le Tisseombre : la touche {sort_4} ouvre la forme du Vide",
++					"texte": "Le Tisseombre : apprends la forme du Vide ({talents}), puis ouvre-la",
+ 					"trace": "\\[tisseombre\\] forme du Vide : entrée",
+ 					"retour": "/facon normal"
+ 				},
+@@ -645,12 +645,12 @@
+ 				{
+ 					"id": "esquive",
+ 					"fiche": "esquive_parfaite",
+-					"texte": "L'esquive parfaite, face à une hache"
++					"texte": "Apprends l'esquive, puis réussis-la face à une hache"
+ 				},
+ 				{
+ 					"id": "bouclier",
+ 					"fiche": "bouclier",
+-					"texte": "Pare avec le bouclier : touche {sort_2}"
++					"texte": "Apprends la parade ({talents}), puis pare"
+ 				},
+ 				{
+ 					"id": "lancer",
+diff --git a/scripts/bdd/data/decouverte.json b/scripts/bdd/data/decouverte.json
+index 0480210a2..301d0010b 100644
+--- a/scripts/bdd/data/decouverte.json
++++ b/scripts/bdd/data/decouverte.json
+@@ -28,7 +28,7 @@
+ 			"debut": "/teleporter x=-44 z=102", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
+ 			"choix": [{"issue": 530, "quoi": "La classe se construit avec les talents, sans tenue"}, {"issue": 283, "quoi": "Des déplacements plus fins"}],
+ 			"etapes": [
+-				{"id": "talents", "texte": "Ouvre tes talents.", "aide": "Plus besoin de tenue : toutes les branches agissent ensemble. Tes points sont déjà mis ; Roland, au château, les reprend.", "fait": {"trace": "\\[fenetre\\] ouverte : talents"},
++				{"id": "talents", "texte": "Ouvre tes talents.", "aide": "Plus besoin de tenue : toutes les branches agissent ensemble, et chaque sort coûte un point. Les tiens sont déjà mis ; Roland, au château, les reprend.", "fait": {"trace": "\\[fenetre\\] ouverte : talents"},
+ 					"touches": [{"actions": ["talents"], "sert": "les talents"}]},
+ 				{"id": "tourner", "texte": "Fais un demi-tour au clavier.", "aide": "Ces deux touches tournent toujours le héros, même quand la souris le tourne déjà.", "fait": {"tourne_degres": 180},
+ 					"touches": [{"actions": ["pivoter_gauche", "pivoter_droite"], "sert": "tourner"}, {"actions": ["pas_gauche", "pas_droite"], "sert": "pas de côté"}]},
+@@ -47,7 +47,7 @@
+ 			"choix": [{"issue": 484, "quoi": "L'esquive parfaite et la mise à mort"}, {"issue": 677, "quoi": "Le chevalier maudit des vagues"}, {"issue": 454, "quoi": "Le nécromancien des vagues"}],
+ 			"etapes": [
+ 				{"id": "esquive", "texte": "Réussis une esquive parfaite.", "aide": "Laisse-les frapper. Quand l'un lève sa hache, la terre se fend : dash au tout dernier moment, et ton prochain sort part tout de suite.", "commande": "/ennemis_appeler squelette_hache 3", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] esquive parfaite"}, "arreter": true,
+-					"touches": [{"sort": "dash", "sert": "dash au dernier moment"}, {"sort": "boule_de_feu", "sert": "sort immédiat ensuite"}]},
++					"touches": [{"sort": "dash", "sert": "dash au dernier moment"}, {"sort": "coup_puissant", "sert": "prêt tout de suite ensuite"}]},
+ 				{"id": "mise_a_mort", "texte": "Achève un chevalier mort.", "aide": "Quand il n'a presque plus de vie, colle-toi à lui : la première case se cerne d'acier.", "commande": "/ennemis_appeler squelette_chevalier 2", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] mise à mort :"}, "arreter": true,
+ 					"touches": [{"nom": "1", "sert": "achever, au contact"}, {"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]},
+ 				{"id": "vague", "texte": "Repousse la vague 14.", "aide": "Un nécromancien se tient loin derrière et relève ceux qui tombent. Quand la terre bouge sous les morts, un coup puissant coupe son sort.", "commande": "/vague 14", "bouton": "Lancer la vague", "fait": {"trace": "\\[vagues\\] vague 14 finie"}, "arreter": true,
+diff --git a/scripts/bdd/data/essai/histoire/02_la_porte.json b/scripts/bdd/data/essai/histoire/02_la_porte.json
+index 78bad9e19..0363b0971 100644
+--- a/scripts/bdd/data/essai/histoire/02_la_porte.json
++++ b/scripts/bdd/data/essai/histoire/02_la_porte.json
+@@ -71,6 +71,12 @@
+ 			"ici": true,
+ 			"en_chemin": {
+ 				"deja": "talents",
++				"_sans_point": "Il arrive au plus tôt au niveau 4, et le premier point vient au niveau 5 : l'objectif dit alors comment le gagner.",
++				"consignes": {"sans_point": {
++					"journal": "Ton premier point de talent vient au niveau {premier_point}. Abats encore des morts.",
++					"ou": "au vieux champ de bataille, à l'orée du bois",
++					"repere": [-35, 0.4, -28]
++				}},
+ 				"dit": [
+ 					{
+ 						"qui": "roland",
+diff --git a/scripts/bdd/data/essai/histoire/16_les_cinq_prisonniers.json b/scripts/bdd/data/essai/histoire/16_les_cinq_prisonniers.json
+index 249cde05e..975a4a38a 100644
+--- a/scripts/bdd/data/essai/histoire/16_les_cinq_prisonniers.json
++++ b/scripts/bdd/data/essai/histoire/16_les_cinq_prisonniers.json
+@@ -4,6 +4,10 @@
+ 	"acte": 4,
+ 	"lieu": "cinq plateformes",
+ 	"niveau": 60,
++	"_conseil": "Deux des cinq combats demandent un geste précis : la parade (le feu), l'esquive (la foudre). Le héros peut ne pas les avoir appris ; Maëlle le lui dit avant le portail noir. Provisoire.",
++	"phrases": [
++		{"qui": "maelle", "texte": "Pour les cinq, il te faudra savoir parer et esquiver. Ce que tu as appris, tu peux encore le changer.", "voix": "", "retient": "vu:conseil_des_cinq"}
++	],
+ 	"etapes": [
+ 		{
+ 			"id": "dragon",
+diff --git a/scripts/bdd/data/essai/histoire/LISEZMOI.md b/scripts/bdd/data/essai/histoire/LISEZMOI.md
+index 1bb08bcae..3ff1557f3 100644
+--- a/scripts/bdd/data/essai/histoire/LISEZMOI.md
++++ b/scripts/bdd/data/essai/histoire/LISEZMOI.md
+@@ -47,6 +47,8 @@ reconnaît à son `id`, se range par son `rang` et se dit par `Recit.dite_de(fic
+ - `qui` : un nom de `personnages.json`, ou `""` (ce qu'on voit, sans personne qui parle).
+ - `voix` : le fichier son, vide en attendant. Toujours écrit.
+ - `si` (facultatif) : la phrase n'est dite que si la mémoire le permet.
++- `retient` (facultatif, phrases d'une quête) : le fait noté quand elle est dite, `"vu:conseil_des_cinq"`. Elle ne se redit
++  pas ensuite ; une partie rouverte où elle manque l'entend à l'ouverture.
+ - `{heros}` : le nom du héros. `{precedent}` : le nom du dernier héros tombé, « Celui d'avant » sinon.
+ - Le ton : sombre, phrases courtes, personne ne plaisante. Rien n'annonce la suite, aucune mise en
+   garde contre la mort, aucun « prêt ? ».
+diff --git a/scripts/bdd/data/fiches_essais/arbre_talents.json b/scripts/bdd/data/fiches_essais/arbre_talents.json
+index 2d8b96caa..28efddf1a 100644
+--- a/scripts/bdd/data/fiches_essais/arbre_talents.json
++++ b/scripts/bdd/data/fiches_essais/arbre_talents.json
+@@ -1,7 +1,7 @@
+ {
+ 	"id": "arbre_talents",
+ 	"nom": "Arbre de talents",
+-	"description": "Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branche. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Cinq onglets : Arc, Épée, Magie, Sicaire, Pour tous, et les branches se mélangent. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.",
++	"description": "Au niveau 1, le héros ne sait rien : son arme frappe seule. Un point tous les cinq niveaux, douze au niveau 60, communs à tous les onglets, dix au plus dans une branche. Parade, esquive et premier coup de l'arme coûtent un point chacun, comme les autres sorts ; une touche vide dit quand vient le prochain point. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Un onglet par façon de jouer, et « Pour tous » ; les branches se mélangent. Un coup ultime s'ouvre après trois points dans sa branche. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.",
+ 	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche {talents}.",
+ 	"lieu": null,
+ 	"commande": "/talents ouvrir",
+diff --git a/scripts/bdd/data/fiches_essais/bouclier.json b/scripts/bdd/data/fiches_essais/bouclier.json
+index a65e0e773..c2f232560 100644
+--- a/scripts/bdd/data/fiches_essais/bouclier.json
++++ b/scripts/bdd/data/fiches_essais/bouclier.json
+@@ -1,11 +1,11 @@
+ {
+ 	"id": "bouclier",
+-	"nom": "Bouclier sur la touche {sort_2}",
+-	"description": "Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.",
++	"nom": "Bouclier : la parade",
++	"description": "La parade s'apprend dans l'arbre de talents, onglet « Pour tous » ; sa touche lève alors le bouclier.",
+ 	"ou": "Partout sur la carte d'essai.",
+ 	"lieu": null,
+ 	"commande": "/ennemis_appeler squelette_guerrier",
+-	"comment": "Appuyer sur 2 face à des squelettes.",
++	"comment": "Prendre la parade dans les talents ({talents}), puis lever le bouclier face à des squelettes.",
+ 	"trace": "-> joueur : .*\\(bouclier\\)",
+ 	"reglages": [
+ 		{
+diff --git a/scripts/bdd/data/fiches_essais/esquive_parfaite.json b/scripts/bdd/data/fiches_essais/esquive_parfaite.json
+index ea7e435c6..37413def1 100644
+--- a/scripts/bdd/data/fiches_essais/esquive_parfaite.json
++++ b/scripts/bdd/data/fiches_essais/esquive_parfaite.json
+@@ -1,7 +1,7 @@
+ {
+ 	"id": "esquive_parfaite",
+ 	"nom": "Esquive parfaite",
+-	"description": "Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est la touche {sort_1} qui est prête tout de suite. Partir trop tôt évite le coup, sans rien de plus.",
++	"description": "L'esquive s'apprend dans les talents. Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est le coup puissant qui est prêt tout de suite. Partir trop tôt évite le coup, sans rien de plus.",
+ 	"ou": "Contre tout coup annoncé : squelettes à hache, bonds, gardiens, éléphant, dragons.",
+ 	"lieu": null,
+ 	"commande": "/ennemis_appeler squelette_hache",
+diff --git a/scripts/bdd/data/fiches_essais/mise_a_mort.json b/scripts/bdd/data/fiches_essais/mise_a_mort.json
+index b78cb4dd1..10f8e61d5 100644
+--- a/scripts/bdd/data/fiches_essais/mise_a_mort.json
++++ b/scripts/bdd/data/fiches_essais/mise_a_mort.json
+@@ -1,11 +1,11 @@
+ {
+ 	"id": "mise_a_mort",
+ 	"nom": "Mise à mort",
+-	"description": "Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche {sort_1}, tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.",
++	"description": "Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche du coup puissant (à apprendre dans les talents), tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.",
+ 	"ou": "Contre les ennemis ordinaires, sur toute la carte d'essai.",
+ 	"lieu": null,
+ 	"commande": "/lieu camp",
+-	"comment": "Choisir un squelette et le blesser : quand il s'effrite et que la touche {sort_1} se cerne d'acier, appuyer sur 1 au contact. Avec un arc ou une arbalète, c'est un coup de pied.",
++	"comment": "Choisir un squelette et le blesser : quand il s'effrite et que la case du coup puissant se cerne d'acier, appuyer sur sa touche au contact. Avec un arc ou une arbalète, c'est un coup de pied.",
+ 	"trace": "\\[combat\\] mise à mort",
+ 	"reglages": [
+ 		{
+diff --git a/scripts/bdd/data/fiches_essais/ultimes_talents.json b/scripts/bdd/data/fiches_essais/ultimes_talents.json
+index d41bd3571..e047c81a9 100644
+--- a/scripts/bdd/data/fiches_essais/ultimes_talents.json
++++ b/scripts/bdd/data/fiches_essais/ultimes_talents.json
+@@ -5,7 +5,7 @@
+ 	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
+ 	"lieu": null,
+ 	"commande": "/ennemis_appeler squelette_guerrier 5",
+-	"comment": "Ouvrir les talents (N) avec au moins six points (F1, « +10 niveaux », deux fois), en prendre cinq dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
++	"comment": "Ouvrir les talents (N) avec au moins quatre points (F1, « +10 niveaux », deux fois), en prendre trois dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
+ 	"trace": "\\[combat\\] (géant : \\d+ s|pluie de flèches : \\d+ s|pluie de météores : \\d+ s|sort pluie_meteores_mage )",
+ 	"reglages": [
+ 		{"nom": "Durée du Géant (s)", "fichier": "capacites.json", "cle": "geant_chevalier.duree"},
+diff --git a/scripts/bdd/data/meilleurs_sorts.json b/scripts/bdd/data/meilleurs_sorts.json
+index ea5144e4a..7b70e6354 100644
+--- a/scripts/bdd/data/meilleurs_sorts.json
++++ b/scripts/bdd/data/meilleurs_sorts.json
+@@ -1,5 +1,5 @@
+ {
+-	"_lisez_moi": "« talents » : ce que « /talents meilleurs » apprend avec les points libres, du plus utile au moins utile ; de deux options qui s'excluent, la première ; une rangée encore fermée est sautée, puis reprise dès qu'elle s'ouvre. Ordre d'après l'effet écrit de chaque talent, pas encore d'après des dégâts mesurés. Ce que « /barre meilleurs » met dans la barre (rangement_sorts.gd, carte d'essai), selon l'arme en main. « armes » : la liste de chaque arme ; une arme absente, ou les mains nues, prend « defaut ». « listes » : du meilleur au moins bon, par identifiant de capacites.json. Seuls les sorts déjà appris sont posés, autant qu'il y a de cases. Un identifiant que le jeu n'a pas encore est ignoré. Choix provisoire : à changer ici.",
++	"_lisez_moi": "« talents » : ce que « /talents meilleurs » apprend avec les points libres, du plus utile au moins utile ; de deux options qui s'excluent, la première ; le premier coup de l'arme, l'esquive et la parade d'abord, car rien n'est su au niveau 1 ; une rangée encore fermée est sautée, puis reprise dès qu'elle s'ouvre. Ordre d'après l'effet écrit de chaque talent, pas encore d'après des dégâts mesurés. Ce que « /barre meilleurs » met dans la barre (rangement_sorts.gd, carte d'essai), selon l'arme en main. « armes » : la liste de chaque arme ; une arme absente, ou les mains nues, prend « defaut ». « listes » : du meilleur au moins bon, par identifiant de capacites.json. Seuls les sorts déjà appris sont posés, autant qu'il y a de cases. Un identifiant que le jeu n'a pas encore est ignoré. Choix provisoire : à changer ici.",
+ 	"armes": {
+ 		"epee": "epee", "hache": "epee", "dague": "epee", "epee_neant": "epee", "hache_neant": "epee", "dague_neant": "epee",
+ 		"arc": "arc", "arbalete": "arc", "arc_neant": "arc", "arbalete_neant": "arc",
+@@ -12,8 +12,8 @@
+ 		"baton": ["boule_de_feu", "dash", "blocage", "foudre", "pluie_meteores_mage", "teleportation_mage", "bouclier_mage", "soin", "coup_puissant", "lancer_poignards"]
+ 	},
+ 	"talents": {
+-		"arc": ["fleche_explosive", "souffle_explosif", "tir_en_eventail", "serre", "roulade", "souplesse", "perforante", "carquois_vivant", "pluie_fleches", "tempete", "soin", "soin_en_marche", "prodigue", "elan", "charge", "fonceur", "lancer_poignards", "cinq_poignards", "teleportation", "pas_de_cote"],
+-		"epee": ["coup_brutal", "bourreau", "tourbillon", "tornade", "charge", "fonceur", "fauchage", "inebranlable", "geant", "onde_de_choc", "soin", "soin_en_marche", "prodigue", "garde_vive", "lancer_poignards", "poignard_fidele", "teleportation", "pas_de_cote", "bouclier_magique", "foudre"],
+-		"baton": ["foudre", "teleportation", "pas_de_cote", "bouclier_magique", "pluie_meteores", "soin", "grand_soin", "econome", "elan", "lancer_poignards", "cinq_poignards", "charge", "belier", "roulade", "souplesse"]
++		"arc": ["tir_puissant", "esquive", "parade", "fleche_explosive", "souffle_explosif", "tir_en_eventail", "serre", "roulade", "souplesse", "perforante", "carquois_vivant", "pluie_fleches", "tempete", "soin", "soin_en_marche", "prodigue", "elan", "charge", "fonceur", "lancer_poignards", "cinq_poignards", "teleportation", "pas_de_cote"],
++		"epee": ["coup_puissant", "esquive", "parade", "coup_brutal", "bourreau", "tourbillon", "tornade", "charge", "fonceur", "fauchage", "inebranlable", "geant", "onde_de_choc", "soin", "soin_en_marche", "prodigue", "garde_vive", "lancer_poignards", "poignard_fidele", "teleportation", "pas_de_cote", "bouclier_magique", "foudre"],
++		"baton": ["boule_de_feu", "esquive", "parade", "foudre", "teleportation", "pas_de_cote", "bouclier_magique", "pluie_meteores", "soin", "grand_soin", "econome", "elan", "lancer_poignards", "cinq_poignards", "charge", "belier", "roulade", "souplesse"]
+ 	}
+ }
+diff --git a/scripts/bdd/data/premiers_pas.json b/scripts/bdd/data/premiers_pas.json
+index b8fdc5134..f348c79b2 100644
+--- a/scripts/bdd/data/premiers_pas.json
++++ b/scripts/bdd/data/premiers_pas.json
+@@ -3,14 +3,16 @@
+ 	"_armes": "Décision du game designer : les armes de départ restent dans le sac, et le joueur l'apprend ici, juste après ses premiers pas. Aucun bouton n'ouvre le sac : la ligne se coche quand il prend une arme en main.",
+ 	"_touches": "Jamais une touche écrite en dur : {avancer} (une action de project.godot), {sort:dash} (sa case dans la barre), {cle:H} (sa place sur un clavier anglais). Le jeu écrit la vraie, celle du clavier du joueur.",
+ 	"_sans_le_sort": "Le texte montré tant que le sort de la ligne n'est pas sur la barre : jamais une touche « ? ». Choix provisoire (31/12).",
++	"_sans_sort_au_depart": "Rien n'est su au niveau 1 : aucune ligne ne demande un sort avant le premier point, au niveau 5 (talents.json). Choix provisoire (01/01/2027).",
+ 	"_plus_tard": "plus_tard : dans l'onglet seulement, à faire quand on veut. Une partie neuve ne les montre pas à l'écran, et ses Premiers pas sont finis sans elles. Choix provisoire (31/12).",
+ 	"listes": {
+ 		"essai": [
+ 			{"id": "pas_bouger", "texte": "Marche : {avancer}. Tourne la vue : souris, clic droit tenu", "commande": "/lieu depart", "trace": "\\[premiers_pas\\] marche et regarde"},
+ 			{"id": "pas_armes", "texte": "Tes armes sont dans le sac, {inventaire} : clic droit sur l'une d'elles pour la prendre en main", "sans_bouton": true, "trace": "\\[butin\\] équipé : "},
+-			{"id": "pas_cible", "texte": "Choisis le mannequin : {cible_suivante}. Frappe : {sort:coup_puissant}", "sans_le_sort": "Choisis le mannequin : {cible_suivante}. Frappe avec un sort de ta barre", "commande": "/lieu mannequins", "trace": "\\[premiers_pas\\] frappe sa cible"},
+-			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en. Le dash se remet sur ta barre ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
+-			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : remets « Lever de bouclier » sur ta barre ({talents}), puis pare", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : paré"},
++			{"id": "pas_cible", "texte": "Choisis le mannequin : {cible_suivante}. Ton arme le frappe toute seule", "commande": "/lieu mannequins", "trace": "\\[premiers_pas\\] frappe sa cible"},
++			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en en courant. L'esquive s'apprend ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
++			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : écarte-toi, ce coup étourdit. Il se pare une fois la parade apprise ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : (paré|esquivé)"},
++			{"id": "pas_point", "texte": "Au niveau 5, ton premier point : ouvre l'arbre ({talents}) et apprends un sort. Abats des morts pour monter", "lieu": [-35, 0.4, -28], "trace": "\\[talents\\] (point mis|choix pris) : "},
+ 			{"id": "pas_nage", "plus_tard": true, "texte": "Entre dans l'eau du lac : tu nages, moins vite qu'à terre", "commande": "/lieu lac", "trace": "\\[nage\\] nage en"},
+ 			{"id": "pas_plongeon", "plus_tard": true, "texte": "En plein vol, une épée en main : {sort_1} plonge sur l'ennemi", "commande": "/plongeon", "trace": "\\[plongeon\\] choc en "},
+ 			{"id": "pas_meubles", "plus_tard": true, "texte": "Ta maison se meuble : {cle:H}, puis armoire, brasero ou lustre", "sans_bouton": true, "trace": "\\[butin\\] construit \\((armoire|brasero|lustre)\\)"},
+@@ -23,9 +25,10 @@
+ 		"grand_siege": [
+ 			{"id": "pas_bouger", "texte": "Marche : {avancer}. Tourne la vue : souris, clic droit tenu", "lieu": [0, 0.5, 24], "trace": "\\[premiers_pas\\] marche et regarde"},
+ 			{"id": "pas_armes", "texte": "Tes armes sont dans le sac, {inventaire} : clic droit sur l'une d'elles pour la prendre en main", "sans_bouton": true, "trace": "\\[butin\\] équipé : "},
+-			{"id": "pas_cible", "texte": "Choisis l'ennemi : {cible_suivante}. Frappe : {sort:coup_puissant}", "sans_le_sort": "Choisis l'ennemi : {cible_suivante}. Frappe avec un sort de ta barre", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_guerrier 1", "trace": "\\[premiers_pas\\] frappe sa cible"},
+-			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en. Le dash se remet sur ta barre ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
+-			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : remets « Lever de bouclier » sur ta barre ({talents}), puis pare", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : paré"}
++			{"id": "pas_cible", "texte": "Choisis l'ennemi : {cible_suivante}. Ton arme le frappe toute seule", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_guerrier 1", "trace": "\\[premiers_pas\\] frappe sa cible"},
++			{"id": "pas_point", "texte": "Tu as des points de talent : ouvre l'arbre ({talents}) et apprends tes sorts", "sans_bouton": true, "trace": "\\[talents\\] (point mis|choix pris) : "},
++			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en en courant. L'esquive s'apprend ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
++			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : écarte-toi, ce coup étourdit. Il se pare une fois la parade apprise ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : (paré|esquivé)"}
+ 		]
+ 	}
+ }
+diff --git a/scripts/bdd/data/talents.json b/scripts/bdd/data/talents.json
+index 2c9eed55d..815264e25 100644
+--- a/scripts/bdd/data/talents.json
++++ b/scripts/bdd/data/talents.json
+@@ -1,11 +1,12 @@
+ {
+ 	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. Chaque point change la façon de jouer : un sort, une transformation d'un sort, ou une règle. version : l'arbre a changé ; une partie d'une autre version voit tous ses points rendus. niveaux_par_point : un point tous les tant de niveaux. au_plus_par_branche : le reste va ailleurs. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée ; une branche peut avoir les siens. depart : les sorts connus sans point. arbres_enregistres : combien d'arbres le joueur garde (système maitre_d_armes). choix : des talents de même « choix » s'excluent. demande : le talent à avoir d'abord. debloque : une capacité de capacites.json. permet : une nouvelle façon de se servir d'un sort (sorts_talents.gd, talents_arc.gd, talents_epee.gd, talents_magie.gd, sicaire.gd, talents_communs.gd), avec ses « reglages ». effets : agit_sur « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, tir_auto.degats, tir_auto.portee, tir_auto.intervalle ; multiplie, puis ajoute. remplace : « capacité.champ » et sa nouvelle valeur. pret faux : montré « Bientôt », ne prend pas de point.",
+-	"version": 2,
+-	"niveaux_par_point": 3,
++	"version": 3,
++	"niveaux_par_point": 5,
+ 	"au_plus_par_branche": 10,
+ 	"arbres_enregistres": 3,
+-	"depart": ["coup_puissant", "blocage", "dash", "boule_de_feu"],
+-	"paliers": [0, 5],
++	"depart": [],
++	"_douze_points": "Choix provisoire (01/01/2027). Au niveau 1, l'attaque automatique seulement ; un point tous les 5 niveaux, douze au niveau 60. Trois points ouvrent un coup ultime (cinq quand il y en avait vingt : la même part). Il coûte donc quatre points, cinq avec sa transformation ; avec la parade et l'esquive, il en reste cinq. Dix au plus par branche : tout dans une branche, et il reste juste la parade et l'esquive ; les dix choix du Tisseombre tiennent.",
++	"paliers": [0, 3],
+ 	"_acquis": "Les anciens bonus chiffrés : tout héros les gagne avec ses niveaux, en entier au « acquis_au_niveau », ou au leur (« au_niveau »). arme : seulement avec cette arme en main, comme les colonnes de force_des_sorts.json. Les sorts gardent ainsi leur force.",
+ 	"acquis_au_niveau": 40,
+ 	"acquis": [
