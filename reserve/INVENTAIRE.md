@@ -85,3 +85,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/dragons-une-boucle-2.patch` (4757 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Pas repris** : `scripts/bdd/data/duel_dragons.json (écarté au contrôle)`, `scripts/duel_dragons/moments_dragons.gd (écarté au contrôle)`.
+
+## butin-4
+- **Quoi** : butin et expérience sans hasard : la pierre d'expérience à ramasser.
+- **D'où** : `chantier-butin-4`, commit eba63c8cb21ffa19f16546e693b0488e98672c8f.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/icones/objets/pierre_experience.svg`, `scenes/pierre_experience.tscn`, `scripts/bdd/data/fiches_essais/experience_sans_squelette.json`, `scripts/pierres_experience.gd`, `scripts/test_pierres_experience.gd`.
+- **Changements** : `reserve/changements/butin-4.patch` (1086 lignes). À relire et reposer à la main, pas à appliquer tel quel.
