@@ -3,7 +3,7 @@ extends SceneTree
 ## test_navire_coque.gd — Le navire fantôme n'enferme pas le héros dans sa coque
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_navire_coque.gd
-## Le héros est posé dans la coque, à trois endroits, puis sur la route du navire, qui avance
+## Le héros est posé dans la coque, à six endroits, puis sur la route du navire, qui avance
 ## sur lui : chaque fois il ressort tout seul, côté côte, debout, et le journal le dit. Sur le
 ## pont, rien ne le déplace. Fabriqué : le navire appelé par l'horloge, le héros immortel.
 
@@ -11,7 +11,9 @@ const SortieDeCoque := preload("res://scripts/navire/sortie_de_coque.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
 const PONT := Vector3(-2.4, 3.1, 0.6)   # au milieu du navire, à côté de la chaloupe
-const DEDANS := [Vector3(0.0, 1.2, 0.0), Vector3(1.5, 1.2, -8.0), Vector3(-1.5, 1.2, 8.0)]
+const DEDANS := [Vector3(0.0, 1.2, 0.0), Vector3(1.5, 1.2, -8.0), Vector3(-1.5, 1.2, 8.0),
+	# Entre les flancs, sans rien au-dessus : le long du flanc côté côte, à la poupe, à la proue.
+	Vector3(3.9, 1.2, -5.0), Vector3(2.5, 1.2, -14.0), Vector3(0.0, 1.2, 14.0)]
 const ENFERME_MAX := 30                  # images de suite : une demi-seconde
 
 var _echecs := 0
@@ -65,10 +67,11 @@ func _autour() -> Array:
 	return vu
 
 
-# Dans la coque : entre ses deux flancs, le navire au-dessus. Debout contre le flanc, sous la
-# rampe qui passe, il a aussi du navire des trois côtés : ce n'est pas la coque, il en sort à pied.
+# Dans la coque : entre ses deux flancs, le navire au-dessus ou non : il y a une bande, entre
+# le bord du pont et le flanc, où rien ne le couvre. Debout contre le flanc, dehors, sous la rampe
+# qui passe, il a aussi du navire des deux côtés : ce n'est pas la coque, il en sort à pied.
 func _enferme() -> bool:
-	return absf(_ici().x) <= float(_navire.reglages["navire"]["pont"]["demi_x"]) and _autour() == [true, true, true]
+	return absf(_ici().x) <= float(_navire.reglages["navire"]["pont"]["demi_x"]) and _autour().slice(1) == [true, true]
 
 
 func _lancer() -> void:
@@ -121,7 +124,7 @@ func _pose_dedans() -> void:
 		var autour := _autour()
 		await _secondes(1.0)
 		_verifier(pris or _sorti(depuis), "en %s du navire, il était bien dans la coque (au-dessus, côte, large : %s)" % [place, autour])
-		_verifier(not _enferme(), "une seconde après, il n'y est plus (il est en %s du navire)" % _ici().snappedf(0.1))
+		_verifier(not _enferme(), "une seconde après, il n'y est plus (il est en %s du navire ; au-dessus, côte, large : %s)" % [_ici().snappedf(0.1), _autour()])
 		_verifier(_ici().x > 0.0, "il est ressorti côté côte")
 		_verifier(_heros.is_on_floor(), "il est debout sur le sol")
 		_verifier(_sorti(depuis), "au journal : « [navire] … coque … »")
