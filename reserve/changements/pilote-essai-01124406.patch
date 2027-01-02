@@ -1,0 +1,1588 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index 8f994af25..e72b2d3ca 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -26,7 +26,7 @@ En jeu, sur la carte d'essai, la liste « À tester » de la version est à droi
+ | Couper du bois à la hache | jouable |
+ | Boss : le dragon Cethiel | jouable |
+ | Boss final : le Sorcier dans le Néant | en préparation |
+-| Bouclier sur la touche 2 | jouable |
++| Bouclier : la parade | jouable |
+ | La boutique à deux onglets, comme la fenêtre de Maëlle | jouable |
+ | De vrais boutons dans les fenêtres | jouable |
+ | La branche du Sicaire | jouable |
+@@ -316,7 +316,7 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
+ 
+ **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+ 
+-Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branche. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Cinq onglets : Arc, Épée, Magie, Sicaire, Pour tous, et les branches se mélangent. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.
++Au niveau 1, le héros ne sait rien : son arme frappe seule. Un point tous les cinq niveaux, douze au niveau 60, communs à tous les onglets, dix au plus dans une branche. Parade, esquive et premier coup de l'arme coûtent un point chacun, comme les autres sorts ; une touche vide dit quand vient le prochain point. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Un onglet par façon de jouer, et « Pour tous » ; les branches se mélangent. Un coup ultime s'ouvre après trois points dans sa branche. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.
+ 
+ - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
+ - **Comment l'essayer** : Le bouton « Y aller » ouvre la fenêtre (ou la touche N). Clic gauche : prendre ; cliquer l'autre option la prend à la place ; clic droit : rendre le point. Gratuit partout, hors combat. « /talents meilleurs » place les points tout seul.
+@@ -324,9 +324,9 @@ Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branch
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+ |---|---|---|---|
+-| Un point tous les tant de niveaux | 3 | 3 | `scripts/bdd/data/talents.json` |
++| Un point tous les tant de niveaux | 5 | 5 | `scripts/bdd/data/talents.json` |
+ | Points au plus dans une branche | 10 | 10 | `scripts/bdd/data/talents.json` |
+-| Points à mettre avant le coup ultime | [0.0, 5.0] | [0.0, 5.0] | `scripts/bdd/data/talents.json` |
++| Points à mettre avant le coup ultime | [0.0, 3.0] | [0.0, 3.0] | `scripts/bdd/data/talents.json` |
+ | Anciens bonus, gagnés avec les niveaux | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arm… (la suite dans le fichier) | [{ "nom": "Vigueur", "agit_sur": ["vie_max"], "multiplie": 1.2, "au_niveau": 10.0 }, { "nom": "Pied léger", "agit_sur": ["vitesse"], "multiplie": 1.16, "au_niveau": 10.0 }, { "nom": "Lame lourde", "arme": "contact", "agit_sur": ["coup_puissant.degats"], "multiplie": 1.24 }, { "nom": "Bras sûr", "arm… (la suite dans le fichier) | `scripts/bdd/data/talents.json` |
+ | Mana que rendent les talents | { "par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04 } | { "par_s": 0.0035, "au_plus": 0.05, "garde_vive": 0.02, "absorbant": 0.03, "cinquieme": 0.5, "solitude": 0.01, "piqure_de_dos": 0.01, "coup_detourne": 0.04 } | `scripts/bdd/data/mana_des_sorts.json` |
+ 
+@@ -352,7 +352,7 @@ Trois nouvelles armes à deux mains. L'épée fauche large devant toi, le martea
+ 
+ **État** : jouable (suivi : [#157](https://github.com/Chakapif/mon-jeu/issues/157))
+ 
+-Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et la touche 1 donne le tir puissant, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.
++Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et le tir puissant, appris dans les talents, part de sa touche, jusqu'à 40 m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.
+ 
+ - **Où** : Partout sur la carte d'essai. Les deux armes sont dans le sac au début de la partie ; vendues, jetées ou rangées, elles ne reviennent pas.
+ - **Comment l'essayer** : Ouvrir le sac, clic droit sur l'arc ou l'arbalète, puis clic droit sur un squelette ; 1 pour le tir puissant.
+@@ -493,7 +493,7 @@ Les barres de vie des ennemis sont dessinées à plat sur l'écran, par un seul
+ Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Un corps touché par le feu brûle, noircit et fume. La charge laboure la terre, la téléportation laisse une forme de givre, le bouclier magique est une coque de glace qui se fêle, le soin fait pousser l'herbe. Le tourbillon emporte l'herbe et la poussière jusqu'au bord de sa portée, le coup brutal fend le sol, la flèche explosive saute comme une grenade, et une flèche perdue reste plantée. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.
+ 
+ - **Où** : Partout sur la carte d'essai.
+-- **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
++- **Comment l'essayer** : Viser un squelette (clic droit), puis lancer la boule de feu ou la foudre, apprises dans les talents (N), sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
+ - **Pour le mettre dans le jeu** : Mettre "beaux_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. Pour l'allumer sur une seule autre carte : ajouter le nom de cette carte à cette ligne.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+@@ -599,14 +599,14 @@ Le combat final, en construction : tout l'enchaînement est là, avec le vrai So
+ | Ton ombre : secondes de coups pour la tuer, joueur moyen | 7 | 7 | `scripts/bdd/data/boss_final/sorcier.json` |
+ | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
+ 
+-## Bouclier sur la touche 2
++## Bouclier : la parade
+ 
+ **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
+ 
+-Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
++La parade s'apprend dans l'arbre de talents, onglet « Pour tous » ; sa touche lève alors le bouclier.
+ 
+ - **Où** : Partout sur la carte d'essai.
+-- **Comment l'essayer** : Appuyer sur 2 face à des squelettes.
++- **Comment l'essayer** : Prendre la parade dans les talents (N), puis lever le bouclier face à des squelettes.
+ - **Pour le mettre dans le jeu** : Reporter capacites, barre et remplacements de scripts/bdd/data/essai/classes.json dans scripts/bdd/data/classes.json, puis les enlever de essai/.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+@@ -1745,7 +1745,7 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
+ 
+ **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+ 
+-Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est la touche 1 qui est prête tout de suite. Partir trop tôt évite le coup, sans rien de plus.
++L'esquive s'apprend dans les talents. Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est le coup puissant qui est prêt tout de suite. Partir trop tôt évite le coup, sans rien de plus.
+ 
+ - **Où** : Contre tout coup annoncé : squelettes à hache, bonds, gardiens, éléphant, dragons.
+ - **Comment l'essayer** : Attendre qu'un squelette lève sa hache : la terre se fend. Dasher hors du cercle juste avant le choc : un reflet d'acier, des filets clairs aux mains, et les cases des sorts cernées d'acier. Lancer alors la foudre ou la boule de feu en courant.
+@@ -2847,10 +2847,10 @@ Trois meubles de plus pour la maison que l'on construit. L'armoire gothique se m
+ 
+ **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+ 
+-Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche 1, tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.
++Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche du coup puissant (à apprendre dans les talents), tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.
+ 
+ - **Où** : Contre les ennemis ordinaires, sur toute la carte d'essai.
+-- **Comment l'essayer** : Choisir un squelette et le blesser : quand il s'effrite et que la touche 1 se cerne d'acier, appuyer sur 1 au contact. Avec un arc ou une arbalète, c'est un coup de pied.
++- **Comment l'essayer** : Choisir un squelette et le blesser : quand il s'effrite et que la case du coup puissant se cerne d'acier, appuyer sur sa touche au contact. Avec un arc ou une arbalète, c'est un coup de pied.
+ - **Pour le mettre dans le jeu** : Mettre "mise_a_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+@@ -4359,7 +4359,7 @@ Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son
+ Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Épée : le Géant, où il frappe plus de deux fois plus fort et prend deux fois moins de dégâts. Arc : la pluie de flèches, 3 s à tirer à toute vitesse sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magie : la pluie de météores, 1,5 s sur place pour placer le cercle, puis des météores qu'on voit venir : il faut retenir les ennemis dedans. Un point de plus transforme chacun, d'une façon ou d'une autre.
+ 
+ - **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
+-- **Comment l'essayer** : Ouvrir les talents (N) avec au moins six points (F1, « +10 niveaux », deux fois), en prendre cinq dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.
++- **Comment l'essayer** : Ouvrir les talents (N) avec au moins quatre points (F1, « +10 niveaux », deux fois), en prendre trois dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.
+ - **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/ultimes_talents.gd et scripts/meteore_du_heros.gd.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 0c96939ea..7613c2afb 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -352,7 +352,7 @@ Pendant la recharge d’une capacité, un voile sombre se retire en tournant sur
+ 
+ Barre de sorts : sur la carte d'essai (système `deplacer_sorts`), un sort se glisse d'une case à l'autre et les deux s'échangent ; la touche reste à la case. L'ordre est dans `carnet_sorts.gd`, donc dans la partie sauvegardée.
+ 
+-Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N (système `barre_au_centre` : Journal, Sac et Profil passent en bas à gauche, et la barre des sorts reste au centre exact). Un point tous les trois niveaux, vingt au niveau 60 (`niveaux_par_point`), dix au plus dans une branche (`au_plus_par_branche`). Chaque point change la façon de jouer : un sort (`debloque`), une transformation d'un sort (`demande`), ou une règle ; deux options de même `choix` s'excluent, et cliquer l'autre la prend à la place. Changer est gratuit partout, hors combat. Les branches se mélangent. Les anciens bonus chiffrés viennent avec les niveaux (`acquis`). Une partie écrite avec une autre `version` de l'arbre voit tous ses points rendus, ses anciens arbres gardés de côté, et chaque sort repris retrouve sa case (`talents.gd`). Effets : `talents_arc.gd`, `talents_epee.gd`, `talents_magie.gd`, `sicaire.gd`, `talents_communs.gd`, posés sous `sorts_talents.gd`. La mana que rendent les talents passe par une seule règle, dans `mana_des_sorts.json`. La fenêtre (`panneau_talents.gd`) a un onglet par branche et « Mon héros » ; `/talents ouvrir arc` l'ouvre au bon onglet.
++Arbre de talents (système `arbre_talents`, réservé à la carte d'essai par `systemes_reserves.json`) : bouton « Talents » en bas à droite ou touche N (système `barre_au_centre` : Journal, Sac et Profil passent en bas à gauche, et la barre des sorts reste au centre exact). Au niveau 1, le héros ne sait aucun sort (`depart` vide) : son arme frappe seule. Un point tous les cinq niveaux, douze au niveau 60 (`niveaux_par_point`), communs à tous les onglets, dix au plus dans une branche (`au_plus_par_branche`), trois dans la branche avant son coup ultime (`paliers`). Une case vide dit où et quand un sort s'apprend (`ou_apprendre()`) ; un coup doré non paré rappelle où la parade s'apprend. Chaque point change la façon de jouer : un sort (`debloque`), une transformation d'un sort (`demande`), ou une règle ; deux options de même `choix` s'excluent, et cliquer l'autre la prend à la place. Changer est gratuit partout, hors combat. Les branches se mélangent. Les anciens bonus chiffrés viennent avec les niveaux (`acquis`). Une partie écrite avec une autre `version` de l'arbre voit tous ses points rendus, ses anciens arbres gardés de côté, et chaque sort repris retrouve sa case (`talents.gd`). Effets : `talents_arc.gd`, `talents_epee.gd`, `talents_magie.gd`, `sicaire.gd`, `talents_communs.gd`, posés sous `sorts_talents.gd`. La mana que rendent les talents passe par une seule règle, dans `mana_des_sorts.json`. La fenêtre (`panneau_talents.gd`) a un onglet par branche et « Mon héros » ; `/talents ouvrir arc` l'ouvre au bon onglet.
+ 
+ Sorts de l'arbre (carte d'essai, `sorts_talents.gd`, posé sous `CombatJoueur`) : charge, téléportation, bouclier magique, roulade arrière, soin. Trois talents changent la façon de s'en servir (`permet` dans `talents.json`) : Pas de côté, Fonceur, Souplesse. Ce qu'on voit est dans `signes_talents.gd`. La course, l'arrivée et la protection sont partagées avec `pouvoirs.gd` (Jeanzantest) : `course_de_charge.gd`, `arrivee_teleportation.gd`, `protection_totale.gd`. La charge et la téléportation s'arrêtent au bord d'un vide. Pendant le combat final, le bouclier magique n'arrête qu'un coup, ni la fin du temps ni une chute (`Punitions.CHUTES`). Un coup évité de justesse se reconnaît à un seul endroit : `coup_evite.gd`.
+ 
+diff --git a/README.md b/README.md
+index 6b2d8c225..5243b052a 100644
+--- a/README.md
++++ b/README.md
+@@ -37,7 +37,7 @@ La liste complète est dans [`CARTE_D_ESSAI.md`](./CARTE_D_ESSAI.md), et en jeu
+ 
+ - **Le décor** : un ciel de l'espace, un dôme violet porté par quatre tours, des îles volantes et leurs cascades. On entre dans le donjon, dans la tour de guet et dans les quatre tours du dôme, jusqu'en haut.
+ - **Voler** : des tremplins, un canon au sommet de la tour de guet, et un vol plané où l'on pique pour prendre de la vitesse. Quand la foudre ferme l'escalier des îles, s'y poser en volant tue.
+-- **Le héros** : un rôdeur encapuchonné, dont les jambes suivent la marche dans tous les sens. Dos à un mur, la caméra passe au-dessus de lui. Il gagne un point de talent tous les trois niveaux (`N`), chacun est un choix, et c'est là que s'apprennent les poignards, la foudre, le soin, la charge, la roulade, la téléportation et le bouclier magique.
++- **Le héros** : un rôdeur encapuchonné, dont les jambes suivent la marche dans tous les sens. Dos à un mur, la caméra passe au-dessus de lui. Au début, son arme frappe seule : il gagne un point de talent tous les cinq niveaux (`N`), douze en tout, et c'est là que s'apprennent tous ses sorts, parade et esquive comprises.
+ - **Les ennemis** : des gardiens sur les îles, un dragon dans le ciel, le boss Cethiel au bord du lac, un éléphant de guerre qui charge derrière le château, et des vagues de squelettes de plus en plus fortes (`/vague`). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
+ - **Le combat** : arc et arbalète, bouclier à lever, sorts à incanter, arme qui frappe seule, bombes et fioles à lancer. Les coups forts repoussent ou étourdissent, et un squelette à la hache annonce son gros coup par un cercle jaune. Des météorites tombent de temps en temps : une zone rouge prévient. La vie perdue reste grise un instant sur la barre du héros. Chaque niveau rend plus fort.
+ - **L'équipement** : seize emplacements, un butin à ton niveau, jusqu'au légendaire. À la mort, le héros se relève au château et la quête en cours repart du début ; il garde tout le reste : niveau, équipement, sac, or, talents, coffre, maison et quêtes finies.
+diff --git a/TODO.md b/TODO.md
+index 2efe298d3..541ee2db5 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -105,7 +105,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : `1` touche aussi les ennemis à 5 m de la cible (outil de test) : les essais vont-ils plus vite ? (#213)
+ - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
+ - [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
+-- [ ] Carte d'essai : arbre de talents (N) à vingt points : chaque choix change-t-il vraiment la façon de jouer ? commencer sans poignards ni foudre, est-ce gênant ? (#239)
++- [ ] Carte d'essai : arbre de talents (N) à douze points, un tous les 5 niveaux, aucun sort au niveau 1 : les cinq premiers niveaux à l'attaque automatique sont-ils intéressants ? douze points suffisent-ils ? (#239)
+ - [ ] Carte d'essai : charge, téléportation, bouclier magique, roulade, soin : les distances, les attentes et les effets conviennent-ils ? Pas de côté, Fonceur et Souplesse se comprennent-ils ? (#239)
+ - [ ] Carte d'essai : Roland, le maître d'armes : sa place dans la cour, son allure, les trois arbres, l'arbre qui revient après une mort (#239)
+ - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol. Insister pour se poser sur une île ramène au sol après 5 s : bon délai ? (#123)
+diff --git a/outils/inventaire_release/inventaire.json b/outils/inventaire_release/inventaire.json
+index 72688e72d..b07f46b1f 100644
+--- a/outils/inventaire_release/inventaire.json
++++ b/outils/inventaire_release/inventaire.json
+@@ -152,7 +152,7 @@
+ 
+ 		{"genre": "arme", "id": "potions", "nom": "Les potions (vie, mana, force, vitesse, résistance, régénération)", "quete": "", "etape": "chez Gaspard dès la quête 2", "etat": "partout", "acces": "marchand", "couvre": ["objet:potion_vie", "objet:potion_mana", "objet:potion_force", "objet:potion_vitesse", "objet:potion_resistance", "objet:potion_regeneration", "objet:grande_potion_vie", "objet:grande_potion_mana", "systeme:potions_en_plus", "systeme:une_potion_a_la_fois"]},
+ 
+-		{"genre": "sort", "id": "sorts_de_depart", "nom": "Les coups et sorts de départ (coup rapide, coup puissant, élan, poignards, parade, esquive, roulade…)", "quete": 1, "etape": "la quête 1 se bat avec eux", "etat": "dans l'histoire", "acces": "depart", "couvre": ["sort:coup_rapide", "sort:coup_puissant", "sort:dash", "sort:lancer_poignards", "sort:blocage", "sort:parade", "sort:coup_simple", "sort:esquive", "sort:roulade", "systeme:auto_attaque_joueur", "systeme:attaque_1_zone", "systeme:a_d_tournent"]},
++		{"genre": "sort", "id": "sorts_de_depart", "nom": "Les premiers sorts : coup puissant, parade, esquive, roulade, poignards. Au niveau 1, l'arme frappe seule ; chacun s'apprend pour un point", "quete": 2, "etape": "point : un premier point de talent, au niveau 5", "etat": "dans l'histoire", "acces": "niveau", "couvre": ["sort:coup_rapide", "sort:coup_puissant", "sort:dash", "sort:lancer_poignards", "sort:blocage", "sort:parade", "sort:coup_simple", "sort:esquive", "sort:roulade", "systeme:auto_attaque_joueur", "systeme:attaque_1_zone", "systeme:a_d_tournent"]},
+ 
+ 		{"genre": "effet", "id": "effets_du_monde", "nom": "Les effets : poussière, feu, foudre, choc, montée de niveau", "quete": "", "etape": "", "etat": "partout", "acces": "depart", "couvre": ["effet:choc_de_terre", "effet:feu", "effet:flamme_nord", "effet:flamme_torche", "effet:foudre", "effet:montee_niveau", "effet:montee_niveau_volutes", "effet:rocher_poussiere", "effet:souffle_au_sol", "systeme:impact", "systeme:effets_heros", "systeme:beaux_sorts", "systeme:effets_prepares", "systeme:vraie_poussiere", "systeme:zones_en_relief"]},
+ 
+diff --git a/scripts/annonce_talents.gd b/scripts/annonce_talents.gd
+index b6a26ad78..78f41d32e 100644
+--- a/scripts/annonce_talents.gd
++++ b/scripts/annonce_talents.gd
+@@ -7,6 +7,7 @@ extends PanelContainer
+ ## fenêtre, sur le sort à reprendre (case_talent.gd).
+ ## L'arbre a changé depuis sa dernière partie : une fois, l'annonce dit aussi pourquoi ses
+ ## points sont à replacer, même s'il n'y a perdu aucun sort (Talents.changement_a_dire()).
++## Son premier point (Talents.premier_point_a_mettre()) s'annonce aussi, jusqu'à ce qu'il le place.
+ ## Il revient à chaque ouverture de la carte, DUREE secondes, tant qu'ils ne sont
+ ## pas repris et qu'il reste des points (Talents.perdus) ; puis plus jamais.
+ ## Créé par hud.gd, au-dessus de la barre de sorts. Il ne prend jamais la souris.
+@@ -20,7 +21,7 @@ var texte := Label.new()
+ var _talents: RefCounted  # talents.gd
+ var _fenetre: Control     # l'arbre ouvert dit déjà tout
+ var _reste := DUREE
+-var _note := false
++var _note := ""  # le dernier texte écrit au journal
+ var _montre := false
+ 
+ 
+@@ -59,30 +60,42 @@ func _process(delta: float) -> void:
+ 
+ 
+ func rafraichir() -> void:
+-	var perdus: Array = _talents.talents_perdus()
++	# Sans point à placer, rien à reprendre aujourd'hui : il ne l'annonce pas.
++	var perdus: Array = _talents.talents_perdus() if _talents.points_restants() > 0 else []
+ 	var change: bool = _talents.changement_a_dire()
+ 	if change and _montre and _fenetre.visible:
+ 		_talents.changement_dit()  # il l'a lu, et il ouvre l'arbre
+ 	var remise: bool = _talents.barre_remise
+-	visible = (change or remise or not perdus.is_empty()) and _reste > 0.0 and not _fenetre.visible
++	var premier: bool = _talents.premier_point_a_mettre()
++	visible = (change or remise or premier or not perdus.is_empty()) and _reste > 0.0 and not _fenetre.visible
+ 	if not visible:
+ 		return
+ 	_montre = true
+ 	var points: int = _talents.points_restants()
+ 	texte.text = "%d point%s à placer, touche %s" % [points, "s de talents" if points > 1 else " de talent",
+ 		NomsDeTouches.des_actions(["talents"])]
++	if premier and not change and perdus.is_empty():
++		texte.text = ("Ton premier point de talent" if points == 1 else "%d points de talents" % points) \
++			+ " : touche %s, apprends un sort" % NomsDeTouches.des_actions(["talents"])
+ 	if remise:
+ 		texte.text = "Ta barre de sorts est remise en place." + ("\n" + texte.text if points > 0 else "")
+ 	if change:
+-		texte.text = "L'arbre de talents a changé : tes points te sont rendus.\n" + texte.text
+-		if not perdus.is_empty():
++		var touche: String = NomsDeTouches.des_actions(["talents"])
++		texte.text = "L'arbre de talents a changé : un point tous les %d niveaux, et chaque sort en coûte un, parade et esquive comprises.\n%s" % [
++			int(Catalogue.arbre_talents()["niveaux_par_point"]),
++			"%d point%s rendu%s, à placer : touche %s" % [points, "s" if points > 1 else "", "s" if points > 1 else "", touche] if points > 0
++			else "Ton premier point vient au niveau %d" % _talents.niveau_du_prochain_point()]
++		if not _talents.places_gardees().is_empty():
+ 			texte.text += ". Tes sorts d'avant attendent, grisés dans la barre."
+ 	# Il rétrécit avec le texte, en restant posé au même endroit.
+ 	offset_left = 0.0
+ 	offset_right = 0.0
+ 	offset_top = -MARGE_BAS
+ 	offset_bottom = -MARGE_BAS
+-	if not _note:
+-		_note = true
++	if _note != texte.text and premier and not change and perdus.is_empty():
++		_note = texte.text
++		get_node("/root/Debug").noter("talents", "annoncé : « %s »" % texte.text)
++	elif _note == "":
++		_note = texte.text
+ 		get_node("/root/Debug").noter("talents", "%ssorts à reprendre dans l'arbre : %s, %d à placer" % ["annoncé, l'arbre a changé ; " if change else "",
+ 			", ".join(perdus.map(func(t: Dictionary) -> String: return t["debloque"])), points])
+diff --git a/scripts/banc_combat.gd b/scripts/banc_combat.gd
+index 99fad1cfd..0ced9b6ad 100644
+--- a/scripts/banc_combat.gd
++++ b/scripts/banc_combat.gd
+@@ -11,6 +11,7 @@ extends Node
+ 
+ const Cartes := preload("res://scripts/cartes.gd")
+ const Etourdissement := preload("res://scripts/etourdissement.gd")
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const SOL := Vector3(0.0, 300.0, 0.0)
+ const INCREVABLE := 1000000
+ 
+@@ -43,7 +44,7 @@ static func rythme_d_avant(racine: Node) -> void:
+ 		Catalogue.forcer_systeme(systeme, false)
+ 	var joueur_commun := racine.get_node("Joueur")
+ 	joueur_commun.relire_donnees()  # la carte ne le fera plus : ses réglages sont déjà là
+-	joueur_commun.talents.perdus = []
++	joueur_commun.talents.rien_a_reprendre()
+ 
+ 
+ func _exit_tree() -> void:
+@@ -75,6 +76,8 @@ func ouvrir(carte: String) -> void:
+ 	auto = combat.get_node_or_null("CoupAutomatique")
+ 	ciblage = joueur.get_node("Ciblage")
+ 	donnees = get_node("/root/Joueur")
++	if Catalogue.systeme_actif("arbre_talents"):
++		BancTalents.savoir(donnees)  # on mesure ses coups, pas ce qu'il a appris
+ 	var corps := StaticBody3D.new()
+ 	var forme := CollisionShape3D.new()
+ 	var boite := BoxShape3D.new()
+diff --git a/scripts/banc_talents.gd b/scripts/banc_talents.gd
+index a496a784e..557f0e6cd 100644
+--- a/scripts/banc_talents.gd
++++ b/scripts/banc_talents.gd
+@@ -1,10 +1,20 @@
+ extends RefCounted
+ ## =============================================================================
+-## banc_talents.gd — Pour les tests : une case de l'arbre, son onglet ouvert
++## banc_talents.gd — Pour les tests : une case de l'arbre, et un héros qui sait se battre
+ ## =============================================================================
+ ## La fenêtre des talents a un onglet par branche. Godot ne range une page qu'à l'image
+ ## d'après : ici, tout de suite, pour qu'un test connaisse la place de la case.
+ 
++## Les sorts qu'un héros savait avant que tout s'apprenne dans l'arbre.
++const DE_BASE := ["coup_puissant", "blocage", "dash", "boule_de_feu"]
++
++
++## Pour un test de combat, pas de l'arbre : [param joueur] (/root/Joueur) sait [param ids] sans
++## point. À rappeler après chaque carte ouverte, les données y sont relues.
++static func savoir(joueur: Node, ids := DE_BASE) -> void:
++	Catalogue.arbre_talents()["depart"] = ids.duplicate()
++	joueur.talents._accorder()
++
+ 
+ static func case(panneau: Control, id: String) -> Control:
+ 	panneau.montrer(panneau._talents.talent(id)["branche"])
+diff --git a/scripts/bdd/data/a_tester.json b/scripts/bdd/data/a_tester.json
+index 94619d211..ba079fe87 100644
+--- a/scripts/bdd/data/a_tester.json
++++ b/scripts/bdd/data/a_tester.json
+@@ -631,7 +631,7 @@
+ 				{
+ 					"id": "tisseombre",
+ 					"fiche": "tisseombre",
+-					"texte": "Le Tisseombre : la touche {sort_4} ouvre la forme du Vide",
++					"texte": "Le Tisseombre : apprends la forme du Vide ({talents}), puis ouvre-la",
+ 					"trace": "\\[tisseombre\\] forme du Vide : entrée",
+ 					"retour": "/facon normal"
+ 				},
+@@ -645,12 +645,12 @@
+ 				{
+ 					"id": "esquive",
+ 					"fiche": "esquive_parfaite",
+-					"texte": "L'esquive parfaite, face à une hache"
++					"texte": "Apprends l'esquive, puis réussis-la face à une hache"
+ 				},
+ 				{
+ 					"id": "bouclier",
+ 					"fiche": "bouclier",
+-					"texte": "Pare avec le bouclier : touche {sort_2}"
++					"texte": "Apprends la parade ({talents}), puis pare"
+ 				},
+ 				{
+ 					"id": "lancer",
+diff --git a/scripts/bdd/data/decouverte.json b/scripts/bdd/data/decouverte.json
+index 0480210a2..301d0010b 100644
+--- a/scripts/bdd/data/decouverte.json
++++ b/scripts/bdd/data/decouverte.json
+@@ -28,7 +28,7 @@
+ 			"debut": "/teleporter x=-44 z=102", "niveau": 15, "rarete": "commun", "equipement": ["epee", "ecu", "cuirasse", "casque", "gantelets", "jambieres", "bottes", "epaulieres"], "objets": {"potion_vie": 5}, "sorts": true,
+ 			"choix": [{"issue": 530, "quoi": "La classe se construit avec les talents, sans tenue"}, {"issue": 283, "quoi": "Des déplacements plus fins"}],
+ 			"etapes": [
+-				{"id": "talents", "texte": "Ouvre tes talents.", "aide": "Plus besoin de tenue : toutes les branches agissent ensemble. Tes points sont déjà mis ; Roland, au château, les reprend.", "fait": {"trace": "\\[fenetre\\] ouverte : talents"},
++				{"id": "talents", "texte": "Ouvre tes talents.", "aide": "Plus besoin de tenue : toutes les branches agissent ensemble, et chaque sort coûte un point. Les tiens sont déjà mis ; Roland, au château, les reprend.", "fait": {"trace": "\\[fenetre\\] ouverte : talents"},
+ 					"touches": [{"actions": ["talents"], "sert": "les talents"}]},
+ 				{"id": "tourner", "texte": "Fais un demi-tour au clavier.", "aide": "Ces deux touches tournent toujours le héros, même quand la souris le tourne déjà.", "fait": {"tourne_degres": 180},
+ 					"touches": [{"actions": ["pivoter_gauche", "pivoter_droite"], "sert": "tourner"}, {"actions": ["pas_gauche", "pas_droite"], "sert": "pas de côté"}]},
+@@ -47,7 +47,7 @@
+ 			"choix": [{"issue": 484, "quoi": "L'esquive parfaite et la mise à mort"}, {"issue": 677, "quoi": "Le chevalier maudit des vagues"}, {"issue": 454, "quoi": "Le nécromancien des vagues"}],
+ 			"etapes": [
+ 				{"id": "esquive", "texte": "Réussis une esquive parfaite.", "aide": "Laisse-les frapper. Quand l'un lève sa hache, la terre se fend : dash au tout dernier moment, et ton prochain sort part tout de suite.", "commande": "/ennemis_appeler squelette_hache 3", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] esquive parfaite"}, "arreter": true,
+-					"touches": [{"sort": "dash", "sert": "dash au dernier moment"}, {"sort": "boule_de_feu", "sert": "sort immédiat ensuite"}]},
++					"touches": [{"sort": "dash", "sert": "dash au dernier moment"}, {"sort": "coup_puissant", "sert": "prêt tout de suite ensuite"}]},
+ 				{"id": "mise_a_mort", "texte": "Achève un chevalier mort.", "aide": "Quand il n'a presque plus de vie, colle-toi à lui : la première case se cerne d'acier.", "commande": "/ennemis_appeler squelette_chevalier 2", "bouton": "Les appeler", "fait": {"trace": "\\[combat\\] mise à mort :"}, "arreter": true,
+ 					"touches": [{"nom": "1", "sert": "achever, au contact"}, {"sort": "dash", "sert": "dash"}, {"sort": "blocage", "sert": "bouclier"}]},
+ 				{"id": "vague", "texte": "Repousse la vague 14.", "aide": "Un nécromancien se tient loin derrière et relève ceux qui tombent. Quand la terre bouge sous les morts, un coup puissant coupe son sort.", "commande": "/vague 14", "bouton": "Lancer la vague", "fait": {"trace": "\\[vagues\\] vague 14 finie"}, "arreter": true,
+diff --git a/scripts/bdd/data/essai/histoire/02_la_porte.json b/scripts/bdd/data/essai/histoire/02_la_porte.json
+index 78bad9e19..0363b0971 100644
+--- a/scripts/bdd/data/essai/histoire/02_la_porte.json
++++ b/scripts/bdd/data/essai/histoire/02_la_porte.json
+@@ -71,6 +71,12 @@
+ 			"ici": true,
+ 			"en_chemin": {
+ 				"deja": "talents",
++				"_sans_point": "Il arrive au plus tôt au niveau 4, et le premier point vient au niveau 5 : l'objectif dit alors comment le gagner.",
++				"consignes": {"sans_point": {
++					"journal": "Ton premier point de talent vient au niveau {premier_point}. Abats encore des morts.",
++					"ou": "au vieux champ de bataille, à l'orée du bois",
++					"repere": [-35, 0.4, -28]
++				}},
+ 				"dit": [
+ 					{
+ 						"qui": "roland",
+diff --git a/scripts/bdd/data/essai/histoire/16_les_cinq_prisonniers.json b/scripts/bdd/data/essai/histoire/16_les_cinq_prisonniers.json
+index 249cde05e..975a4a38a 100644
+--- a/scripts/bdd/data/essai/histoire/16_les_cinq_prisonniers.json
++++ b/scripts/bdd/data/essai/histoire/16_les_cinq_prisonniers.json
+@@ -4,6 +4,10 @@
+ 	"acte": 4,
+ 	"lieu": "cinq plateformes",
+ 	"niveau": 60,
++	"_conseil": "Deux des cinq combats demandent un geste précis : la parade (le feu), l'esquive (la foudre). Le héros peut ne pas les avoir appris ; Maëlle le lui dit avant le portail noir. Provisoire.",
++	"phrases": [
++		{"qui": "maelle", "texte": "Pour les cinq, il te faudra savoir parer et esquiver. Ce que tu as appris, tu peux encore le changer.", "voix": "", "retient": "vu:conseil_des_cinq"}
++	],
+ 	"etapes": [
+ 		{
+ 			"id": "dragon",
+diff --git a/scripts/bdd/data/essai/histoire/LISEZMOI.md b/scripts/bdd/data/essai/histoire/LISEZMOI.md
+index 1bb08bcae..3ff1557f3 100644
+--- a/scripts/bdd/data/essai/histoire/LISEZMOI.md
++++ b/scripts/bdd/data/essai/histoire/LISEZMOI.md
+@@ -47,6 +47,8 @@ reconnaît à son `id`, se range par son `rang` et se dit par `Recit.dite_de(fic
+ - `qui` : un nom de `personnages.json`, ou `""` (ce qu'on voit, sans personne qui parle).
+ - `voix` : le fichier son, vide en attendant. Toujours écrit.
+ - `si` (facultatif) : la phrase n'est dite que si la mémoire le permet.
++- `retient` (facultatif, phrases d'une quête) : le fait noté quand elle est dite, `"vu:conseil_des_cinq"`. Elle ne se redit
++  pas ensuite ; une partie rouverte où elle manque l'entend à l'ouverture.
+ - `{heros}` : le nom du héros. `{precedent}` : le nom du dernier héros tombé, « Celui d'avant » sinon.
+ - Le ton : sombre, phrases courtes, personne ne plaisante. Rien n'annonce la suite, aucune mise en
+   garde contre la mort, aucun « prêt ? ».
+diff --git a/scripts/bdd/data/fiches_essais/arbre_talents.json b/scripts/bdd/data/fiches_essais/arbre_talents.json
+index 2d8b96caa..28efddf1a 100644
+--- a/scripts/bdd/data/fiches_essais/arbre_talents.json
++++ b/scripts/bdd/data/fiches_essais/arbre_talents.json
+@@ -1,7 +1,7 @@
+ {
+ 	"id": "arbre_talents",
+ 	"nom": "Arbre de talents",
+-	"description": "Un point tous les trois niveaux, vingt au niveau 60, dix au plus dans une branche. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Cinq onglets : Arc, Épée, Magie, Sicaire, Pour tous, et les branches se mélangent. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.",
++	"description": "Au niveau 1, le héros ne sait rien : son arme frappe seule. Un point tous les cinq niveaux, douze au niveau 60, communs à tous les onglets, dix au plus dans une branche. Parade, esquive et premier coup de l'arme coûtent un point chacun, comme les autres sorts ; une touche vide dit quand vient le prochain point. Chaque point est un choix : un sort, une façon de s'en servir (une seule à la fois), ou une règle. Un onglet par façon de jouer, et « Pour tous » ; les branches se mélangent. Un coup ultime s'ouvre après trois points dans sa branche. Exemples : le tir puissant traverse, cloue ou rebondit ; la flèche explosive met à terre, laisse un sol en feu ou se divise ; la pluie de flèches arrose large en courant, ou frappe un seul ennemi très fort, sur place. Les anciens bonus chiffrés viennent maintenant avec les niveaux. Tous les points d'une partie d'avant sont rendus, et chaque sort repris retrouve sa case.",
+ 	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche {talents}.",
+ 	"lieu": null,
+ 	"commande": "/talents ouvrir",
+diff --git a/scripts/bdd/data/fiches_essais/armes_a_distance.json b/scripts/bdd/data/fiches_essais/armes_a_distance.json
+index 9f7a57933..76793126f 100644
+--- a/scripts/bdd/data/fiches_essais/armes_a_distance.json
++++ b/scripts/bdd/data/fiches_essais/armes_a_distance.json
+@@ -1,7 +1,7 @@
+ {
+ 	"id": "armes_a_distance",
+ 	"nom": "Arc et arbalète",
+-	"description": "Avec un arc ou une arbalète en main, l'arme tire seule toutes les {reglages.json:auto_attaque_intervalle_distance_s} secondes et la touche {sort_1} donne le tir puissant, jusqu'à {capacites.json:tir_puissant.portee} m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.",
++	"description": "Avec un arc ou une arbalète en main, l'arme tire seule toutes les {reglages.json:auto_attaque_intervalle_distance_s} secondes et le tir puissant, appris dans les talents, part de sa touche, jusqu'à {capacites.json:tir_puissant.portee} m. Le bouclier passe dans le dos. Sans combat, l'arme est tenue basse ; elle monte en joue avec un tir et redescend 3 s après le dernier. L'arbalète est redressée sur la carte d'essai seulement, dans les mains du héros et du squelette arbalétrier, qui la garde pointée devant lui.",
+ 	"ou": "Partout sur la carte d'essai. Les deux armes sont dans le sac au début de la partie ; vendues, jetées ou rangées, elles ne reviennent pas.",
+ 	"lieu": null,
+ 	"commande": "/objet_donner arc",
+diff --git a/scripts/bdd/data/fiches_essais/beaux_sorts.json b/scripts/bdd/data/fiches_essais/beaux_sorts.json
+index cfd2b3819..f2b936162 100644
+--- a/scripts/bdd/data/fiches_essais/beaux_sorts.json
++++ b/scripts/bdd/data/fiches_essais/beaux_sorts.json
+@@ -5,7 +5,7 @@
+ 	"ou": "Partout sur la carte d'essai.",
+ 	"lieu": null,
+ 	"commande": "/lieu mannequins",
+-	"comment": "Viser un squelette (clic droit), puis touche {sort_5} (boule de feu) ou {sort_6} (foudre) sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.",
++	"comment": "Viser un squelette (clic droit), puis lancer la boule de feu ou la foudre, apprises dans les talents ({talents}), sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.",
+ 	"trace": "\\[effets\\] (boule de feu \\(joueur\\) : nouvelle explosion|foudre : nouvel éclair)",
+ 	"reglages": [
+ 		{
+diff --git a/scripts/bdd/data/fiches_essais/bouclier.json b/scripts/bdd/data/fiches_essais/bouclier.json
+index a65e0e773..c2f232560 100644
+--- a/scripts/bdd/data/fiches_essais/bouclier.json
++++ b/scripts/bdd/data/fiches_essais/bouclier.json
+@@ -1,11 +1,11 @@
+ {
+ 	"id": "bouclier",
+-	"nom": "Bouclier sur la touche {sort_2}",
+-	"description": "Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.",
++	"nom": "Bouclier : la parade",
++	"description": "La parade s'apprend dans l'arbre de talents, onglet « Pour tous » ; sa touche lève alors le bouclier.",
+ 	"ou": "Partout sur la carte d'essai.",
+ 	"lieu": null,
+ 	"commande": "/ennemis_appeler squelette_guerrier",
+-	"comment": "Appuyer sur 2 face à des squelettes.",
++	"comment": "Prendre la parade dans les talents ({talents}), puis lever le bouclier face à des squelettes.",
+ 	"trace": "-> joueur : .*\\(bouclier\\)",
+ 	"reglages": [
+ 		{
+diff --git a/scripts/bdd/data/fiches_essais/esquive_parfaite.json b/scripts/bdd/data/fiches_essais/esquive_parfaite.json
+index ea7e435c6..37413def1 100644
+--- a/scripts/bdd/data/fiches_essais/esquive_parfaite.json
++++ b/scripts/bdd/data/fiches_essais/esquive_parfaite.json
+@@ -1,7 +1,7 @@
+ {
+ 	"id": "esquive_parfaite",
+ 	"nom": "Esquive parfaite",
+-	"description": "Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est la touche {sort_1} qui est prête tout de suite. Partir trop tôt évite le coup, sans rien de plus.",
++	"description": "L'esquive s'apprend dans les talents. Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est le coup puissant qui est prêt tout de suite. Partir trop tôt évite le coup, sans rien de plus.",
+ 	"ou": "Contre tout coup annoncé : squelettes à hache, bonds, gardiens, éléphant, dragons.",
+ 	"lieu": null,
+ 	"commande": "/ennemis_appeler squelette_hache",
+diff --git a/scripts/bdd/data/fiches_essais/mise_a_mort.json b/scripts/bdd/data/fiches_essais/mise_a_mort.json
+index b78cb4dd1..10f8e61d5 100644
+--- a/scripts/bdd/data/fiches_essais/mise_a_mort.json
++++ b/scripts/bdd/data/fiches_essais/mise_a_mort.json
+@@ -1,11 +1,11 @@
+ {
+ 	"id": "mise_a_mort",
+ 	"nom": "Mise à mort",
+-	"description": "Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche {sort_1}, tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.",
++	"description": "Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche du coup puissant (à apprendre dans les talents), tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.",
+ 	"ou": "Contre les ennemis ordinaires, sur toute la carte d'essai.",
+ 	"lieu": null,
+ 	"commande": "/lieu camp",
+-	"comment": "Choisir un squelette et le blesser : quand il s'effrite et que la touche {sort_1} se cerne d'acier, appuyer sur 1 au contact. Avec un arc ou une arbalète, c'est un coup de pied.",
++	"comment": "Choisir un squelette et le blesser : quand il s'effrite et que la case du coup puissant se cerne d'acier, appuyer sur sa touche au contact. Avec un arc ou une arbalète, c'est un coup de pied.",
+ 	"trace": "\\[combat\\] mise à mort",
+ 	"reglages": [
+ 		{
+diff --git a/scripts/bdd/data/fiches_essais/ultimes_talents.json b/scripts/bdd/data/fiches_essais/ultimes_talents.json
+index d41bd3571..e047c81a9 100644
+--- a/scripts/bdd/data/fiches_essais/ultimes_talents.json
++++ b/scripts/bdd/data/fiches_essais/ultimes_talents.json
+@@ -5,7 +5,7 @@
+ 	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
+ 	"lieu": null,
+ 	"commande": "/ennemis_appeler squelette_guerrier 5",
+-	"comment": "Ouvrir les talents (N) avec au moins six points (F1, « +10 niveaux », deux fois), en prendre cinq dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
++	"comment": "Ouvrir les talents (N) avec au moins quatre points (F1, « +10 niveaux », deux fois), en prendre trois dans la branche, puis le coup ultime, en bas. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
+ 	"trace": "\\[combat\\] (géant : \\d+ s|pluie de flèches : \\d+ s|pluie de météores : \\d+ s|sort pluie_meteores_mage )",
+ 	"reglages": [
+ 		{"nom": "Durée du Géant (s)", "fichier": "capacites.json", "cle": "geant_chevalier.duree"},
+diff --git a/scripts/bdd/data/meilleurs_sorts.json b/scripts/bdd/data/meilleurs_sorts.json
+index ea5144e4a..7b70e6354 100644
+--- a/scripts/bdd/data/meilleurs_sorts.json
++++ b/scripts/bdd/data/meilleurs_sorts.json
+@@ -1,5 +1,5 @@
+ {
+-	"_lisez_moi": "« talents » : ce que « /talents meilleurs » apprend avec les points libres, du plus utile au moins utile ; de deux options qui s'excluent, la première ; une rangée encore fermée est sautée, puis reprise dès qu'elle s'ouvre. Ordre d'après l'effet écrit de chaque talent, pas encore d'après des dégâts mesurés. Ce que « /barre meilleurs » met dans la barre (rangement_sorts.gd, carte d'essai), selon l'arme en main. « armes » : la liste de chaque arme ; une arme absente, ou les mains nues, prend « defaut ». « listes » : du meilleur au moins bon, par identifiant de capacites.json. Seuls les sorts déjà appris sont posés, autant qu'il y a de cases. Un identifiant que le jeu n'a pas encore est ignoré. Choix provisoire : à changer ici.",
++	"_lisez_moi": "« talents » : ce que « /talents meilleurs » apprend avec les points libres, du plus utile au moins utile ; de deux options qui s'excluent, la première ; le premier coup de l'arme, l'esquive et la parade d'abord, car rien n'est su au niveau 1 ; une rangée encore fermée est sautée, puis reprise dès qu'elle s'ouvre. Ordre d'après l'effet écrit de chaque talent, pas encore d'après des dégâts mesurés. Ce que « /barre meilleurs » met dans la barre (rangement_sorts.gd, carte d'essai), selon l'arme en main. « armes » : la liste de chaque arme ; une arme absente, ou les mains nues, prend « defaut ». « listes » : du meilleur au moins bon, par identifiant de capacites.json. Seuls les sorts déjà appris sont posés, autant qu'il y a de cases. Un identifiant que le jeu n'a pas encore est ignoré. Choix provisoire : à changer ici.",
+ 	"armes": {
+ 		"epee": "epee", "hache": "epee", "dague": "epee", "epee_neant": "epee", "hache_neant": "epee", "dague_neant": "epee",
+ 		"arc": "arc", "arbalete": "arc", "arc_neant": "arc", "arbalete_neant": "arc",
+@@ -12,8 +12,8 @@
+ 		"baton": ["boule_de_feu", "dash", "blocage", "foudre", "pluie_meteores_mage", "teleportation_mage", "bouclier_mage", "soin", "coup_puissant", "lancer_poignards"]
+ 	},
+ 	"talents": {
+-		"arc": ["fleche_explosive", "souffle_explosif", "tir_en_eventail", "serre", "roulade", "souplesse", "perforante", "carquois_vivant", "pluie_fleches", "tempete", "soin", "soin_en_marche", "prodigue", "elan", "charge", "fonceur", "lancer_poignards", "cinq_poignards", "teleportation", "pas_de_cote"],
+-		"epee": ["coup_brutal", "bourreau", "tourbillon", "tornade", "charge", "fonceur", "fauchage", "inebranlable", "geant", "onde_de_choc", "soin", "soin_en_marche", "prodigue", "garde_vive", "lancer_poignards", "poignard_fidele", "teleportation", "pas_de_cote", "bouclier_magique", "foudre"],
+-		"baton": ["foudre", "teleportation", "pas_de_cote", "bouclier_magique", "pluie_meteores", "soin", "grand_soin", "econome", "elan", "lancer_poignards", "cinq_poignards", "charge", "belier", "roulade", "souplesse"]
++		"arc": ["tir_puissant", "esquive", "parade", "fleche_explosive", "souffle_explosif", "tir_en_eventail", "serre", "roulade", "souplesse", "perforante", "carquois_vivant", "pluie_fleches", "tempete", "soin", "soin_en_marche", "prodigue", "elan", "charge", "fonceur", "lancer_poignards", "cinq_poignards", "teleportation", "pas_de_cote"],
++		"epee": ["coup_puissant", "esquive", "parade", "coup_brutal", "bourreau", "tourbillon", "tornade", "charge", "fonceur", "fauchage", "inebranlable", "geant", "onde_de_choc", "soin", "soin_en_marche", "prodigue", "garde_vive", "lancer_poignards", "poignard_fidele", "teleportation", "pas_de_cote", "bouclier_magique", "foudre"],
++		"baton": ["boule_de_feu", "esquive", "parade", "foudre", "teleportation", "pas_de_cote", "bouclier_magique", "pluie_meteores", "soin", "grand_soin", "econome", "elan", "lancer_poignards", "cinq_poignards", "charge", "belier", "roulade", "souplesse"]
+ 	}
+ }
+diff --git a/scripts/bdd/data/premiers_pas.json b/scripts/bdd/data/premiers_pas.json
+index b8fdc5134..f348c79b2 100644
+--- a/scripts/bdd/data/premiers_pas.json
++++ b/scripts/bdd/data/premiers_pas.json
+@@ -3,14 +3,16 @@
+ 	"_armes": "Décision du game designer : les armes de départ restent dans le sac, et le joueur l'apprend ici, juste après ses premiers pas. Aucun bouton n'ouvre le sac : la ligne se coche quand il prend une arme en main.",
+ 	"_touches": "Jamais une touche écrite en dur : {avancer} (une action de project.godot), {sort:dash} (sa case dans la barre), {cle:H} (sa place sur un clavier anglais). Le jeu écrit la vraie, celle du clavier du joueur.",
+ 	"_sans_le_sort": "Le texte montré tant que le sort de la ligne n'est pas sur la barre : jamais une touche « ? ». Choix provisoire (31/12).",
++	"_sans_sort_au_depart": "Rien n'est su au niveau 1 : aucune ligne ne demande un sort avant le premier point, au niveau 5 (talents.json). Choix provisoire (01/01/2027).",
+ 	"_plus_tard": "plus_tard : dans l'onglet seulement, à faire quand on veut. Une partie neuve ne les montre pas à l'écran, et ses Premiers pas sont finis sans elles. Choix provisoire (31/12).",
+ 	"listes": {
+ 		"essai": [
+ 			{"id": "pas_bouger", "texte": "Marche : {avancer}. Tourne la vue : souris, clic droit tenu", "commande": "/lieu depart", "trace": "\\[premiers_pas\\] marche et regarde"},
+ 			{"id": "pas_armes", "texte": "Tes armes sont dans le sac, {inventaire} : clic droit sur l'une d'elles pour la prendre en main", "sans_bouton": true, "trace": "\\[butin\\] équipé : "},
+-			{"id": "pas_cible", "texte": "Choisis le mannequin : {cible_suivante}. Frappe : {sort:coup_puissant}", "sans_le_sort": "Choisis le mannequin : {cible_suivante}. Frappe avec un sort de ta barre", "commande": "/lieu mannequins", "trace": "\\[premiers_pas\\] frappe sa cible"},
+-			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en. Le dash se remet sur ta barre ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
+-			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : remets « Lever de bouclier » sur ta barre ({talents}), puis pare", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : paré"},
++			{"id": "pas_cible", "texte": "Choisis le mannequin : {cible_suivante}. Ton arme le frappe toute seule", "commande": "/lieu mannequins", "trace": "\\[premiers_pas\\] frappe sa cible"},
++			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en en courant. L'esquive s'apprend ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
++			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : écarte-toi, ce coup étourdit. Il se pare une fois la parade apprise ({talents})", "lieu": [-44, 0.5, 102], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : (paré|esquivé)"},
++			{"id": "pas_point", "texte": "Au niveau 5, ton premier point : ouvre l'arbre ({talents}) et apprends un sort. Abats des morts pour monter", "lieu": [-35, 0.4, -28], "trace": "\\[talents\\] (point mis|choix pris) : "},
+ 			{"id": "pas_nage", "plus_tard": true, "texte": "Entre dans l'eau du lac : tu nages, moins vite qu'à terre", "commande": "/lieu lac", "trace": "\\[nage\\] nage en"},
+ 			{"id": "pas_plongeon", "plus_tard": true, "texte": "En plein vol, une épée en main : {sort_1} plonge sur l'ennemi", "commande": "/plongeon", "trace": "\\[plongeon\\] choc en "},
+ 			{"id": "pas_meubles", "plus_tard": true, "texte": "Ta maison se meuble : {cle:H}, puis armoire, brasero ou lustre", "sans_bouton": true, "trace": "\\[butin\\] construit \\((armoire|brasero|lustre)\\)"},
+@@ -23,9 +25,10 @@
+ 		"grand_siege": [
+ 			{"id": "pas_bouger", "texte": "Marche : {avancer}. Tourne la vue : souris, clic droit tenu", "lieu": [0, 0.5, 24], "trace": "\\[premiers_pas\\] marche et regarde"},
+ 			{"id": "pas_armes", "texte": "Tes armes sont dans le sac, {inventaire} : clic droit sur l'une d'elles pour la prendre en main", "sans_bouton": true, "trace": "\\[butin\\] équipé : "},
+-			{"id": "pas_cible", "texte": "Choisis l'ennemi : {cible_suivante}. Frappe : {sort:coup_puissant}", "sans_le_sort": "Choisis l'ennemi : {cible_suivante}. Frappe avec un sort de ta barre", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_guerrier 1", "trace": "\\[premiers_pas\\] frappe sa cible"},
+-			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en. Le dash se remet sur ta barre ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
+-			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : remets « Lever de bouclier » sur ta barre ({talents}), puis pare", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : paré"}
++			{"id": "pas_cible", "texte": "Choisis l'ennemi : {cible_suivante}. Ton arme le frappe toute seule", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_guerrier 1", "trace": "\\[premiers_pas\\] frappe sa cible"},
++			{"id": "pas_point", "texte": "Tu as des points de talent : ouvre l'arbre ({talents}) et apprends tes sorts", "sans_bouton": true, "trace": "\\[talents\\] (point mis|choix pris) : "},
++			{"id": "pas_braise", "texte": "Le sol rougeoie sous toi : sors-en d'un dash, {sort:dash}", "sans_le_sort": "Le sol rougeoie sous toi : sors-en en courant. L'esquive s'apprend ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_golem 1", "trace": "\\[premiers_pas\\] braise évitée"},
++			{"id": "pas_or", "texte": "Le sol se dore : pare avec ton bouclier, {sort:blocage}", "sans_le_sort": "Le sol se dore : écarte-toi, ce coup étourdit. Il se pare une fois la parade apprise ({talents})", "lieu": [0, 0.5, 24], "commande": "/ennemis_appeler squelette_hache 1", "trace": "\\[combat\\] gros coup de \\S+ : (paré|esquivé)"}
+ 		]
+ 	}
+ }
+diff --git a/scripts/bdd/data/talents.json b/scripts/bdd/data/talents.json
+index 2c9eed55d..815264e25 100644
+--- a/scripts/bdd/data/talents.json
++++ b/scripts/bdd/data/talents.json
+@@ -1,11 +1,12 @@
+ {
+ 	"_lisez_moi": "L'arbre de talents. PROVISOIRE : le game designer tranche. Chaque point change la façon de jouer : un sort, une transformation d'un sort, ou une règle. version : l'arbre a changé ; une partie d'une autre version voit tous ses points rendus. niveaux_par_point : un point tous les tant de niveaux. au_plus_par_branche : le reste va ailleurs. paliers : points déjà mis dans les rangées du dessus pour ouvrir chaque rangée ; une branche peut avoir les siens. depart : les sorts connus sans point. arbres_enregistres : combien d'arbres le joueur garde (système maitre_d_armes). choix : des talents de même « choix » s'excluent. demande : le talent à avoir d'abord. debloque : une capacité de capacites.json. permet : une nouvelle façon de se servir d'un sort (sorts_talents.gd, talents_arc.gd, talents_epee.gd, talents_magie.gd, sicaire.gd, talents_communs.gd), avec ses « reglages ». effets : agit_sur « capacité.champ » pour un nombre de capacites.json (« * » : toutes), ou vie_max, mana_max, vitesse, degats_recus, frappe_auto.degats, tir_auto.degats, tir_auto.portee, tir_auto.intervalle ; multiplie, puis ajoute. remplace : « capacité.champ » et sa nouvelle valeur. pret faux : montré « Bientôt », ne prend pas de point.",
+-	"version": 2,
+-	"niveaux_par_point": 3,
++	"version": 3,
++	"niveaux_par_point": 5,
+ 	"au_plus_par_branche": 10,
+ 	"arbres_enregistres": 3,
+-	"depart": ["coup_puissant", "blocage", "dash", "boule_de_feu"],
+-	"paliers": [0, 5],
++	"depart": [],
++	"_douze_points": "Choix provisoire (01/01/2027). Au niveau 1, l'attaque automatique seulement ; un point tous les 5 niveaux, douze au niveau 60. Trois points ouvrent un coup ultime (cinq quand il y en avait vingt : la même part). Il coûte donc quatre points, cinq avec sa transformation ; avec la parade et l'esquive, il en reste cinq. Dix au plus par branche : tout dans une branche, et il reste juste la parade et l'esquive ; les dix choix du Tisseombre tiennent.",
++	"paliers": [0, 3],
+ 	"_acquis": "Les anciens bonus chiffrés : tout héros les gagne avec ses niveaux, en entier au « acquis_au_niveau », ou au leur (« au_niveau »). arme : seulement avec cette arme en main, comme les colonnes de force_des_sorts.json. Les sorts gardent ainsi leur force.",
+ 	"acquis_au_niveau": 40,
+ 	"acquis": [
+diff --git a/scripts/combat_joueur.gd b/scripts/combat_joueur.gd
+index f7a785bdf..f5ea06421 100644
+--- a/scripts/combat_joueur.gd
++++ b/scripts/combat_joueur.gd
+@@ -108,6 +108,7 @@ const BarreIncantation := preload("res://scripts/barre_incantation.gd")
+ const EsquiveParfaite := preload("res://scripts/esquive_parfaite.gd")
+ const MiseAMort := preload("res://scripts/mise_a_mort.gd")
+ const ManaDesSorts := preload("res://scripts/mana_des_sorts.gd")
++const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
+ const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+ const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
+ const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
+@@ -297,10 +298,24 @@ func lancer_case(index: int) -> bool:
+ 	var barre := _barre()
+ 	if index < 0 or index >= barre.size():
+ 		return false
++	# Il porte une torche, une lance : la parade pas dans la barre, une autre case la lance.
++	var porteur := _joueur.get_node_or_null("Porteur")
++	if porteur != null and porteur.porte() != null and porteur.une_autre_case_lance() and index == porteur.case_qui_lance():
++		return porteur.sur_la_case(index)
++	if barre[index] == "" and Catalogue.systeme_actif("arbre_talents"):
++		_dire_la_case_vide(index)
++		return false
+ 	var id: String = barre[index] if _mise_a_mort == null else _mise_a_mort.a_la_place_de(barre[index])
+ 	return lancer(id) if _touches == null else _touches.presser(id)
+ 
+ 
++# Rien n'est su sans l'arbre de talents : la case vide dit où et quand un sort s'apprend.
++func _dire_la_case_vide(index: int) -> void:
++	var dit: String = get_node("/root/Joueur").talents.ou_apprendre(NomsDeTouches.des_actions(["talents"]))
++	_joueur.get_node("Ciblage").message(dit)
++	get_node("/root/Debug").noter("talents", "case %d vide : « %s »" % [index + 1, dit])
++
++
+ ## Lance la capacité [param id]. Renvoie false, sans rien dépenser, si elle
+ ## est refusée.
+ func lancer(id: String) -> bool:
+diff --git a/scripts/coup_dore.gd b/scripts/coup_dore.gd
+index a88595e4c..173258f88 100644
+--- a/scripts/coup_dore.gd
++++ b/scripts/coup_dore.gd
+@@ -22,7 +22,10 @@ extends RefCounted
+ 
+ const Etourdissement := preload("res://scripts/etourdissement.gd")
+ const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
++const COMBAT_FINAL := &"punitions_boss_final"  # le même signe que sorts_talents.gd : là seulement
+ const SYSTEME := "coups_dores_etourdissent"  # systemes.json, réservé à « essai »
++const DIT := &"parade_expliquee"  # sur le héros : quand l'écran l'a dit
++const RAPPEL_MS := 60000
+ const SON := "choc"   # un bruit sourd de pierre, choix provisoire (data/sons.json)
+ 
+ 
+@@ -72,6 +75,7 @@ static func toucher(joueur: Node, attaque: String, qui: Variant, pare: bool) ->
+ 		_noter(debug, "« %s » de %s, à %s : non paré, mais l'étourdissement n'a pas pris" % [attaque, de, ou])
+ 		return false
+ 	_noter(debug, "« %s » de %s, à %s : non paré, étourdi %.1f s" % [attaque, de, ou, secondes])
++	_dire_la_parade(joueur, debug)
+ 	var sons := joueur.get_node_or_null("/root/Sons")
+ 	if sons != null:
+ 		sons.jouer(SON, (joueur as Node3D).global_position if joueur is Node3D else null)
+@@ -82,6 +86,24 @@ static func toucher(joueur: Node, attaque: String, qui: Variant, pare: bool) ->
+ 	return true
+ 
+ 
++# Il ne sait pas encore parer (arbre de talents) : l'écran dit pourquoi il est étourdi et où
++# la parade s'apprend, une fois par RAPPEL_MS au plus ; jamais pendant le combat final, seul le journal l'écrit.
++static func _dire_la_parade(joueur: Node, debug: Node) -> void:
++	var donnees := joueur.get_node_or_null("/root/Joueur")
++	var ciblage := joueur.get_node_or_null("Ciblage")
++	if donnees == null or ciblage == null or not Catalogue.systeme_actif("arbre_talents") or donnees.talents.sait_parer():
++		return
++	var ici := Time.get_ticks_msec()
++	if joueur.has_meta(DIT) and ici - int(joueur.get_meta(DIT)) < RAPPEL_MS:
++		return
++	joueur.set_meta(DIT, ici)
++	if joueur.get_tree().get_node_count_in_group(COMBAT_FINAL) > 0:
++		_noter(debug, "parade pas apprise : rien de dit à l'écran pendant le combat final")
++		return
++	ciblage.message("Étourdi : un coup doré se pare. La parade s'apprend dans tes talents", 4.0)
++	_noter(debug, "dit à l'écran : la parade s'apprend dans les talents")
++
++
+ ## Une zone au geste « parer » qui frappe (effet_zone.gd) : chaque héros dedans, debout
+ ## sur elle ou presque, est touché par elle.
+ static func zone_frappe(zone: Node3D, attaque: String) -> void:
+diff --git a/scripts/histoire/deroulement.gd b/scripts/histoire/deroulement.gd
+index 14b178da8..4ad4dc962 100644
+--- a/scripts/histoire/deroulement.gd
++++ b/scripts/histoire/deroulement.gd
+@@ -273,8 +273,10 @@ func _entrer_etape() -> void:
+ 
+ ## La carte vient de s'ouvrir : une étape « script » en cours redemande son script
+ ## (le sien est parti avec l'ancienne carte). Ses scripts acceptent d'être relancés.
+-## Une étape d'avant dont le script « dure_la_quete » (les dix vagues) le redemande aussi.
++## Une étape d'avant dont le script « dure_la_quete » (les dix vagues) le redemande aussi. Une
++## phrase de la quête qui a un « retient » et n'a pas été dite (partie d'avant elle) l'est ici.
+ func relancer() -> void:
++	_dire(quete_en_cours().get("phrases", []).filter(func(p: Dictionary) -> bool: return p.has("retient")))
+ 	var etape := etape_en_cours()
+ 	if not etape.is_empty() and etape["type"] != "script":
+ 		for avant: Dictionary in quete_en_cours()["etapes"].slice(0, numero_etape()):
+@@ -844,7 +846,10 @@ func dire(phrases: Variant, qui := "") -> void:
+ 
+ func _dire(phrases: Array) -> void:
+ 	for phrase: Dictionary in phrases:
+-		if _verifie(phrase.get("si", {})):
++		var retient := str(phrase.get("retient", ""))
++		if _verifie(phrase.get("si", {})) and not (retient != "" and memoire().sait(retient)):
++			if retient != "":
++				memoire().noter(retient)
+ 			var texte := _remplir(str(phrase["texte"]))
+ 			_noter("dit : %s : %s" % [phrase.get("qui", ""), texte])
+ 			dit.emit(str(phrase.get("qui", "")), texte, str(phrase.get("voix", "")))
+diff --git a/scripts/histoire/en_chemin.gd b/scripts/histoire/en_chemin.gd
+index 855a3b7a0..a091f6a18 100644
+--- a/scripts/histoire/en_chemin.gd
++++ b/scripts/histoire/en_chemin.gd
+@@ -73,19 +73,33 @@ func _vivre(delta: float) -> void:
+ 
+ ## À redéfinir : deux fois par seconde, tant que l'étape est à faire et possible.
+ func _suivre() -> void:
+-	pass
++	if str(_regle.get("deja", "")) == "talents":
++		_attendre_son_premier_point()
++
++
++# Arrivé avant son premier point de talent : l'objectif dit comment le gagner (« sans_point » des
++# « consignes »), puis redevient le sien.
++func _attendre_son_premier_point() -> void:
++	var talents: RefCounted = get_node("/root/Joueur").talents
++	if talents.points_gagnes() == 0:
++		consigne("sans_point")
++	elif _consigne == "sans_point":
++		_rendre_la_fiche()
++		noter("étape %s : son premier point est là, l'objectif dit « %s »" % [id_etape, etape["journal"]])
++		deroulement.change.emit()
+ 
+ 
+ ## Vrai si [param quoi] est vraiment fait : l'étape n'a plus rien à demander.
+ ##   "loup"    un compagnon est déjà avec le héros ;
+-##   "talents" aucun point de talent à placer.
++##   "talents" des points mis, et aucun à placer ; avant son premier point, rien n'est fait.
+ func deja(quoi: String) -> bool:
+ 	var joueur := get_node("/root/Joueur")
+ 	match quoi:
+ 		"loup":
+ 			return not joueur.compagnon.is_empty()
+ 		"talents":
+-			return joueur.talents == null or joueur.talents.points_restants() <= 0
++			return joueur.talents == null or not joueur.talents.actif() \
++				or joueur.talents.points_gagnes() > 0 and joueur.talents.points_restants() <= 0
+ 	return false
+ 
+ 
+@@ -117,7 +131,9 @@ func consigne(temps: String) -> void:
+ 	_garder_la_fiche()
+ 	var dite: Dictionary = _regle.get("consignes", {}).get(temps, _fiche_d_avant)
+ 	for champ: String in ["journal", "ou"]:
+-		etape[champ] = dite.get(champ, _fiche_d_avant[champ])
++		etape[champ] = str(dite.get(champ, _fiche_d_avant[champ])).replace("{premier_point}", str(int(Catalogue.arbre_talents().get("niveaux_par_point", 1))))
++	if dite.has("repere"):
++		montrer(vecteur(dite["repere"]))
+ 	noter("étape %s : l'objectif dit « %s »" % [id_etape, etape["journal"]])
+ 	deroulement.change.emit()
+ 
+diff --git a/scripts/lieux/porteur.gd b/scripts/lieux/porteur.gd
+index f227f6736..bde87e325 100644
+--- a/scripts/lieux/porteur.gd
++++ b/scripts/lieux/porteur.gd
+@@ -6,7 +6,7 @@ extends Node
+ ##     var porteur := Porteur.de(heros)      le crée au premier besoin
+ ##     porteur.prendre(objet)                clic droit sur l'objet, ou F
+ ##     porteur.poser(point, cap)             F : à ses pieds, ou sur le support à portée
+-##     porteur.lancer(but)                   la touche du bouclier
++##     porteur.lancer(but)                   la touche de la parade (case_qui_lance())
+ ##     porteur.lacher(vers)                  arraché par un ennemi, ou mort du héros
+ ##
+ ## Tant qu'il porte, le bouclier ne se lève plus : sa touche lance. Appui bref, droit
+@@ -35,6 +35,7 @@ const ApercuLancer := preload("res://scripts/apercu_lancer.gd")
+ const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+ const Calques := preload("res://scripts/calques.gd")
++const NomsDeTouches := preload("res://scripts/noms_de_touches.gd")
+ const BoutonSpecial := preload("res://scripts/bouton_special.gd")
+ const NOM := "Porteur"
+ const SUPPORTS := &"supports_a_porter"
+@@ -164,6 +165,39 @@ func sur_la_touche_du_bouclier(id: String) -> bool:
+ 	return lancer(_droit_devant())
+ 
+ 
++# La case d'un sort qui lève la garde ; -1 : aucune.
++func _case_de_la_parade() -> int:
++	var barre: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
++	for i in barre.size():
++		if barre[i] != "" and Catalogue.obtenir_capacite(barre[i]).get("effet", "") == "blocage":
++			return i
++	return -1
++
++
++## Vrai quand la parade n'est pas dans la barre : avec l'arbre de talents, elle s'apprend, et
++## ce qu'il porte doit pouvoir partir sans elle.
++func une_autre_case_lance() -> bool:
++	return Catalogue.systeme_actif("arbre_talents") and _case_de_la_parade() < 0
++
++
++## La case de la barre qui lance ce qu'il porte : celle de la parade ; sans elle, la première
++## case vide ; la barre pleine, la dernière.
++func case_qui_lance() -> int:
++	if not une_autre_case_lance():
++		return _case_de_la_parade()
++	var barre: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
++	return barre.find("") if "" in barre else barre.size() - 1
++
++
++## La touche de cette autre case.
++func sur_la_case(index: int) -> bool:
++	if Input.is_action_pressed("sort_%d" % (index + 1)):
++		_touche = "sort_%d" % (index + 1)
++		_depuis = 0.0
++		return true
++	return lancer(_droit_devant())
++
++
+ func vise() -> bool:
+ 	return _touche != ""
+ 
+@@ -403,7 +437,8 @@ func _expliquer() -> void:
+ 	if _explique:
+ 		return
+ 	_explique = true
+-	_heros.get_node("Ciblage").message("Main prise : la touche du bouclier lance, %s pose" % preload("res://scripts/noms_de_touches.gd").des_actions(["fouiller"]), 4.0)
++	_heros.get_node("Ciblage").message("Main prise : %s lance, %s pose" % [NomsDeTouches.de_la_case(case_qui_lance()) if une_autre_case_lance() else "la touche du bouclier",
++		NomsDeTouches.des_actions(["fouiller"])], 4.0)
+ 
+ 
+ # « F : la planter près du gardien », tant qu'il la porte. La touche est lue dans les réglages.
+diff --git a/scripts/main.gd b/scripts/main.gd
+index 48a378226..9695223be 100644
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -70,7 +70,7 @@ func _enter_tree() -> void:
+ 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
+ 		get_node("/root/Joueur").relire_donnees()
+ 		# Ce héros-là date d'avant la partie, lue juste après : il n'a perdu aucun sort.
+-		get_node("/root/Joueur").talents.perdus = []
++		get_node("/root/Joueur").talents.rien_a_reprendre()
+ 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
+ 	get_node("/root/Exemplaires").ouvrir(carte)
+ 	if Catalogue.systeme_actif("boutique_a_onglets"):
+diff --git a/scripts/panneau_talents.gd b/scripts/panneau_talents.gd
+index 2d89b6046..4e9d396ce 100644
+--- a/scripts/panneau_talents.gd
++++ b/scripts/panneau_talents.gd
+@@ -256,6 +256,8 @@ func rafraichir() -> void:
+ 	var attendent: int = _talents.points_en_attente()
+ 	if attendent > 0:
+ 		_points.text += ", %d en attente" % attendent
++	if restants == 0 and _talents.points_mis() > 0:
++		_points.text += " ; les replacer est gratuit, hors combat"
+ 	for i in _boutons_d_arbre.size():
+ 		_boutons_d_arbre[i].text = "Arbre %d (%d)" % [i + 1, _talents.points_enregistres(i)]
+ 		_boutons_d_arbre[i].set_pressed_no_signal(i == _talents.utilise)
+@@ -555,11 +557,13 @@ func _sans_case() -> HFlowContainer:
+ 
+ func _mode_d_emploi() -> Label:
+ 	var texte := Label.new()
+-	texte.text = "Un point tous les %d niveaux, %d au plus par branche.\n" % [int(Catalogue.arbre_talents()["niveaux_par_point"]), int(Catalogue.arbre_talents()["au_plus_par_branche"])] \
++	var arbre: Dictionary = Catalogue.arbre_talents()
++	texte.text = "Ton arme frappe seule ; tout sort s'apprend ici.\n" \
++		+ "Un point tous les %d niveaux, %d au plus par branche.\n" % [int(arbre["niveaux_par_point"]), int(arbre["au_plus_par_branche"])] \
+ 		+ "Un clic prend, un second clic rend le point.\n" \
+-		+ "Change d'avis quand tu veux, hors combat : clique l'autre option.\n" \
++		+ "Replacer tes points est gratuit, hors combat.\n" \
+ 		+ "Mélange les branches : tout ce que tu prends agit.\n" \
+-		+ "Le coup ultime s'ouvre après quelques points dans sa branche.\n" \
++		+ "Coup ultime : après %d points dans sa branche.\n" % int(arbre["paliers"][-1]) \
+ 		+ "Sort appris : glisse-le dans ta barre, ou survole-le et appuie sur sa touche.\n" \
+ 		+ ("Après une mort, ton arbre se remet niveau après niveau." if _talents.s_enregistre() and Catalogue.systeme_actif("tout_perdu_a_la_mort") else "")
+ 	texte.add_theme_font_size_override("font_size", 12)
+diff --git a/scripts/talents.gd b/scripts/talents.gd
+index 3c36a8978..a6d9df215 100644
+--- a/scripts/talents.gd
++++ b/scripts/talents.gd
+@@ -5,7 +5,8 @@ extends RefCounted
+ ## Porté par joueur.gd, sauvegardé avec la partie. Tout ce qui se règle est dans
+ ## data/talents.json ; l'écran est panneau_talents.gd.
+ ##
+-## Un point tous les trois niveaux, et chacun change la façon de jouer : un sort, une
++## Au niveau 1, il ne sait rien : son arme frappe seule. Un point tous les « niveaux_par_point »
++## niveaux, communs à toutes les branches, et chacun change la façon de jouer : un sort, une
+ ## transformation d'un sort (« demande »), ou une règle. « demande » : un talent, ou un « choix »
+ ## (une de ses options suffit) ; une liste : l'un d'eux suffit. Des talents de même « choix »
+ ## s'excluent : en prendre un autre remplace le premier. Les branches se mélangent, tous les
+@@ -193,10 +194,19 @@ func talents_perdus() -> Array:
+ 		if actif() else []
+ 
+ 
++## Ce héros n'a jamais joué : les sorts de sa classe, sur une carte sans arbre, ne sont pas
++## des sorts perdus. Rien d'annoncé, rien de grisé dans sa barre.
++func rien_a_reprendre() -> void:
++	perdus = []
++	_places = {}
++	_rendus = false
++
++
+ ## Vrai tant que le joueur n'a pas lu que l'arbre a changé et que ses points sont à replacer
+ ## (annonce_talents.gd). « dit » reste avec les arbres d'avant, dans le compte.
+ func changement_a_dire() -> bool:
+-	return actif() and (_rendus or not _anciens.is_empty() and not bool(_anciens.get("dit", false))) and points_restants() > 0
++	return actif() and (_rendus or not _anciens.is_empty() and not bool(_anciens.get("dit", false))) \
++		and (points_restants() > 0 or points_gagnes() == 0)
+ 
+ 
+ func changement_dit() -> void:
+@@ -221,6 +231,35 @@ func points_restants() -> int:
+ 	return maxi(points_gagnes() - points_mis(), 0) if actif() else 0
+ 
+ 
++## Le niveau où vient le prochain point ; 0 : il les a tous.
++func niveau_du_prochain_point() -> int:
++	var tous_les := int(Catalogue.arbre_talents().get("niveaux_par_point", 1))
++	var niveau := (points_gagnes() + 1) * tous_les
++	return niveau if niveau <= Catalogue.niveau_max() else 0
++
++
++## Vrai tant qu'il a un point et n'en a encore mis aucun : l'écran lui dit où apprendre.
++func premier_point_a_mettre() -> bool:
++	return points_restants() > 0 and points_mis() == 0
++
++
++## Ce que dit une case vide de la barre : où un sort s'apprend, et quand. [param touche] : celle de l'arbre.
++func ou_apprendre(touche: String) -> String:
++	if points_restants() > 0:
++		return "Rien ici. Un sort s'apprend dans tes talents, touche %s : %d point%s à placer" % [
++			touche, points_restants(), "s" if points_restants() > 1 else ""]
++	var niveau := niveau_du_prochain_point()
++	if points_gagnes() == 0:
++		return "Rien ici : ton arme frappe seule. Premier sort au niveau %d, dans tes talents" % niveau
++	return "Rien ici. Prochain point de talent au niveau %d" % niveau if niveau > 0 else "Rien ici : tous tes points sont placés"
++
++
++## Vrai si, parmi les sorts qu'il sait, l'un arrête un coup doré (bouclier, Détourner, Dispersion).
++func sait_parer() -> bool:
++	return _personnage.sorts.obtenir_sorts_connus().any(func(sort: Sort) -> bool:
++		return Catalogue.obtenir_capacite(sort.id).get("effet", "") in ["blocage", "dispersion"])
++
++
+ ## Pourquoi [param id] ne peut pas être pris ; "" s'il peut. Une autre option du même choix
+ ## est prise : il la remplace, sans demander de point.
+ func refus(id: String) -> String:
+@@ -391,7 +430,10 @@ func relire_les_arbres(lu: Dictionary) -> void:
+ 	if _anciens.has("version"):
+ 		_anciens["version"] = int(_anciens["version"])  # relu d'un fichier, un nombre a une virgule
+ 	if not lu.is_empty() and int(lu.get("version", 1)) != _version():
++		var avant_eux := _anciens
+ 		_anciens = {"version": int(lu.get("version", 1)), "arbres": lu.get("arbres", [])}
++		if not avant_eux.is_empty():
++			_anciens["anciens"] = avant_eux
+ 		lu = {}
+ 	var lus = lu.get("arbres")
+ 	arbres = []
+@@ -602,6 +644,9 @@ func charger_dictionnaire(donnees: Dictionary, sus: Array = []) -> void:
+ 			_places[String(id)] = int(places[id])
+ 	# Une partie d'avant : un talent qui transforme un sort qu'elle n'a pas rend son point.
+ 	_rendus = not _sans_ce_qui_manque(_rangs).is_empty()
++	# Écrite avec un autre arbre : même sans un point à replacer, ses sorts d'avant n'y sont plus.
++	if int(donnees.get("version", 1)) != _version() and not sus.is_empty():
++		_rendus = true
+ 	if not _tient(_rangs):
+ 		_rangs = {}
+ 	var deja = donnees.get("perdus")
+@@ -696,7 +741,7 @@ func _accorder(barre: Array = []) -> void:
+ 		_remplace.merge(donnees.get("remplace", {}), true)
+ 	_personnage.definir_parts_max(valeur("vie_max", 1.0), valeur("mana_max", 1.0))
+ 	_personnage.sorts.connaitre_seulement(sorts_voulus, barre)
+-	if points_restants() == 0:
++	if points_restants() == 0 and points_gagnes() > 0:  # avant son premier point, rien n'est encore repris
+ 		perdus = []
+ 	perdus = perdus.filter(func(id: String) -> bool: return not _personnage.sorts.a_appris(id) \
+ 		and talents().any(func(t: Dictionary) -> bool: return est_pret(t) and t.get("debloque", "") == id))
+diff --git a/scripts/test_annonce_talents.gd b/scripts/test_annonce_talents.gd
+index 8b79d27e9..32a5c0838 100644
+--- a/scripts/test_annonce_talents.gd
++++ b/scripts/test_annonce_talents.gd
+@@ -32,14 +32,14 @@ func _lancer() -> void:
+ 	root.add_child(fenetre)
+ 	var neuve := Annonce.new(talents, fenetre)
+ 	root.add_child(neuve)
+-	_verifier(not neuve.visible, "partie neuve : rien à l'écran")
++	_verifier(neuve.visible and "12 points de talents" in neuve.texte.text and not "a changé" in neuve.texte.text, "partie neuve, aucun point mis : « %s »" % neuve.texte.text)
+ 	neuve.free()
+ 	# Un arbre d'une autre version, comme en gardait une partie d'avant.
+ 	talents.relire_les_arbres({"version": 1, "utilise": 0, "arbres": [["cadence", "endurci"]]})
+-	_verifier(talents.changement_a_dire() and talents.points_restants() == 20, "partie d'avant : %d points à replacer" % talents.points_restants())
++	_verifier(talents.changement_a_dire() and talents.points_restants() == 12, "partie d'avant : %d points à replacer" % talents.points_restants())
+ 	var annonce := Annonce.new(talents, fenetre)
+ 	root.add_child(annonce)
+-	_verifier(annonce.visible and annonce.texte.text.contains("L'arbre de talents a changé") and annonce.texte.text.contains("20 points"),
++	_verifier(annonce.visible and annonce.texte.text.contains("L'arbre de talents a changé") and annonce.texte.text.contains("12 points"),
+ 		"à l'écran : « %s »" % annonce.texte.text)
+ 	fenetre.visible = true
+ 	_verifier(not annonce.visible and not talents.changement_a_dire(), "l'arbre ouvert : lu")
+diff --git a/scripts/test_barre_jamais_vide.gd b/scripts/test_barre_jamais_vide.gd
+index 89656c55b..ab349eada 100644
+--- a/scripts/test_barre_jamais_vide.gd
++++ b/scripts/test_barre_jamais_vide.gd
+@@ -8,6 +8,7 @@ extends SceneTree
+ ## refusée pendant un prêt, la mort, une partie déjà abîmée (barre vide, son plus ancien
+ ## rangement plein) qui se répare à l'ouverture, une case vidée exprès qui reste vide.
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const Cartes := preload("res://scripts/cartes.gd")
+ const Rangement := preload("res://scripts/rangement_sorts.gd")
+ const CHEMIN := "user://test_barre_jamais_vide.json"
+@@ -50,6 +51,7 @@ func _lancer() -> void:
+ 	_sorts = _donnees.personnage.sorts
+ 	_facons = _carte.get_node_or_null("FaconsDeJouer")
+ 	_verifier(_facons != null, "la carte d'essai a ses façons de jouer")
++	BancTalents.savoir(_donnees)  # une barre pleine, à garder
+ 	_donnees.personnage.gagner_niveaux(59)
+ 	_carte.get_node("Player/Regeneration").avancer_temps(30.0)
+ 	await _images()
+@@ -126,6 +128,7 @@ func _barre_refusee_pendant_un_pret() -> void:
+ 
+ func _la_mort() -> void:
+ 	print("-- La mort, sans perdre la partie --")
++	BancTalents.savoir(_donnees)
+ 	var vraie := _barre()
+ 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+ 	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
+@@ -136,6 +139,7 @@ func _la_mort() -> void:
+ 		await _images(10)
+ 	combat.tuer(true, "essai")
+ 	await _images(10)
++	BancTalents.savoir(_donnees)  # la carte a pu se rouvrir, ses données avec elle
+ 	_verifier(_sorts.barre_a_lui() == vraie, "mort, fusil en main : sa barre reste %s" % [_sorts.barre_a_lui()])
+ 	await _relire("mort")
+ 	_verifier(_sorts.barre_a_lui() == vraie, "et relue %s" % [_sorts.barre_a_lui()])
+@@ -148,6 +152,7 @@ func _la_mort() -> void:
+ # points dans l'onglet Tisseombre, niveau 60.
+ func _partie_abimee() -> void:
+ 	print("-- Une partie déjà abîmée --")
++	BancTalents.savoir(_donnees)
+ 	_donnees.reinitialiser()
+ 	_donnees.personnage.gagner_niveaux(59)
+ 	_carte.get_node("Player/Regeneration").avancer_temps(30.0)  # la mort d'avant : il se croit au combat
+diff --git a/scripts/test_bouclier.gd b/scripts/test_bouclier.gd
+index 8eac38e6b..0ead033e8 100644
+--- a/scripts/test_bouclier.gd
++++ b/scripts/test_bouclier.gd
+@@ -3,6 +3,7 @@ extends SceneTree
+ ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_bouclier.gd
+ ## Code de sortie 1 si un test échoue.
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const Etourdissement := preload("res://scripts/etourdissement.gd")
+ const Explosion := preload("res://scripts/explosion.gd")
+ const AutoAttaque := preload("res://scripts/auto_attaque.gd")
+@@ -36,6 +37,7 @@ func _charger(chemin: String) -> void:
+ 	root.get_node("Joueur").reinitialiser()
+ 	_scene = load(chemin).instantiate()
+ 	root.add_child(_scene)
++	BancTalents.savoir(root.get_node("Joueur"))  # la parade apprise, en case 2
+ 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+ 	Catalogue.forcer_systeme("quete_refaite_a_la_mort", false)
+ 	_joueur = _scene.get_node("Player")
+diff --git a/scripts/test_commandes_sorts.gd b/scripts/test_commandes_sorts.gd
+index 9a8634c9e..ae3959fd0 100644
+--- a/scripts/test_commandes_sorts.gd
++++ b/scripts/test_commandes_sorts.gd
+@@ -4,6 +4,7 @@ extends SceneTree
+ ## =============================================================================
+ ##   godot --headless --path . -s res://scripts/test_commandes_sorts.gd
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const Cartes := preload("res://scripts/cartes.gd")
+ const Commandes := preload("res://scripts/commandes_terminal.gd")
+ const AideCommandes := preload("res://scripts/aide_commandes.gd")
+@@ -23,6 +24,9 @@ func _verifier(ok: bool, texte: String) -> void:
+ 
+ func _lancer() -> void:
+ 	var scene := await _ouvrir("essai")
++	BancTalents.savoir(root.get_node("Joueur"))
++	for i in 3:
++		await process_frame  # l'écran montre sa barre à l'image d'après
+ 	var combat: Node = scene.get_node("Player/CombatJoueur")
+ 	var hud: Node = scene.get_node("Hud")
+ 	var ultimes := Catalogue.lister_capacites().filter(func(c: Dictionary) -> bool: return c.get("ultime", false))
+diff --git a/scripts/test_controles.gd b/scripts/test_controles.gd
+index 5f3b1b85b..b6c3e7afa 100644
+--- a/scripts/test_controles.gd
++++ b/scripts/test_controles.gd
+@@ -8,6 +8,7 @@ extends SceneTree
+ ## projections sur la vraie carte : personne ne finit hors du sol praticable.
+ ## Après « -- », le nom d'une ou plusieurs parties : seulement celles-là.
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const Cartes := preload("res://scripts/cartes.gd")
+ const Calques := preload("res://scripts/calques.gd")
+ const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
+@@ -63,6 +64,11 @@ func _lancer() -> void:
+ 	quit(1 if _echecs > 0 else 0)
+ 
+ 
++## Ses sorts de base sans point : ici, on juge les coups. Les essais de l'arbre répondent non.
++func _sait_deja() -> bool:
++	return true
++
++
+ func _ouvrir(carte: String) -> void:
+ 	_poses.clear()  # ils partent avec la carte d'avant
+ 	var chemin: String = Cartes.CARTES[carte]["scene"]
+@@ -83,6 +89,8 @@ func _ouvrir(carte: String) -> void:
+ 	_joueur = _scene.get_node("Player")
+ 	_combat = _joueur.get_node("CombatJoueur")
+ 	_donnees = root.get_node("Joueur")
++	if carte == "essai" and _sait_deja():
++		BancTalents.savoir(_donnees)
+ 	_boite(SOL + Vector3(0.0, -0.5, 0.0), Vector3(200.0, 1.0, 200.0))
+ 
+ 
+diff --git a/scripts/test_coups_d_adresse.gd b/scripts/test_coups_d_adresse.gd
+index 38511597c..0c126febe 100644
+--- a/scripts/test_coups_d_adresse.gd
++++ b/scripts/test_coups_d_adresse.gd
+@@ -5,6 +5,7 @@ extends SceneTree
+ ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_coups_d_adresse.gd
+ ## Après « -- », le nom d'une ou plusieurs parties : seulement celles-là.
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const BancCombat := preload("res://scripts/banc_combat.gd")
+ const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+ const CoupEvite := preload("res://scripts/coup_evite.gd")
+@@ -18,7 +19,7 @@ var _banc := BancCombat.new()
+ var _carte := ""
+ var _journal: Node
+ var _evites: Array = []  # [attaque, sort]
+-var _barre: Array = []  # celle du départ
++var _barre := ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"]
+ 
+ 
+ ## Le combat final, sans rien de lui : seulement ce que les autres lui demandent.
+@@ -62,11 +63,10 @@ func _ouvrir(carte: String) -> void:
+ 		ici.evite.connect(func(_par: Node, attaque: String, sort: String) -> void: _evites.append([attaque, sort]))
+ 
+ 
+-## Les sorts du départ : une mort ou un niveau gagné ne laisse que ceux de l'arbre des talents.
++## Les six sorts de ces essais : une mort ou un niveau gagné ne laisse que ceux de l'arbre des talents.
+ func _reapprendre() -> void:
+ 	var sorts: RefCounted = _banc.donnees.personnage.sorts
+-	if _barre.is_empty():
+-		_barre = sorts.obtenir_barre()
++	BancTalents.savoir(_banc.donnees, _barre)
+ 	sorts.remplacer(_barre)
+ 
+ 
+diff --git a/scripts/test_histoire_quete2.gd b/scripts/test_histoire_quete2.gd
+index d7434e67a..3f5e14491 100644
+--- a/scripts/test_histoire_quete2.gd
++++ b/scripts/test_histoire_quete2.gd
+@@ -154,6 +154,17 @@ func _avant_la_nuit() -> void:
+ 	await _secondes(1.0)
+ 	_verifier(joueur.inventaire.compter("bombe_feu") == avant + 3, "Gaspard : trois bombes (%d)" % joueur.inventaire.compter("bombe_feu"))
+ 	_verifier(_etape() == "02_la_porte/point", "un point de talent à placer, au niveau %d (%s)" % [joueur.personnage.obtenir_niveau(), _etape()])
++	# Arrivé avant son premier point : l'objectif dit comment le gagner, et l'étape ne passe pas seule.
++	var niveau: int = joueur.personnage.obtenir_niveau()
++	var objectif: String = _histoire.deroulement.etape_en_cours()["journal"]
++	joueur.personnage.definir_niveau(4)
++	await _secondes(2.0)
++	var dit: String = _histoire.deroulement.etape_en_cours()["journal"]
++	_verifier(_etape() == "02_la_porte/point" and "niveau 5." in dit and not "5.0" in dit and _ecran.ou_aller().distance_to(Vector3(-35.0, 0.4, -28.0)) < 5.0,
++		"au niveau 4, aucun point : « %s », le repère au champ de bataille %s" % [dit, _ecran.ou_aller()])
++	joueur.personnage.definir_niveau(maxi(niveau, 5))
++	await _secondes(2.0)
++	_verifier(_etape() == "02_la_porte/point" and _histoire.deroulement.etape_en_cours()["journal"] == objectif, "le point gagné, l'objectif redevient « %s »" % objectif)
+ 	var libres: Array = joueur.talents.talents().filter(func(un: Dictionary) -> bool: return joueur.talents.refus(str(un["id"])) == "")
+ 	if _etape() == "02_la_porte/point" and not libres.is_empty():
+ 		root.find_child("PanneauTalents", true, false)._mettre(str(libres[0]["id"]))
+diff --git a/scripts/test_infernal.gd b/scripts/test_infernal.gd
+index b5c1984e4..f7b1fa2eb 100644
+--- a/scripts/test_infernal.gd
++++ b/scripts/test_infernal.gd
+@@ -5,6 +5,7 @@ extends SceneTree
+ ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_infernal.gd
+ ## Sur la carte d'essai : une plate-forme en l'air (sol plat), puis une vraie vague.
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const ARENE := Vector3(-180.0, 60.0, -180.0)
+ const Commandes := preload("res://scripts/commandes_terminal.gd")
+ const Renforts := preload("res://scripts/renforts_vague.gd")
+@@ -60,6 +61,7 @@ func _lancer() -> void:
+ 	_scene = current_scene
+ 	_joueur = _scene.get_node("Player")
+ 	_perso = root.get_node("Joueur").personnage
++	BancTalents.savoir(root.get_node("Joueur"))  # sa case 2 pare, sa case 3 esquive
+ 	_ciel = get_first_node_in_group("meteorites")
+ 	_ciel.set_physics_process(false)
+ 	_reglages = Catalogue.obtenir_pnj("infernal")["infernal"]
+diff --git a/scripts/test_jeanzantest.gd b/scripts/test_jeanzantest.gd
+index 117d72707..5565ac5e4 100644
+--- a/scripts/test_jeanzantest.gd
++++ b/scripts/test_jeanzantest.gd
+@@ -6,6 +6,7 @@ extends SceneTree
+ ## La carte, ses réglages par couches, le départ, les tenues, les cartes à choisir,
+ ## Maëlle, Gaspard, la mort et la sauvegarde. Les coups sont dans test_pouvoirs.gd.
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const Cartes := preload("res://scripts/cartes.gd")
+ const Butin := preload("res://scripts/butin.gd")
+ const Tenues := preload("res://scripts/tenues.gd")
+@@ -1144,6 +1145,8 @@ func _controler_les_autres_cartes() -> void:
+ 		await _changer_de_carte(cas[0])
+ 		var personnage: Personnage = _joueur.personnage
+ 		if cas[0] == "essai":
++			BancTalents.savoir(_joueur)  # ses info-bulles, pas ce qui s'apprend (test_arbre_entier.gd)
++			await _images(3)
+ 			_controler_l_essai_au_survol()
+ 			_verifier(current_scene.get_node("Essais/Rochers").get_child_count() > 0, "essai : ses gros rochers sont là")
+ 		_verifier([personnage.obtenir_pv(), personnage.obtenir_pv_max(), personnage.obtenir_mana(), personnage.obtenir_mana_max()]
+@@ -1196,7 +1199,6 @@ func _controler_l_essai_au_survol() -> void:
+ 	var vaut := func(id: String) -> String: return fournisseur._en_part_de_l_attaque(
+ 		_joueur.degats_du_sort(int(_joueur.capacite(id)["degats"]), _joueur.capacite(id), _joueur.personnage.bonus_de_degats()), 1)
+ 	var boule: String = vaut.call("boule_de_feu")
+-	# Les sorts de départ de l'arbre de talents.
+ 	var attendues := ["Coup puissant\nDégâts : %s" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash",
+ 		"Boule de feu\nDégâts : %s\nExplosion : %s" % [boule, boule]]
+ 	_verifier(lues == attendues and "de ton attaque" in boule, "essai : les info-bulles disent la part de l'attaque %s" % [lues])
+diff --git a/scripts/test_journal_sorts.gd b/scripts/test_journal_sorts.gd
+index 08c0a8a5c..735bab3c5 100644
+--- a/scripts/test_journal_sorts.gd
++++ b/scripts/test_journal_sorts.gd
+@@ -6,6 +6,7 @@ extends SceneTree
+ ## Voir debug_sorts.gd. Sur la carte d'essai : elle a les incantations et le coup
+ ## automatique.
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const Cartes := preload("res://scripts/cartes.gd")
+ const Etourdissement := preload("res://scripts/etourdissement.gd")
+ const BancCombat := preload("res://scripts/banc_combat.gd")
+@@ -66,6 +67,7 @@ func _verifier(condition: bool, intitule: String) -> void:
+ 
+ func _ouvrir() -> void:
+ 	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
++	BancTalents.savoir(root.get_node("Joueur"))
+ 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+ 	for i in 900:
+ 		await process_frame
+diff --git a/scripts/test_onglets_talents.gd b/scripts/test_onglets_talents.gd
+index 65cf4e72b..8925f000b 100644
+--- a/scripts/test_onglets_talents.gd
++++ b/scripts/test_onglets_talents.gd
+@@ -131,13 +131,14 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
+ 		"un point mis : %s" % [_titres()])
+ 	_verifier(root.size.x < 1280 or not _panneau._onglets.get_offset_buttons_visible(),
+ 		"à %s, les sept onglets tiennent sans défiler" % [root.size])
+-	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "19 points à placer",
++	_verifier(_panneau._points.is_visible_in_tree() and _panneau._points.text == "11 points à placer",
+ 		"les points restants se lisent : « %s »" % _panneau._points.text)
+ 	_verifier(journal.lignes.any(func(l: String) -> bool: return l.begins_with("point mis : ")), "au journal, le point mis : %s" % [journal.lignes])
+ 	_panneau.montrer("tous")
+ 	await _images()
+ 	_verifier(_panneau._points.is_visible_in_tree(), "les points restants se lisent aussi dans Pour tous")
+ 	_panneau.montrer("elfe")
++	_talents.mettre("tir_puissant")  # une façon de tirer demande d'abord le tir puissant
+ 	await _images()
+ 	journal.lignes.clear()
+ 	await _clic(BancTalents.case(_panneau, "perforante").get_global_rect().get_center())
+@@ -147,6 +148,7 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
+ 	await _clic(BancTalents.case(_panneau, "perforante").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+ 	_verifier(_talents.rang("perforante") == 0 and journal.lignes.any(func(l: String) -> bool: return l.begins_with("point repris : ")),
+ 		"au journal, le point repris : %s" % [journal.lignes])
++	_talents.reprendre("tir_puissant")
+ 	_hud._fermer_tous_les_panneaux()
+ 	_panneau.montrer("elfe")
+ 	await _ouvrir()
+diff --git a/scripts/test_poser_un_sort.gd b/scripts/test_poser_un_sort.gd
+index e8ef1ce41..96432dccf 100644
+--- a/scripts/test_poser_un_sort.gd
++++ b/scripts/test_poser_un_sort.gd
+@@ -56,6 +56,7 @@ func _lancer() -> void:
+ 	current_scene = scene
+ 	_hud = scene.get_node("Hud")
+ 	_hud.sort_demande.connect(func(i: int) -> void: _demandes.append(i))
++	BancTalents.savoir(_joueur)  # une barre à remplir ; ce qui s'apprend : test_arbre_entier.gd
+ 	_perso.gagner_niveaux(59)
+ 	await _images()
+ 	await _touche(KEY_N)
+diff --git a/scripts/test_premiers_pas_panneau.gd b/scripts/test_premiers_pas_panneau.gd
+index 1fc809f1d..04275f604 100644
+--- a/scripts/test_premiers_pas_panneau.gd
++++ b/scripts/test_premiers_pas_panneau.gd
+@@ -55,8 +55,7 @@ func _lancer() -> void:
+ 	var touche := NomsDeTouches.des_actions(["avancer"])
+ 	_verifier(premiere != null and premiere.text.contains("Marche : " + touche) and not premiere.text.contains("{"),
+ 		"la première ligne dit la vraie touche (%s)" % (premiere.text if premiere != null else "absente"))
+-	# Un héros neuf a ses sorts de départ : aucune touche inconnue. Sans le sort sur la barre, la
+-	# ligne dit quoi faire.
++	# Un héros neuf ne sait aucun sort : aucune touche inconnue, la ligne dit quoi faire.
+ 	var inconnues: Array = panneau.liste.lignes.filter(func(l: Dictionary) -> bool: return "?" in l["texte"]).map(func(l: Dictionary) -> String: return l["texte"])
+ 	_verifier(inconnues.is_empty(), "partie neuve : chaque ligne nomme sa touche %s" % [inconnues])
+ 	for carte: String in ["essai", "grand_siege"]:
+@@ -66,7 +65,7 @@ func _lancer() -> void:
+ 	_verifier(apres.size() == 8 and apres.all(func(l: Dictionary) -> bool: return panneau.find_child(l["id"], true, false) == null),
+ 		"les %d gestes à faire plus tard ne sont pas à l'écran d'une partie neuve" % apres.size())
+ 	_verifier(apres.all(func(l: Dictionary) -> bool: return panneau.liste.lignes.any(func(m: Dictionary) -> bool: return m["id"] == l["id"])), "ils sont dans la liste de l'onglet")
+-	_verifier(panneau.liste.de_depart().size() == 5, "une partie neuve a toujours ses cinq lignes (%d)" % panneau.liste.de_depart().size())
++	_verifier(panneau.liste.de_depart().size() == 6, "une partie neuve a ses six lignes, le premier point compris (%d)" % panneau.liste.de_depart().size())
+ 	for ligne: String in ["[nage] nage en (100, -105), 1.2 m d'eau", "[plongeon] choc en (3, 4) : tombé de 12 m, 1 touché(s)", "[butin] construit (lustre)",
+ 			"[lieu] mur_de_boucliers : Poste004 (squelette_guerrier) se relève du sol en (32, -86) : le héros à 12.0 m ; debout dans 1.6 s",
+ 			"[château] réparé : la grande porte, 4 bûches, en (61, 0)", "[talents] fenêtre ouverte chez Roland", "[météorites] choc en (1, 2)", "[fantome] n° 3 défié : niveau 4"]:
+@@ -74,7 +73,7 @@ func _lancer() -> void:
+ 	await process_frame
+ 	var pas_cochees: Array = apres.map(func(l: Dictionary) -> String: return l["id"]).filter(func(id: String) -> bool: return not panneau.liste.est_cochee(id))
+ 	_verifier(pas_cochees.is_empty(), "chacun se coche par sa ligne du journal ; pas cochés : %s" % [pas_cochees])
+-	_verifier(not panneau.liste.tout_fait() and is_instance_valid(panneau), "et les cinq du départ restent à faire")
++	_verifier(not panneau.liste.tout_fait() and is_instance_valid(panneau), "et les six du départ restent à faire")
+ 	# Le joueur change sa touche : la ligne suit.
+ 	InputMap.action_erase_events("avancer")
+ 	var nouvelle := InputEventKey.new()
+diff --git a/scripts/test_rangement_sorts.gd b/scripts/test_rangement_sorts.gd
+index 77b6b926b..880bb86ad 100644
+--- a/scripts/test_rangement_sorts.gd
++++ b/scripts/test_rangement_sorts.gd
+@@ -6,6 +6,7 @@ extends SceneTree
+ ## Un héros par arme, sur la carte d'essai. Aucun point dépensé sans le dire, rien de perdu :
+ ## tout se défait, et la partie se rouvre à l'identique. Une partie à part, jamais la vraie.
+ 
++const BancTalents := preload("res://scripts/banc_talents.gd")
+ const Cartes := preload("res://scripts/cartes.gd")
+ const Commandes := preload("res://scripts/commandes_terminal.gd")
+ const ActionsEssai := preload("res://scripts/actions_essai.gd")
+@@ -66,7 +67,7 @@ func _lancer() -> void:
+ 	await _tester_a_l_identique()
+ 	for arme: String in HEROS:
+ 		await _tester_les_talents(arme)
+-		_tester_vingt_points(arme)
++		_tester_douze_points(arme)
+ 	_verifier(["barre", "talents", "sort_ranger", "talent_mettre", "talents_lire"].all(AideCommandes.marche_ici), "toutes sont dans /aide")
+ 	root.get_node("Debug")._modules.erase("log")
+ 	scene.free()
+@@ -87,6 +88,7 @@ func _barre() -> Array:
+ 
+ # La tenue et l'arme du style, aucun point mis.
+ func _debutant(arme: String, niveau: int) -> void:
++	BancTalents.savoir(_joueur, [])
+ 	_joueur.talents.relire_les_arbres({})  # avant : sinon, l'arbre du héros d'avant se remet
+ 	_joueur.reinitialiser()
+ 	_joueur.personnage.gagner_niveaux(niveau - 1)
+@@ -99,6 +101,7 @@ func _debutant(arme: String, niveau: int) -> void:
+ # Niveau 60, la tenue et l'arme du style ; tous ses sorts appris, sauf [param sans].
+ func _un_heros(arme: String, sans := []) -> void:
+ 	_debutant(arme, 60)
++	BancTalents.savoir(_joueur)  # de quoi remplir sa barre, sans y mettre ses douze points
+ 	var t: RefCounted = _joueur.talents
+ 	for passe in 2:
+ 		for talent: Dictionary in t.talents(HEROS[arme][0]) + t.talents("tous"):
+@@ -202,7 +205,8 @@ func _tester_un_point() -> void:
+ func _tester_les_talents(arme: String) -> void:
+ 	print("-- /talents meilleurs, ", arme)
+ 	var t: RefCounted = _joueur.talents
+-	_debutant(arme, 30)
++	_debutant(arme, 50)
++	BancTalents.savoir(_joueur, ["lancer_poignards"])  # une barre d'avant à retrouver
+ 	_journal.lignes.clear()
+ 	_verifier(t.points_restants() == 10 and t.points_mis() == 0, "10 points libres, rien d'appris")
+ 	_auto.sauvegarder(Vector3.ZERO, _joueur)
+@@ -234,9 +238,9 @@ func _tester_les_talents(arme: String) -> void:
+ 	_verifier(FileAccess.get_file_as_string(CHEMIN) == avant, "le même fichier qu'avant, à l'octet près")
+ 
+ 
+-# Niveau 60, vingt points : rien n'est laissé sans le dire, et tout se rend.
+-func _tester_vingt_points(arme: String) -> void:
+-	print("-- vingt points, ", arme)
++# Niveau 60, douze points : rien n'est laissé sans le dire, et tout se rend.
++func _tester_douze_points(arme: String) -> void:
++	print("-- douze points, ", arme)
+ 	var t: RefCounted = _joueur.talents
+ 	_debutant(arme, 60)
+ 	var barre := _barre()
+@@ -251,7 +255,7 @@ func _tester_vingt_points(arme: String) -> void:
+ 	dit = Commandes.executer("/talents meilleurs")
+ 	_verifier(("aucun point libre" if reste == 0 else "%d points gardés : " % reste) in dit, "redemandé : « %s »" % dit)
+ 	Commandes.executer("/talents annuler")
+-	_verifier(t.points_mis() == 0 and t.points_restants() == 20 and _barre() == barre, "annulé : 20 points et la barre d'avant")
++	_verifier(t.points_mis() == 0 and t.points_restants() == 12 and _barre() == barre, "annulé : 12 points et la barre d'avant")
+ 
+ 
+ # Des rangements, la partie fermée puis rouverte, tout défait : le même fichier.
+diff --git a/scripts/test_sorts_par_l_arbre.gd b/scripts/test_sorts_par_l_arbre.gd
+index 28b25b69b..487927664 100644
+--- a/scripts/test_sorts_par_l_arbre.gd
++++ b/scripts/test_sorts_par_l_arbre.gd
+@@ -68,11 +68,16 @@ func _lancer() -> void:
+ 	var depart: Array = Catalogue.arbre_talents().get("depart", [])
+ 	_verifier(_barre().filter(func(s: String) -> bool: return s != "") == depart,
+ 		"partie neuve : la barre du niveau 1 est celle des données %s" % [_barre()])
++	_verifier(_talents.places_gardees().is_empty() and not _talents.changement_a_dire() and _talents.barre_montree() == _barre(),
++		"partie neuve : rien de grisé, rien « à reprendre » %s" % [_talents.barre_montree()])
+ 	await _touche(KEY_N)
+ 	_verifier(_hud.panneau_talents.visible, "la touche N ouvre la fenêtre")
+ 	for numero in range(1, _hud.panneau_talents._onglets.tab_count):
+ 		await _un_point_dans_l_onglet(numero)
+ 	_verifier(_appris.size() == _hud.panneau_talents._onglets.tab_count - 1, "un sort par onglet : %s" % [_appris])
++	# Un sort de plus, la barre pleine : il attend dans la rangée au-dessus.
++	_talents.mettre("soin")
++	_appris.append("soin")
+ 	await _reprendre_un_point()
+ 	await _touche(KEY_N)
+ 	_verifier(not _hud.panneau_talents.visible, "N referme la fenêtre")
+@@ -157,9 +162,15 @@ func _lancer_chaque_sort() -> void:
+ 	ennemi.position = _scene.get_node("Player").position + Vector3(0.0, 0.0, 5.0)
+ 	(_scene.get_node("Ennemis") if _scene.has_node("Ennemis") else _scene).add_child(ennemi)
+ 	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
++	ennemi.personnage.definir_pv_max(1000000)  # il doit tenir jusqu'au dernier sort
++	ennemi.personnage.definir_pv(1000000)
+ 	await _images()
+-	for sort: String in _appris:
++	for sort: String in _appris.slice(1) + _appris.slice(0, 1):
+ 		print("-- %s --" % sort)
++		if sort == "coup_puissant":  # un coup au contact : il vient tout près
++			_scene.get_node("Player").global_position = ennemi.global_position - Vector3(0.0, 0.0, 1.5)
++			_scene.get_node("Player/Ciblage").choisir(ennemi)  # il lui faut une cible choisie
++			await _physique(5)
+ 		var ou: int = _barre().find(sort)
+ 		if ou < 0:
+ 			# Dans la rangée : survolé, la touche 1 le range dans la première case.
+diff --git a/scripts/test_sorts_talents.gd b/scripts/test_sorts_talents.gd
+index 14c134412..65fd44807 100644
+--- a/scripts/test_sorts_talents.gd
++++ b/scripts/test_sorts_talents.gd
+@@ -32,6 +32,10 @@ class FauxJournal extends Node:
+ 			lignes.append(message)
+ 
+ 
++func _sait_deja() -> bool:
++	return false
++
++
+ func _lancer() -> void:
+ 	print("=== Les sorts de l'arbre de talents ===")
+ 	await _derouler(FICHE, 8, [["jeu", _ailleurs], ["jeanzantest", _ailleurs], ["donnees", _donnees_des_talents], ["charge", _charge],
+@@ -122,10 +126,13 @@ func _donnees_des_talents() -> void:
+ 	for branche: String in ["guerrier", "elfe", "mage"]:
+ 		_tout_prendre(talents, branche)
+ 		for id: String in SORTS:
+-			if talents.talent(id)["branche"] in ["tous", branche]:
++			if talents.talent(id)["branche"] == branche:
+ 				_verifier(_donnees.personnage.sorts.connait(SORTS[id]), "%s : %s se lance" % [branche, talents.talent(id)["nom"]])
+ 		var bonus: String = {"guerrier": "charge_enchainee", "elfe": "roulade_enchainee", "mage": "retour"}[branche]
+ 		_verifier(talents.permet(bonus), "%s : le talent « %s » agit" % [branche, bonus])
++	# Douze points : une branche pleine, et il n'en reste que deux. Le soin se prend à part.
++	talents.vider()
++	_verifier(talents.mettre("soin") and _donnees.personnage.sorts.connait("soin"), "pour tous : le soin se lance")
+ 	talents.vider()
+ 	_verifier(not _donnees.personnage.sorts.connait("soin"), "sans point, rien")
+ 	_donnees.reinitialiser()
+diff --git a/scripts/test_talents_arc.gd b/scripts/test_talents_arc.gd
+index cd1ace18a..6dc4eccd1 100644
+--- a/scripts/test_talents_arc.gd
++++ b/scripts/test_talents_arc.gd
+@@ -35,33 +35,38 @@ func _tout_neuf(niveau := 60) -> RefCounted:
+ 	return _donnees.talents
+ 
+ 
++# Ce qu'un talent demande existe : un talent, ou un groupe d'options.
++func _se_trouve(voulu: String, tous: Array) -> bool:
++	return tous.any(func(o: Dictionary) -> bool: return o["id"] == voulu or o.get("choix", "") == voulu)
++
++
+ func _les_donnees() -> void:
+ 	print("-- Les données --")
+ 	var talents := _tout_neuf()
+ 	var tous: Array = talents.talents()
+ 	for t: Dictionary in tous:
+ 		_verifier(ResourceLoader.exists(t["icone"]) and (not t.has("debloque") or not Catalogue.obtenir_capacite(t["debloque"]).is_empty())
+-			and (not t.has("demande") or not talents.talent(t["demande"]).is_empty())
++			and talents.demandes(t).all(func(v: String) -> bool: return _se_trouve(v, tous))
+ 			and (t.has("debloque") or t.has("permet") or t.has("effets") or t.has("remplace")) and not "%" in t["effet"], "%s : un sort ou une règle, jamais un pourcentage" % t["id"])
+ 	var groupes := {}
+ 	for t: Dictionary in tous.filter(func(t: Dictionary) -> bool: return t["branche"] == "elfe"):
+ 		groupes[t.get("choix", t["id"])] = 1 if t.has("choix") else 0
+ 	var sorts := tous.filter(func(t: Dictionary) -> bool: return t["branche"] == "elfe" and t.has("debloque")).size()
+-	_verifier(sorts + groupes.values().reduce(func(a: int, b: int) -> int: return a + b, 0) == 10, "l'arc : dix points au plus")
++	_verifier(sorts + groupes.values().reduce(func(a: int, b: int) -> int: return a + b, 0) == 11, "l'arc : onze places pour dix points au plus")
+ 
+ 
+ func _les_points() -> void:
+-	print("-- Vingt points --")
+-	for cas: Array in [[1, 0], [2, 0], [3, 1], [59, 19], [60, 20]]:
++	print("-- Douze points --")
++	for cas: Array in [[1, 0], [4, 0], [5, 1], [59, 11], [60, 12]]:
+ 		var talents := _tout_neuf(cas[0])
+ 		_verifier(talents.points_gagnes() == cas[1] and talents.points_restants() == cas[1], "niveau %d : %d points" % cas)
+ 	var talents := _tout_neuf()
+-	_verifier("5 points" in talents.refus("pluie_fleches"), "le coup ultime demande cinq points : %s" % talents.refus("pluie_fleches"))
+-	for id: String in ["perforante", "roulade", "souplesse", "fleche_explosive", "brasier"]:
++	_verifier("3 points" in talents.refus("pluie_fleches"), "le coup ultime demande trois points : %s" % talents.refus("pluie_fleches"))
++	for id: String in ["tir_puissant", "roulade", "souplesse"]:
+ 		_verifier(talents.mettre(id), "%s se prend" % id)
+-	_verifier(talents.refus("pluie_fleches") == "" and talents.mettre("pluie_fleches"), "cinq points : la pluie s'ouvre")
+-	_verifier(talents.refus_de_reprise("souplesse") != "", "elle garde ses cinq points : %s" % talents.refus_de_reprise("souplesse"))
+-	_verifier(talents.points_restants() == 14, "il en reste quatorze")
++	_verifier(talents.refus("pluie_fleches") == "" and talents.mettre("pluie_fleches"), "trois points : la pluie s'ouvre")
++	_verifier(talents.refus_de_reprise("souplesse") != "", "elle garde ses trois points : %s" % talents.refus_de_reprise("souplesse"))
++	_verifier(talents.points_restants() == 8, "il en reste huit")
+ 	_tout_prendre(talents, "sicaire")
+ 	_verifier(talents.points_mis("sicaire") == 10 and "au plus" in talents.refus("chasse_ouverte"), "dix au plus dans une branche : %d, « %s »" % [
+ 		talents.points_mis("sicaire"), talents.refus("chasse_ouverte")])
+@@ -69,9 +74,9 @@ func _les_points() -> void:
+ 
+ func _les_choix() -> void:
+ 	print("-- Un choix à la fois --")
+-	var talents := _tout_neuf(9)
++	var talents := _tout_neuf(15)
+ 	_verifier("d'abord" in talents.refus("souplesse"), "sans la roulade : %s" % talents.refus("souplesse"))
+-	talents.mettre("perforante")
++	talents.mettre("tir_puissant")
+ 	talents.mettre("roulade")
+ 	talents.mettre("souplesse")
+ 	_verifier(talents.points_restants() == 0 and talents.refus("tir_en_roulant") == "", "plus de point, mais l'autre option se prend à la place")
+@@ -80,10 +85,10 @@ func _les_choix() -> void:
+ 	_verifier("d'abord" in talents.refus_de_reprise("roulade"), "la roulade tient tant que sa façon est prise")
+ 	_verifier(talents.refus("brasier") != "" and not talents.mettre("fleche_explosive"), "sans point, rien de plus")
+ 	_combat.get_parent().get_node("Regeneration").signaler_combat()
+-	_verifier(talents.refus_de_reprise("perforante") == talents.EN_COMBAT and not talents.mettre("souplesse") and not talents.vider(),
+-		"en plein combat : %s" % talents.refus_de_reprise("perforante"))
++	_verifier(talents.refus_de_reprise("tir_puissant") == talents.EN_COMBAT and not talents.mettre("souplesse") and not talents.vider(),
++		"en plein combat : %s" % talents.refus_de_reprise("tir_puissant"))
+ 	_combat.get_parent().get_node("Regeneration").avancer_temps(30.0)
+-	_verifier(talents.reprendre("perforante") and talents.points_restants() == 1, "au calme, un point se reprend partout")
++	_verifier(talents.reprendre("tir_puissant") and talents.points_restants() == 1, "au calme, un point se reprend partout")
+ 
+ 
+ func _les_cases() -> void:
+@@ -92,7 +97,7 @@ func _les_cases() -> void:
+ 	var sorts: CarnetSorts = _donnees.personnage.sorts
+ 	for id: String in ["roulade", "fleche_explosive"]:
+ 		talents.mettre(id)
+-	sorts.ranger(["fleche_explosive", "coup_puissant", "roulade", "blocage", "dash", "boule_de_feu"])
++	sorts.ranger(["fleche_explosive", "", "roulade"])
+ 	var voulue := sorts.obtenir_barre()
+ 	_verifier(talents.vider() and not sorts.connait("roulade") and sorts.obtenir_barre()[0] == "", "tout rendu : leurs cases sont vides")
+ 	talents.mettre("tir_en_eventail")
+@@ -108,18 +113,18 @@ func _une_partie_d_avant() -> void:
+ 	var talents := _tout_neuf()
+ 	var sorts: CarnetSorts = _donnees.personnage.sorts
+ 	var vieux := ["oeil_d_aigle", "oeil_d_aigle", "roulade", "fleche_explosive", "pluie_fleches"]
+-	for id: String in ["roulade", "fleche_explosive", "pluie_fleches_elfe"]:
++	for id: String in ["coup_puissant", "blocage", "dash", "roulade", "fleche_explosive", "pluie_fleches_elfe"]:
+ 		sorts.apprendre_sort(Sort.depuis_dictionnaire(Catalogue.obtenir_capacite(id)))
+ 	sorts.ranger(["coup_puissant", "pluie_fleches_elfe", "blocage", "dash", "fleche_explosive", "roulade"])
+ 	var sus := sorts.obtenir_sorts_connus().map(func(s: Sort) -> String: return s.id)
+ 	talents.relire_les_arbres({"utilise": 1.0, "arbres": [[], vieux, []]})
+ 	talents.commencer_le_chargement()
+ 	talents.charger_dictionnaire({"rangs": {"oeil_d_aigle": 2.0, "roulade": 1.0, "pluie_fleches": 1.0}, "barres": {"elfe": []}}, sus)
+-	_verifier(talents.points_mis() == 0 and talents.points_restants() == 20, "ses points sont tous rendus : vingt à placer")
+-	_verifier(talents.talents_perdus().size() == 3, "trois sorts à reprendre : %s" % [talents.perdus])
+-	_verifier(sorts.obtenir_barre() == ["coup_puissant", "", "blocage", "dash", "", ""], "les autres n'ont pas bougé : %s" % [sorts.obtenir_barre()])
++	_verifier(talents.points_mis() == 0 and talents.points_restants() == 12, "ses points sont tous rendus : douze à placer")
++	_verifier(talents.perdus.size() == 6, "six sorts à reprendre : %s" % [talents.perdus])
++	_verifier(sorts.obtenir_barre() == ["", "", "", "", "", ""], "plus rien n'est su sans l'arbre : %s" % [sorts.obtenir_barre()])
+ 	var montree := ["coup_puissant", "pluie_fleches_elfe", "blocage", "dash", "fleche_explosive", "roulade"]
+-	_verifier(talents.barre_montree() == montree and talents.places_gardees().size() == 3,
++	_verifier(talents.barre_montree() == montree and talents.places_gardees().size() == 6,
+ 		"les sorts à reprendre gardent leur case, grisés : %s" % [talents.barre_montree()])
+ 	_verifier(talents.arbres_a_ecrire()["anciens"]["arbres"][1] == vieux, "ses anciens arbres restent écrits dans la partie")
+ 	# Enregistrée, puis relue, avant d'avoir rien repris.
+@@ -132,7 +137,7 @@ func _une_partie_d_avant() -> void:
+ 	var case: Dictionary = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_donnees).obtenir_sorts()[4]
+ 	_verifier(case.get("a_reprendre", "") == "fleche_explosive" and "À reprendre : « Flèche explosive »" in case["detail"].call(),
+ 		"sa case, grisée, dit où le reprendre : %s" % [case.get("detail", Callable()).call() if case.has("detail") else case])
+-	for id: String in ["fleche_explosive", "souffle_explosif", "roulade", "souplesse", "perforante", "pluie_fleches"]:
++	for id: String in ["fleche_explosive", "souffle_explosif", "roulade", "souplesse", "tir_puissant", "perforante", "pluie_fleches"]:
+ 		_verifier(talents.mettre(id), "%s se reprend" % id)
+ 	var barre := sorts.obtenir_barre()
+ 	_verifier(barre[1] == "pluie_fleches_elfe" and barre[4] == "fleche_explosive" and barre[5] == "roulade", "chacun revient dans sa case : %s" % [barre])
+diff --git a/scripts/test_talents_epee.gd b/scripts/test_talents_epee.gd
+index 9ad3056ed..d14f0c8a6 100644
+--- a/scripts/test_talents_epee.gd
++++ b/scripts/test_talents_epee.gd
+@@ -54,7 +54,7 @@ func _estoc() -> void:
+ 	_verifier(not _combat.lancer("coup_puissant"), "sans, à 6 m : trop loin")
+ 	await _avec([])
+ 	_donnees.personnage.gagner_niveaux(maxi(60 - _donnees.personnage.obtenir_niveau(), 0))
+-	await _prendre(["estoc"])
++	await _prendre(["coup_puissant", "estoc"])  # l'estoc demande d'abord le coup puissant
+ 	e = _poser(Vector3(0.0, 0.0, 6.0))
+ 	await _viser(e)
+ 	var ici := _joueur.global_position
+diff --git a/scripts/test_talents_magie.gd b/scripts/test_talents_magie.gd
+index d881b548e..87739fb8b 100644
+--- a/scripts/test_talents_magie.gd
++++ b/scripts/test_talents_magie.gd
+@@ -32,7 +32,7 @@ func _les_trois_boules() -> void:
+ 	_donnees.personnage.gagner_niveaux(maxi(60 - _donnees.personnage.obtenir_niveau(), 0))
+ 	var vues := {}
+ 	for facon: String in ["", "feu_en_marche", "boule_enorme"]:
+-		await _prendre([facon] if facon != "" else [])
++		await _prendre(["boule_de_feu", facon] if facon != "" else ["boule_de_feu"])  # la façon demande d'abord le sort
+ 		var fiche: Dictionary = _donnees.capacite("boule_de_feu")
+ 		vues[facon] = [fiche["degats"], snappedf(fiche["incantation_s"], 0.01), snappedf(fiche["rayon_explosion"], 0.1), fiche["annulee_en_bougeant"]]
+ 	_verifier(vues["feu_en_marche"][3] == false and vues["feu_en_marche"][0] < vues[""][0], "en marchant : moins forte %s" % vues)
+diff --git a/scripts/test_tisseombre.gd b/scripts/test_tisseombre.gd
+index 39453c2d9..d28fc3a52 100644
+--- a/scripts/test_tisseombre.gd
++++ b/scripts/test_tisseombre.gd
+@@ -188,7 +188,7 @@ func _ailleurs(carte: String) -> void:
+ func _style() -> void:
+ 	print("\n-- Prendre le style et revenir --")
+ 	await _nouveau(false)
+-	_p.gagner_niveaux(8)
++	_p.gagner_niveaux(10)  # deux points : les poignards, puis Économe
+ 	for id: String in ["lancer_poignards"]:
+ 		_donnees.talents.mettre(id)
+ 	_p.sorts.deplacer_dans_barre(0, _p.sorts.obtenir_barre()[2])
+diff --git a/scripts/test_ultimes_talents.gd b/scripts/test_ultimes_talents.gd
+index b064981c3..9961fd4d2 100644
+--- a/scripts/test_ultimes_talents.gd
++++ b/scripts/test_ultimes_talents.gd
+@@ -354,6 +354,10 @@ func _puissance() -> void:
+ 		await _armer(cas[0])
+ 		var vise := _poser(_face_a_lui(cas[2]))
+ 		await _images(5)
++		# Les attaques normales : l'automatique et les sorts de base de l'arme, appris ici sans point.
++		for id: String in cas[4]:
++			if not _donnees.personnage.sorts.connait(id):
++				_donnees.personnage.sorts.apprendre_sort(Sort.depuis_dictionnaire(Catalogue.obtenir_capacite(id)))
+ 		var sorts: Array = cas[4].filter(func(id: String) -> bool: return _donnees.personnage.sorts.connait(id))
+ 		var normal: float = await _en_attaquant(vise, 12.0, sorts) / 12.0
+ 		_combat.get_node("CoupAutomatique").engagee = false

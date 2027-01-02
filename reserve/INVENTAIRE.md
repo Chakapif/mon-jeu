@@ -56,3 +56,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-plus-de-cartoon-6`, commit 555791d7bc7c50c698e3a0af7ee591557916c0ed.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/plus_de_cartoon/photos_metiers.gd`.
+
+## pilote-essai-01124406
+- **Quoi** : dernière version du pilote automatique de l'histoire, réuni avec le pilote curieux.
+- **D'où** : `chantier-pilote-essai-01124406`, commit ecb9fb16c5dcf90760f6ca4083341b317a387eed.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-pilote-essai-01124406/outils/pilote_alpha.gd`, `outils/pilote_alpha.json`, `outils/pilote_assemblage.txt`, `outils/pilote_choses.gd`, `outils/pilote_combats/04_le_phare.gd`, `reserve/autres-versions/chantier-pilote-essai-01124406/outils/pilote_combats/05_trois_coups_de_cloche.gd`, `outils/pilote_combats/06_l_eglise_noire.gd`, `outils/pilote_combats/06_l_eglise_noire/registre.gd`, `outils/pilote_combats/07_le_cercle_des_orages.gd`, `outils/pilote_combats/08_le_chien_de_la_porte.gd`, `outils/pilote_combats/08_le_chien_de_la_porte/garm.gd`, `outils/pilote_combats/09_le_roi_sans_couronne.gd`, `outils/pilote_combats/10_les_dix_vagues.gd`, `outils/pilote_combats/10b_les_sept_feux.gd` et 65 autres.
+- **Changements** : `reserve/changements/pilote-essai-01124406.patch` (1588 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Pas repris** : `alpha_reprise/a15.json`, `scripts/parties_d_essai/talents_ailleurs.json`, `scripts/test_arbre_entier.gd (écarté au contrôle)`.
