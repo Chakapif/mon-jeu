@@ -1,0 +1,8 @@
+{
+	"_": "La carte des châteaux (scripts/carte_chateaux/) : un sol plat où les modèles de la galerie sont alignés pour être vus en vrai et notés. Un outil d'essai : pas dans le menu (« menu »), elle s'ouvre avec --carte=chateaux. Ce qu'on y montre : presentation.json.",
+	"carte": { "nom": "Châteaux", "explication": "Les bâtiments et les chevaliers de la galerie, alignés, à voir de près et à noter.", "comme": "essai", "menu": false },
+	"terrain": { "centre": [0, 0], "cote_m": 2048, "pas_m": 32.0 },
+	"matieres": {
+		"base": { "image": "res://assets/matieres/terre.webp", "relief": "res://assets/matieres/terre_relief.webp", "taille_m": 5.0, "teinte": [0.62, 0.6, 0.56, 0.35] }
+	}
+}

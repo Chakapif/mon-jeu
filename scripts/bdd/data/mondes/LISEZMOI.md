@@ -95,3 +95,15 @@ Une liste. Obligatoires : `id`, `genre`, `x`, `z`.
   `Monde.ici(point)` traduit une ancienne place vers la nouvelle.
 
 `scripts/test_monde.gd` contrôle tous les mondes du dossier.
+
+## La carte des châteaux
+
+`mondes/chateaux/` est un outil d'essai, pas un lieu du jeu : un sol plat où les modèles de la galerie sont alignés
+pour être vus en vrai et notés en parlant à quelqu'un (`scripts/carte_chateaux/`). Elle n'est pas dans le menu
+(`--carte=chateaux`) et ne part pas chez les joueurs (`outils/livraison/dehors.txt`).
+
+- Ce qu'on y montre, à quelle taille : `presentation.json`. Un modèle de plus, c'est une ligne là, une dans
+  `outils/carte_chateaux/modeles.json`, et le paquet refait par `preparer.py`.
+- L'ordre et les noms : `notes-courantes.json`, écrit par la galerie, lu à l'ouverture.
+- `carte-chateaux.pck` et `notes-courantes.json` ne sont pas dans le dépôt : à côté du programme, ou dans `user://`.
+- Les réponses : `user://reponses_des_modeles.jsonl`, une ligne par réponse, rien d'effacé.

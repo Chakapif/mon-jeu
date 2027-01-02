@@ -23,3 +23,8 @@ scripts/bench.gd*
 scenes/bench.tscn
 scripts/banc_*
 scripts/bdd/echelle
+# La carte des châteaux : notre outil pour noter les modèles, avec ses gens et ses réponses.
+scripts/bdd/data/mondes/chateaux
+scripts/carte_chateaux
+scenes/mondes/chateaux.tscn
+assets/mondes/chateaux

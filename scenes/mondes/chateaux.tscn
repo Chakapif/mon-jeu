@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/carte_chateaux/carte.gd" id="1_carte"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_heros"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/minimap.tscn" id="4_minimap"]
+[ext_resource type="PackedScene" path="res://scenes/carte.tscn" id="5_grande_carte"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue.tscn" id="6_dialogue"]
+[ext_resource type="Script" path="res://scripts/fenetre_marchand.gd" id="7_boutique"]
+[ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="8_outils"]
+[ext_resource type="PackedScene" path="res://scenes/objets_au_sol.tscn" id="9_objets"]
+[ext_resource type="PackedScene" path="res://scenes/essais/panneau.tscn" id="10_a_tester"]
+[ext_resource type="Script" path="res://scripts/ambiance.gd" id="11_ambiance"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.23, 0.47, 0.85, 1)
+sky_horizon_color = Color(0.67, 0.83, 0.96, 1)
+ground_bottom_color = Color(0.24, 0.42, 0.65, 1)
+ground_horizon_color = Color(0.67, 0.83, 0.96, 1)
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+ambient_light_source = 3
+ambient_light_energy = 0.7
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_carte")
+carte = "chateaux"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8660254, 0.38302222, -0.32139382, 0, 0.64278764, 0.76604444, 0.5, -0.66341394, 0.5566704, 0, 0, 0)
+light_energy = 1.2
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 70.0
+directional_shadow_split_1 = 0.3
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+
+[node name="Player" parent="." instance=ExtResource("2_heros")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+
+[node name="Hud" parent="." instance=ExtResource("3_hud")]
+
+[node name="Minimap" parent="." instance=ExtResource("4_minimap")]
+
+[node name="Carte" parent="." instance=ExtResource("5_grande_carte")]
+
+[node name="Boutique" type="CanvasLayer" parent="."]
+script = ExtResource("7_boutique")
+
+[node name="Dialogue" parent="." instance=ExtResource("6_dialogue")]
+
+[node name="ObjetsAuSol" parent="." instance=ExtResource("9_objets")]
+
+[node name="PanneauF1" parent="." instance=ExtResource("8_outils")]
+
+[node name="PanneauEssais" parent="." instance=ExtResource("10_a_tester")]
+
+[node name="Ambiance" type="Node3D" parent="."]
+script = ExtResource("11_ambiance")
+environnement = NodePath("../WorldEnvironment")
+soleil = NodePath("../Sun")

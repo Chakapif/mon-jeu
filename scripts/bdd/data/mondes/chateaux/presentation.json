@@ -1,0 +1,23 @@
+{
+	"_lisez_moi": "Ce que la carte des châteaux montre, et comment. L'ordre, les noms, les notes et les places viennent de la galerie (notes-courantes.json) : rien n'est calculé ici. Mètres et degrés.",
+	"_rangees": "De la plus proche à la plus lointaine. « cle » : la rangée de la galerie. « sorte » : « objet » (sur un socle, quelqu'un à côté), « batiment » (quelqu'un devant l'entrée) ou « personnage » (on parle à lui-même). « ecart_m » : le vide entre deux. « devant_m » : le vide devant la rangée. Une rangée sans modèle prêt ne prend pas de place.",
+	"rangees": [
+		{ "cle": "trones", "sorte": "objet", "ecart_m": 4.0, "devant_m": 12.0 },
+		{ "cle": "chevaliers", "sorte": "personnage", "ecart_m": 3.0, "devant_m": 14.0 },
+		{ "cle": "demeures", "sorte": "batiment", "ecart_m": 25.0, "devant_m": 45.0 },
+		{ "cle": "chateaux", "sorte": "batiment", "ecart_m": 45.0, "devant_m": 90.0 },
+		{ "cle": "ruines", "sorte": "batiment", "ecart_m": 35.0, "devant_m": 70.0 }
+	],
+	"_modeles": "Un modèle de plus : une ligne ici, son nom est son numéro dans la galerie, et le modèle dans le paquet (outils/carte_chateaux). « hauteur_m » : sa hauteur entière, choisie pour qu'une porte, une marche ou un siège soit à la taille du héros (1,8 m) ; « mesure » dit laquelle. « tour_deg » le tourne. « accueil » : où se tient celui à qui l'on parle, [vers la droite, vers l'avant] depuis le milieu de la façade.",
+	"modeles": {
+		"bfc6d298": { "hauteur_m": 1.9, "mesure": "l'assise à 50 cm" },
+		"b85a9e4c": { "hauteur_m": 1.9, "mesure": "l'assise à 50 cm" }
+	},
+	"socle_m": 0.35,
+	"_accueil": "Ceux qui reçoivent devant les objets et les bâtiments, à tour de rôle.",
+	"accueil": ["res://assets/habitants/roland.glb", "res://assets/habitants/isaure.glb", "res://assets/habitants/thibault.glb", "res://assets/habitants/maelle.glb"],
+	"_voisins": "Combien de modèles de chaque côté de celui qu'on regarde sont chargés en entier. Les autres n'ont que leur version de loin. Carte graphique de 2 Go : ne pas monter sans mesurer.",
+	"voisins": 1,
+	"paquet": "carte-chateaux.pck",
+	"classement": "notes-courantes.json"
+}
