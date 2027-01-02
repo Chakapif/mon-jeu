@@ -29,3 +29,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : non, son auteur le dit.
 - **Fichiers** : `scripts/lectures_gardees.gd`, `scripts/matieres/programmes_gardes.gd`, `scripts/test_lectures_gardees.gd`, `scripts/test_programmes_gardes.gd`.
 - **Changements** : `reserve/changements/retour-du-siege.patch` (109 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## mondes-sans-arret
+- **Quoi** : arrivée chez Sauron sans arrêt : liste à préparer.
+- **D'où** : `chantier-mondes-sans-arret`, commit b4a05d9679fe29b3c8b30347c113fae06c9a948d.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `outils/lister_chargement.gd`, `scripts/chargement_carte.gd`, `scripts/chargements/essai.json`.
+- **Changements** : `reserve/changements/mondes-sans-arret.patch` (531 lignes). À relire et reposer à la main, pas à appliquer tel quel.
