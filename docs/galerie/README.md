@@ -8,19 +8,20 @@ Analyse documentaire du 2 janvier 2027. La version du jeu examinée est `57c05b0
 
 | Question | Résultat principal |
 |---|---|
-| [Que deviennent les modèles à 4 ou moins et ceux sous 7 ?](classement-et-reserve.md) | Le calcul courant conserve des notes anciennes. Une campagne après mise en réserve demande de revoir toute la collection active. |
+| [Que deviennent les modèles à 4 ou moins et ceux sous 7 ?](classement-et-reserve.md) | Entre deux campagnes, les notes restent stables, et c'est voulu. Après une mise en réserve, il faut donc une campagne complète pour tout renoter. |
 | [Peut-on se fier aux comparaisons ?](fiabilite.md) | L'ordre de qualité change pour 25 des 169 paires de même genre revues. Il manque un jugement indépendant en jeu pour savoir quel ordre était préférable. |
-| [Qu'ont fait DINOv2 et CLIP ?](tri-visuel.md) | L'ancienne archive couvre 3 411 vignettes. Le trieur examiné attend un autre format. |
-| [Que voit-on des shaders ?](rendu-et-shaders.md) | La fiche à noter, le personnage exposé et le personnage en combat peuvent différer. Vorndrak et le Sorcier illustrent deux causes distinctes. |
+| [Qu'ont fait DINOv2 et CLIP ?](tri-visuel.md) | L'ancienne archive couvre 3 411 vignettes. Le nouveau trieur attend un autre format, et son premier calcul n'a jamais été lancé. |
+| [Retrouve-t-on en jeu ce qu'on a vu ?](rendu-et-shaders.md) | Pas toujours. L'image de l'auteur, la fiche à noter et la carte n'ont pas la même lumière. Vorndrak se note avec son ancienne peau, alors que le jeu lui en met une autre. |
 
 ## Plan proposé pour la prochaine campagne
 
 1. **Définir la liste de départ.** Distinguer les modèles actifs, la réserve, les variantes du même modèle et les choix protégés. Conserver la date et la vue de référence de chaque fiche.
-2. **Contrôler d'abord les décisions fragiles.** Revoir des paires du même usage des deux côtés de 4 et de 7, en masquant les notes. Commencer par les cas où la qualité et le réalisme tirent la moyenne dans des sens opposés. Une fiche observée obtient 7,3 en qualité et 0,7 en réalisme, soit 4 de moyenne. Deux variantes de même qualité peuvent rester ensemble.
+2. **Contrôler d'abord les décisions fragiles.** Revoir des paires du même usage des deux côtés de 4 et de 7, en masquant les notes. Commencer par les cas où la qualité et le réalisme tirent la moyenne dans des sens opposés. Deux variantes de même qualité peuvent rester ensemble.
 3. **Décider manuellement de la réserve, puis renoter tous les actifs.** Vérifier que chaque modèle restant a été revu. Distinguer les changements dus au nouveau groupe de ceux dus à une nouvelle image.
-4. **Mesurer l'apport du tri visuel séparément.** Sur des choix gardés à part, compter les bonnes découvertes manquées et les propositions inutiles. Évaluer le classement graphique à partir des comparaisons en 3D.
+4. **Montrer le modèle sous la lumière du jeu.** Avant de l'installer, mettre côte à côte l'image sur laquelle il a été choisi et une vue sous la lumière de la carte, avec la matière que le jeu lui donne.
+5. **Mesurer l'apport du tri visuel séparément.** Sur des choix gardés à part, compter les bonnes découvertes manquées et les propositions inutiles. Évaluer le classement graphique à partir des comparaisons en 3D.
 
-Cette étude n'a modifié aucun choix, aucune note, aucun modèle ni aucun shader. Les pages distinguent les données du dépôt, les relevés agrégés de l'installation locale et les vérifications encore à faire.
+Cette étude n'a modifié aucun choix, aucune note, aucun modèle ni aucun shader. Les pages distinguent les données du dépôt, les relevés de l'installation locale et les vérifications encore à faire. Aucun chiffre tiré des réponses données dans la galerie n'est publié ici.
 
 ## Où se prend chaque décision ?
 
@@ -38,7 +39,7 @@ La [galerie web du dépôt](../../outils/galerie/LISEZMOI.md) sait présenter de
 2. **Exposition.** Sur la carte d'essai, la [liaison](../../scripts/galerie/liaison.gd) lit les sujets du serveur local. Pour entrer dans l'arène, un sujet externe doit contenir au moins un candidat avec une fiche `modele`. Le jeu peut alors demander son fichier 3D au format GLB. Une image ou un lien vers un lecteur externe ne suffit pas.
 3. **Version des joueurs.** [L'exposition](../../scripts/galerie/exposition.gd) ignore la galerie de préparation dans cette version. [La progression dans l'histoire](../../scripts/livraison/joueurs.gd) détermine quelles vitrines du jeu Aldric peut montrer.
 
-**Cas observé.** Dans la liste construite à partir des fichiers locaux, 291 sujets regroupaient 700 candidats. Parmi eux, 582 portaient une référence Sketchfab et aucun ne fournissait la fiche 3D attendue par l'arène. Cela explique pourquoi cette liste ne lui apportait aucun sujet externe. Ce décompte ne renseigne ni sur les fichiers déjà téléchargés ailleurs, ni sur les vitrines propres au jeu.
+**À savoir.** Une référence vers le lecteur 3D d'un site permet de tourner autour du modèle dans la page web. Elle ne suffit pas à l'arène, qui demande un fichier. Un sujet composé seulement de telles références n'y apparaît donc pas.
 
 ## Ce que le joueur peut noter
 
@@ -55,5 +56,3 @@ Les [notes du joueur](../../scripts/galerie/notes_des_modeles.gd) survivent à l
 | Un sujet web manque dans l'arène | Vérifier la version du jeu puis la présence d'une fiche `modele` dans le sujet. |
 | Un modèle manque dans la liste à noter | Vérifier le paquet, la quête, les filtres et la disponibilité de la ressource dans Godot. |
 | Le dossier contient le GLB et le jeu l'ignore | Distinguer le fichier source de la ressource importée que Godot sait charger. |
-
-Un essai local antérieur a réussi 47 vérifications sur 49 dans [le test de notation](../../scripts/test_noter_modeles.gd). Le premier échec signalait le Damné et le phare. Le second portait sur la taille de la liste chargée sans le paquet. Les deux GLB étaient présents sur disque. L'import est une piste à vérifier, la cause reste ouverte. Ces résultats décrivent ce poste lors de l'essai. Cette étude documentaire n'a relancé ni l'import ni le jeu.

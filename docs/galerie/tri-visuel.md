@@ -2,7 +2,7 @@
 
 [Retour à la galerie](README.md)
 
-**Les traces locales confirment que DINOv2 et CLIP ont traité 3 411 vignettes. Le trieur actuel ne retrouve aucune empreinte au format qu'il attend.** Ces deux faits sont compatibles. Le programme de lecture a changé entre les deux versions.
+**Les traces locales confirment que DINOv2 et CLIP ont traité 3 411 vignettes. Le trieur actuel ne retrouve aucune empreinte au format qu'il attend.** Le programme a changé entre les deux versions, et le calcul au nouveau format n'a jamais été lancé. La galerie fonctionne donc sans tri par image.
 
 État relevé le 2 janvier 2027. Cette page décrit les outils privés observés à côté du jeu. Les noms de fichiers permettent de retrouver les preuves sur un poste équipé. Le dépôt public contient une [version plus restreinte de la galerie](../../outils/galerie/galerie).
 
@@ -26,17 +26,7 @@ Le classement graphique suit un circuit distinct. Dans `comparaisons.jsonl`, 614
 
 L'archive `empreintes.npz` contient 3 411 identifiants distincts et deux tableaux de 3 411 lignes, sans valeur infinie ou indéfinie. Dans `reduit.npz`, on retrouve les mêmes identifiants dans le même ordre. La copie de l'ancien trieur, conservée dans `avant-3112-soir`, lit ce format et les paramètres de `gout.npz`.
 
-**Combien de fiches classées peut-on rattacher à ces images ?** Le rapprochement porte sur le champ `identifiant` des 1 765 fiches de galerie de `classement.json`, daté du 1er janvier à 6 h 59. Il ne tente aucune correspondance approximative par nom.
-
-| Correspondance exacte | Fiches |
-|---|---:|
-| Identifiant présent dans l'ancienne archive | 663 |
-| Identifiant absent de l'archive et présent dans le lot préparé | 597 |
-| Identifiant renseigné, absent des deux ensembles | 164 |
-| Champ absent ou vide, rapprochement impossible par cette clé | 341 |
-| **Total** | **1 765** |
-
-Le lot préparé contient 1 934 vignettes WebP dont les noms de base sont tous distincts des identifiants de l'archive. Il contient aussi des images extérieures au classement. Une vignette préparée ne prouve ni son envoi ni son calcul. Plusieurs fiches peuvent désigner un même modèle, et une image peut avoir changé depuis le premier calcul.
+Cette archive ne couvre qu'une partie des modèles classés aujourd'hui. Le lot préparé contient 1 934 vignettes WebP dont les noms de base sont tous distincts des identifiants de l'archive. Une vignette préparée ne prouve ni son envoi ni son calcul, et une image peut avoir changé depuis le premier calcul.
 
 ## Où s'interrompt la mise à jour ?
 
@@ -54,13 +44,15 @@ La boucle présente un **prérequis de démarrage**. Même si elle est appelée,
 
 Conséquence sur ce poste, `neuf.py` peut demander un tri mais `ordre()` donne alors la même valeur de départ à tous les candidats inconnus. Seule sa part de mélange les départage. La galerie conserve par ailleurs ses tris par notes, ses rôles et ses règles de priorité. Elle peut donc afficher une liste ordonnée même sans prédiction.
 
-**Ce qui reste inconnu.** Les traces locales ne permettent pas de départager un premier calcul différé, un calcul terminé ailleurs et un résultat jamais rapatrié. Le dossier d'essai avec données simulées ne prouve rien sur le fonctionnement réel. Le serveur distant n'a pas été interrogé pour cette étude.
+**La cause est connue.** Le premier calcul n'a jamais été lancé. Il devait partir à la main, après une autre tâche, avec `a_jour.py tout`. Ce programme crée le dossier `nombres` dès son démarrage, et ce dossier n'existe pas. Il faut le lancer une première fois, puis lancer `a_jour.py` sans option quand le calcul est fini, pour rapporter le résultat. Les mises à jour suivantes sont automatiques.
 
-## Ce que valait le premier essai
+## Ce qu'il faudra mesurer ensuite
 
-Le fichier historique `preuve.json` indique 870 réponses, dont 537 acceptations et 156 refus. Le reste correspond aux hésitations. Le programme d'origine mettait de côté des sujets entiers par cinquièmes, puis répétait le découpage cinq fois.
+Le premier essai séparait les sujets entiers entre apprentissage et contrôle, ce qui est une bonne méthode. Son seuil avait pourtant été choisi sur les mêmes résultats que ceux qui servaient à le juger. Le compromis annoncé ne prouvait donc rien pour des choix nouveaux.
 
-- Dans **76 % des paires** constituées d'un modèle retenu et d'un modèle refusé, le premier avait un risque de refus inférieur au second.
-- Au seuil choisi sur ces résultats, le filtre aurait écarté **37,2 % des refus** et aussi **10,1 % des modèles retenus**.
+Pour le nouveau trieur, deux nombres comptent et se lisent ensemble, sur des choix qu'il n'a jamais vus :
 
-Ce chiffre de 76 % mesure l'ordre des préférences sur cet échantillon historique. Il ne mesure ni la justesse des notes graphiques sur 10, ni la fiabilité des décisions autour de 4. Le seuil a été choisi sur les mêmes résultats que ceux utilisés pour annoncer le compromis. Il reste à mesurer ce compromis sur d'autres décisions.
+- la part des mauvais modèles qu'il repousse en fin de liste ;
+- la part des bons modèles qu'il repousse à tort.
+
+Un bon ordre de préférence ne prouve ni la justesse des notes graphiques sur 10, ni la fiabilité des décisions autour de 4. Les résultats chiffrés restent sur le poste local, parce qu'ils viennent de réponses personnelles.

@@ -49,10 +49,10 @@ L'hypothèse à tester est qu'avec plusieurs vues comparables, on écarte moins 
 
 **Pour départager les méthodes**, garder tous les exemplaires d'un même sujet du même côté de la séparation entre réglage et évaluation. Sur des sujets encore inutilisés, comparer les méthodes sur les mêmes cas. Publier les effectifs, les absences et l'écart avec une marge d'incertitude calculée en tirant à nouveau des sujets entiers. Si la marge inclut zéro, le bénéfice reste indéterminé. Garder le choix manuel pour la réserve.
 
-### Pourquoi l'ancien essai sur 200 réponses ne règle pas la question
+### Un piège à éviter dans le choix des exemples
 
-Le protocole local du 31 décembre prévoyait 200 réponses récentes, dont 178 positives. Toutes les fiches avaient au moins 7. Tout accepter aurait donné 89 % de bonnes réponses tout en laissant passer chacun des 22 refus. Cet échantillon seul ne permet pas d'étudier les modèles que le filtre cache.
+Un essai composé seulement de fiches à 7 ou plus ne dit rien des modèles que le filtre cache. Si presque toutes les réponses y sont positives, un programme qui accepte tout paraît bon sans rien avoir appris. Il faut des exemples des deux côtés de chaque seuil, et compter séparément les bons modèles manqués et les mauvais laissés passer.
 
-Dans `outils/gout/comparer.py`, le programme retire ensuite les images sans empreinte et ajoute des réponses sous 7. Le résultat nommé `les_200_seules` sélectionne les notes à partir de 7. Sa taille peut donc différer de 200. Il faut retrouver le nombre d'images réellement évaluées dans chaque groupe avant de comparer les résultats. Aucun bilan `trois-juges.json` n'a été retrouvé dans le dossier attendu.
+Le programme local `outils/gout/comparer.py` prévoit cette séparation. Aucun bilan `trois-juges.json` n'a été trouvé dans le dossier attendu : la comparaison n'a pas encore donné de résultat.
 
-Les chiffres du premier tableau proviennent de l'historique. L'expérience proposée ici n'a pas été conduite.
+Les chiffres du premier tableau viennent des rangements faits par les agents. Aucun ne vient des réponses données dans la galerie. L'expérience proposée ici n'a pas été conduite.

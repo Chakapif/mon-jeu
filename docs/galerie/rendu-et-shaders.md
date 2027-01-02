@@ -2,7 +2,7 @@
 
 [Retour à la galerie](README.md) · [Fiabilité des comparaisons](fiabilite.md)
 
-**Deux vues intitulées « Vorndrak » peuvent montrer des versions différentes du dragon.** Une note attribuée à son corps dans « Noter les modèles » ne permet pas de départager ses quatre peaux. Chez Aldric, les quatre peaux utilisent même la même vignette de référence.
+**Le Vorndrak qu'on note n'est pas celui qu'on combat.** « Noter les modèles » charge le fichier du corps, avec sa peau d'origine, « charbon ». Le jeu lui met ensuite la peau « braise » et ajoute ses yeux. La note porte donc sur l'ancienne peau, et rien à l'écran ne le dit. Chez Aldric, les quatre peaux partagent aussi la même vignette.
 
 Un *shader* est un programme qui participe au dessin de l'image. La forme vient notamment du maillage 3D. Pour chaque surface, une matière fournit des réglages et souvent des images au shader. Le résultat dépend aussi de la lumière, du point de vue et parfois du temps.
 
@@ -12,9 +12,23 @@ Cette lecture de la version `57c05b01f` suit trois cas accessibles depuis la gal
 
 | Vue | Ce que le programme prépare | Conséquence pour la comparaison |
 |---|---|---|
-| Galerie web | Image de présentation ou vue préparée. Le [tri visuel](tri-visuel.md) travaille sur des vignettes. | La pose et la lumière de l'auteur peuvent différer de celles du jeu. |
+| Galerie web | Image de présentation ou vue préparée. Le [tri visuel](tri-visuel.md) travaille sur des vignettes. | La pose et la lumière sont celles de l'auteur, souvent un éclairage de studio. Rien ne montre encore le modèle sous la lumière du jeu. |
 | [Plateau de notation](../../scripts/galerie/plateau.gd) | Monde séparé, fond sombre, soleil chaud avec ombres, reflets du ciel, rendu filmique. La plus grande des deux mesures, hauteur ou diagonale au sol, est ramenée à deux mètres. | Une pièce et un château peuvent remplir l'écran. Leur lisibilité à la distance de jeu reste à vérifier. |
 | [Arène](../../scripts/galerie/exposition.gd) | Le [panneau](../../scripts/galerie/panneau.gd) propose la lumière du jeu, le jour, la nuit et les torches. L'exposition peut construire un personnage avec ses effets. | Passer du jour à la nuit modifie ensemble la couleur, la force et la direction du soleil ainsi que l'ambiance. Ce changement compare deux scènes entières. |
+
+### La lumière n'est pas la même
+
+| Réglage | [Plateau de notation](../../scripts/galerie/plateau.gd) | Carte d'essai, [ambiance](../../scripts/bdd/data/ambiance.json) |
+|---|---|---|
+| Soleil | Chaud, force 1,15 | Un peu froid, force 1,3 |
+| Lumière ambiante | Ciel bleu et gris, force 0,8 | Violette, force 0,95 |
+| Courbe de l'image | Filmique | Aucune : celle de Godot par défaut, linéaire |
+| Couleurs | Telles quelles | Saturation à 0,85 et contraste à 1,04 |
+| Brouillard et halo | Aucun | Un brouillard violet à partir de 60 m, et un halo léger |
+
+Le même fichier devrait donc paraître plus froid et moins coloré sur la carte que sur le plateau. Les lieux à part, comme les grottes ou le grand siège, ont encore leurs propres réglages. Pour juger la fidélité, le plus simple est d'ajouter la lumière de la carte au plateau, comme le choix « Du jeu » qui existe déjà dans l'arène. Ces écarts sont lus dans les réglages. Aucune image n'a été comparée.
+
+### La pose et les textures
 
 Le plateau cherche une animation de repos, sinon prend la première hors `RESET`, puis recadre le sujet après deux images s'il est animé. Le [réglage de rotation](../../scripts/bdd/data/galerie.json) est de 14 secondes par tour. Une vue prise dès l'ouverture et une autre prise en cours de geste peuvent donc différer.
 
@@ -22,7 +36,7 @@ Le plateau cherche une animation de repos, sinon prend la première hors `RESET`
 
 ## Vorndrak, un même corps sous plusieurs matières
 
-Le [catalogue à noter](../../scripts/bdd/data/modeles_a_noter.json) donne deux chemins, `dragon.glb` et `dragon_ferme.glb`. Pour le second, [l'import](../../assets/dragons/vorndrak/dragon_ferme.glb.import) indique la [matière d'origine](../../assets/dragons/vorndrak/peau.tres). La fenêtre charge ce fichier directement.
+Le [catalogue à noter](../../scripts/bdd/data/modeles_a_noter.json) donne deux chemins, `dragon.glb` et `dragon_ferme.glb`. Pour les deux, l'import ([ailes fermées](../../assets/dragons/vorndrak/dragon_ferme.glb.import), [ailes ouvertes](../../assets/dragons/vorndrak/dragon.glb.import)) indique la [matière d'origine](../../assets/dragons/vorndrak/peau.tres), celle de la peau « charbon ». La fenêtre charge ces fichiers directement, sans passer par l'habillage du jeu.
 
 Pour la vitrine du jeu, [l'étal](../../scripts/galerie/etal.gd) passe par [la fabrication du personnage](../../scripts/montrer.gd). Quand le corps sélectionné est celui de Vorndrak, sa [scène](../../assets/dragons/vorndrak/vorndrak.tscn) part du même `dragon_ferme.glb`, ajoute les yeux et leurs halos, puis [l'habillage](../../scripts/peau_vorndrak.gd) choisit la matière du corps. Le [dragon en vol](../../scripts/dragon.gd) appelle aussi cet habillage.
 
