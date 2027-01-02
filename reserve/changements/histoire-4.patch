@@ -1,0 +1,118 @@
+diff --git a/scripts/bdd/data/a_tester.json b/scripts/bdd/data/a_tester.json
+index 9f8faa464..5723db98a 100644
+--- a/scripts/bdd/data/a_tester.json
++++ b/scripts/bdd/data/a_tester.json
+@@ -17,24 +17,24 @@
+ 				{"id": "sauron", "fiche": "retour_du_sorcier", "texte": "Traverse le portail de Sauron, pour de vrai", "commande": "/lieu sorcier ouvert", "trace": "\\[lieu\\] sorcier : parti au combat"},
+ 				{"id": "siege", "fiche": "grand_siege", "texte": "Tiens le mur une nuit, sur la carte du siège", "trace": "\\[carte\\] /lieu siege"},
+ 				{"id": "necromancien", "fiche": "necromancien", "texte": "Abats le nécromancien avant ses squelettes"},
+-				{"id": "histoire_01", "texte": "Histoire 1 : Trois tas d'os", "commande": "/histoire 1", "trace": "\\[histoire\\] quête 1 finie"},
+-				{"id": "histoire_02", "texte": "Histoire 2 : La porte", "commande": "/histoire 2", "trace": "\\[histoire\\] quête 2 finie"},
+-				{"id": "histoire_03", "texte": "Histoire 3 : Le village vide", "commande": "/histoire 3", "trace": "\\[histoire\\] quête 3 finie"},
+-				{"id": "histoire_04", "texte": "Histoire 4 : Le phare", "commande": "/histoire 4", "trace": "\\[histoire\\] quête 4 finie"},
+-				{"id": "histoire_05", "texte": "Histoire 5 : Trois coups de cloche", "commande": "/histoire 5", "trace": "\\[histoire\\] quête 5 finie"},
+-				{"id": "histoire_06", "texte": "Histoire 6 : L'église noire", "commande": "/histoire 6", "trace": "\\[histoire\\] quête 6 finie"},
+-				{"id": "histoire_07", "texte": "Histoire 7 : Le cercle des orages", "commande": "/histoire 7", "trace": "\\[histoire\\] quête 7 finie"},
+-				{"id": "histoire_08", "texte": "Histoire 8 : Le chien de la porte", "commande": "/histoire 8", "trace": "\\[histoire\\] quête 8 finie"},
+-				{"id": "histoire_09", "texte": "Histoire 9 : Le roi sans couronne", "commande": "/histoire 9", "trace": "\\[histoire\\] quête 9 finie"},
+-				{"id": "histoire_10", "texte": "Histoire 10 : Les dix vagues", "commande": "/histoire 10", "trace": "\\[histoire\\] quête 10 finie"},
+-				{"id": "histoire_11", "texte": "Histoire 11 : La nuit du grand siège", "commande": "/histoire 11", "trace": "\\[histoire\\] quête 11 finie"},
+-				{"id": "histoire_12", "texte": "Histoire 12 : Le visiteur", "commande": "/histoire 12", "trace": "\\[histoire\\] quête 12 finie"},
+-				{"id": "histoire_13", "texte": "Histoire 13 : La dame du lac", "commande": "/histoire 13", "trace": "\\[histoire\\] quête 13 finie"},
+-				{"id": "histoire_14", "texte": "Histoire 14 : Vorndrak", "commande": "/histoire 14", "trace": "\\[histoire\\] quête 14 finie"},
+-				{"id": "histoire_15", "texte": "Histoire 15 : Celle qui attendait", "commande": "/histoire 15", "trace": "\\[histoire\\] quête 15 finie"},
+-				{"id": "histoire_16", "texte": "Histoire 16 : Les cinq prisonniers", "commande": "/histoire 16", "trace": "\\[histoire\\] quête 16 finie", "retour": "/phase 0"},
+-				{"id": "histoire_17", "texte": "Histoire 17 : Morvan", "commande": "/histoire 17", "trace": "\\[histoire\\] quête 17 finie", "retour": "/phase 0"},
+-				{"id": "histoire_18", "texte": "Histoire 18 : Le Nord s'endort", "commande": "/histoire 18", "trace": "\\[histoire\\] quête 18 finie"},
++				{"id": "histoire_01", "texte": "Histoire 1 : Trois tas d'os", "commande": "/histoire 1", "trace": "\\[histoire\\] quête 1 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_02", "texte": "Histoire 2 : La porte", "commande": "/histoire 2", "trace": "\\[histoire\\] quête 2 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_03", "texte": "Histoire 3 : Le village vide", "commande": "/histoire 3", "trace": "\\[histoire\\] quête 3 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_04", "texte": "Histoire 4 : Le phare", "commande": "/histoire 4", "trace": "\\[histoire\\] quête 4 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_05", "texte": "Histoire 5 : Trois coups de cloche", "commande": "/histoire 5", "trace": "\\[histoire\\] quête 5 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_06", "texte": "Histoire 6 : L'église noire", "commande": "/histoire 6", "trace": "\\[histoire\\] quête 6 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_07", "texte": "Histoire 7 : Le cercle des orages", "commande": "/histoire 7", "trace": "\\[histoire\\] quête 7 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_08", "texte": "Histoire 8 : Le chien de la porte", "commande": "/histoire 8", "trace": "\\[histoire\\] quête 8 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_09", "texte": "Histoire 9 : Le roi sans couronne", "commande": "/histoire 9", "trace": "\\[histoire\\] quête 9 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_10", "texte": "Histoire 10 : Les dix vagues", "commande": "/histoire 10", "trace": "\\[histoire\\] quête 10 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_11", "texte": "Histoire 11 : La nuit du grand siège", "commande": "/histoire 11", "trace": "\\[histoire\\] quête 11 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_12", "texte": "Histoire 12 : Le visiteur", "commande": "/histoire 12", "trace": "\\[histoire\\] quête 12 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_13", "texte": "Histoire 13 : La dame du lac", "commande": "/histoire 13", "trace": "\\[histoire\\] quête 13 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_14", "texte": "Histoire 14 : Vorndrak", "commande": "/histoire 14", "trace": "\\[histoire\\] quête 14 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_15", "texte": "Histoire 15 : Celle qui attendait", "commande": "/histoire 15", "trace": "\\[histoire\\] quête 15 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_16", "texte": "Histoire 16 : Les cinq prisonniers", "commande": "/histoire 16", "trace": "\\[histoire\\] quête 16 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_17", "texte": "Histoire 17 : Morvan", "commande": "/histoire 17", "trace": "\\[histoire\\] quête 17 finie", "retour": "/histoire_fin"},
++				{"id": "histoire_18", "texte": "Histoire 18 : Le Nord s'endort", "commande": "/histoire 18", "trace": "\\[histoire\\] quête 18 finie", "retour": "/histoire_fin"},
+ 				{"id": "orages", "fiche": "cercle_des_orages", "texte": "Plante une lance près du gardien des orages"},
+ 				{"id": "garm", "fiche": "essai_garm", "texte": "Enroule la chaîne de Garm autour des pierres"},
+ 				{"id": "dragons", "fiche": "duel_dragons", "texte": "Fais charger Cethiel dans un rocher", "trace": "\\[duel\\] roche de Cethiel ouverte"},
+diff --git a/scripts/bdd/data/chat_lisible.json b/scripts/bdd/data/chat_lisible.json
+index b444155d9..24bd9d8f9 100644
+--- a/scripts/bdd/data/chat_lisible.json
++++ b/scripts/bdd/data/chat_lisible.json
+@@ -47,9 +47,10 @@
+ 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
+ 		"stop": {"famille": "combats", "exemple": "/stop"},
+ 		"nuit": {"famille": "combats", "exemple": "/nuit belier", "groupe": "lieu", "mots": {"nuit": "/nuit {suite}"}, "phrase": "au grand siège : la nuit repart de ce moment"},
+-		"histoire": {"famille": "deplacer", "exemple": "/histoire 5", "systeme": "histoire", "phrase": "au début d'une quête de l'histoire, avec le niveau et la mémoire du monde qui vont avec"},
+-		"histoire_choix": {"famille": "reglages", "exemple": "/histoire_choix emmene", "systeme": "histoire", "phrase": "choisit à la place du joueur, à une étape de choix de l'histoire"},
+-		"histoire_passer": {"famille": "reglages", "exemple": "/histoire_passer", "systeme": "histoire", "phrase": "l'étape en cours de l'histoire est faite"},
++		"histoire": {"famille": "deplacer", "exemple": "/histoire 5", "groupe": "lieu", "mots": {"histoire": "/histoire {suite}"}, "systeme": "histoire", "phrase": "au début d'une quête de l'histoire, avec le niveau et la mémoire du monde qui vont avec"},
++		"histoire_choix": {"famille": "reglages", "exemple": "/histoire_choix emmene", "groupe": "technique", "systeme": "histoire", "phrase": "choisit à la place du joueur, à une étape de choix de l'histoire"},
++		"histoire_passer": {"famille": "reglages", "exemple": "/histoire_passer", "groupe": "technique", "systeme": "histoire", "phrase": "l'étape en cours de l'histoire est faite"},
++		"histoire_fin": {"famille": "deplacer", "exemple": "/histoire_fin", "groupe": "lieu", "systeme": "histoire", "phrase": "finit l'essai d'une quête : ton héros revient, comme avant"},
+ 		"degats": {"famille": "personnage", "exemple": "/degats 1000", "groupe": "heros", "mots": {"degats": "/degats {suite}"}, "systeme": "regle_degats"},
+ 		"degats_tableau": {"famille": "combats", "exemple": "/degats_tableau 30", "groupe": "technique", "systeme": "regle_degats"},
+ 		"phase": {"famille": "boss", "au_sol": true, "exemple": "/phase 1", "systeme": "boss_final", "phrase": "boss final : se battre à partir de cette phase (1 à 6) ; 0 arrête l'essai"},
+diff --git a/scripts/bdd/data/essai/histoire/08_le_chien_de_la_porte.json b/scripts/bdd/data/essai/histoire/08_le_chien_de_la_porte.json
+index 7897f5e2c..1770c1162 100644
+--- a/scripts/bdd/data/essai/histoire/08_le_chien_de_la_porte.json
++++ b/scripts/bdd/data/essai/histoire/08_le_chien_de_la_porte.json
+@@ -32,5 +32,8 @@
+ 	"memoire": {},
+ 	"donne": {},
+ 	"passe": "Garm est mort. La sœur d'Isaure a montré ta main gauche. La porte s'est refermée.",
+-	"a_tester": {}
++	"a_tester": {
++		"commande": "/garm",
++		"retour": "/lieu chateau"
++	}
+ }
+diff --git a/scripts/bdd/data/essai/histoire/09_le_roi_sans_couronne.json b/scripts/bdd/data/essai/histoire/09_le_roi_sans_couronne.json
+index 8bcb6453c..b7a452237 100644
+--- a/scripts/bdd/data/essai/histoire/09_le_roi_sans_couronne.json
++++ b/scripts/bdd/data/essai/histoire/09_le_roi_sans_couronne.json
+@@ -38,5 +38,7 @@
+ 	},
+ 	"donne": {},
+ 	"passe": "Le roi suppliait qu'on lui laisse sa couronne. Tant qu'il la gardait, son armée dormait.",
+-	"a_tester": {}
++	"a_tester": {
++		"commande": "/lieu tumulus"
++	}
+ }
+diff --git a/scripts/bdd/data/essai/histoire/LISEZMOI.md b/scripts/bdd/data/essai/histoire/LISEZMOI.md
+index c65ea9765..fd6a85b59 100644
+--- a/scripts/bdd/data/essai/histoire/LISEZMOI.md
++++ b/scripts/bdd/data/essai/histoire/LISEZMOI.md
+@@ -114,12 +114,17 @@ Des faits « genre:sujet » → valeur, propres au héros (`Joueur.histoire`, `m
+ 
+ ## Essayer
+ 
+-- Liste « À tester » : une ligne par quête, qui mène à son début (`/histoire N`) : ce qui précède est
+-  fait par le chemin ordinaire (la première option de chaque choix), la mémoire avec, et le héros est
+-  mis au niveau de la fiche.
++- Liste « À tester » : une ligne par quête, qui mène à son début (`/histoire N`) avec un **héros
++  d'essai**, à part : neuf, du niveau de la fiche, équipé (`a_tester.rarete`, sinon selon l'acte), avec
++  la mémoire d'avant (la première option de chaque choix). **Un essai ne change jamais la vraie
++  partie** : elle est gardée, rien ne s'écrit pendant l'essai, mourir ne coûte rien, et `/histoire_fin`
++  (ou la mort) rend le vrai héros, à sa place, octet par octet (`essai_de_quete.gd`).
++  `a_tester.retour` : la commande qui défait `a_tester.commande` en sortant (« /phase 0 », « /lieu chateau »
++  au retour de chez Garm). Une carte qui se rouvre pendant l'essai le finit : elle relit la vraie partie.
+ - `/histoire_passer` : l'étape en cours est faite. `/histoire_choix emmene` : choisir une option.
+ - Le journal de partie note `[histoire] quête N commencée`, `étape …`, `dit : …`, `choix …`, `quête N finie`.
+-- Tests : `test_histoire` (les dix-huit d'un bout à l'autre, sauver et recharger, mourir).
++- Tests : `test_histoire` (les dix-huit d'un bout à l'autre, sauver et recharger, mourir),
++  `test_essai_de_quete` (la vraie partie ne change pas).
+ 
+ ## Le code
+ 
