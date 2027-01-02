@@ -1,0 +1,5 @@
+{"sujets": [
+	{"nom": "accueil", "scene": "scenes/accueil.tscn", "images": 30},
+	{"nom": "coffre", "scene": "scenes/coffre.tscn", "images": 20, "vues": ["face:0,1.2,3:0,0.4,0:50", "cote:3,1.2,0:0,0.4,0:50", "haut:0,4,0.01:0,0,0:50"]},
+	{"nom": "chateau", "scene": "scenes/chateau.tscn", "images": 30, "vues": ["loin:0,30,90:0,5,0:60", "haut:0,120,1:0,0,0:60", "trois_quarts:70,35,70:0,5,0:60"]}
+]}

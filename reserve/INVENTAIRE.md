@@ -150,3 +150,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/serveur/test_import_partage.py`, `outils/serveur/test_lots.py`.
 - **Changements** : `reserve/changements/tests-efficaces-lots-2.patch` (96 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## tests-efficaces-photos
+- **Quoi** : photos des pilotes.
+- **D'où** : `chantier-tests-efficaces-photos`, commit f4e651f6931ebd094c814f149040766e28a33e23.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/photos/exemple.json`, `outils/photos/photographier.py`, `outils/photos/pilotes.gd`, `outils/photos/pilotes.py`, `outils/photos/planche.gd`.
