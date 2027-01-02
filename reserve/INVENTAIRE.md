@@ -118,3 +118,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/mesure_poursuites_porte_ouest.gd`, `scripts/arete_cachee.gd`.
 - **Changements** : `reserve/changements/petits-restes-arete-des-socles.patch` (141 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## essai-passe-chemin-7
+- **Quoi** : même panne des arêtes, autre réunion.
+- **D'où** : `essai-passe-chemin-7`, commit 2e65472eae33f5ab27423fa5f082c1d85bfe3bad.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/essai-passe-chemin-7/scripts/arete_cachee.gd`.
+- **Changements** : `reserve/changements/essai-passe-chemin-7.patch` (103 lignes). À relire et reposer à la main, pas à appliquer tel quel.
