@@ -8,6 +8,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 USC Cinema / Sunset Editorial
 - tambour_geant_coup, tambour_geant_annonce, tambour_geant_boucle : « R29-58 Huge Drum or Fantasy Footsteps », https://archive.org/details/Red_Library_Sci-Fi
 - gobelins_cri_1 à 6, gobelins_foule_boucle : « Wild men growl and fight », https://archive.org/details/SSE_Library_CARTOON
+- gobelins_hurlement : dix-huit voix faites avec gobelins_cri_1 à 6, donc le même enregistrement CC0, mélangées par outils/mines_decor/hurlement.py
 - troll_grognement_1 à 6, troll_grognement_court_1 et 2 : « Monster Growls and roars; slowed animal growl », https://archive.org/details/SSE_Library_CREATURES
 - troll_voix_1 à 3 : « R01-06 Big Animal Growling Performed by Human », https://archive.org/details/Red_Library_Animals_Misc
 - demon_feu_1 à 4 : « Dragon spits fire; breathy roar; gas jet », https://archive.org/details/SSE_Library_CREATURES

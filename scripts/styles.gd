@@ -462,6 +462,14 @@ static func niveaux(source: String) -> Array:
 	return table_des_sorts()[source]["niveaux"]
 
 
+## Le niveau où arrive chacun des trois sorts d'une [param source], « arme » ou « tenue » :
+## l'ordre de leur liste. Une carte où l'on choisit sa tenue au réveil les donne plus tôt.
+static func niveaux(source: String) -> Array:
+	if Catalogue.systeme_actif("reveil_blanc"):
+		return reglages()["niveaux_au_reveil"][source]
+	return reglages()["sorts"][source]["niveaux"]
+
+
 ## Les six sorts de cette arme et de cette tenue à ce [param niveau], "" pour ceux qui
 ## ne sont pas encore appris. Sans regarder s'il a un bouclier à lever.
 static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:

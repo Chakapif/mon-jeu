@@ -43,6 +43,23 @@ static func attaquants(numero: int) -> int:
 	return mini(int(fiche["attaquants"]) + de_plus, int(fiche["attaquants_max"]))
 
 
+## Le coup d'un ennemi quand [param ensemble] ennemis touchent le héros (foule_qui_presse.gd).
+## [param avant] : ce que rend coup(). Chacun frappe un peu moins fort qu'à trois, mais
+## l'ensemble monte avec chaque ennemi de plus, et ne descend jamais sous l'ancienne règle.
+static func coup_de_foule(avant: float, numero: int, ensemble: int, rythme: float, vie_max: int) -> float:
+	var fiche: Dictionary = Assaut.reglages()["foule_qui_presse"]["coups"]
+	var fois: Array = fiche["fois"]
+	var combien := maxi(ensemble, 1)
+	var partage := float(fiche["partage"])
+	var voulu := avant * float(fois[clampi(numero, 1, fois.size()) - 1]) \
+		* pow(minf(1.0, float(fiche["plein_jusqu_a"]) / combien), partage)
+	var par_seconde := combien * rythme / CADENCE
+	var au_plus_vite := maxf(float(fiche["au_plus_vite_s"]) \
+		* pow(float(fiche["de_moins_par_vague"]), maxi(numero - 11, 0)), float(fiche["au_plus_vite_min_s"]))
+	var comme_avant := avant * pow(minf(1.0, float(attaquants(numero)) / combien), partage) / rythme
+	return maxf(minf(voulu, vie_max / (par_seconde * au_plus_vite)), comme_avant)
+
+
 ## Combien de tireurs peuvent viser ou tirer en même temps, parmi ceux qui frappent.
 static func tirs_a_la_fois() -> int:
 	return int(Assaut.reglages()["tirs"]["a_la_fois"])

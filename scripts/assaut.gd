@@ -291,7 +291,8 @@ static func vie_de(numero: int) -> float:
 ## L'expérience et le butin d'un ennemi : plus il y en a, moins chacun rapporte.
 static func part_de_recompense(numero: int) -> float:
 	var parts: Array = reglages()["renfort"]["part_de_recompense"]
-	return float(parts[clampi(numero, 1, parts.size()) - 1])
+	var fois: Array = reglages()["recompense_x"]
+	return float(parts[clampi(numero, 1, parts.size()) - 1]) * float(fois[clampi(numero, 1, fois.size()) - 1])
 
 
 ## Les chances de chaque couleur, total 100 : de « depart » à « arrivee ».

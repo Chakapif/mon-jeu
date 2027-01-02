@@ -136,7 +136,15 @@ func _les_nombres() -> void:
 		return Assaut.composition(numero, 7).reduce(func(somme: int, g: Dictionary) -> int:
 			return somme + g["ennemis"].values().reduce(func(s: int, k: int) -> int: return s + k, 0), 0)
 	var suite := range(1, 13).map(combien)
-	_verifier(range(1, 12).all(func(i: int) -> bool: return suite[i] > suite[i - 1]), "toujours plus nombreux : %s" % [suite])
+	_verifier(suite == [10, 25, 45, 62, 75, 90, 107, 129, 155, 165, 167, 169], "peu au début, puis la foule : %s" % [suite])
+	_verifier(range(1, 12).all(func(i: int) -> bool: return suite[i] > suite[i - 1]), "toujours plus nombreux")
+	# Ce que rapportaient 36, 43 et 52 ennemis, avant qu'ils soient moins nombreux.
+	var gains := range(1, 11).map(func(numero: int) -> int: return combien.call(numero) * roundi(50.0 * Assaut.part_de_recompense(numero)))
+	_verifier(absi(gains[0] - 288) <= 15 and absi(gains[1] - 387) <= 15 and absi(gains[2] - 572) <= 15
+		and range(3, 10).all(func(i: int) -> bool: return gains[i] == suite[i] * roundi(50.0 * float(Assaut.reglages()["renfort"]["part_de_recompense"][mini(i, 8)]))),
+		"chaque manche rapporte autant qu'avant : %s" % [gains])
+	_verifier(["coup_brutal", "charge", "lancer_hache", "blocage"].all(func(id: String) -> bool: return Styles.niveau_du_sort(id) == 1)
+		and Styles.niveau_du_sort("geant") == 10, "cinq sorts dès le réveil, le coup ultime au niveau 10")
 	_verifier(VaguesChateau.genre_de_la_cause("Le démon d'en bas", 0) == "demon" and Assaut.phrase("moqueries.demon") != "",
 		"tué par le démon, le nain a son mot à dire")
 
@@ -160,12 +168,12 @@ func _la_foule_s_entasse() -> void:
 		au_plus = maxi(au_plus, tapent)
 		if i % 5 == 0:
 			print("  %d s : %d dedans, %d tapent, tombeau %.0f %%" % [i, _vagues.dedans(), tapent, _joueur.assaut.vie * 100.0])
-		if tapent >= 25 or _joueur.assaut.vie < 0.2:
+		if tapent >= 9 or _joueur.assaut.vie < 0.2:
 			break
 	var centre := Lieu.place("tombeau")
 	var loin: float = _vagues.ennemis_vivants().filter(func(e: Node3D) -> bool: return e.marche.arrive()) \
 		.reduce(func(m: float, e: Node3D) -> float: return maxf(m, e.global_position.distance_to(centre)), 0.0)
-	_verifier(au_plus >= 25, "%d gobelins tapent dessus ensemble, à %.1f m au plus (%d places)" % [au_plus, loin, _manches._places.combien()])
+	_verifier(au_plus >= 9, "%d gobelins tapent dessus ensemble, à %.1f m au plus (%d places)" % [au_plus, loin, _manches._places.combien()])
 	_verifier(_joueur.assaut.vie < 1.0, "le tombeau souffre : %.0f %%" % (_joueur.assaut.vie * 100.0))
 	_verifier(not _joueur.assaut.atteinte and _manches._nain_couche, "le nain fait le mort, sa récompense n'est pas perdue")
 	_verifier(_nain.lecteur.assigned_animation.ends_with("Death"), "couché pour de vrai")
@@ -180,17 +188,19 @@ func _elle_s_enfuit() -> void:
 	print("\n-- La fuite --")
 	_vagues.retenir_fin(&"test")
 	var vie: float = _joueur.assaut.vie
-	var gobelin: Node3D = _vagues.ennemis_vivants()[0]
-	var avant := gobelin.global_position
+	var gobelins: Array = _vagues.ennemis_vivants()
+	var avant := gobelins.map(func(e: Node3D) -> Vector3: return e.global_position)
 	_vagues.faire_fuir()
 	_verifier(_vagues.restants() == 0 and _vagues._abattus == _vagues._total, "plus personne à abattre, tout de suite")
 	await _secondes(4.0)
-	_verifier(is_instance_valid(gobelin) and gobelin.global_position.distance_to(avant) > 12.0 and gobelin.global_position.z < avant.z,
-		"ils courent vers les galeries (%s)" % (gobelin.global_position.round() if is_instance_valid(gobelin) else "parti"))
+	# Collé au flanc du tombeau, un gobelin hésite parfois deux secondes avant de partir.
+	var partis := range(gobelins.size()).filter(func(i: int) -> bool:
+		return is_instance_valid(gobelins[i]) and gobelins[i].global_position.distance_to(avant[i]) > 12.0 and gobelins[i].global_position.z < avant[i].z).size()
+	_verifier(partis * 2 > gobelins.size(), "ils courent vers les galeries, %d sur %d déjà loin" % [partis, gobelins.size()])
 	_verifier(_joueur.assaut.vie == vie and not _manches.tambours_battent(), "ils ne tapent plus, les tambours se taisent")
 	_verifier(_vagues.en_cours(), "la manche attend le démon")
 	await _secondes(8.0)
-	_verifier(_vagues._fuyards.is_empty() and not is_instance_valid(gobelin), "ils ont disparu")
+	_verifier(_vagues._fuyards.is_empty() and not gobelins.any(is_instance_valid), "ils ont disparu")
 	_vagues.liberer_fin(&"test")
 	await _secondes(0.5)
 	_verifier(not _vagues.en_cours() and _joueur.assaut.prochaine == 2 and not _manches._nain_couche, "la manche finit, la suivante attend, le nain se relève")

@@ -5,13 +5,16 @@ extends "res://scripts/elephant.gd"
 ## Tout son comportement est celui de l'éléphant de guerre (elephant.gd) : il cherche le héros
 ## partout dehors, annonce une charge en ligne droite, bouscule tout, et reste sonné s'il
 ## percute une colonne ou un mur. Deux archers tirent depuis ses épaules et sautent à terre à
-## sa mort. Ici, seulement ce que son corps a de différent : debout sur deux jambes, sans
-## nacelle, et avec d'autres os.
+## sa mort. Ici, ce que son corps a de différent : debout sur deux jambes, sans nacelle, et
+## avec d'autres os. Et il n'annonce pas de charge sur un héros que la foule a renversé.
 
 const PORTE_ARCHER := "res://scenes/mines/ennemis_archer_porte.tscn"
 const TETE := "Head"
 const EPAULES := "Body"
 const BARRE_M := 7.3  # sa barre de vie, au-dessus des archers
+
+## () -> bool, juste avant d'annoncer une charge.
+var peut_charger := Callable()
 
 var _squelette: Skeleton3D
 
@@ -46,6 +49,11 @@ func _tourner_les_etoiles(delta: float) -> void:
 	if _etoiles != null:
 		_etoiles.rotate_y(delta * 5.0)
 		_etoiles.global_position = _tete() + Vector3.UP * HAUTEUR_ETOILES
+
+
+func charger(direction: Vector3, distance: float) -> void:
+	if not peut_charger.is_valid() or peut_charger.call():
+		super(direction, distance)
 
 
 func _faire_monter_les_archers() -> void:

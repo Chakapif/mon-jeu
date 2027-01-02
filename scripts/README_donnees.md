@@ -909,6 +909,24 @@ Système `herse` (la seule Jeanzantest) : la herse de la porte du château. Dur�
 foule qui l'use au plus vite, place et distances : `herse.json`. Sons : `herse_tombe`,
 `herse_coup` et `herse_casse`.
 
+Système `foule_qui_presse` (les mines ; Jeanzantest a le droit de l'allumer) : la foule d'une
+vague agrippe le héros, le renverse et devient féroce (`scripts/foule_qui_presse.gd`). Réglages :
+`assauts.json`, clé `foule_qui_presse`. La force de ses coups : `Danger.coup_de_foule()`.
+Le script ne montre rien : il émet un signal à chaque moment (`bientot_agrippe`, `agrippe`,
+`libere`, `alerte`, `renverse`, `releve`, `feroce`, `calme`). `scripts/foule_signes.gd` les écoute :
+textes, cercle rouge, bras tendus, yeux, touches allumées, sons, cause de la mort. Réglages : clé
+`signes`. Sons : `foule_grogne`, `foule_feroce`, `foule_hurle`, à écrire dans les sons de la carte.
+Yeux : clé `yeux` des `habits` (`mines/assauts_ennemis.json`).
+Tant qu'il est là, le bruit d'un coup et la secousse passent une fois par dixième de seconde
+(`scripts/coups_groupes.gd`). Ailleurs, chaque coup garde les siens.
+Éteint, les vagues frappent comme avant, huit à la fois.
+
+`recompense_x` (`assauts.json`) multiplie l'expérience et le butin de chaque ennemi, vague par
+vague : une carte qui en envoie moins au début garde la même récompense.
+
+Système `reveil_blanc` : cinq sorts dès le niveau 1, le coup ultime au niveau 10
+(`niveaux_au_reveil`, dans `styles.json`). Éteint, ils arrivent un par un.
+
 `mur_de_feu_hauteur_m` (`reglages.json`) : jusqu'où le mur de feu du dragon vert brûle,
 monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui reste aussi la
 hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se

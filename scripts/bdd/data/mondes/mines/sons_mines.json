@@ -2,6 +2,7 @@
 	"_": "Les sons des mines, par-dessus scripts/bdd/data/sons.json, évènement par évènement (sons.gd, ouvrir_la_carte). Choisis par la personne le 30/12 : docs/conception/2026-12-30-mines-modeles-decor-et-sons.md. Les fichiers sont tous à la même force : volume_db dit seulement ce qui doit passer devant.",
 	"_herse": "La porte du tombeau garde les évènements de la herse : herse_tombe quand elle se ferme, herse_coup quand on l'enfonce, herse_casse quand elle vole en éclats.",
 	"_coup_annonce": "Le troll qui lève sa massue. Le démon a les siens : demon_annonce, demon_choc, demon_feu.",
+	"_foule_hurle": "Toute la foule ensemble, juste avant de renverser le héros (foule_signes.gd). Sur « Master » : les autres sons baissent pendant ce temps, pas lui.",
 	"_ambiance_foret": "La boucle qui joue tout le temps : ici, une vraie grotte. caverne, foule_des_mines et musique_du_demon sont montées par scripts/mines/lieu_sons.gd.",
 	"evenements": {
 		"tambour_annonce": {"fichiers": ["res://assets/sons/mines/tambour_geant_annonce.ogg", "res://assets/sons/mines/tambours_annonce.ogg"], "volume_db": 2, "hauteur": 0},
@@ -13,6 +14,9 @@
 		"coup_annonce": {"fichiers": ["res://assets/sons/mines/troll_grognement_2.ogg", "res://assets/sons/mines/troll_grognement_3.ogg", "res://assets/sons/mines/troll_grognement_4.ogg", "res://assets/sons/mines/troll_grognement_court_1.ogg", "res://assets/sons/mines/troll_grognement_court_2.ogg", "res://assets/sons/mines/troll_voix_1.ogg", "res://assets/sons/mines/troll_voix_2.ogg", "res://assets/sons/mines/troll_voix_3.ogg"], "volume_db": 2, "hauteur": 0.05, "portee": 45},
 		"troll_gronde": {"fichiers": ["res://assets/sons/mines/troll_grognement_1.ogg", "res://assets/sons/mines/troll_grognement_5.ogg", "res://assets/sons/mines/troll_grognement_6.ogg"], "volume_db": -3, "hauteur": 0.05, "portee": 60},
 		"gobelin_crie": {"fichiers": ["res://assets/sons/mines/gobelins_cri_1.ogg", "res://assets/sons/mines/gobelins_cri_2.ogg", "res://assets/sons/mines/gobelins_cri_3.ogg", "res://assets/sons/mines/gobelins_cri_4.ogg", "res://assets/sons/mines/gobelins_cri_5.ogg", "res://assets/sons/mines/gobelins_cri_6.ogg"], "volume_db": -3, "hauteur": 0.08, "portee": 50},
+		"foule_grogne": {"fichiers": ["res://assets/sons/mines/troll_grognement_court_1.ogg", "res://assets/sons/mines/troll_grognement_court_2.ogg"], "volume_db": -1, "hauteur": 0.08, "ton": 1.5},
+		"foule_feroce": {"fichiers": ["res://assets/sons/mines/gobelins_cri_2.ogg", "res://assets/sons/mines/gobelins_cri_5.ogg"], "volume_db": 2, "hauteur": 0.04, "ton": 0.8},
+		"foule_hurle": {"fichiers": ["res://assets/sons/mines/gobelins_hurlement.ogg"], "bus": "Master", "volume_db": 3, "hauteur": 0},
 		"ennemi_mort": {"fichiers": ["res://assets/sons/mines/gobelins_cri_3.ogg", "res://assets/sons/mines/gobelins_cri_4.ogg", "res://assets/sons/mines/gobelins_cri_6.ogg"], "volume_db": -8, "hauteur": 0.1, "ton": 1.2, "portee": 35},
 		"ennemi_touche": {"fichiers": ["res://assets/sons/kenney_rpg/chop.ogg"], "volume_db": -14, "hauteur": 0.1, "ton": 0.8, "portee": 30},
 		"rugissement": {"fichiers": ["res://assets/sons/mines/demon_rugissement_1.ogg", "res://assets/sons/mines/demon_rugissement_2.ogg", "res://assets/sons/mines/demon_rugissement_3.ogg", "res://assets/sons/mines/demon_rugissement_4.ogg"], "volume_db": 6, "hauteur": 0.03, "portee": 140},

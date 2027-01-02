@@ -7,14 +7,15 @@
 		"arrivent": "Ils arrivent %s", "reprise": "Ils t'ont attendu.",
 		"chateau": "Tombeau", "entres": "Ils sont dans le tombeau ! Le nain fait le mort.", "boss_vaincu": "Démon d'en bas éteint", "tombe": "Le tombeau est en miettes",
 		"cachee": "Le nain s'est caché dans le tombeau. Plus de récompense pour cette manche.",
-		"foule": "une foule de %d gobelins", "autour": ", avec %d gobelins autour de toi"
+		"foule": "une foule de %d gobelins", "autour": ", avec %d gobelins autour de toi",
+		"renverse": "Renversé par %s", "agrippe": "Agrippé par %s", "acheve": ", achevé par : %s"
 	},
 	"_fin": "Comme ailleurs. causes : un mot de ce qui a tué le héros -> la moquerie du nain (nain.json, « moqueries »).",
 	"fin": { "rayon_foule_m": 8, "foule_des": 5, "court_s": 300, "causes": { "démon": "demon" } },
 	"_entassement": "Autour du tombeau (scripts/mines/manches_places.gd). au_bord_m : du premier rang à la pierre. Passé la porte, un gobelin ne regarde plus le héros que de tout près, ou frappé : il va prendre sa place et tape.",
 	"entassement": { "rangs": 3, "au_bord_m": 0.6, "entre_rangs_m": 0.9, "entre_voisins_m": 0.9 },
 	"_tambours": "Ils annoncent la manche (un long son, le temps de coups_d_annonce), puis battent au loin. entre_coups_s : le rythme, qui recommence. silence_s : la pause entre deux rythmes, silence_presse_s quand « foule » gobelins sont dans le tombeau.",
-	"tambours": { "coups_d_annonce": 12, "entre_coups_s": [0.4, 0.4, 0.9], "silence_s": 3.5, "silence_presse_s": 0.0, "foule": 25 },
+	"tambours": { "coups_d_annonce": 12, "entre_coups_s": [0.4, 0.4, 0.9], "silence_s": 3.5, "silence_presse_s": 0.0, "foule": 10 },
 	"_sans_fin": "Comme Jeanzantest, sauf « nombre » : la dixième manche existe ici, et la onzième doit être plus grosse qu'elle.",
 	"sans_fin": {
 		"des": 11,
@@ -29,10 +30,12 @@
 	},
 	"_boss": "Vide : pas de combat au lac. Le démon vient après la manche 10 (assauts_demon.json).",
 	"boss": {},
+	"_recompense_x": "Les trois premières manches ont moins de gobelins : chacun rapporte plus, et la manche donne autant qu'avant.",
+	"recompense_x": [3.6, 1.7, 1.15, 1.0],
 	"vagues": {
-		"1": { "duree_s": 12, "ennemis": { "gobelin_des_mines": 36 } },
-		"2": { "duree_s": 14, "ennemis": { "gobelin_archer": 6, "gobelin_rapide": 6, "gobelin_des_mines": 31 } },
-		"3": { "duree_s": 26, "ennemis": { "troll": 1, "gobelin_tetu": 4, "gobelin_archer": 9, "gobelin_des_mines": 38 } },
+		"1": { "duree_s": 12, "ennemis": { "gobelin_des_mines": 10 } },
+		"2": { "duree_s": 14, "ennemis": { "gobelin_archer": 3, "gobelin_rapide": 4, "gobelin_des_mines": 18 } },
+		"3": { "duree_s": 26, "ennemis": { "troll": 1, "gobelin_tetu": 3, "gobelin_archer": 8, "gobelin_des_mines": 33 } },
 		"4": { "duree_s": 30, "ennemis": { "gobelin_rapide": 50, "gobelin_des_mines": 12 } },
 		"5": { "duree_s": 32, "ennemis": { "troll": 1, "grand_troll": 1, "gobelin_tetu": 4, "gobelin_archer": 10, "gobelin_rapide": 9, "gobelin_des_mines": 50 } },
 		"6": { "duree_s": 42, "ennemis": { "troll": 2, "gobelin_tetu": 22, "gobelin_archer": 14, "gobelin_des_mines": 52 } },

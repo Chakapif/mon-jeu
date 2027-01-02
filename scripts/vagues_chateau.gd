@@ -29,6 +29,8 @@ const BordDeVieBasse := preload("res://scripts/bord_de_vie_basse.gd")
 const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
 const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
+const FouleQuiPresse := preload("res://scripts/foule_qui_presse.gd")
+const FouleSignes := preload("res://scripts/foule_signes.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
 const SortieDeTerre := preload("res://scripts/sortie_de_terre.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
@@ -46,6 +48,8 @@ const RYTHME_S := 0.25
 const FUITE_M_S := 8.0
 const FUITE_S := [7.0, 10.0]  # au plus tôt, au plus tard : ils ont disparu
 const SOUS_LE_SOL := -3.0
+const AVANT_LA_MASSE_S := 0.18
+const APRES_LA_MASSE_S := 0.5
 
 ## Une carte où la foule s'entasse sur ce qu'on défend la pose avant la première vague
 ## (mines/manches.gd) : (ennemi, points, rang de la porte, têtu, côté) -> sa marche. Alors
@@ -66,6 +70,8 @@ var _tirs := {}          # tireur qui vise ou vient de tirer -> pareil
 var _avant_le_tir := 0.0
 var _avant_le_suivant := 0.0  # secondes avant qu'un autre puisse frapper
 var _rythme := 0.0
+var _foule: FouleQuiPresse    # null sans le système « foule_qui_presse »
+var _signes: FouleSignes      # ce qu'on en voit et entend, null aussi
 var _barre: BarreBoss
 var _luthien: Node3D
 var _sous_titre: Label
@@ -100,6 +106,11 @@ func _ready() -> void:
 	add_child(FouleDansLaCour.new(_barre, dans_la_cour))
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))
+	if Catalogue.systeme_actif("foule_qui_presse"):
+		_foule = FouleQuiPresse.new(self, _joueur)
+		add_child(_foule)
+		_signes = FouleSignes.new(_foule, self, _joueur)
+		add_child(_signes)
 	add_child(Fleches.new(_a_montrer, _joueur))
 	if Catalogue.systeme_actif("commande_restart"):
 		add_child(CommandeRestart.new(self))
@@ -588,6 +599,8 @@ func _creer(paquet: Dictionary, garde := [], sortie: SortieDeTerre = null) -> vo
 	_enroler(ennemi, id)
 	if "equipage" in ennemi:
 		ennemi.equipage.map(_regler_a_bord)
+	if _foule != null and "peut_charger" in ennemi:
+		ennemi.peut_charger = _foule.laisse_lever_une_masse
 	paquet["membres"].append(ennemi)
 	if sortie != null and ennemi.has_method("sortir"):
 		ennemi.sortir()
@@ -824,11 +837,34 @@ func _en_ultime() -> bool:
 	return pouvoirs != null and pouvoirs.ultimes.en_cours() != ""
 
 
+## Avec « foule_qui_presse », tous ceux qui le touchent frappent, chacun à son rythme et
+## jamais deux au même instant. Autour de l'instant où une masse retombe sur le héros,
+## personne : il a le temps de comprendre et de sortir.
+func _prendre_une_place(ennemi: Node3D) -> bool:
+	if _foule == null:
+		return _prendre_une_place_comptee(ennemi)
+	if ennemi.coup_leve != null:
+		return _foule.laisse_lever_une_masse() and _hache_retombe_dans() == INF
+	if _avant_le_suivant > 0.0 or not _foule.laisse_frapper() or _avec_la_masse(ennemi.delai_impact):
+		return false
+	_avant_le_suivant = _foule.espacement()
+	return true
+
+
+# Une masse qui tombe ailleurs, sur la porte par exemple, ne retient personne.
+func _avec_la_masse(touche_dans: float) -> bool:
+	return _vivants.any(func(ennemi: Node3D) -> bool:
+		if not ennemi.coup_leve is CoupDeBrute or not ennemi.coup_leve.leve() or not ennemi.coup_leve.touche(_joueur.global_position):
+			return false
+		var apres: float = touche_dans - ennemi.coup_leve.retombe_dans()
+		return apres > -AVANT_LA_MASSE_S and apres < APRES_LA_MASSE_S)
+
+
 ## Quelques-uns frappent à la fois, les autres attendent leur tour derrière. Et jamais
 ## deux au même instant : ensemble, ils prendraient un quart de sa vie d'un coup.
 ## La Brute n'attend pas son tour, les plus anciens d'une foule le lui prendraient toujours :
 ## une seule à la fois lève sa hache, et personne d'autre ne touche quand elle retombe.
-func _prendre_une_place(ennemi: Node3D) -> bool:
+func _prendre_une_place_comptee(ennemi: Node3D) -> bool:
 	if ennemi.coup_leve != null:
 		return _hache_retombe_dans() == INF
 	var attaquants := Danger.attaquants(numero)
@@ -848,6 +884,8 @@ func _prendre_un_tir(tireur: Node3D) -> bool:
 	var vise: Node = tireur.coup_leve  # null dans une nacelle : il tire sans viser
 	var touche_dans: float = vise.touche_dans() if vise != null else tireur.delai_impact \
 		+ tireur.global_position.distance_to(_joueur.global_position) / float(tireur.attaque["vitesse_projectile"])
+	if _foule != null and (not _foule.laisse_frapper() or _avec_la_masse(touche_dans)):
+		return false
 	if _avant_le_tir > 0.0 or _tirs.size() >= a_la_fois \
 			or absf(_hache_retombe_dans() - touche_dans) < Danger.CADENCE / Danger.attaquants(numero) \
 			or vise != null and not vise.degage():
@@ -1101,6 +1139,10 @@ func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 	return {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
 		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre, "autour": autour,
 		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
+	# Le château tombé tue le héros avec lui : la foule qui le tenait n'y est pour rien.
+	if _signes != null and not victoire and bilan["genre"] != "chateau":
+		bilan["phrase"] = _signes.cause(cause, autour)
+	return bilan
 
 
 ## « chateau », « mur », « saut », « dragon », « gardien », « chute », « foule », « seul » ou "".

@@ -9,6 +9,7 @@ extends Node
 
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const Arret := preload("res://scripts/arret_sur_coup.gd")
+const CoupsGroupes := preload("res://scripts/coups_groupes.gd")
 const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 const A_LA_MAIN := 6.0         # mètres : le héros se fige aussi, son arme est dedans
 const ENTRE_DEUX_LIGNES := 10000  # ms, dans le fichier de partie
@@ -117,7 +118,7 @@ func _basculer(ennemi: Node3D, sens: Vector3, genre: String, arret: float) -> vo
 func _sur_pv(pv: int, _pv_max: int) -> void:
 	var touche: bool = pv < _pv and pv > 0 and not get_node("/root/Joueur").personnage.change_d_equipement
 	_pv = pv
-	if touche and not CombatsDynamiques.combat_de_boss(get_tree()):
+	if touche and not CombatsDynamiques.combat_de_boss(get_tree()) and CoupsGroupes.laisse("secousse"):
 		_secouer(CombatsDynamiques.reglages()["secousse"]["heros_touche_m"])
 
 
