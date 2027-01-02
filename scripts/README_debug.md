@@ -77,6 +77,10 @@ if log != null and log.has_method("info"):
     log.info("agent", "serveur TCP démarré sur le port 7777")
 ```
 
+## Terminal et assistant local
+
+[Debug.porte_permise](debug.gd#L164) vérifie le système `actions_essai`, la présence de `--terminal` dans les options du jeu et l’absence de la fonction d’export `template`. La [porte MCP](../outils/porte_mcp/LISEZMOI.md) utilise des fichiers dans `messages/`. Elle est indépendante du pilote de scénarios `debug_agent.gd` et du seul choix d’écrire un journal. Les actions qui modifient la partie peuvent déclencher une sauvegarde.
+
 ## Arguments de ligne de commande reconnus
 
 Lus via `OS.get_cmdline_user_args()` (arguments utilisateur, après `--`
