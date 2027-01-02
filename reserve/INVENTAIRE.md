@@ -190,3 +190,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/lieu-tumulus-7.patch` (366 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-lieu-tumulus-7`.
 - **Étapes du travail** : Feux d'alarme : une clairière autour de chaque bûcher, et une égratignure n'éteint plus le bois qui prend ; Feux d'alarme : une colonne de fumée éclairée par le feu, vue de toute la carte et dessinée en une fois ; Tumulus : issue 849 dans la fiche, et le système éteint sur Jeanzantest dans son test ; Feux d'alarme : issue 848 dans la fiche, et le système éteint sur Jeanzantest dans son test ; Tumulus : le roi est assis sur son trône, plus d'herbe dans la salle, une ligne au journal par attaque ; Tumulus : les pierres de la salle ne se dessinent plus au-delà de 45 m, et sans ombre ; Tumulus : identifiants Godot des nouveaux scripts ; Tumulus : on distingue le héros dans la salle, même les feux morts ; Tumulus : le roi ne reste plus pris entre un tombeau et le mur, et se dégage après la voûte ; Tumulus : après la voûte, le roi ne frappe plus deux fois du même endroit ; Test du tumulus : le joueur moyen et le maladroit se lancent à part, par petits lots ; Le tumulus : un roi mort va où est sa couronne et frappe là.
+
+## oeuf-de-dragon
+- **Quoi** : un œuf de dragon à rapporter.
+- **D'où** : `chantier-oeuf-de-dragon`, commit db225d64ae8a250884bc0d214c1ec49371a1e0f7.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/oeuf-de-dragon.patch` (74 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-oeuf-de-dragon`.
+- **Étapes du travail** : Le dragon : son modèle se change dans les données, et il se pose quand le héros s'arrête ; Dragon : types écrits, il se charge ; L'œuf de dragon : test, fiche d'essai et documents ; L'œuf de dragon : on le pose devant un feu, il éclot, grandit et devient une monture (carte d'essai).

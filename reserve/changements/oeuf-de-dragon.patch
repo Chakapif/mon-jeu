@@ -1,0 +1,74 @@
+diff --git a/scripts/README_donnees.md b/scripts/README_donnees.md
+index efbf48942..3c917aba1 100644
+--- a/scripts/README_donnees.md
++++ b/scripts/README_donnees.md
+@@ -859,6 +859,26 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
+ | `doigts_degres` | pli des doigts, main pleine ou vide |
+ | `appuis` | par os, distance jusqu'au bord du corps : il ne flotte ni ne s'enfonce |
+ 
++## L'œuf de dragon (`oeuf_dragon.json`)
++
++`oeuf_de_la_carte.gd` suit l'œuf, de la chute du dragon volant à l'éclosion ;
++`dragon_allie.gd` est le dragon qui en sort. L'étape (`porte`, `couve`, `petit`, `grand`)
++et le temps qui reste sont dans la partie (`joueur.gd`, `dragon`). Dans `oeuf_dragon.json` :
++
++- `oeuf` : le temps devant le feu, la distance pour agir ;
++- `feux` : où sont les feux de camp ;
++- `grandit` : le temps, et l'envergure au début et à la fin ;
++- `modele` : la scène, son envergure et la hauteur du corps à l'échelle 1, l'os de la gueule, et
++  ses `gestes` (clip, vitesse) : `vol`, et `repos` s'il sait se tenir au sol (il se pose alors
++  quand le héros s'arrête) ;
++- `suit` : sa place à côté du héros ;
++- `monte` : vitesses, plafond, distance gardée avec les îles fermées, place du héros ;
++- `souffle` : sa part des dégâts du héros, son attente, sa portée.
++
++En selle, `vol_plane.gd` est dans l'état `MONTURE` : c'est la monture qui déplace le héros
++(`conduire`), et `combat_joueur.gd` lui passe toutes les touches de sorts (`attaquer`).
++Une autre monture n'a qu'à répondre à ces fonctions et appeler `enfourcher(self)`.
++
+ ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
+ 
+ Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
+diff --git a/scripts/bdd/data/oeuf_dragon.json b/scripts/bdd/data/oeuf_dragon.json
+new file mode 100644
+index 000000000..12c28f286
+--- /dev/null
++++ b/scripts/bdd/data/oeuf_dragon.json
+@@ -0,0 +1,37 @@
++{
++	"oeuf": {"attente_devant_le_feu_s": 60, "portee_m": 4.0, "hauteur_m": 0.75},
++	"feux": [[-6.0, 0.0, -9.0], [80.0, 0.0, 9.0]],
++	"grandit": {"dure_s": 180, "envergure_petit_m": 2.6, "envergure_grand_m": 11.0},
++	"modele": {
++		"scene": "res://assets/dragons/na3ee1/dragon.glb",
++		"envergure_m": 14.6,
++		"centre_m": 2.5,
++		"tourne_degres": 0.0,
++		"gueule": "Jaw.001",
++		"gestes": {"vol": ["vol", 1.4]}
++	},
++	"suit": {"cote_m": 3.0, "hauteur_m": 1.7, "loin_grand_m": 9.0, "vitesse_m_s": 16.0, "rejoint_au_dela_m": 60.0},
++	"monte": {
++		"portee_m": 7.0,
++		"vitesse_m_s": 22.0,
++		"vitesse_rapide_m_s": 30.0,
++		"montee_m_s": 10.0,
++		"acceleration": 26.0,
++		"virage_degres_s": 130.0,
++		"roulis_degres": 24.0,
++		"plafond_m": 90.0,
++		"garde_m": 1.6,
++		"marge_des_iles_m": 7.0,
++		"recul_camera": 2.1,
++		"selle_m": [0.0, 1.05, 0.35]
++	},
++	"souffle": {
++		"part_du_heros": 1.0,
++		"annonce_s": 0.6,
++		"dure_s": 1.2,
++		"recharge_s": 5.0,
++		"portee_m": 22.0,
++		"angle_degres": 34.0,
++		"coups": 3
++	}
++}
