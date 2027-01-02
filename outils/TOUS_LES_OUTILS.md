@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-528 outils, 1 sans en-tête.
+532 outils, 2 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -437,6 +437,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `quetes_c2/photos.gd` | Les sept choses de la route des quêtes 7 à 9, dans la vraie carte d'essai |
 | `reglages.py` | Les réglages du poste pour les outils en Python : lire("MON_JEU_CACHE"). |
 | `reglages.sh` | Lu par les outils en bash : les réglages du poste, sinon leurs valeurs habituelles (reglages.exemple). |
+| `remerciements/fabriquer.py` | fabriquer.py [--verifier] [--projet dossier] : écrit REMERCIEMENTS.md, à la racine, d'après les fichiers de crédits d'assets/ et outils/remerciements/auteurs.json. |
 | `remplacements/carre_uv.py` | carre_uv.py scan.gltf : le plus grand carré de pierre pleine dans l image du scan, pour peindre le dessous que mailles.py ferme |
 | `remplacements/mailles.py` | mailles.py (Blender) source.gltf sortie_dossier modeles.json [clé] : les remplaçants d'anciens modèles, tirés d'un scan |
 | `remplacements/objets.py` | objets.py (Blender) modeles.json famille sortie_dossier : les remplaçants d'objets peints (tonneau, caisse…), pris d'un modèle |
@@ -515,6 +516,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `tests_groupes/empreinte.py` | ce qu'un test lit, d'après le dépôt git, et une empreinte de tout cela. |
 | `textures_carte.py` | Dessine à l'encre les petites images de la carte en parchemin (assets/carte/parchemin/). |
 | `textures_fer.py` | Dessine les textures du thème « Fer et parchemin » (assets/interface/themes/fer/). |
+| `toits_sans_abri.gd` | Les endroits couverts de la carte d'essai où il pleut encore sur le héros |
 | `trace_ennemis.gd` | Ce que font les ennemis, pas à pas, pour comparer deux versions |
 | `tracer_circuit_boss.gd` | Calcule la ronde du dragon autour du lac |
 | `ver/exporter.py` | Range les images et les modèles dans le jeu. |
@@ -531,6 +533,8 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `version_testeur/essayer.sh` | Sur le serveur, un jeu à la fois : « complet », ou le nom d'un chapitre pas encore prêt. |
 | `version_testeur/faire.sh` | Fabrique la version à donner à un testeur : un dossier compressé, sans installation. |
 | `version_testeur/regler.sh` | Sur le serveur : un chapitre avec plusieurs héros, pour choisir sa difficulté. |
+| `vieux_roi/photo.sh` | **sans en-tête** |
+| `vieux_roi/photos.gd` | Le vieux roi sur son trône, dans la vraie carte d'essai : cinq vues, toujours le même cadrage |
 | `vignettes_montreur.gd` | Les petites images de la fenêtre du montreur |
 | `voix/cri_de_sauron.py` | Le cri provisoire de Sauron à l'implosion, « Destruction ! |
 | `voix/ordres_du_seigneur.py` | Les ordres provisoires du seigneur draugr, à son entrée dans la salle : voix de synthèse (Supertonic 3, M4), plus grave, rauque, creuse, écho de crypte ; forte (-15 LUFS) sans saturer. |
