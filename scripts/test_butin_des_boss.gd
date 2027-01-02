@@ -14,6 +14,7 @@ extends "res://scripts/test_boss_victoires.gd"
 ## Reparti sans fouiller, un coffre attend sur la carte (butin_laisse.gd) : jamais deux fois.
 ## Le grand siège et son seigneur draugr : test_butin_du_seigneur.gd. Code 1 si échec.
 
+const Butin := preload("res://scripts/butin.gd")
 const GainsFixes := preload("res://scripts/gains_fixes.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const SCRIPT_ENNEMI := "res://scripts/ennemi.gd"
