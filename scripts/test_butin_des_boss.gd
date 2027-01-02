@@ -104,9 +104,18 @@ func _s_approcher(corps: Node3D) -> bool:
 			var vers := corps.global_position - ici
 			rig.tourner(angle_difference(rig.rotation.y, atan2(-vers.x, -vers.z)), 0.0, true)
 			await _secondes(0.7)
-			if _fouille().a_portee(corps) and _heros().is_on_floor():
+			if _fouille().a_portee(corps) and _heros().is_on_floor() and (corps.butin.is_empty() or _le_plus_proche() == corps):
 				return true
 	return false
+
+
+# Deux corps à portée : seul le plus proche du héros écrit son texte (butin_joueur.gd, _garder_un_texte).
+func _le_plus_proche() -> Node3D:
+	var proche: Node3D = null
+	for corps: Node3D in _fouille()._corps_marques():
+		if proche == null or _fouille()._distance(corps) < _fouille()._distance(proche):
+			proche = corps
+	return proche
 
 
 func _fouille() -> Node:
@@ -330,8 +339,9 @@ func _butin_dragons() -> void:
 		CoupDonne.porter(volant.cible, ENORME, false)
 		await _secondes(0.5)
 	_verifier(await _jusqu_a(func() -> bool: return volant.situation == volant.Situation.CADAVRE, 30.0), "Vorndrak s'est écrasé")
-	await _prendre(volant.cible, "ennemi:vorndrak", "F")
+	# Ils tombent parfois côte à côte : le clic d'abord, il n'ouvre qu'un corps. F les viderait tous les deux.
 	await _prendre(cethiel, "ennemi:dragon_boss", "clic")
+	await _prendre(volant.cible, "ennemi:vorndrak", "F")
 	Horloge.imposee = 0
 
 
