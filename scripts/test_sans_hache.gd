@@ -121,8 +121,9 @@ func _les_textes() -> void:
 	print("\n-- Les textes --")
 	var fautes := []
 	# « Bûcher » est un autre mot : un feu d'alarme de la carte d'essai, rien à couper.
-	var mots := RegEx.create_from_string("(?i)b[uû]cheron|b[uû]che(?!rs?\\b)|couper|\\bbois\\b")
-	var interdits := ["le bûcheron", "des bucherons", "une bûche", "dix bûches", "une buche", "couper un arbre", "du bois"]
+	# L'orée du bois, un corps de bois, peint en bois : du décor, personne n'y coupe rien.
+	var mots := RegEx.create_from_string("(?i)b[uû]cheron|b[uû]che(?!rs?\\b)|couper|(?<!orée du )(?<!corps de )(?<!peint en )\\bbois\\b")
+	var interdits := ["le bûcheron", "des bucherons", "une bûche", "dix bûches", "une buche", "couper un arbre", "du bois", "dix bois"]
 	_verifier(interdits.all(func(mot: String) -> bool: return mots.search(mot) != null)
 		and mots.search("Garde un bûcher d'alarme, sept bûchers") == null, "les mots cherchés, sans confondre bûche et bûcher")
 	for chemin: String in ["luthien.json", "quetes.json", "essai/quetes.json", "jeanzantest/quetes.json",

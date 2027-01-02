@@ -372,7 +372,7 @@ func _la_parade_etourdi() -> void:
 		_combat.interrompre()
 		Etourdissement.lever(_joueur)
 	passes.sort()
-	_verifier(passes == ["blocage", "bouclier_magique", "esquive", PARADE], "sur la touche 5, étourdi, seuls partent les sorts de survie %s" % [passes])
+	_verifier(passes == ["blocage", "bouclier_magique", "detourner", "esquive", PARADE], "sur la touche 5, étourdi, seuls partent les sorts de survie %s" % [passes])
 	_donnees.actualiser_le_style()
 
 
