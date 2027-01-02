@@ -2437,6 +2437,13 @@ func _longer_les_chemins(cible: Node3D, distance: float, limite: float) -> bool:
 				if Vector2(point.x - ici.x, point.z - ici.z).length() > 0.5:
 					pas = point
 					break
+			# Un bout de sol que la carte des chemins ne relie pas au coffre (059897, derrière un repli de la falaise
+			# est de la cour haute, entré là en fuyant) : il en ressort par où il est venu, comme un joueur.
+			if (route.is_empty() or Vector2(route[-1].x - cible.global_position.x, route[-1].z - cible.global_position.z).length() > 12.0) \
+					and (not _retour.is_empty() or _chercher_ses_pas(cible.global_position)):
+				var arriere := _revenir_sur_ses_pas(cible.global_position)
+				if arriere != Vector3.INF:
+					pas = arriere
 		marque.global_position = Vector3(pas.x, ici.y, pas.z)
 		await _aller_vers(marque, 0.35 if pas != cible.global_position else distance, 1.5, true)
 	if is_instance_valid(marque):  # partie avec l'ancienne carte
@@ -2465,6 +2472,64 @@ func _vider_le_coffre_de_l_aube(coffre: Node3D) -> void:
 		if not prendre.disabled:
 			await _clic(prendre.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 			await _attendre(1.0)
+			# « Ton sac est plein : fais de la place, il t'attend. » (059943) : il jette une pile, comme un joueur.
+			if is_instance_valid(coffre) and coffre.get("_vide") == false and not coffre.objets.is_empty() \
+					and not _joueur_commun.inventaire.peut_recevoir(str(coffre.objets[0])):
+				await _appuyer(KEY_F)
+				await _attendre(0.4)
+				if not await _jeter_une_pile():
+					return
+
+
+## Le sac plein : il l'ouvre et glisse dehors la pile qui vaut le moins (os, cuir, minerai… puis ce qui n'a pas de rareté).
+func _jeter_une_pile() -> bool:
+	var hud: Node = null
+	for n: Node in current_scene.find_children("*", "", true, false):
+		if n.get("grille_objets") != null:
+			hud = n
+			break
+	if hud == null:
+		_noter("sac plein : pas d'écran du sac trouvé")
+		return false
+	await _appuyer(KEY_B)
+	await _attendre(0.4)
+	var choisie: Control = null
+	var note := 9
+	for c: Node in hud.grille_objets.get_children():
+		var cle := str(c.get("cle")) if c.get("cle") != null else ""
+		if cle == "" or cle.begins_with("longue_vue") or not (c as Control).is_visible_in_tree():
+			continue
+		var n := 0 if cle.begins_with("os_") else 1 if str(Catalogue.obtenir_objet(cle).get("type", "")) in ["materiau", "matiere", "ressource"] else 2 if not ":" in cle else 3
+		if n < note:
+			note = n
+			choisie = c
+	var fait := false
+	if choisie != null:
+		var cle := str(choisie.get("cle"))
+		var prises: int = _joueur_commun.inventaire.places_prises()
+		var de := choisie.get_global_rect().get_center()
+		var ecran := root.get_visible_rect().size
+		for part: Vector2 in [Vector2(0.5, 0.3), Vector2(0.3, 0.4), Vector2(0.2, 0.25), Vector2(0.65, 0.2)]:
+			var la := ecran * part
+			_souris(de)
+			await process_frame
+			_souris(de, MOUSE_BUTTON_LEFT, true)
+			for i in range(1, 9):
+				var m := InputEventMouseMotion.new()
+				m.position = de.lerp(la, i / 8.0)
+				m.relative = (la - de) / 8.0
+				m.button_mask = MOUSE_BUTTON_MASK_LEFT
+				root.push_input(m, true)
+				await process_frame
+			_souris(la, MOUSE_BUTTON_LEFT, false)
+			await _attendre(0.4)
+			fait = _joueur_commun.inventaire.places_prises() < prises
+			if fait:
+				break
+		_noter("sac plein : %s glissé dehors, %s" % [cle, "une case de moins" if fait else "toujours plein"])
+	await _appuyer(KEY_B)
+	await _attendre(0.3)
+	return fait
 
 
 ## Où se passe l'étape : son « lieu », son personnage, le donneur de la quête, ou le repère de
@@ -5857,6 +5922,8 @@ func _ramasser_autour(rayon: float, coffres_seuls := false) -> void:
 		var pieces_avant: int = _joueur_commun.inventaire.pieces if _joueur_commun != null else 0
 		await _appuyer(KEY_F)
 		await _attendre(0.3)
+		if not is_instance_valid(proche):  # fouillé, il est parti avec sa carte (059897) : il ne reste rien à lire sur lui
+			continue
 		if int(_fouilles[id]) == 1 or proche.is_in_group("coffres"):
 			_noter("F devant %s, à %.1f m : bourse %d → %d" % [proche.name, _distance(proche), pieces_avant,
 				_joueur_commun.inventaire.pieces if _joueur_commun != null else 0])
