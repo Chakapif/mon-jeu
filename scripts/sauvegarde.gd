@@ -459,17 +459,27 @@ func _relever() -> void:
 
 
 ## Comme recommencer(), sans recharger la carte (histoire/relever_sur_place.gd). Faux : la carte n'est pas
-## remise en place, et recommencer() la recharge, d'après la partie déjà écrite.
+## remise en place, le secours s'en charge (relever_d_une_traite()).
 func relever_sur_place() -> bool:
-	var apres := _a_relever
-	if not await SurPlace.relever(get_tree(), apres) or _a_relever.is_empty():
+	if not await SurPlace.relever(get_tree(), _a_relever) or _a_relever.is_empty():
 		return false
+	reprendre_apres_la_mort()
+	return true
+
+
+## Le secours. Rend ce qui a cassé, même refait d'une traite ; reprendre_apres_la_mort() ensuite.
+func relever_d_une_traite() -> Array[String]:
+	return SurPlace.refaire_d_une_traite(get_tree(), _a_relever)
+
+
+## Il est relevé : la partie s'écrit de nouveau toute seule.
+func reprendre_apres_la_mort() -> void:
+	var apres := _a_relever
 	_a_relever = {}
 	actif = apres["actif"]
 	if actif:
 		_minuterie.start()
 		demander_sauvegarde()
-	return true
 
 
 ## La partie telle qu'elle a été écrite au coup mortel, la quête à refaire : ce qu'un don, un ennemi ou un
@@ -478,10 +488,18 @@ func relever_sur_place() -> bool:
 func rendre_le_coup_mortel(apres: Dictionary) -> bool:
 	var joueur: Joueur = get_node("/root/Joueur")
 	var immortel: bool = joueur.personnage.immortel
-	var relue: bool = _relire(apres["photo"], joueur, _resultat_vide())["reussite"]
+	# Une copie : la carte change ce qu'on lui donne, et le secours relit la photo une seconde fois.
+	var relue: bool = _relire(apres["photo"].duplicate(true), joueur, _resultat_vide())["reussite"]
 	joueur.personnage.immortel = immortel
 	joueur.talents.remettre_l_arbre()  # comme demarrer()
 	return relue
+
+
+## La photo ne se relit pas : ce que revenir_au_chateau() a gardé, sans passer par l'écriture.
+func rendre_de_memoire(apres: Dictionary) -> void:
+	var lui: Dictionary = apres["joueur"]["personnage"]
+	lui["points_de_vie"] = lui["points_de_vie_max"]  # à 0, elle annoncerait une seconde mort
+	_prendre_la_partie(get_node("/root/Joueur"), apres)
 
 
 func _prendre_la_partie(joueur: Joueur, apres: Dictionary) -> void:

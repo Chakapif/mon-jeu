@@ -12,8 +12,9 @@ extends RefCounted
 ##     par le même code qu'à l'ouverture de la carte ;
 ##   - les ennemis de la carte sont tous à leur poste, et le héros est ce qu'il était au coup mortel : rien
 ##     de ce qui arrive pendant sa chute ne compte, ni gain ni perte.
-## Une étape qui casse, ou qui ne répond plus : retour_au_spawn.gd recharge la carte, d'après la partie
-## déjà écrite (relever() rend faux, ou arretee()).
+## Un morceau qui casse, ou qui ne répond plus (relever() rend faux, arretee(), silence_ms()) : retour_au_spawn.gd
+## refait tout d'une traite (refaire_d_une_traite()). Recharger la carte prend à elle seule plus que les dix secondes
+## permises à une mort.
 ## Tout ce qui ne se prête pas à cela recharge la carte, comme avant (possible()) : le grand siège, et une
 ## mort dans les premières secondes, avant que la carte soit posée.
 ## Preuve : test_mort_sur_place.gd compare, quête par quête, avec la carte rechargée.
@@ -45,8 +46,8 @@ const A_REFAIRE := ["Essais/HistoireActe1a", "LieuxActe1b", "OeufDeLaCarte", "Lo
 
 ## Pour un test : la remise en place ne finit jamais.
 static var muette := false
-## La carte se recharge : si une remise en place répond encore, elle s'arrête là.
-static var annulee := false
+## Chaque remise en place a son numéro : une autre a commencé, ou le secours (annuler()), et elle s'arrête là.
+static var _tour := 0
 ## Une longue image n'est pas un silence : il en faut plusieurs sans un signe de relever().
 const IMAGES_SANS_SIGNE := 5
 static var _signe := [0, 0]  # le dernier : [milliseconde, image]
@@ -138,64 +139,107 @@ static func silence_ms() -> int:
 
 
 ## L'écran est noir. [param apres] : ce que sauvegarde.gd a écrit, {"joueur", "lieux", "chateau", "position"…}.
-## Rend la main quand la carte est prête à être vue ; faux si elle ne l'est pas : il faut la recharger.
+## Rend la main quand la carte est prête à être vue ; faux si elle ne l'est pas : au secours de finir.
 ## Chaque morceau rend vrai à sa dernière ligne : coupé par une erreur, il rend faux.
 static func relever(arbre: SceneTree, apres: Dictionary) -> bool:
 	var temoin := RefCounted.new()
 	_vivante = weakref(temoin)
-	annulee = false
+	_tour += 1
+	var tour := _tour
 	_signe = [Time.get_ticks_msec(), Engine.get_process_frames()]
 	var debut := Time.get_ticks_msec()
 	var carte := arbre.current_scene
-	var heros := arbre.get_first_node_in_group("joueur") as CharacterBody3D
-	var histoire := arbre.root.get_node_or_null("Histoire")
-	if not _poser_le_heros_a_terre(arbre, heros):
-		return false
-	for i in 2:  # ce qui attendait le noir, et se fait à la fin de l'image
-		await arbre.process_frame
-	while muette and not annulee:
-		await arbre.process_frame
-	if _trop_tard(arbre, carte) or not _fermer_l_autre_monde(carte) or not _finir_les_evenements(arbre):
-		return false
-	await arbre.process_frame
-	if _trop_tard(arbre, carte):
-		return false
-	if histoire != null:
-		histoire.retirer_de_la_carte()
 	var retires: Array[String] = []
-	if not _retirer_les_restes(arbre, carte, retires) or not _rendre_la_partie(arbre, apres):
-		return false
-	heros.global_position = apres["position"]
-	heros.velocity = Vector3.ZERO
-	heros.reset_physics_interpolation()
-	var fiche := Refaire.en_cours(arbre.root.get_node("Joueur").quetes.vers_dictionnaire())
-	if not (_refaire_les_noeuds(arbre, carte, fiche) and _ramener_les_habitants(carte, histoire) and _ramener_les_ennemis(carte)
-			and _remettre_le_chateau(arbre, arbre.root.get_node("Sauvegarde").chateau) and _remettre_les_dragons(arbre)):
-		return false
-	for bulle: Node in arbre.get_nodes_in_group("postes_ennemis"):
-		bulle.tout_remettre()
+	for morceau: Variant in _morceaux(arbre, apres, retires):
+		if morceau is Array:
+			if not morceau[1].call():
+				return false
+			continue
+		for i: int in morceau:
+			await arbre.process_frame
+		while muette and tour == _tour:
+			await arbre.process_frame
+		if _trop_tard(arbre, carte, tour):
+			return false
 	var images := 0
 	var attend := Time.get_ticks_msec()
-	while images < 3 or Etalement.en_attente() > 0 and Time.get_ticks_msec() - attend < LIEUX_MAX_MS:
+	while images < 3 or lieux_en_attente() and Time.get_ticks_msec() - attend < LIEUX_MAX_MS:
 		await arbre.physics_frame
-		if _trop_tard(arbre, carte):
+		if _trop_tard(arbre, carte, tour):
 			return false
 		images += 1
+	if not rouvrir(arbre):
+		return false
+	arbre.root.get_node("Debug").noter("carte", "relevé au château sans recharger la carte : %d ms, %d restes de la quête retirés (%s)" % [
+		Time.get_ticks_msec() - debut, retires.size(), ", ".join(retires)])
+	return true
+
+
+# Ce qui se remet en place, dans l'ordre : [son nom, ce qui le fait]. Un nombre : tant d'images à laisser passer,
+# pour ce qui se fait à la fin d'une image. [param secours] : la partie se rend coûte que coûte.
+static func _morceaux(arbre: SceneTree, apres: Dictionary, retires: Array[String], secours := false) -> Array:
+	var carte := arbre.current_scene
+	var heros := arbre.get_first_node_in_group("joueur") as CharacterBody3D
+	var histoire := arbre.root.get_node_or_null("Histoire")
+	return [
+		["le héros à terre", _poser_le_heros_a_terre.bind(arbre, heros)],
+		2,  # ce qui attendait le noir
+		["l'autre monde", _fermer_l_autre_monde.bind(carte)],
+		["les événements", _finir_les_evenements.bind(arbre)],
+		1,
+		["l'histoire", _retirer_l_histoire.bind(histoire)],
+		["les restes de la quête", _retirer_les_restes.bind(arbre, carte, retires)],
+		["la partie", _rendre_la_partie.bind(arbre, apres, secours)],
+		["le héros au château", _poser_au_chateau.bind(heros, apres)],
+		["les lieux", _refaire_les_noeuds.bind(arbre, carte)],
+		["les habitants", _ramener_les_habitants.bind(carte, histoire)],
+		["les ennemis", _ramener_les_ennemis.bind(carte)],
+		["les murs et les portes", _remettre_le_chateau.bind(arbre)],
+		["les dragons", _remettre_les_dragons.bind(arbre)],
+		["les postes", _remettre_les_postes.bind(arbre)],
+	]
+
+
+## Le secours : les mêmes morceaux, dans la même image, et chacun pour soi. L'un casse : les autres se font, comme dans
+## le programme livré, qui saute une ligne en faute. Rend le nom de ceux qui ont cassé. Ensuite, quand lieux_en_attente()
+## est faux ou que le temps presse : rouvrir().
+static func refaire_d_une_traite(arbre: SceneTree, apres: Dictionary) -> Array[String]:
+	annuler()
+	var casses: Array[String] = []
+	var retires: Array[String] = []
+	for morceau: Variant in _morceaux(arbre, apres, retires, true):
+		if morceau is Array and not morceau[1].call():
+			casses.append(morceau[0])
+	return casses
+
+
+## La remise en place en cours s'arrête à sa prochaine image, si elle en voit une.
+static func annuler() -> void:
+	_tour += 1
+
+
+## Des lieux refaits se posent encore, un peu à chaque image (etalement.gd).
+static func lieux_en_attente() -> bool:
+	return Etalement.en_attente() > 0
+
+
+## Tout est en place : l'histoire reprend, et rien ne frappe le héros au réveil.
+static func rouvrir(arbre: SceneTree) -> bool:
+	var heros := arbre.get_first_node_in_group("joueur") as CharacterBody3D
+	var histoire := arbre.root.get_node_or_null("Histoire")
 	if histoire != null:
 		histoire.carte_ouverte()
 	var abri: Node = arbre.get_first_node_in_group("retour_sur")
 	if abri != null:
 		abri.proteger("relevé au château")
 		abri.mettre_a_l_abri(heros, heros.global_position)
-	arbre.root.get_node("Debug").noter("carte", "relevé au château sans recharger la carte : %d ms, %d restes de la quête retirés (%s)" % [
-		Time.get_ticks_msec() - debut, retires.size(), ", ".join(retires)])
 	return true
 
 
-# Après chaque attente : relever() vit encore, et la carte est-elle toujours la sienne ?
-static func _trop_tard(arbre: SceneTree, carte: Variant) -> bool:
+# Après chaque attente : relever() vit encore, est-ce toujours son tour, et la carte est-elle toujours la sienne ?
+static func _trop_tard(arbre: SceneTree, carte: Variant, tour: int) -> bool:
 	_signe = [Time.get_ticks_msec(), Engine.get_process_frames()]
-	return annulee or not is_instance_valid(carte) or arbre.current_scene != carte
+	return tour != _tour or not is_instance_valid(carte) or arbre.current_scene != carte
 
 
 static func _poser_le_heros_a_terre(arbre: SceneTree, heros: CharacterBody3D) -> bool:
@@ -243,6 +287,25 @@ static func _finir_les_evenements(arbre: SceneTree) -> bool:
 	return true
 
 
+static func _retirer_l_histoire(histoire: Node) -> bool:
+	if histoire != null:
+		histoire.retirer_de_la_carte()
+	return true
+
+
+static func _poser_au_chateau(heros: CharacterBody3D, apres: Dictionary) -> bool:
+	heros.global_position = apres["position"]
+	heros.velocity = Vector3.ZERO
+	heros.reset_physics_interpolation()
+	return true
+
+
+static func _remettre_les_postes(arbre: SceneTree) -> bool:
+	for bulle: Node in arbre.get_nodes_in_group("postes_ennemis"):
+		bulle.tout_remettre()
+	return true
+
+
 # Ce qui n'était pas là quand la carte s'est ouverte : figurants, corps, tirs, feux, portails, sons.
 static func _retirer_les_restes(arbre: SceneTree, carte: Node, noms: Array[String]) -> bool:
 	var origine: Dictionary = carte.get_meta(D_ORIGINE)
@@ -262,11 +325,13 @@ static func _retirer_les_restes(arbre: SceneTree, carte: Node, noms: Array[Strin
 
 
 # La partie écrite, dans le jeu en marche. L'horloge du monde et ses nœuds tiennent sa mémoire : elle est
-# changée sur place.
-static func _rendre_la_partie(arbre: SceneTree, apres: Dictionary) -> bool:
+# changée sur place. [param secours] : si la photo ne se relit pas, ce que la mort a gardé en mémoire.
+static func _rendre_la_partie(arbre: SceneTree, apres: Dictionary, secours: bool) -> bool:
 	var sauvegarde := arbre.root.get_node("Sauvegarde")
 	if not sauvegarde.rendre_le_coup_mortel(apres):
-		return false
+		if not secours:
+			return false
+		sauvegarde.rendre_de_memoire(apres)
 	var horloge := arbre.get_first_node_in_group("horloge_du_monde")
 	if horloge != null and sauvegarde.lieux.has(Horloge.SYSTEME):
 		_verser(horloge.memoire, sauvegarde.lieux[Horloge.SYSTEME]["memoire"])
@@ -291,7 +356,8 @@ static func _verser(dans: Dictionary, lu: Dictionary) -> void:
 			dans[cle] = lu[cle]
 
 
-static func _refaire_les_noeuds(arbre: SceneTree, carte: Node, fiche: Dictionary) -> bool:
+static func _refaire_les_noeuds(arbre: SceneTree, carte: Node) -> bool:
+	var fiche := Refaire.en_cours(arbre.root.get_node("Joueur").quetes.vers_dictionnaire())
 	for chemin: String in A_REFAIRE:
 		_a_neuf(carte.get_node_or_null(chemin))
 	for nom in Refaire.lieux_de(fiche) if not fiche.is_empty() else []:
@@ -323,7 +389,8 @@ static func _a_neuf(ancien: Node) -> void:
 
 
 # Un mur ou une porte dont la partie ne dit rien est intact, et la porte ouverte, comme sur une carte neuve.
-static func _remettre_le_chateau(arbre: SceneTree, chateau: Dictionary) -> bool:
+static func _remettre_le_chateau(arbre: SceneTree) -> bool:
+	var chateau: Dictionary = arbre.root.get_node("Sauvegarde").chateau
 	var cassable := arbre.get_first_node_in_group("chateau_cassable")
 	if cassable == null:
 		return true

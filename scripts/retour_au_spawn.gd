@@ -75,6 +75,9 @@ var _a_refaire := false  # une quête était en cours : elle recommence
 var _sur_place := false   # relevé au château sans recharger la carte (relever_sur_place.gd)
 var _en_travaux := false  # la carte se remet en place derrière le noir
 var _travaux_a := 0       # depuis quand, en millisecondes
+var _secouru := false     # elle a raté : refaite d'une traite
+var _images_de_secours := 0
+var _casses: Array[String] = []  # ce que même le secours n'a pas su refaire
 var _sombre_s := 0.0      # ce que le noir a duré
 var _mort_a := 0          # le coup mortel
 var _recharge := false  # la carte part : l'écran noir est pour la suivante
@@ -244,6 +247,7 @@ func _tomber() -> void:
 	_temps = 0.0
 	_pose = 0.0
 	_revenu = false
+	_secouru = false
 	_perdre_la_partie()
 	_fermer_les_fenetres()
 	# L'élan est coupé : il tombe à la verticale.
@@ -315,9 +319,9 @@ func _physics_process(delta: float) -> void:
 			_assombrir(1.0 - part)
 			if part >= 1.0:
 				# Ce que la mort a coûté d'attente, chez ce joueur : toujours au journal de partie.
-				get_node("/root/Debug").noter("mort", "du coup mortel à l'image revenue : %.1f s, dont %.1f s de noir, %s" % [
+				get_node("/root/Debug").noter("mort", "du coup mortel à l'image revenue : %.1f s, dont %.1f s de noir, %s%s" % [
 					(Time.get_ticks_msec() - int(_voile.get_meta("mort_a", _mort_a))) / 1000.0, _sombre_s,
-					"carte rechargée" if _voile.has_meta("rechargee") else "sans recharger la carte"])
+					"carte rechargée" if _voile.has_meta("rechargee") else "sans recharger la carte", ", par le secours" if _secouru else ""])
 				_finir()
 
 
@@ -352,11 +356,17 @@ func _relever_sur_place() -> void:
 	_travaux_a = Time.get_ticks_msec()
 	au_noir.emit()
 	var bien: bool = await get_node("/root/Sauvegarde").relever_sur_place()
-	if not is_inside_tree() or _recharge:
+	if not is_inside_tree() or _secouru:
 		return
 	if not bien:
-		_secourir("une étape n'est pas finie")
+		_secourir("un morceau a cassé")
 		return
+	_se_lever()
+
+
+func _se_lever() -> void:
+	_perdue = false
+	_en_travaux = false
 	var lecteur := _corps.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if lecteur != null:
 		if lecteur.has_animation(REPOS):
@@ -365,30 +375,37 @@ func _relever_sur_place() -> void:
 		_corps.reprendre_animation()
 	get_node("/root/Debug").annoncer_soin(_personnage, "retour après la mort")
 	_personnage.restaurer_tout()
-	_perdue = false
-	_en_travaux = false
 
 
 # Une erreur a coupé la remise en place, ou elle ne répond plus : le noir ne doit jamais rester.
 func _veiller_aux_travaux() -> void:
-	if _recharge:
-		return
-	if SurPlace.arretee():
+	if _secouru:
+		_images_de_secours += 1  # trois au moins : ce qui part s'en va à la fin d'une image
+		if _images_de_secours >= 3 and not SurPlace.lieux_en_attente() or Time.get_ticks_msec() - _mort_a > float(regles()["secours_limite_s"]) * 1000.0:
+			_finir_le_secours()
+	elif SurPlace.arretee():
 		_secourir("une erreur l'a arrêtée")
 	elif SurPlace.silence_ms() > float(regles()["secours_s"]) * 1000.0:
 		_secourir("plus un signe depuis %.1f s" % (SurPlace.silence_ms() / 1000.0))
 
 
-# La partie d'après la mort est déjà écrite : la carte se recharge, comme au grand siège.
+# Recharger la carte tiendrait le noir bien plus de dix secondes chez un joueur : elle se refait d'une traite.
+# Rien n'attend ici une réponse : _physics_process() revient voir, et finit.
 func _secourir(raison: String) -> void:
-	SurPlace.annulee = true
-	_recharge = true
-	get_node("/root/Debug").noter("mort", "remise en place ratée (%s), %d ms après son début : la carte se recharge" % [raison, Time.get_ticks_msec() - _travaux_a])
-	_ligne_dessous("Monde", regles()["monde"], 18, TOUT_EN_BAS)
-	for i in 3:  # la ligne doit être à l'écran avant que l'image se fige
-		await get_tree().process_frame
-	if is_inside_tree():
-		_recharger_derriere_le_noir()
+	_secouru = true
+	_images_de_secours = 0
+	_casses = ["tout"]  # si même le secours est coupé
+	get_node("/root/Debug").noter("mort", "remise en place ratée (%s), %d ms après son début : elle se refait d'une traite" % [raison, Time.get_ticks_msec() - _travaux_a])
+	_casses = get_node("/root/Sauvegarde").relever_d_une_traite()
+
+
+func _finir_le_secours() -> void:
+	_se_lever()
+	get_node("/root/Sauvegarde").reprendre_apres_la_mort()
+	if not SurPlace.rouvrir(get_tree()):
+		_casses.append("le réveil")
+	get_node("/root/Debug").noter("mort", "secours fini, %d ms après le coup mortel : %s" % [Time.get_ticks_msec() - _mort_a,
+		"tout est en place" if _casses.is_empty() else "PAS REMIS EN PLACE, jusqu'à la prochaine ouverture de la carte : " + ", ".join(_casses)])
 
 
 func _recharger_derriere_le_noir() -> void:

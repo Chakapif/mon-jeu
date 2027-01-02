@@ -7,7 +7,8 @@ extends "res://scripts/test_mort_au_chateau.gd"
 ## photographie ce qui compte. Puis la même partie est fermée et rouverte : la carte neuve. Les deux doivent
 ## être pareilles : ennemis et postes, événements du monde, lieux, murs et portes, habitants, ce qui est posé
 ## sur la carte, tirs, sons, ciel, mémoire de l'histoire. Une différence est rouge, ou expliquée dans PERMIS.
-## Sans « --quetes » : toutes. Puis dix morts de suite : ni les nœuds ni la mémoire ne montent.
+## Sans « --quetes » : D_OFFICE, une dizaine de minutes. « --quetes=toutes » : tout, plus d'une heure, à découper en
+## plusieurs lancements ; il y a aussi dix morts de suite : ni les nœuds ni la mémoire ne montent.
 ## Code 1 si échec.
 
 const PiecesDesQuetes := preload("res://scripts/pieces_des_quetes.gd")
@@ -26,6 +27,8 @@ const MORTS := {
 	"13/cethiel/morte": "_cethiel_morte", "14/vorndrak/corps": "_vorndrak_par_terre",
 	"17/devant": "", "18/aube": "_sur_place", "18/geste": "_sur_place",
 }
+## Joué à chaque passe : un mur réparé, un autre monde, un combat de boss, et ce qui casse.
+const D_OFFICE := ["2/mur", "8/garm", "9/roi", "panne"]
 ## Ce qui peut différer, et pourquoi.
 const PERMIS := {
 	"NavigationGros": "la carte des chemins d'un gros ennemi, calculée à sa première venue ; elle reste, et sert aux suivants",
@@ -51,30 +54,31 @@ func _lancer() -> void:
 			return
 	await _ouvrir_le_jeu()
 	_objectifs = _les_objectifs()
-	var voulues: Array = MORTS.keys()
+	var voulues: Array = D_OFFICE
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--quetes="):
 			voulues = argument.trim_prefix("--quetes=").split(",", false)
+	var toutes := "toutes" in voulues
 	for voulue: String in voulues:
 		for mort: String in MORTS:
-			if mort == voulue or mort.get_slice("/", 0) == voulue:
+			if mort == voulue or mort.get_slice("/", 0) == voulue or voulue == "toutes":
 				await _comparer_la_carte(mort.get_slice("/", 0), mort.get_slice("/", 1), MORTS[mort])
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--toutes="):
 			await _rouverte_a_chaque_etape(argument.trim_prefix("--toutes=").split(",", false))
-	if voulues.size() == MORTS.size() or "accueil" in voulues:
+	if toutes or "accueil" in voulues:
 		await _partir_a_l_accueil()
-	if voulues.size() == MORTS.size() or "chute" in voulues:
+	if toutes or "chute" in voulues:
 		await _pendant_la_chute()
-	if voulues.size() == MORTS.size() or "panne" in voulues:
+	if toutes or "panne" in voulues:
 		await _une_panne()
-	if voulues.size() == MORTS.size() or "dix" in voulues:
+	if toutes or "dix" in voulues:
 		await _dix_morts()
-	if voulues.size() == MORTS.size() or "variees" in voulues:
+	if toutes or "variees" in voulues:
 		await _des_morts_variees()
-	if voulues.size() == MORTS.size() or "poses" in voulues:
+	if toutes or "poses" in voulues:
 		await _poses_a_l_ouverture()
-	if voulues.size() == MORTS.size() or "gestes" in voulues:
+	if toutes or "gestes" in voulues:
 		await _dans_toutes_les_postures()
 	_finir()
 
@@ -96,6 +100,12 @@ func _comparer_la_carte(numero: String, etape: String, avant_de_mourir: String) 
 	_au_chateau()
 	_comparer(avant, "quête %s" % numero)
 	_premiere_etape(id)
+	await _pareille_qu_une_neuve("%s/%s" % [numero, etape])
+	await _finir_la_quete(id)
+
+
+# La carte où il vient d'être relevé, puis la même partie fermée et rouverte.
+func _pareille_qu_une_neuve(cas: String) -> void:
 	await _secondes(6.0)
 	var sur_place := _carte()
 	var mortes := _references_mortes()
@@ -112,9 +122,8 @@ func _comparer_la_carte(numero: String, etape: String, avant_de_mourir: String) 
 	for quoi: String in neuve:
 		var en_plus := _sans_permis(_moins(sur_place[quoi], neuve[quoi]))
 		var en_moins := _sans_permis(_moins(neuve[quoi], sur_place[quoi]))
-		_verifier(en_plus.is_empty() and en_moins.is_empty(), "%s/%s, %s : pareil qu'une carte neuve (%d)%s%s" % [numero, etape, quoi, neuve[quoi].size(),
+		_verifier(en_plus.is_empty() and en_moins.is_empty(), "%s, %s : pareil qu'une carte neuve (%d)%s%s" % [cas, quoi, neuve[quoi].size(),
 			"" if en_plus.is_empty() else ", EN PLUS : %s" % [en_plus.slice(0, 14)], "" if en_moins.is_empty() else ", EN MOINS : %s" % [en_moins.slice(0, 14)]])
-	await _finir_la_quete(id)
 
 
 # La partie fermée puis rouverte : une carte neuve.
@@ -155,7 +164,6 @@ func _mourir(verifier_l_ecran := true) -> float:
 	_joueur.personnage.pv_change.disconnect(_compter_les_morts)
 	if carte == current_scene:
 		_verifier(_morts == 1, "sa vie n'est annoncée à zéro qu'une fois (%d)" % _morts)
-	# Rechargée par le secours, la carte relit le fichier, qui garde 0 : annoncée plusieurs fois, payée une seule.
 	var fois := int(_joueur.histoire.depart.get("fois", 0)) - refaite
 	var payees := _combien(deja, "[combat] mort : ")
 	var tombees := _combien(deja, "[combat] mort du joueur")
@@ -184,7 +192,7 @@ func _le_noir(deja: int) -> void:
 	_verifier(dite.size() == 1, "l'attente de cette mort est au journal (%d)" % dite.size())
 	if dite.size() == 1:
 		var duree := float(dite[0].get_slice(" : ", 1))
-		_verifier("carte rechargée" in dite[0] or duree <= NOIR_AU_PLUS_S, "%s, sur cette machine" % dite[0])
+		_verifier(not "carte rechargée" in dite[0] and duree <= NOIR_AU_PLUS_S, "%s, sur cette machine" % dite[0])
 
 
 # Le paquet des joueurs n'a pas les fiches d'essai, exprès : le panneau d'essai le dit à chaque ouverture.
@@ -807,23 +815,44 @@ class PosteCasse extends Node:
 		pass
 
 
-# Un ordinateur lent : une seule image très longue pendant la remise en place. Ce n'est pas un silence.
-func _une_longue_image() -> void:
+# Un ordinateur lent : des images très longues pendant la remise en place. Ce n'est pas un silence.
+func _de_longues_images(combien: int, ms: int) -> void:
 	while _heros() == null or not _heros().get_node("RetourAuSpawn")._en_travaux:
 		await process_frame
-	OS.delay_msec(4000)
-	print("        une image de 4 secondes, pendant la remise en place")
+	for i in combien:
+		OS.delay_msec(ms)
+		await process_frame
+	print("        %d image(s) de %d ms, pendant la remise en place" % [combien, ms])
 
 
-func _la_panne_s_en_va(ligne: String, casse: Variant) -> void:
-	if "la carte se recharge" in ligne and is_instance_valid(casse):
-		casse.queue_free()
+# La photo de la partie ne se relit pas.
+func _photo_illisible() -> void:
+	while _heros() == null or not _heros().get_node("RetourAuSpawn")._en_travaux:
+		await process_frame
+	_auto._a_relever["photo"] = {"version": 0.0}
 
 
-# La remise en place casse, ou ne répond plus : la carte se recharge, et l'écran ne reste pas noir.
+func _la_panne_s_en_va(ligne: String, casse: Node) -> void:
+	if "remise en place ratée" in ligne and is_instance_valid(casse):
+		casse.remove_from_group("postes_ennemis")
+
+
+# La remise en place casse, ou ne répond plus : elle se refait d'une traite, sans recharger la carte, qui prend à elle
+# seule plus de dix secondes chez un joueur. Le deuxième mot : ce que le secours doit faire. "" : il ne sert pas.
+# « --pannes=0,2 » : celles de ces rangs seulement.
+const PANNES := {"une erreur": "tout", "une erreur qui reste": "les postes", "aucune réponse": "tout", "la photo illisible": "tout",
+	"une image de 4 secondes": "", "cinq images de 600 ms": ""}
+
+
 func _une_panne() -> void:
 	var sur_place: Object = SurPlace
-	for comment: String in ["une erreur", "aucune réponse", "une image de 4 secondes"]:
+	var rangs := PackedStringArray()
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--pannes="):
+			rangs = argument.trim_prefix("--pannes=").split(",", false)
+	for comment: String in PANNES:
+		if not rangs.is_empty() and not str(PANNES.keys().find(comment)) in rangs:
+			continue
 		print("\n-- La remise en place casse : %s --" % comment)
 		await _amener("3", "tables")
 		await _jusqu_a(func() -> bool: return current_scene.has_meta(SurPlace.D_ORIGINE), 60.0)
@@ -832,30 +861,40 @@ func _une_panne() -> void:
 		var carte := current_scene
 		var casse := PosteCasse.new()
 		root.add_child(casse)
-		if comment == "une erreur":
-			casse.add_to_group("postes_ennemis")
-		elif comment == "aucune réponse":
-			sur_place.set("muette", true)
-		else:
-			_une_longue_image()
+		match comment:
+			"une erreur", "une erreur qui reste":
+				casse.add_to_group("postes_ennemis")
+			"aucune réponse":
+				sur_place.set("muette", true)
+			"la photo illisible":
+				_photo_illisible()
+			"une image de 4 secondes":
+				_de_longues_images(1, 4000)
+			"cinq images de 600 ms":
+				_de_longues_images(5, 600)
 		_lignes.clear()
 		var debug := root.get_node("Debug")
 		var ecoute := _la_panne_s_en_va.bind(casse)
-		debug.ligne_notee.connect(ecoute)  # la carte rechargée n'en a plus
+		if comment == "une erreur":
+			debug.ligne_notee.connect(ecoute)
+		Engine.print_error_messages = not comment.begins_with("une erreur")  # provoquée : elle n'est pas à compter
 		await _mourir()
-		debug.ligne_notee.disconnect(ecoute)
+		Engine.print_error_messages = true
+		if comment == "une erreur":
+			debug.ligne_notee.disconnect(ecoute)
 		sur_place.set("muette", false)
-		if is_instance_valid(casse) and not casse.is_queued_for_deletion():
-			casse.free()
-		# Le programme livré n'arrête pas une fonction en faute : il saute la ligne et continue. Comme pour la
-		# longue image, la carte reste ; ce qui compte est le résultat, jugé pareil dans tous les cas.
-		var reste := comment == "une image de 4 secondes" or comment == "une erreur" and OS.has_feature("template") and not OS.is_debug_build()
-		_verifier((carte == current_scene) == reste, "la carte %s" % ("est restée" if reste else "s'est rechargée"))
-		_verifier(reste or _lignes.any(func(l: String) -> bool: return l.begins_with("[mort] ") and "la carte se recharge" in l), "c'est au journal : %s" % _ligne("la carte se recharge"))
+		casse.free()
+		_verifier(carte == current_scene, "la carte est restée")
+		# Le programme livré n'arrête pas une fonction en faute : il saute la ligne et continue, sans secours.
+		var attendu: String = "" if comment.begins_with("une erreur") and OS.has_feature("template") and not OS.is_debug_build() else PANNES[comment]
+		_verifier((_combien(0, "[mort] remise en place ratée") == 1) == (attendu != ""), "le secours %s : %s" % ["sert" if attendu != "" else "ne sert pas", _ligne("remise en place ratée")])
+		if attendu != "":
+			_verifier(_ligne("[mort] secours fini").ends_with("tout est en place" if attendu == "tout" else "ouverture de la carte : " + attendu), "il le dit : %s" % _ligne("[mort] secours fini"))
 		_au_chateau()
 		_comparer(avant, "après la panne")
 		_premiere_etape(id)
-		_erreurs.lues = _erreurs.lues.filter(func(l: String) -> bool: return not "tout_remettre" in l)
+		if attendu == "tout":
+			await _pareille_qu_une_neuve("secours, " + comment)
 		await _finir_la_quete(id)
 
 
