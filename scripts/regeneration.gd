@@ -82,6 +82,8 @@ func _un_ennemi_le_vise() -> bool:
 			continue
 		if ennemi.get("_joueur") == null or not ennemi.has_method("est_vivant") or not ennemi.est_vivant():
 			continue
+		if is_instance_valid(ennemi.get("attire_par")):  # un allié l'attire (allie_vise.gd)
+			continue
 		var marche = ennemi.get("marche")
 		if marche != null and marche.has_method("en_poursuite") and not marche.en_poursuite():
 			continue

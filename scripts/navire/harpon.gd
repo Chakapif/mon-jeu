@@ -90,6 +90,8 @@ func annuler() -> bool:
 
 func _peut_viser() -> bool:
 	_heros = get_tree().get_first_node_in_group("joueur") as Node3D
+	if is_instance_valid(_ennemi.attire_par):
+		return false  # son harpon est pour le héros : un allié n'a que sa lame
 	if _heros == null or not _ennemi.is_on_floor() or not _ennemi.est_vivant() \
 			or not _heros.get_node("CombatJoueur").est_vivant() or not _pont.porte(_heros):
 		return false

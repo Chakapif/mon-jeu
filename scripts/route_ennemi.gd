@@ -107,6 +107,13 @@ func mene_a(vers: Vector3, marge: float) -> bool:
 		and _a_plat(route[-1] - _but_de_la_route).length() < marge
 
 
+## Il s'en prend à quelqu'un d'autre : ce qu'il savait de l'accès à l'ancien ne vaut plus.
+func changer_de_but() -> void:
+	_age = INF
+	_sans_acces = 0.0
+	_examen_dans = ENTRE_DEUX_EXAMENS
+
+
 ## Le décor vient de changer (une brèche) : sa route se refait dès son prochain pas.
 func refaire() -> void:
 	_age = INF

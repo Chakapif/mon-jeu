@@ -30,6 +30,7 @@ const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const MurEntre := preload("res://scripts/mur_entre.gd")
+const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
 
 var fiche: Dictionary       ## « geste_annonce » de pnjs.json, ou le coup de la suite
 var annonce := 0.0          ## secondes avant que le coup s'abatte
@@ -183,7 +184,7 @@ func _abattre() -> void:
 	var suites := PackedStringArray()
 	var blesse := false
 	var arrete := false  # un bouclier l'a paré
-	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
+	for joueur: Node3D in Cibles.touchables(_ennemi):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
 			continue
@@ -201,6 +202,8 @@ func _abattre() -> void:
 		arrete = arrete or pare
 		get_node("/root/Debug").annoncer_attaque(_ennemi, _nom())
 		combat.recevoir_degats(degats, not fiche["parable"], _ennemi.personnage.obtenir_nom())
+		if not is_instance_valid(joueur) or Cibles.est_un_allie(joueur):  # ni étourdi, ni signe à l'écran
+			continue
 		if fiche["parable"]:
 			CoupDore.toucher(joueur, _nom(), _ennemi, pare)
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])

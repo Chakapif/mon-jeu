@@ -29,6 +29,7 @@ const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const MurEntre := preload("res://scripts/mur_entre.gd")
+const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Calques := preload("res://scripts/calques.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
@@ -126,6 +127,12 @@ func annuler() -> void:
 	if temps in [Temps.ATTEND, Temps.CHANCELLE]:
 		return
 	_finir("arrêtée", 0.0)
+
+
+## L'allié qu'il visait est tombé (ennemi.gd) : il ne se retourne pas sur le héros en pleine annonce.
+func perdre_sa_cible() -> void:
+	if temps in [Temps.RECULE, Temps.ANNONCE]:
+		annuler()
 
 
 func _physics_process(delta: float) -> void:
@@ -303,7 +310,7 @@ func _annoncer(delta: float) -> void:
 func _foncer(delta: float) -> void:
 	var vitesse := float(_fiche["vitesse_m_s"])
 	# Le héros sur sa route : paré, pas paré, ou protégé.
-	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
+	for heros: Node3D in Cibles.touchables(_ennemi):
 		if heros in _touches or not _sur_la_route(heros) or MurEntre.arrete(_ennemi, heros):
 			continue
 		_touches.append(heros)
@@ -409,10 +416,12 @@ func _toucher(heros: Node3D, combat: Node) -> void:
 	var degats := roundi(maximum * _ennemi.part_du_gros_coup * part)
 	_debug().annoncer_attaque(_ennemi, _nom())
 	combat.recevoir_degats(degats, true, _ennemi.personnage.obtenir_nom())
+	if not is_instance_valid(heros):
+		return
 	if recul > 0.05:
 		Bousculade.bousculer(heros, sens, recul)
 	var etourdi := float(_fiche["etourdi_s"])
-	if etourdi > 0.0 or CoupDore.actif():  # la ruée aussi : tout coup doré étourdit
+	if not Cibles.est_un_allie(heros) and (etourdi > 0.0 or CoupDore.actif()):  # la ruée aussi : tout coup doré étourdit
 		_etourdir(heros, etourdi)
 	_son("impact", heros.global_position)
 	if contre_un_mur:
@@ -497,7 +506,10 @@ func _cogne_un_mur() -> bool:
 func _mur_derriere(heros: Node3D, recul: float) -> float:
 	var depuis := heros.global_position + Vector3.UP * 0.9
 	var requete := PhysicsRayQueryParameters3D.create(depuis, depuis + sens * (recul + 0.4), Calques.DECOR | Calques.ARBRES)
-	requete.exclude = [heros.get_rid(), _ennemi.get_rid()]
+	var exclus: Array[RID] = [_ennemi.get_rid()]
+	if heros is CollisionObject3D:
+		exclus.append((heros as CollisionObject3D).get_rid())
+	requete.exclude = exclus
 	var touche := heros.get_world_3d().direct_space_state.intersect_ray(requete)
 	if touche.is_empty() or absf((touche["normal"] as Vector3).y) > 0.6:
 		return -1.0
