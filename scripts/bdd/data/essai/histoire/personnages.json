@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Qui est qui dans l'histoire. « pnj » : son identifiant dans pnjs.json, s'il en a un sur la carte (mort, il disparaît de sa place). « taire_ses_quetes » : ses quêtes d'avant l'histoire se taisent ; « guide » : si on lui reparle, il redit l'étape en cours ; « repliques » : ce qu'il dit quand aucune étape ne l'attend, la première dont « si » est vrai (mémoire du monde, voir LISEZMOI.md). « reprend » : les morts dont il fait aussi le métier (un bouton pour le sien, un pour celui du mort) ; « phrase_reprise » : ce qu'il dit alors. Choix provisoires.",
+	"_lisez_moi": "Qui est qui dans l'histoire. « pnj » : son identifiant dans pnjs.json, s'il en a un sur la carte (mort, il disparaît de sa place). « taire_ses_quetes » : ses quêtes d'avant l'histoire se taisent ; « guide » : si on lui reparle, il redit l'étape en cours ; « repliques » : ce qu'il dit quand aucune étape ne l'attend, la première dont « si » est vrai (mémoire du monde, voir LISEZMOI.md). « place » : ce qu'on lit en cliquant là où il travaillait, une fois qu'il est parti ou mort, et avec « ouvre » le métier qui s'y fait encore (histoire/place_d_un_mort.gd). « reprend » : les morts dont il fait aussi le métier (un bouton pour le sien, un pour celui du mort) ; « phrase_reprise » : ce qu'il dit alors. Choix provisoires.",
 	"maelle": {"pnj": "pnj_villageoise", "nom": "Maëlle", "taire_ses_quetes": true, "guide": true, "repliques": [
 		{"si": {"mort:roland": true}, "texte": "Roland gravait les noms. Maintenant, c'est toi.", "voix": ""},
 		{"si": {"compte:precedent": true, "non:fait:reveil": true}, "texte": "Je me souviens de lui. Je me souviens de tous.", "voix": ""},
@@ -23,7 +23,9 @@
 		{"si": {"fait:nom_grave": true}, "texte": "Il ne reste plus beaucoup de place sur le mur.", "voix": ""},
 		{"si": {}, "texte": "Lève ta garde. Ceux d'avant la baissaient.", "voix": ""}
 	]},
-	"melusine": {"pnj": "pnj_enchanteresse", "nom": "Mélusine", "repliques": [
+	"melusine": {"pnj": "pnj_enchanteresse", "nom": "Mélusine",
+		"place": {"noeud": "Essais/Enchanteresse/Pupitre", "forme": "Forme", "nom": "le lutrin de Mélusine", "texte": "Mélusine est partie. Son lutrin est resté ouvert, pour toi.", "ouvre": ["Les enchantements", "enchanteur"]},
+		"repliques": [
 		{"si": {}, "texte": "Les runes ne mentent pas. Ceux qui les lisent, si.", "voix": ""}
 	]},
 	"aldric": {"pnj": "pnj_montreur", "nom": "Aldric", "repliques": [
