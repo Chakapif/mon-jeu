@@ -196,3 +196,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/histoire_acte2b/seuils.gd`.
 - **Changements** : `reserve/changements/c3-labyrinthe.patch` (84 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## souris-capturee
+- **Quoi** : la souris ne reste plus capturée.
+- **D'où** : `chantier-souris-capturee`, commit 94c45f8277f4139bf96419b7261245923a6d3d17.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/test_souris.gd`.
+- **Changements** : `reserve/changements/souris-capturee.patch` (75 lignes). À relire et reposer à la main, pas à appliquer tel quel.
