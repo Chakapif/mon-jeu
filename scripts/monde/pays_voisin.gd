@@ -22,6 +22,7 @@ const PoserLieux := preload("res://scripts/monde/poser_lieux.gd")
 const Nature := preload("res://scripts/nature.gd")
 const SolLande := preload("res://scripts/sol_lande.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
 const CHEMINS := "res://assets/mondes/%s/chemins_ennemis.res"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/pays_voisin.json"
 const SYSTEME := "pays_du_nord"
@@ -136,7 +137,8 @@ func _cacher_la_carte(cachee: bool) -> void:
 		return
 	if not cachee:
 		for noeud in _caches:
-			if is_instance_valid(noeud):
+			# Cachées avec la carte avant que l'évènement des dragons les range sous terre : les îles y restent.
+			if is_instance_valid(noeud) and not noeud.is_in_group(Coulisses.GROUPE):
 				noeud.visible = true
 		_caches.clear()
 		return
