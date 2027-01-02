@@ -92,7 +92,7 @@ func _lancer() -> void:
 		"le donjon et la tour sont ouverts, avec le coffre personnel (test_coffre_jeanzantest.gd)")
 	var coffre: Vector3 = carte.get_node("Essais/CoffrePersonnel").position
 	_verifier(coffre.is_equal_approx(Vector3(109.7, 0.97, 0.0)) and Catalogue.reglage("camera_regard_haut_deg") == 20.0
-		and Catalogue.reglage("decor_efface_s") == 0.0, "le coffre et la caméra restent comme avant (coffre : %s)" % coffre)
+		and Catalogue.reglage("decor_efface_s") == 0.0 and Catalogue.reglage("camera_meurtriere_m") == 0.0, "le coffre et la caméra restent comme avant (coffre : %s)" % coffre)
 	_verifier(Catalogue.reglage("mana_payee_est_un_combat") == 1.0, "lancer un sort coupe le repos, comme avant")
 	_verifier(not carte.has_node("Player/BoutonSpecial") and get_nodes_in_group("exploits").is_empty(),
 		"ni bouton du moment, ni titres de Sauron")
