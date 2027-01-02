@@ -1,0 +1,22 @@
+{
+	"_lisez_moi": "La scierie (scripts/lieux/scierie.gd), carte d'essai : un décor, là où l'on coupe le bois, au pied sud de la colline boisée, sur le plat. Elle vit avec le système « bois » (couper les arbres). Mètres. Places dans le repère du lieu. Choix provisoires : la place, le cap et la clairière (poseur-4).",
+	"nom": "La scierie",
+	"systeme": "bois",
+	"x": -32.0, "z": 85.0, "cap_deg": 0.0,
+	"rayon_m": 14.0,
+	"arrivee_m": [12.0, 0.0, 6.0],
+	"depart": "calme",
+	"etapes": {"calme": {}},
+	"clairiere_m": 13.0,
+	"modeles": {
+		"scierie": {"fichier": "res://assets/lieux/scierie/scierie.glb", "bloque": "forme", "par": "Scierie", "auteur": "fotogram", "licence": "CC-BY 4.0", "triangles": 49186},
+		"scierie_loin": {"fichier": "res://assets/lieux/scierie/scierie_loin.glb", "auteur": "fotogram", "licence": "CC-BY 4.0", "triangles": 5902}
+	},
+	"_loin": "Au-delà de « detail_m » (de l'œil), la version de loin remplace le modèle. Elle seule porte l'ombre, de près comme de loin.",
+	"detail_m": 45.0,
+	"_pieces": "Le plancher du modèle est à 0 ; « enfonce » : un peu sous le sol, pour que l'herbe du scan ne flotte pas.",
+	"pieces": [
+		{"modele": "scierie", "x": 0, "z": 0, "tour_deg": 0, "enfonce": 0.15},
+		{"modele": "scierie_loin", "x": 0, "z": 0, "tour_deg": 0, "enfonce": 0.15}
+	]
+}

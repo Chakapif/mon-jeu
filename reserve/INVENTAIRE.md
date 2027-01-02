@@ -101,3 +101,15 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - carcasse.glb — la carcasse dans le sable, au pied du phare :
   - `scierie.glb` : « Sawmill in Trenta, Slovenia », par fotogram (https://sketchfab.com/fotogram),
   - de 8192 à 2048 (WebP), matière qui prend la lumière. Outil : `outils/poseur/scierie.py`.
+
+## poseur-4-scierie-3
+- **Quoi** : scierie : version de loin, mesures.
+- **D'où** : `chantier-poseur-4-scierie-3`, commit 7172a19662d58e69fdaa7eb7defdf1c979bd2e27.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-poseur-4-scierie-3/assets/lieux/scierie/SOURCES.md`, `assets/lieux/scierie/scierie_loin.glb`, `outils/lieux/comptes_scierie.gd`, `outils/poseur/loin.py`, `reserve/autres-versions/chantier-poseur-4-scierie-3/scripts/bdd/data/lieux_vivants/scierie.json`, `reserve/autres-versions/chantier-poseur-4-scierie-3/scripts/lieux/scierie.gd`, `reserve/autres-versions/chantier-poseur-4-scierie-3/scripts/test_lieu_scierie.gd`.
+- **Changements** : `reserve/changements/poseur-4-scierie-3.patch` (58 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `lieux/scierie/scierie.glb` — « Sawmill in Trenta, Slovenia » (https://sketchfab.com/3d-models/sawmill-in-trenta-slovenia-6c28f95f49d1480f923acb60ea18fc30), allégée, image réduite, et sa version de loin (`scierie_loin.glb`) | fotogram | CC-BY 4.0 | citer auteur, titre, page, licence et modifications
+  - `scierie.glb` : « Sawmill in Trenta, Slovenia », par fotogram (https://sketchfab.com/fotogram),
+  - de 8192 à 2048 (WebP), matière qui prend la lumière. Outil : `outils/poseur/scierie.py`.
+  - `scierie_loin.glb` : sa version de loin, tirée de `scierie.glb` (même auteur, même licence) : allégée à

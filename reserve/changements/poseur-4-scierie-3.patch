@@ -1,0 +1,58 @@
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index 54f9d8e7f..1f1ce573a 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -100,6 +100,7 @@
+ | `gare/klamath.glb`, `gare/klamath-tender.glb` — « Klamath & Hoppow Valley RR number 10 » (https://sketchfab.com/3d-models/00626c8d16c54450809ca54d6e1b5afd), coupée en deux voitures, allégée, trous bouchés, couleurs assombries, inscriptions effacées, roues détachées | Petra54 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `gare/wagon-1922.glb` — le wagon de « 1922 Steam locomotive with wooden carriage » (https://sketchfab.com/3d-models/ce9da6585a3d4ae0b4f7f8a827ba87c7), séparé de sa machine, allégé, plancher ajouté, couleurs éteintes | laszlog | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `gare/halle_chaume.glb` — « Museum Village Düppel - House 12 » (https://sketchfab.com/3d-models/85e3f7af143d4611beb923ff7f1c0fe9), allégée, redressée, sol du relevé coupé, un peu réduite | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
++| `lieux/scierie/scierie.glb` — « Sawmill in Trenta, Slovenia » (https://sketchfab.com/3d-models/sawmill-in-trenta-slovenia-6c28f95f49d1480f923acb60ea18fc30), allégée, image réduite, et sa version de loin (`scierie_loin.glb`) | fotogram | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
+ 
+ Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
+ La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
+diff --git a/outils/inventaire_release/inventaire.json b/outils/inventaire_release/inventaire.json
+index 7f5123089..09dfa331c 100644
+--- a/outils/inventaire_release/inventaire.json
++++ b/outils/inventaire_release/inventaire.json
+@@ -31,6 +31,7 @@
+ 		{"genre": "lieu", "id": "fosse_aux_os", "nom": "La fosse aux os", "acces": "pied", "couvre": ["lieu:fosse_aux_os"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "mur_de_boucliers", "nom": "Le mur de boucliers", "acces": "pied", "couvre": ["lieu:mur_de_boucliers"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "village_abandonne", "nom": "Le village abandonné", "acces": "quete:3", "couvre": ["lieu:village_abandonne", "scene_lieu:village_abandonne", "systeme:lieu_village_abandonne"], "quete": 3, "etat": "dans l'histoire", "etape": ""},
++		{"genre": "lieu", "id": "scierie", "nom": "La scierie, au pied de la colline boisée", "acces": "pied", "comment": "Un décor : rien ne s'y passe encore.", "couvre": ["lieu:scierie", "scene_lieu:scierie"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "phare", "nom": "Le phare et la côte aux épaves", "acces": "quete:4", "couvre": [], "quete": 4, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "navire_fantome", "nom": "Le navire fantôme", "acces": "quete:5", "comment": "Aussi à heures (horloge du monde).", "couvre": ["systeme:navire_fantome"], "quete": 5, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "eglise_noire", "nom": "L'église noire", "acces": "quete:6", "couvre": ["lieu:eglise_noire", "scene_lieu:eglise_noire", "systeme:lieu_eglise_noire"], "quete": 6, "etat": "dans l'histoire", "etape": ""},
+diff --git a/outils/lieux/photos_lieu.gd b/outils/lieux/photos_lieu.gd
+index 7b34ca752..2a8dd8a0e 100644
+--- a/outils/lieux/photos_lieu.gd
++++ b/outils/lieux/photos_lieu.gd
+@@ -41,6 +41,16 @@ const SUJETS := {
+ 			["nuit-lueur", Vector3(1.0, 1.7, 30.0), Vector3(-9.6, 1.2, 3.6), 55.0, "nuit"],
+ 		],
+ 	},
++	# La scierie (poseur-4) : de près, à hauteur d'homme ; puis de haut et de loin, comme la caméra du jeu.
++	"scierie": {
++		"lieu": "scierie",
++		"heros": Vector3(45.0, 0.0, 45.0),
++		"vues": [
++			["jour-pres", Vector3(12.0, 1.7, 9.0), Vector3(0.0, 2.2, -1.0), 60.0, "jour"],
++			["jour-jeu", Vector3(20.0, 15.0, 20.0), Vector3(0.0, 1.0, 0.0), 55.0, "jour"],
++			["jour-dos", Vector3(-14.0, 6.0, -16.0), Vector3(0.0, 1.5, 0.0), 60.0, "jour"],
++		],
++	},
+ 	# La porte du Nord : son origine est le milieu du seuil, la carte vers +z (porte_de_guerre.gd).
+ 	# Devant elle, le chemin est plat : les hauteurs se comptent depuis le seuil.
+ 	"porte_de_guerre": {
+diff --git a/scripts/main.gd b/scripts/main.gd
+index babe8bd36..eb7363217 100644
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -174,6 +174,8 @@ func _ready() -> void:
+ 		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
+ 	if Catalogue.systeme_actif("lieu_champs_des_morts"):  # les squelettes dorment sous terre, carte d'essai
+ 		add_child(load("res://scenes/lieux/champ_des_morts.tscn").instantiate())
++	if Catalogue.systeme_actif("bois"):  # la scierie, là où l'on coupe le bois (poseur-4)
++		add_child(load("res://scenes/lieux/scierie.tscn").instantiate())
+ 	if Catalogue.reglage("obstacles_visibles") > 0.0:
+ 		ObstaclesVisibles.ajuster(self)
+ 	if Catalogue.systeme_actif("beaux_sorts"):
