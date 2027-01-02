@@ -1,0 +1,776 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 0c96939ea..fccb4a812 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -307,6 +307,7 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
+ ### Ennemis
+ 
+ - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
++- À qui ils s'en prennent : le héros, sauf si un allié déclaré (`allie_vise.gd`) les attire un moment ; `cibles_des_ennemis.gd` est le seul endroit qui en décide, réglages dans `cibles_des_ennemis.json` (durée, rayon, et pour chaque boss oui ou non : non partout). Aucun allié du jeu ne s'en sert encore. Un coup de zone neuf parcourt `Cibles.touchables(ennemi)`, jamais le groupe `joueur` (`test_cibles_des_ennemis.gd`).
+ - Éléphant de guerre (`elephant.gd`, système `elephants_guerre`, carte d'essai) : lent à tourner, il annonce un couloir rouge, charge en ligne droite, bouscule le héros et les ennemis, puis reste sonné. Deux archers dans sa nacelle (`archer_porte.gd`, `equipage` de sa fiche) tirent pendant qu'il marche ; s'il meurt, ils tombent avec lui et continuent à pied. Un seul, derrière le château ; postes dans `elephants_guerre.json`. Carte d'essai, système `elephant_sauvage` : corps de bête de guerre (0 A.D., CC-BY-SA), sonné 6 s contre un mur, sans étoiles ; avant sa charge, la terre se fend et tremble au lieu du couloir rouge (`elephant_sauvage_vue.gd`, clé `sauvage` de sa fiche ; matière `terre` d'`effets_zone.json`).
+ - Gobelin voleur (`voleur.gd`, `gobelin_voleur.gd`, système `gobelin_voleur`, carte d'essai) : dans une vague sur quatre, il prend l'objet le plus cher du sac (ni verrouillé, ni porté, ni de quête) et fuit de terrier en terrier. Il court moins vite que le héros (0,77 de sa vitesse). Tué, son corps se fouille : l'objet, son nom au-dessus, et sa bourse ; il reste tant que l'objet y est. Échappé, Gaspard le revend à moitié prix. L'objet volé n'est noté qu'à une place, `Joueur.larcin` (`larcin.gd`), écrite dans la sauvegarde. `/voleur`.
+ - Le loup (`loup.gd`, système `loup_compagnon`, carte d'essai) : trois squelettes le cernent, une potion de vie le relève, puis il suit le héros et mord sa cible (un dixième de ses dégâts). Tombé, il attend une potion. Il s'assied pendant les boss. Gardé dans la partie (`joueur.gd`, `compagnon`) : il survit à la mort du héros, sauf pendant la quête 1, qui est à refaire. `/loup` pour l'essayer.
+diff --git a/outils/TOUS_LES_OUTILS.md b/outils/TOUS_LES_OUTILS.md
+index 396ad9368..80dbf8cd6 100644
+--- a/outils/TOUS_LES_OUTILS.md
++++ b/outils/TOUS_LES_OUTILS.md
+@@ -3,7 +3,7 @@
+ Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
+ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
+ 
+-513 outils, 1 sans en-tête.
++516 outils, 1 sans en-tête.
+ 
+ | Outil | À quoi il sert |
+ |---|---|
+@@ -256,6 +256,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
+ | `matieres/sommets_en_image.py` | sommets_en_image.py entree.glb sortie.glb : range les couleurs par sommet (COLOR_0) dans une petite image. |
+ | `mesure_talos.gd` | Ce que Talos coûte à dessiner, dans le labyrinthe et ailleurs |
+ | `mesurer_arrivee.gd` | Ce que dessine la première image entière en arrivant dans un lieu |
++| `mesurer_cibles.gd` | Ce que coûtent trente ennemis, avec et sans allié qui les attire |
+ | `mesurer_combats.gd` | Le rythme des combats de la carte d'essai, en chiffres |
+ | `mesurer_iles.gd` | Coût d'affichage des îles volantes, avec et sans, depuis le départ et près du lac. |
+ | `mesurer_lointains.gd` | Ce que coûtent les ennemis vus de très loin (ennemis_lointains.gd), carte d'essai : au-dessus du château et de la plaine, à 110 m, sans puis avec. |
+@@ -466,6 +467,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
+ | `serveur/envoyeur/test_envoyeur.py` | Essaie l'envoyeur sans rien envoyer : un faux GitHub et un faux gh, dans un dossier jetable. |
+ | `serveur/journal-local` | un seul programme lit le journal du serveur, une fois par minute, pour tout le poste. |
+ | `serveur/test_agents.py` | Essais de l'outil « agents », sans serveur : ce qui ne doit jamais partir, et ce qui revient. |
++| `serveur/test_journal_local.sh` | l'ordre des lignes de journal-local quand le jour, le mois ou l'année change. |
+ | `signes_fer.py` | Dessine les signes flottants et les pointeurs de la carte d'essai (assets/interface/signes/). |
+ | `signes_halo.py` | Dessine la bande de signes du halo divin (scripts/halo_divin.gd) : |
+ | `sketchfab/sketchfab` | Cherche et prend des modèles libres sur Sketchfab. |
+@@ -501,6 +503,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
+ | `tests_groupes/empreinte.py` | ce qu'un test lit, d'après le dépôt git, et une empreinte de tout cela. |
+ | `textures_carte.py` | Dessine à l'encre les petites images de la carte en parchemin (assets/carte/parchemin/). |
+ | `textures_fer.py` | Dessine les textures du thème « Fer et parchemin » (assets/interface/themes/fer/). |
++| `trace_ennemis.gd` | Ce que font les ennemis, pas à pas, pour comparer deux versions |
+ | `tracer_circuit_boss.gd` | Calcule la ronde du dragon autour du lac |
+ | `ver/exporter.py` | Range les images et les modèles dans le jeu. |
+ | `ver/fabriquer.py` | Les modèles du Ver et des ruines, calculés : tête, anneau, petite tête, colonnes, côtes. |
+diff --git a/scripts/charge_parable.gd b/scripts/charge_parable.gd
+index 0e9ffb1f7..60efa18f9 100644
+--- a/scripts/charge_parable.gd
++++ b/scripts/charge_parable.gd
+@@ -29,6 +29,7 @@ const EffetsDanger := preload("res://scripts/effets_danger.gd")
+ const Bousculade := preload("res://scripts/bousculade.gd")
+ const RegleDegats := preload("res://scripts/regle_degats.gd")
+ const MurEntre := preload("res://scripts/mur_entre.gd")
++const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
+ const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
+ const Calques := preload("res://scripts/calques.gd")
+ const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+@@ -128,6 +129,12 @@ func annuler() -> void:
+ 	_finir("arrêtée", 0.0)
+ 
+ 
++## L'allié qu'il visait est tombé (ennemi.gd) : il ne se retourne pas sur le héros en pleine annonce.
++func perdre_sa_cible() -> void:
++	if temps in [Temps.RECULE, Temps.ANNONCE]:
++		annuler()
++
++
+ func _physics_process(delta: float) -> void:
+ 	_attente = maxf(_attente - delta, 0.0)  # d'un départ à l'autre : régulière
+ 	if temps == Temps.ATTEND:
+@@ -303,7 +310,7 @@ func _annoncer(delta: float) -> void:
+ func _foncer(delta: float) -> void:
+ 	var vitesse := float(_fiche["vitesse_m_s"])
+ 	# Le héros sur sa route : paré, pas paré, ou protégé.
+-	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
++	for heros: Node3D in Cibles.touchables(_ennemi):
+ 		if heros in _touches or not _sur_la_route(heros) or MurEntre.arrete(_ennemi, heros):
+ 			continue
+ 		_touches.append(heros)
+@@ -409,10 +416,12 @@ func _toucher(heros: Node3D, combat: Node) -> void:
+ 	var degats := roundi(maximum * _ennemi.part_du_gros_coup * part)
+ 	_debug().annoncer_attaque(_ennemi, _nom())
+ 	combat.recevoir_degats(degats, true, _ennemi.personnage.obtenir_nom())
++	if not is_instance_valid(heros):
++		return
+ 	if recul > 0.05:
+ 		Bousculade.bousculer(heros, sens, recul)
+ 	var etourdi := float(_fiche["etourdi_s"])
+-	if etourdi > 0.0 or CoupDore.actif():  # la ruée aussi : tout coup doré étourdit
++	if not Cibles.est_un_allie(heros) and (etourdi > 0.0 or CoupDore.actif()):  # la ruée aussi : tout coup doré étourdit
+ 		_etourdir(heros, etourdi)
+ 	_son("impact", heros.global_position)
+ 	if contre_un_mur:
+@@ -497,7 +506,10 @@ func _cogne_un_mur() -> bool:
+ func _mur_derriere(heros: Node3D, recul: float) -> float:
+ 	var depuis := heros.global_position + Vector3.UP * 0.9
+ 	var requete := PhysicsRayQueryParameters3D.create(depuis, depuis + sens * (recul + 0.4), Calques.DECOR | Calques.ARBRES)
+-	requete.exclude = [heros.get_rid(), _ennemi.get_rid()]
++	var exclus: Array[RID] = [_ennemi.get_rid()]
++	if heros is CollisionObject3D:
++		exclus.append((heros as CollisionObject3D).get_rid())
++	requete.exclude = exclus
+ 	var touche := heros.get_world_3d().direct_space_state.intersect_ray(requete)
+ 	if touche.is_empty() or absf((touche["normal"] as Vector3).y) > 0.6:
+ 		return -1.0
+diff --git a/scripts/conduite_vive.gd b/scripts/conduite_vive.gd
+index f70ce4605..4226e60ca 100644
+--- a/scripts/conduite_vive.gd
++++ b/scripts/conduite_vive.gd
+@@ -32,6 +32,7 @@ const Reglages := preload("res://scripts/combats_dynamiques.gd")
+ const Voisinage := preload("res://scripts/voisinage.gd")
+ const Calques := preload("res://scripts/calques.gd")
+ const MurEntre := preload("res://scripts/mur_entre.gd")
++const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
+ const CLIP_BOND := "1H_Melee_Attack_Jump_Chop"
+ const CLIPS_COTE := {-1: "Running_Strafe_Left", 1: "Running_Strafe_Right"}
+ const HAUTEUR_TOUCHEE := 2.0
+@@ -215,7 +216,7 @@ func _accessible(place: Vector3) -> bool:
+ 	var corps := PhysicsShapeQueryParameters3D.new()
+ 	corps.shape = _ennemi.collision.shape
+ 	corps.collision_mask = Calques.OBSTACLES
+-	corps.exclude = [_ennemi._joueur.get_rid()]  # il est sur le calque du décor
++	corps.exclude = Cibles.corps_a_ignorer(_ennemi)  # il est sur le calque du décor
+ 	for i in etapes:
+ 		var la := _sol(ici + vers / etapes + pas, 2.0 * HAUTEUR_DU_PAS)
+ 		if not la.is_finite():
+@@ -231,7 +232,7 @@ func _accessible(place: Vector3) -> bool:
+ # Le décor sous [param point], jusqu'à [param dessous] mètres. Vector3.INF s'il n'y en a pas.
+ func _sol(point: Vector3, dessous: float) -> Vector3:
+ 	var rayon := PhysicsRayQueryParameters3D.create(point, point + Vector3.DOWN * dessous,
+-		Calques.OBSTACLES, [_ennemi._joueur.get_rid()])
++		Calques.OBSTACLES, Cibles.corps_a_ignorer(_ennemi))
+ 	return _ennemi.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", Vector3.INF)
+ 
+ 
+@@ -280,7 +281,7 @@ func _retomber() -> void:
+ 	_repos = fiche["repos_s"]
+ 	_ennemi._recharge = maxf(_ennemi._recharge, float(fiche["repos_s"]))
+ 	var suites := PackedStringArray()
+-	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
++	for joueur: Node3D in Cibles.touchables(_ennemi):
+ 		var combat := joueur.get_node_or_null("CombatJoueur")
+ 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position) \
+ 				or _ennemi.global_position.distance_to(_arrivee) > 1.5 or MurEntre.arrete(_ennemi, joueur):  # un mur l'a arrêté, ou les sépare
+@@ -338,6 +339,8 @@ func _cote_pris(travers: Vector3) -> bool:
+ # jamais finir dans son dos.
+ func _trop_derriere(du_heros: Vector3) -> bool:
+ 	var joueur: Node3D = _ennemi._joueur
++	if not joueur.has_method("devant"):
++		return false  # un allié qui ne regarde nulle part : on l'entoure
+ 	var ciblage := joueur.get_node_or_null("Ciblage")
+ 	var vise: bool = ciblage != null and ciblage.cible_actuelle() == _ennemi
+ 	var limite := deg_to_rad(float(_regles["tour"]["angle_vise_degres" if vise else "angle_degres"]))
+diff --git a/scripts/coup_annonce.gd b/scripts/coup_annonce.gd
+index 39499b670..6b3398daa 100644
+--- a/scripts/coup_annonce.gd
++++ b/scripts/coup_annonce.gd
+@@ -30,6 +30,7 @@ const Signes := preload("res://scripts/signes_coup_annonce.gd")
+ const RegleDegats := preload("res://scripts/regle_degats.gd")
+ const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const MurEntre := preload("res://scripts/mur_entre.gd")
++const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
+ 
+ var fiche: Dictionary       ## « geste_annonce » de pnjs.json, ou le coup de la suite
+ var annonce := 0.0          ## secondes avant que le coup s'abatte
+@@ -183,7 +184,7 @@ func _abattre() -> void:
+ 	var suites := PackedStringArray()
+ 	var blesse := false
+ 	var arrete := false  # un bouclier l'a paré
+-	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
++	for joueur: Node3D in Cibles.touchables(_ennemi):
+ 		var combat := joueur.get_node_or_null("CombatJoueur")
+ 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
+ 			continue
+@@ -201,6 +202,8 @@ func _abattre() -> void:
+ 		arrete = arrete or pare
+ 		get_node("/root/Debug").annoncer_attaque(_ennemi, _nom())
+ 		combat.recevoir_degats(degats, not fiche["parable"], _ennemi.personnage.obtenir_nom())
++		if not is_instance_valid(joueur) or Cibles.est_un_allie(joueur):  # ni étourdi, ni signe à l'écran
++			continue
+ 		if fiche["parable"]:
+ 			CoupDore.toucher(joueur, _nom(), _ennemi, pare)
+ 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
+diff --git a/scripts/coup_de_brute.gd b/scripts/coup_de_brute.gd
+index 9d370210a..affc10103 100644
+--- a/scripts/coup_de_brute.gd
++++ b/scripts/coup_de_brute.gd
+@@ -8,6 +8,8 @@ extends Node
+ ## maximale, quels que soient son niveau et son armure. Les coups reçus ne l'arrêtent pas.
+ 
+ const Effets := preload("res://scripts/effets_danger.gd")
++const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
++const MurEntre := preload("res://scripts/mur_entre.gd")
+ const ROUGE := Color(1.0, 0.04, 0.02, 0.5)  # comme les gardiens
+ 
+ var _ennemi: CharacterBody3D
+@@ -59,11 +61,12 @@ func avancer(delta: float) -> void:
+ 	_reste -= delta
+ 	if _reste >= 0.0:
+ 		return
+-	var atteint: bool = touche(_ennemi._joueur.global_position) and _ennemi._voit_joueur()
++	var atteints := Cibles.touchables(_ennemi).filter(func(qui: Node3D) -> bool:
++		return touche(qui.global_position) and (_ennemi._voit_joueur() if qui == _ennemi._joueur else not MurEntre.arrete(_ennemi, qui)))
+ 	baisser()
+ 	_ennemi.coup_donne.emit()
+-	if atteint:
+-		_ennemi._joueur.get_node("CombatJoueur").recevoir_part_de_vie(float(_fiche["part_de_vie"]), _ennemi.personnage.obtenir_nom())
++	for atteint: Node3D in atteints:
++		atteint.get_node("CombatJoueur").recevoir_part_de_vie(float(_fiche["part_de_vie"]), _ennemi.personnage.obtenir_nom())
+ 
+ 
+ ## Le coup est donné, ou il ne partira pas.
+diff --git a/scripts/elephant.gd b/scripts/elephant.gd
+index 98a2b93c8..c63619356 100644
+--- a/scripts/elephant.gd
++++ b/scripts/elephant.gd
+@@ -445,7 +445,9 @@ func _voit_joueur() -> bool:
+ 		return false
+ 	var depart := global_position + Vector3.UP * HAUTEUR_REGARD
+ 	var requete := PhysicsRayQueryParameters3D.create(depart,
+-		_joueur.global_position + HAUTEUR_TIR, Calques.DECOR)
++		Cibles.point_vise(_joueur), Calques.DECOR)
++	if is_instance_valid(attire_par):
++		requete.exclude = Cibles.corps_a_ignorer(self)
+ 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+ 	return touche.is_empty() or touche.collider == _joueur
+ 
+@@ -614,7 +616,7 @@ func _premier_dur(de: Vector3, a: Vector3, exclus: Array[RID]) -> Dictionary:
+ 
+ # Ce que son avant vient de balayer, dans le couloir.
+ func _balayer(depart: Vector3, avance: float) -> void:
+-	for cible: Node3D in get_tree().get_nodes_in_group("joueur") + get_tree().get_nodes_in_group("ennemis"):
++	for cible: Node3D in Cibles.touchables(self) + get_tree().get_nodes_in_group("ennemis"):
+ 		if cible == self or cible in _touches or not _balaye(cible.global_position, depart, avance):
+ 			continue
+ 		var cote := avant().cross(Vector3.UP)
+@@ -635,7 +637,7 @@ func _balaye(point: Vector3, depart: Vector3, avance: float) -> bool:
+ 
+ func _bousculer(cible: Node3D, direction: Vector3) -> void:
+ 	var fiche: Dictionary = reglages["charge"]
+-	if not cible.is_in_group("joueur"):
++	if not cible.is_in_group("joueur") and not Cibles.est_un_allie(cible):
+ 		if cible.has_method("est_vivant") and cible.est_vivant() \
+ 				and Bousculade.bousculer(cible, direction, fiche["recul_ennemis_m"]) and cible.has_method("etourdir"):
+ 			cible.etourdir(fiche["etourdit_s"])
+@@ -661,7 +663,7 @@ func _part_de_la_charge() -> float:
+ 
+ 
+ func _a_touche_un_heros() -> bool:
+-	return _touches.any(func(c: Variant) -> bool: return is_instance_valid(c) and c.is_in_group("joueur"))
++	return _touches.any(func(c: Variant) -> bool: return is_instance_valid(c) and (c.is_in_group("joueur") or Cibles.est_un_allie(c)))
+ 
+ 
+ # Le décor qui lui fait face, null si c'est autre chose (un autre gros...).
+@@ -749,6 +751,16 @@ func subir_degats(montant: int) -> void:
+ 		_changer_etat(avant_le_coup if avant_le_coup == Etat.ATTAQUE else Etat.POURSUITE)
+ 
+ 
++func coup_en_cours() -> bool:
++	return charge == Charge.ANNONCE or charge == Charge.COURSE
++
++
++func _laisser_le_coup() -> void:
++	if charge == Charge.ANNONCE:
++		_annuler_la_charge()
++	super()
++
++
+ func oublier_joueur() -> void:
+ 	_annuler_la_charge()
+ 	super()
+diff --git a/scripts/ennemi.gd b/scripts/ennemi.gd
+index fa048afbd..86f4165a5 100644
+--- a/scripts/ennemi.gd
++++ b/scripts/ennemi.gd
+@@ -75,6 +75,7 @@ const Voisinage := preload("res://scripts/voisinage.gd")
+ const CorpsReuni := preload("res://scripts/corps_reuni.gd")
+ const FouleLegere := preload("res://scripts/foule_legere.gd")
+ const Metiers := preload("res://scripts/metiers.gd")
++const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
+ ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
+ const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
+ const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
+@@ -95,6 +96,7 @@ const PAS_SANS_BOUGER := 5
+ const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
+ # Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
+ const ECART_VOISINS := 1.0
++const DEVANT_LUI := 0.6  # cosinus : ce qu'un coup balaie, environ 50 degrés de chaque côté
+ const DUREE_POUSSEE := 0.2  # secondes pour parcourir la distance d'un recul
+ 
+ # Même règle que le joueur (player.gd) : course et recul sont à leur cadence
+@@ -214,7 +216,9 @@ var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
+ 
+ var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
+ 
+-var _joueur: Node3D
++var _joueur: Node3D  # la cible : le héros, ou l'allié qui l'attire (attire_par)
++## L'allié qui l'attire en ce moment (allie_vise.gd) ; null : il s'en prend au héros.
++var attire_par: Node = null
+ var _depart: Transform3D  # posture du départ, reprise à la réapparition
+ var _recharge := 0.0      # temps restant avant de pouvoir refrapper
+ var _debout_ici := Vector3.INF  # où il était après son dernier pas, s'il ne marchait pas
+@@ -605,7 +609,7 @@ func _physics_process(delta: float) -> void:
+ 	if (etat == Etat.POURSUITE or etat == Etat.ATTAQUE) and _joueur != null:
+ 		_s_ecarter(_joueur.global_position - global_position)
+ 	if ecart_heros > 0.0 and _joueur != null:
+-		_traverse = PassageLibre.traverse(self, _joueur, _traverse)
++		_traverse = not is_instance_valid(attire_par) and PassageLibre.traverse(self, _joueur, _traverse)
+ 	_ralentir_dans_l_eau()
+ 	if etat == Etat.POURSUITE or etat == Etat.RETOUR or etat == Etat.MARCHE:
+ 		vitesse_voulue = velocity
+@@ -709,6 +713,12 @@ func _danser() -> void:
+ func _en_marche(delta: float) -> bool:
+ 	if marche == null:
+ 		return false
++	if is_instance_valid(attire_par):  # sa route attend qu'il revienne au héros
++		if etat == Etat.MARCHE or etat == Etat.REPOS:
++			_changer_etat(Etat.POURSUITE)
++		if "coince" in marche:
++			marche["coince"] = 0.0  # il n'est pas coincé, il est ailleurs
++		return false
+ 	var perdu := _joueur == null or not _joueur_vivant() or _hors_d_atteinte()
+ 	if not marche.doit_marcher(null if perdu else _joueur, delta):
+ 		if etat == Etat.MARCHE or etat == Etat.REPOS:
+@@ -741,7 +751,79 @@ func _prochain_point(cible: Vector3) -> Vector3:
+ 
+ func _trouver_le_joueur() -> void:
+ 	if _joueur == null or not is_instance_valid(_joueur):
+-		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
++		attire_par = null
++		_joueur = Cibles.le_heros(self)
++
++
++# --- Attiré par un allié (allie_vise.gd) -------------------------------------------------
++
++## Pourquoi il ne se laisse pas attirer maintenant, "" s'il le peut (cibles_des_ennemis.gd).
++func refus_d_etre_attire() -> String:
++	if epargne != "":
++		return epargne
++	if est_neutre():
++		return "il est tranquille"
++	if distance_detection <= 0.0 or has_method("est_sorti") and not call("est_sorti"):
++		return "il ne guette personne"
++	if _perdu_de_vue > 0.0:
++		return "il est dans la fumée"
++	if _abandon or _danse != "" or marche != null and "repart" in marche and marche["repart"]:
++		return "il s'en va"
++	return ""
++
++
++## Vrai le temps d'un coup, d'un bond ou d'un sort : il ne change pas de cible au milieu.
++func coup_en_cours() -> bool:
++	return _impact_dans >= 0.0 or coup_leve != null and coup_leve.leve() \
++		or gestes.any(func(geste: Node) -> bool: return geste.tient())
++
++
++## Vrai tant qu'il s'occupe encore de l'allié qui l'attire ; faux s'il a renoncé.
++func tient_sa_cible() -> bool:
++	return etat == Etat.POURSUITE or etat == Etat.ATTAQUE or etat == Etat.TOUCHE
++
++
++func prendre_pour_cible(allie: Node) -> void:
++	attire_par = allie
++	_changer_de_but(allie.corps)
++	if marche != null:
++		marche.frappe()  # ensuite, il s'en prend au héros un moment avant de reprendre sa route
++	_se_lancer()
++
++
++## [param annuler] : sa cible vient de disparaître, le coup levé contre elle ne part pas.
++func revenir_au_heros(annuler := false) -> void:
++	attire_par = null
++	if not is_inside_tree():
++		_joueur = null
++		return
++	_changer_de_but(Cibles.le_heros(self))
++	if annuler:
++		_laisser_le_coup()
++	if etat == Etat.RETOUR and not _abandon:
++		_changer_etat(Etat.POURSUITE)
++
++
++func _changer_de_but(nouvelle: Node3D) -> void:
++	_joueur = nouvelle
++	_avis_perche = false
++	_chemin_perime_dans = 0.0
++	if route != null:
++		route.changer_de_but()
++
++
++func _se_lancer() -> void:
++	if etat == Etat.REPOS or etat == Etat.RETOUR or etat == Etat.MARCHE:
++		_changer_etat(Etat.POURSUITE)
++
++
++# Un bond ou une course déjà partis finissent où ils allaient ; ce qui vise encore s'arrête.
++func _laisser_le_coup() -> void:
++	for geste in gestes:
++		if geste.has_method("perdre_sa_cible"):
++			geste.perdre_sa_cible()
++	if etat == Etat.ATTAQUE:
++		_changer_etat(Etat.POURSUITE)
+ 
+ 
+ ## Joueur perché (sur une île volante) : plus haut que loin, aucun chemin n'y
+@@ -955,6 +1037,8 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
+ 			if combat != null:
+ 				combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
+ 				combat.frappe_par.emit(self)
++		if _impact_dans < 0.0 and is_instance_valid(attire_par):
++			_blesser_qui_passe()
+ 	elif not a_portee:
+ 		_changer_etat(Etat.POURSUITE)
+ 	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)) and _son_tour():
+@@ -968,6 +1052,20 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
+ 		_jouer(anim_repos)
+ 
+ 
++# Il frappait un allié : un héros devant lui, à sa portée, prend le coup aussi.
++func _blesser_qui_passe() -> void:
++	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
++		var vers := heros.global_position - global_position
++		var a_plat := Vector3(vers.x, 0.0, vers.z)
++		var combat := heros.get_node_or_null("CombatJoueur")
++		if combat == null or not combat.est_vivant() or a_plat.length() > portee_attaque or absf(vers.y) >= 2.0 \
++				or a_plat.length() > 0.6 and a_plat.normalized().dot((_joueur.global_position - global_position).slide(Vector3.UP).normalized()) < DEVANT_LUI \
++				or MurEntre.arrete(self, heros):
++			continue
++		combat.recevoir_degats(_degats_du_coup(), false, personnage.obtenir_nom())
++		combat.frappe_par.emit(self)
++
++
+ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
+ 	_regarder(vers_joueur)
+ 	if _impact_dans >= 0.0:
+@@ -1028,7 +1126,9 @@ func _voit_joueur() -> bool:
+ ## De [param ici], le verrait-il ?
+ func _verrait_joueur(ici: Vector3) -> bool:
+ 	var requete := PhysicsRayQueryParameters3D.create(ici + HAUTEUR_TIR,
+-		_joueur.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
++		Cibles.point_vise(_joueur), Projectile.MASQUE_ENNEMI)
++	if is_instance_valid(attire_par):  # le héros au milieu n'est pas un mur : il prendra la flèche
++		requete.exclude = Cibles.corps_a_ignorer(self)
+ 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+ 	return touche.is_empty() or touche.collider == _joueur
+ 
+@@ -1040,7 +1140,9 @@ func _tirer(direction := Vector3.ZERO, arrete_par_les_siens := false) -> void:
+ 	var depart := global_position + HAUTEUR_TIR
+ 	var projectile := Projectile.new()
+ 	projectile.direction = direction if direction != Vector3.ZERO \
+-		else (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
++		else (Cibles.point_vise(_joueur) - depart).normalized()
++	if is_instance_valid(attire_par):
++		projectile.allie_vise = attire_par
+ 	projectile.vitesse = attaque["vitesse_projectile"]
+ 	projectile.portee = attaque["portee"]
+ 	projectile.degats = _degats_du_coup()
+@@ -1476,6 +1578,8 @@ func _au_hasard(liste: String, defaut: String) -> String:
+ 
+ func _joueur_vivant() -> bool:
+ 	var combat := _joueur.get_node_or_null("CombatJoueur")
++	if is_instance_valid(attire_par) and combat != null:
++		return combat.est_vivant()
+ 	return combat == null or combat.est_vivant() and not get_node("/root/Joueur").personnage.repit
+ 
+ 
+diff --git a/scripts/gardien.gd b/scripts/gardien.gd
+index 8de554955..3e85a50a9 100644
+--- a/scripts/gardien.gd
++++ b/scripts/gardien.gd
+@@ -53,8 +53,7 @@ func _physics_process(delta: float) -> void:
+ 	vitesse_voulue = Vector3.ZERO
+ 	if etat == Etat.MORT or not actif:
+ 		return
+-	if _joueur == null or not is_instance_valid(_joueur):
+-		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
++	_trouver_le_joueur()
+ 	# Joueur mort ou parti de l'île : il l'attend, avec la vie qui lui reste.
+ 	if _joueur == null or not _joueur_vivant() or not sur_l_ile(_joueur.global_position):
+ 		_annuler()
+@@ -246,7 +245,7 @@ func _preparer_l_impact(delta: float) -> void:
+ 		global_position = _depart_du_bond.lerp(arrivee, part) + Vector3.UP * sin(part * PI) * 4.0
+ 	if annonce > 0.0:
+ 		return
+-	var atteint := _dans_une_zone(zones, _joueur.global_position)
++	var atteints := Cibles.touchables(self).filter(func(qui: Node3D) -> bool: return _dans_une_zone(zones, qui.global_position))
+ 	CoupEvite.juger(get_tree(), func(point: Vector3) -> bool: return _dans_une_zone(zones, point),
+ 		self, reglage["attaque"])
+ 	for zone: Dictionary in zones:
+@@ -265,8 +264,8 @@ func _preparer_l_impact(delta: float) -> void:
+ 	if sons != null:
+ 		sons.jouer("boule_de_feu_impact" if reglage["attaque"] == "pluie" else "impact", _joueur.global_position)
+ 	coup_donne.emit()
+-	if atteint:
+-		var combat := _joueur.get_node("CombatJoueur")
++	for atteint: Node3D in atteints:
++		var combat := atteint.get_node("CombatJoueur")
+ 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+ 		get_node("/root/Debug").annoncer_attaque(self, reglage["attaque"])
+ 		var part := RegleDegats.avant_armure(float(reglage["degats_part"]) * force, rarete_de_reference())
+@@ -286,6 +285,27 @@ func _annuler() -> void:
+ 	_attente = 1.0
+ 
+ 
++func refus_d_etre_attire() -> String:
++	return epargne if actif else "il entre en scène"  # il ne guette ni ne rentre : rien d'autre ne le retient
++
++
++func coup_en_cours() -> bool:
++	return not zones.is_empty()
++
++
++func tient_sa_cible() -> bool:
++	return etat != Etat.MORT and is_instance_valid(_joueur) and sur_l_ile(_joueur.global_position)
++
++
++# Il n'a ni repos ni retour : il suit sa cible dès qu'elle est sur son île.
++func _se_lancer() -> void:
++	pass
++
++
++func _laisser_le_coup() -> void:
++	_annuler()
++
++
+ func repoussable() -> bool:
+ 	return false
+ 
+diff --git a/scripts/gardien_de_vague.gd b/scripts/gardien_de_vague.gd
+index 531800300..c43147c49 100644
+--- a/scripts/gardien_de_vague.gd
++++ b/scripts/gardien_de_vague.gd
+@@ -88,7 +88,7 @@ func _physics_process(delta: float) -> void:
+ 	_attente -= delta
+ 	velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
+ 	var perdu := _joueur == null or not _joueur_vivant() or _hors_d_atteinte(delta)
+-	var en_route: bool = marche.doit_marcher(null if perdu else _joueur, delta)
++	var en_route: bool = not is_instance_valid(attire_par) and marche.doit_marcher(null if perdu else _joueur, delta)
+ 	_changer_etat(Etat.MARCHE if en_route else Etat.POURSUITE)
+ 	vitesse = marche.allure() if en_route else marche.course
+ 	if _la_herse_le_separe(en_route):
+diff --git a/scripts/gardien_etoile.gd b/scripts/gardien_etoile.gd
+index e6c2f5455..0b6293013 100644
+--- a/scripts/gardien_etoile.gd
++++ b/scripts/gardien_etoile.gd
+@@ -229,7 +229,7 @@ func _frapper() -> void:
+ 		_finir_le_coup("appelées")
+ 		return
+ 	var suite := "esquivé"
+-	for cible: Node3D in get_tree().get_nodes_in_group("joueur"):
++	for cible: Node3D in Cibles.touchables(self):
+ 		var combat := cible.get_node_or_null("CombatJoueur")
+ 		if combat == null or not combat.est_vivant() or not touche(cible.global_position):
+ 			continue
+@@ -302,6 +302,10 @@ func _appeler_les_etoiles(delta: float) -> void:
+ 
+ # --- Comment il bouge -----------------------------------------------------------------
+ 
++func coup_en_cours() -> bool:
++	return not coup.is_empty() or _etoiles > 0
++
++
+ func _en_face(vers_joueur: Vector3) -> bool:
+ 	var angle := modele_racine.global_rotation.y - decalage_orientation
+ 	return absf(Vector2(sin(angle), cos(angle)).angle_to(Vector2(vers_joueur.x, vers_joueur.z))) < FACE
+diff --git a/scripts/infernal.gd b/scripts/infernal.gd
+index 906f225aa..06afb0302 100644
+--- a/scripts/infernal.gd
++++ b/scripts/infernal.gd
+@@ -115,11 +115,12 @@ func _annoncer_le_coup() -> void:
+ 
+ func _frapper() -> void:
+ 	var touches := 0
+-	for cible: Node3D in get_tree().get_nodes_in_group("joueur"):
++	for cible: Node3D in Cibles.touchables(self):
+ 		if dans_la_zone(cible.global_position):
+ 			touches += 1
+ 			_blesser(cible, float(infernal["part_de_vie"]), "ses poings")
+-			Bousculade.bousculer(cible, cible.global_position - global_position, float(infernal["recul_m"]))
++			if is_instance_valid(cible):
++				Bousculade.bousculer(cible, cible.global_position - global_position, float(infernal["recul_m"]))
+ 	_noter("frappe le sol, %d touché(s)" % touches)
+ 	zone = {}
+ 	_impact_dans = -1.0
+@@ -138,7 +139,7 @@ func dans_la_zone(point: Vector3) -> bool:
+ func _chauffer(delta: float) -> void:
+ 	if etat == Etat.MORT:
+ 		return
+-	for cible: Node3D in get_tree().get_nodes_in_group("joueur"):
++	for cible: Node3D in Cibles.touchables(self):
+ 		if not trop_pres(cible.global_position):
+ 			_colle.erase(cible)
+ 			continue
+diff --git a/scripts/lieux/coup_de_garde.gd b/scripts/lieux/coup_de_garde.gd
+index 6d529262f..e90829e51 100644
+--- a/scripts/lieux/coup_de_garde.gd
++++ b/scripts/lieux/coup_de_garde.gd
+@@ -23,6 +23,7 @@ const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+ const LueurDAnnonce := preload("res://scripts/lieux/lueur_d_annonce.gd")
+ const RegleDegats := preload("res://scripts/regle_degats.gd")
+ const MurEntre := preload("res://scripts/mur_entre.gd")
++const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
+ 
+ enum Temps { ATTEND, ANNONCE, AVANCE, SOUFFLE }
+ 
+@@ -136,7 +137,7 @@ func _exit_tree() -> void:
+ func _commencer() -> bool:
+ 	if _ennemi.etat != _ennemi.Etat.POURSUITE and _ennemi.etat != _ennemi.Etat.ATTAQUE:
+ 		return false
+-	var heros: Node3D = _lieu.heros
++	var heros: Node3D = _ennemi._joueur if Cibles.attire(_ennemi) else _lieu.heros
+ 	if heros == null or not _ennemi.is_on_floor() or peut.is_valid() and not peut.call():
+ 		return false
+ 	var vers := heros.global_position - _ennemi.global_position
+@@ -187,7 +188,7 @@ func _frapper() -> void:
+ 	get_node("/root/Sons").jouer("coup_annonce_impact", _depart)
+ 	var rarete: String = _ennemi.rarete_de_reference()
+ 	var touches := []
+-	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
++	for heros: Node3D in Cibles.touchables(_ennemi):
+ 		var combat := heros.get_node_or_null("CombatJoueur")
+ 		if combat == null or not combat.est_vivant() or not touche(heros.global_position) or MurEntre.arrete(_ennemi, heros):
+ 			continue
+@@ -196,7 +197,8 @@ func _frapper() -> void:
+ 		get_node("/root/Debug").annoncer_attaque(_ennemi, regles["nom"])
+ 		combat.recevoir_degats(roundi(maximum * _ennemi.force * RegleDegats.avant_armure(float(regles["degats_part"]), rarete)),
+ 			true, _ennemi.personnage.obtenir_nom())
+-		a_touche.emit(heros)
++		if not Cibles.est_un_allie(heros):
++			a_touche.emit(heros)
+ 	tombe.emit(touches)
+ 	if float(regles.get("avance_m", 0.0)) > 0.0:
+ 		temps = Temps.AVANCE
+diff --git a/scripts/navire/harpon.gd b/scripts/navire/harpon.gd
+index 981109346..0971aa27c 100644
+--- a/scripts/navire/harpon.gd
++++ b/scripts/navire/harpon.gd
+@@ -90,6 +90,8 @@ func annuler() -> bool:
+ 
+ func _peut_viser() -> bool:
+ 	_heros = get_tree().get_first_node_in_group("joueur") as Node3D
++	if is_instance_valid(_ennemi.attire_par):
++		return false  # son harpon est pour le héros : un allié n'a que sa lame
+ 	if _heros == null or not _ennemi.is_on_floor() or not _ennemi.est_vivant() \
+ 			or not _heros.get_node("CombatJoueur").est_vivant() or not _pont.porte(_heros):
+ 		return false
+diff --git a/scripts/necromancien.gd b/scripts/necromancien.gd
+index 4097bc3ee..11717399c 100644
+--- a/scripts/necromancien.gd
++++ b/scripts/necromancien.gd
+@@ -230,7 +230,7 @@ func _abattre_le_crane() -> void:
+ 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+ 	var rarete := rarete_de_reference()
+ 	var touches := 0
+-	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
++	for heros: Node3D in Cibles.touchables(self):
+ 		var combat := heros.get_node_or_null("CombatJoueur")
+ 		if combat == null or not combat.est_vivant() or not _sous_le_crane(heros.global_position):
+ 			continue
+@@ -249,6 +249,11 @@ func _sous_le_crane(point: Vector3) -> bool:
+ 	return absf(ecart.y) <= HAUTEUR_TOUCHEE and _a_plat(ecart).length() <= float(_reglages["crane"]["rayon_m"])
+ 
+ 
++# Ses sorts visent un endroit, pas quelqu'un : commencés, ils vont au bout.
++func _laisser_le_coup() -> void:
++	pass
++
++
+ func _rester_sur_place(delta: float) -> void:
+ 	velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
+ 	move_and_slide()
+diff --git a/scripts/projectile.gd b/scripts/projectile.gd
+index 4bf916c4f..50afdbbf9 100644
+--- a/scripts/projectile.gd
++++ b/scripts/projectile.gd
+@@ -42,6 +42,8 @@ var son := ""  # nom sonore du tir (voir sons_jeu.gd)
+ var masque := MASQUE_JOUEUR
+ var camp := ""  # un corps de ce groupe l'arrête sans être blessé
+ var tireur := RID()  # ne se touche pas lui-même
++## Tir d'un ennemi attiré par un allié (allie_vise.gd) : lui aussi l'arrête. null : le héros seul.
++var allie_vise: Node = null
+ var id_tireur := ""  # l'ennemi qui l'a lancé (Debug.id_de), pour le journal
+ var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
+ # Rayon nul : pas d'explosion. Le groupe dit quel camp elle blesse.
+@@ -134,6 +136,14 @@ func _physics_process(delta: float) -> void:
+ 	var touche := _corps_au_depart(requete) if parcouru == 0.0 else {}
+ 	if touche.is_empty():
+ 		touche = get_world_3d().direct_space_state.intersect_ray(requete)
++	if is_instance_valid(allie_vise):  # il n'a pas toujours de corps : sa place suffit
++		var point: Vector3 = allie_vise.sur_la_ligne(global_position, arrivee if touche.is_empty() else touche.position)
++		if point != Vector3.INF:
++			arrive.emit(point)
++			_annoncer_l_attaque()
++			allie_vise.recevoir_degats(degats, false, cause)
++			queue_free()
++			return
+ 	if traverse > 0.0:
+ 		_blesser_la_file(arrivee if touche.is_empty() else touche.position)
+ 	if not touche.is_empty():
+diff --git a/scripts/regeneration.gd b/scripts/regeneration.gd
+index 2aacaf3fa..889b3fe3a 100644
+--- a/scripts/regeneration.gd
++++ b/scripts/regeneration.gd
+@@ -82,6 +82,8 @@ func _un_ennemi_le_vise() -> bool:
+ 			continue
+ 		if ennemi.get("_joueur") == null or not ennemi.has_method("est_vivant") or not ennemi.est_vivant():
+ 			continue
++		if is_instance_valid(ennemi.get("attire_par")):  # un allié l'attire (allie_vise.gd)
++			continue
+ 		var marche = ennemi.get("marche")
+ 		if marche != null and marche.has_method("en_poursuite") and not marche.en_poursuite():
+ 			continue
+diff --git a/scripts/route_ennemi.gd b/scripts/route_ennemi.gd
+index 35a173b62..310b35b50 100644
+--- a/scripts/route_ennemi.gd
++++ b/scripts/route_ennemi.gd
+@@ -107,6 +107,13 @@ func mene_a(vers: Vector3, marge: float) -> bool:
+ 		and _a_plat(route[-1] - _but_de_la_route).length() < marge
+ 
+ 
++## Il s'en prend à quelqu'un d'autre : ce qu'il savait de l'accès à l'ancien ne vaut plus.
++func changer_de_but() -> void:
++	_age = INF
++	_sans_acces = 0.0
++	_examen_dans = ENTRE_DEUX_EXAMENS
++
++
+ ## Le décor vient de changer (une brèche) : sa route se refait dès son prochain pas.
+ func refaire() -> void:
+ 	_age = INF
+diff --git a/scripts/tir_de_vague.gd b/scripts/tir_de_vague.gd
+index 8b01d0adc..3b1d3ef18 100644
+--- a/scripts/tir_de_vague.gd
++++ b/scripts/tir_de_vague.gd
+@@ -9,6 +9,7 @@ extends Node
+ 
+ const Calques := preload("res://scripts/calques.gd")
+ const Effets := preload("res://scripts/effets_danger.gd")
++const Cibles := preload("res://scripts/cibles_des_ennemis.gd")
+ const JAUNE := Color(1.0, 0.82, 0.15)  # comme un gros coup que le bouclier arrête
+ const GROUPE := "lignes_de_tir"
+ const BOUGE_M := 0.5  # emporté plus loin que cela, à plat, il ne vise plus rien
+@@ -52,15 +53,16 @@ func touche_dans() -> float:
+ 
+ ## Vrai si aucun mur ni aucun autre squelette n'est entre lui et le héros.
+ func degage() -> bool:
+-	var touche := _premier_obstacle(_oeil(), _tireur._joueur.global_position + _tireur.HAUTEUR_TIR,
++	var touche := _premier_obstacle(_oeil(), Cibles.point_vise(_tireur._joueur),
+ 		Calques.OBSTACLES | Calques.PERSONNAGES)
+-	return touche.is_empty() or touche["collider"] == _tireur._joueur
++	return touche.is_empty() or touche["collider"] == _tireur._joueur \
++		or is_instance_valid(_tireur.attire_par) and touche["collider"] is Node and touche["collider"].is_in_group("joueur")
+ 
+ 
+ func lever(_vers_joueur: Vector3) -> void:
+ 	_reste = float(_fiche["vise_s"])
+ 	_depart = _oeil()
+-	_direction = (_tireur._joueur.global_position + _tireur.HAUTEUR_TIR - _depart).normalized()
++	_direction = (Cibles.point_vise(_tireur._joueur) - _depart).normalized()
+ 	_dessiner()
+ 	# Le geste ralentit : le tir part au moment où la ligne disparaît.
+ 	_tireur._jouer(_tireur.anim_attaque, true)
+@@ -108,7 +110,8 @@ func _dessiner() -> void:
+ 	_tireur.add_child(_ligne)
+ 	_ligne.global_position = _tireur.global_position
+ 	var portee := float(_tireur.attaque["portee"])
+-	var exclus: Array[RID] = [_tireur.get_rid(), (_tireur._joueur as CollisionObject3D).get_rid()]
++	var exclus: Array[RID] = [_tireur.get_rid()]
++	exclus.append_array(Cibles.corps_a_ignorer(_tireur))
+ 	var mur := _tireur.get_world_3d().direct_space_state.intersect_ray(
+ 		PhysicsRayQueryParameters3D.create(_depart, _depart + _direction * portee, Calques.OBSTACLES, exclus))
+ 	if not mur.is_empty():

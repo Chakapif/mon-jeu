@@ -104,3 +104,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-butin-3`, commit 947ecaf1d690bf1b8b981d98cb7aec81a2607d97.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/butin-3.patch` (603 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## cibles-des-ennemis-2
+- **Quoi** : cibles des ennemis, avant la version ouverte en PR.
+- **D'où** : `chantier-cibles-des-ennemis-2`, commit 9075b015ffecbbe8db139fbf3802214e30480f85.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-cibles-des-ennemis-2/outils/mesurer_cibles.gd`, `reserve/autres-versions/chantier-cibles-des-ennemis-2/outils/trace_ennemis.gd`, `reserve/autres-versions/chantier-cibles-des-ennemis-2/scripts/allie_d_essai.gd`, `reserve/autres-versions/chantier-cibles-des-ennemis-2/scripts/allie_vise.gd`, `reserve/autres-versions/chantier-cibles-des-ennemis-2/scripts/bdd/data/cibles_des_ennemis.json`, `reserve/autres-versions/chantier-cibles-des-ennemis-2/scripts/cibles_des_ennemis.gd`, `reserve/autres-versions/chantier-cibles-des-ennemis-2/scripts/test_cibles_des_ennemis.gd`.
+- **Changements** : `reserve/changements/cibles-des-ennemis-2.patch` (776 lignes). À relire et reposer à la main, pas à appliquer tel quel.
