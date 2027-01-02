@@ -813,6 +813,8 @@ func _contre_le_dragon_en_vol() -> void:
 		return (z.global_transform * z.get_aabb()).get_center().y - _joueur.global_position.y)
 	_verifier(hauteurs.size() == 2 and hauteurs.all(func(h: float) -> bool: return absf(h) < 0.5),
 		"le cercle se dessine à sa hauteur, pas au sol %s" % [hauteurs])
+	var loin := _a_plat(_pouvoirs.ultimes.centre_du_cercle(_joueur.global_position) - _joueur.global_position)
+	_verifier(absf(loin - 12.0) < 0.05, "en vol, il reste à 12 m devant lui (%.2f m)" % loin)
 	await _temps(4.6)
 	var perdu: int = pv - cible.personnage.obtenir_pv()
 	_verifier(perdu > 3 * _pouvoirs.degats(130, Catalogue.obtenir_capacite("pluie_meteores")),

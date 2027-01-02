@@ -235,6 +235,7 @@
    "cratere_s": {"type": "number", "exclusiveMinimum": 0},
    "par_ennemi": {"type": "integer", "minimum": 1},
    "max_par_ennemi": {"type": "integer", "minimum": 1},
+   "distance_en_vol": {"type": "number", "minimum": 0},
    "regard_pieds_deg": {"type": "number", "minimum": -90, "maximum": 90},
    "regard_loin_deg": {"type": "number", "minimum": -90, "maximum": 90},
    "cercle_glisse_s": {"type": "number", "exclusiveMinimum": 0},

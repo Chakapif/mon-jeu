@@ -302,7 +302,10 @@ func _place_a_la_camera() -> bool:
 ## qui donne les mètres, pas le point du sol au milieu de l'écran : celui-ci ne vient jamais
 ## sous le héros, et file de 10 à 20 m en moins de 4 degrés. Dos à un mur, la caméra se
 ## baisse toute seule (camera_rig.gd) : seul compte ce que le joueur a choisi.
+## En vol de combat, pencher la caméra en avançant fait plonger : la distance y reste fixe.
 func ecart_vise() -> Vector3:
+	if _combat._en_vol_de_combat():
+		return _pouvoirs.direction_de_coup() * float(_capacite["distance_en_vol"])
 	var regard: float = _joueur.camera_rig.pitch_pivot.rotation.x + _joueur.camera_rig.levee()
 	var part := inverse_lerp(float(_capacite["regard_pieds_deg"]), float(_capacite["regard_loin_deg"]), rad_to_deg(regard))
 	return _pouvoirs.direction_de_coup() * float(_capacite["distance"]) * clampf(part, 0.0, 1.0)
