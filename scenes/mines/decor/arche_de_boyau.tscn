@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/mines/decor/arche_de_galerie.glb" id="arche_de_galerie"]
+
+[sub_resource type="BoxShape3D" id="Forme1"]
+size = Vector3(1.75, 1.9, 2.1)
+
+[sub_resource type="BoxShape3D" id="Forme2"]
+size = Vector3(1.75, 1.9, 2.1)
+
+[node name="ArcheDeBoyau" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="Modele" parent="." instance=ExtResource("arche_de_galerie")]
+transform = Transform3D(0.5625, 0, 0, 0, 0.5625, 0, 0, 0, 0.5625, 0, 0, 0)
+
+[node name="Forme1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.37, 0.95, 0)
+shape = SubResource("Forme1")
+
+[node name="Forme2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.37, 0.95, 0)
+shape = SubResource("Forme2")

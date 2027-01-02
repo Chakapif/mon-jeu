@@ -1,0 +1,11 @@
+{
+	"_": "Les mines : ce qui diffère de Jeanzantest. Rien de ce qui demande l'autre carte (château, îles, lac, ciel).",
+	"coffres": false,
+	"gardiens_iles": false,
+	"meteores_boss": false,
+	"donjon_ouvert": false,
+	"tour_ouverte": false,
+	"ciel_spatial": false,
+	"lumiere_spatiale": false,
+	"dome_magique": false
+}

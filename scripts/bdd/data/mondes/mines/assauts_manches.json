@@ -1,0 +1,26 @@
+{
+	"_": "Agent « nain et manches ». Ce que les manches des mines changent à scripts/bdd/data/assauts.json : les mots, les sons, les dix premières manches. Une clé écrite ici remplace la clé entière.",
+	"mots": {
+		"titre": "MANCHE %d", "repoussee": "MANCHE %d REPOUSSÉE", "avant_la_premiere": "AVANT LA PREMIÈRE MANCHE", "record": "Record : manche %d, %d ennemis, %s",
+		"suivi": "Manche %d", "abattus": "Gobelins abattus", "abattus_gardiens": "Gobelins abattus",
+		"but": "Tenir le tombeau", "ou_aller": "Va voir le nain, devant le tombeau",
+		"arrivent": "Ils arrivent %s", "reprise": "Ils t'ont attendu.",
+		"chateau": "Tombeau", "entres": "Ils sont dans le tombeau !", "tombe": "Le tombeau est en miettes",
+		"cachee": "Le nain s'est caché dans le tombeau. Plus de récompense pour cette manche.",
+		"foule": "une foule de %d gobelins", "autour": ", avec %d gobelins autour de toi"
+	},
+	"_boss": "Vide : pas de combat au lac. Le démon vient après la manche 10 (assauts_demon.json).",
+	"boss": {},
+	"vagues": {
+		"1": { "duree_s": 12, "ennemis": { "gobelin_des_mines": 36 } },
+		"2": { "duree_s": 14, "ennemis": { "gobelin_archer": 6, "gobelin_des_mines": 37 } },
+		"3": { "duree_s": 26, "ennemis": { "troll": 1, "gobelin_tetu": 4, "gobelin_archer": 9, "gobelin_des_mines": 38 } },
+		"4": { "duree_s": 30, "ennemis": { "gobelin_des_mines": 62 } },
+		"5": { "duree_s": 32, "ennemis": { "troll": 1, "grand_troll": 1, "gobelin_tetu": 4, "gobelin_archer": 10, "gobelin_des_mines": 59 } },
+		"6": { "duree_s": 42, "ennemis": { "troll": 2, "gobelin_tetu": 22, "gobelin_archer": 14, "gobelin_des_mines": 52 } },
+		"7": { "duree_s": 45, "ennemis": { "troll": 3, "gobelin_tetu": 4, "gobelin_archer": 8, "gobelin_des_mines": 92 } },
+		"8": { "duree_s": 48, "ennemis": { "troll": 1, "gobelin_tetu": 6, "gobelin_archer": 18, "gobelin_des_mines": 104 } },
+		"9": { "duree_s": 56, "ennemis": { "troll": 3, "grand_troll": 1, "gobelin_tetu": 10, "gobelin_archer": 18, "gobelin_des_mines": 123 } },
+		"10": { "duree_s": 60, "ennemis": { "troll": 4, "grand_troll": 1, "gobelin_tetu": 12, "gobelin_archer": 18, "gobelin_des_mines": 130 } }
+	}
+}

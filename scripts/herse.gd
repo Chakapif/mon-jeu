@@ -6,7 +6,8 @@ extends StaticBody3D
 ## début de chaque vague, et remonte dans la tour quand la vague est finie. Seuls les
 ## ennemis venus du dehors s'y heurtent : le héros, les tirs, la caméra et le calcul des
 ## chemins l'ignorent. Ce qu'ils font devant : devant_la_herse.gd.
-## Réglages : data/herse.json.
+## Réglages : data/herse.json, et ce qu'une carte y change dans son dossier. Dans son propre
+## repère, le dehors est vers -x : « cap_deg » la tourne avec sa porte.
 
 signal frappee
 signal cassee
@@ -21,8 +22,6 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const Calques := preload("res://scripts/calques.gd")
 const CHEMIN := "res://scripts/bdd/data/herse.json"
 const FER := Color("#4a4f57")
-const LARGE := 2.9         # l'ouverture de la porte (wall_gate.gltf, taille 10)
-const HAUTE := 4.8
 const SURVEILLE_M := 20.0  # plus près, un ennemi apprend qu'elle est là
 const ENTRE_SONS_S := 0.3
 
@@ -31,6 +30,8 @@ var etat := Etat.LEVEE
 ## De 1 (neuve) à 0 (cassée).
 var reste := 1.0
 
+var _large := 0.0        # l'ouverture de la porte
+var _haute := 0.0
 var _vagues: Node
 var _assaut: Assaut
 var _frappeurs := 0      # à cette image
@@ -52,17 +53,20 @@ func _init(vagues: Node, assaut: Assaut) -> void:
 	name = "Herse"
 	_vagues = vagues
 	_assaut = assaut
-	reglages = Assaut._lire(CHEMIN)
+	reglages = Catalogue.reglages_de_la_carte(CHEMIN)
+	_large = float(reglages["ouverture"][0])
+	_haute = float(reglages["ouverture"][1])
 	collision_layer = 0
 	collision_mask = 0
 
 
 func _ready() -> void:
 	global_position = Vector3(reglages["place"][0], reglages["place"][1], reglages["place"][2])
+	rotation.y = deg_to_rad(reglages["cap_deg"])
 	var forme := CollisionShape3D.new()
 	forme.shape = BoxShape3D.new()
-	forme.shape.size = Vector3(0.4, HAUTE, LARGE + 0.3)
-	forme.position.y = HAUTE / 2.0
+	forme.shape.size = Vector3(0.4, _haute, _large + 0.3)
+	forme.position.y = _haute / 2.0
 	add_child(forme)
 	_construire()
 	_grille.position.y = float(reglages["levee_m"])
@@ -76,9 +80,9 @@ func baissee() -> bool:
 	return etat == Etat.BAISSEE
 
 
-## Du côté de la campagne.
+## Du côté d'où viennent les ennemis.
 func dehors(point: Vector3) -> bool:
-	return point.x < global_position.x
+	return to_local(point).x < 0.0
 
 
 ## À plat, jusqu'au point de la grille le plus proche.
@@ -89,14 +93,15 @@ func distance(point: Vector3) -> float:
 
 ## Le point de la grille le plus proche de [param point], [param recul] mètres dehors.
 func devant(point: Vector3, recul: float) -> Vector3:
-	var bord := LARGE / 2.0 - 0.3
-	return Vector3(global_position.x - recul, global_position.y,
-		clampf(point.z, global_position.z - bord, global_position.z + bord))
+	var bord := _large / 2.0 - 0.3
+	return to_global(Vector3(-recul, 0.0, clampf(to_local(point).z, -bord, bord)))
 
 
+## Dans la cour, ou dans le passage entre elle et la cour.
 func dans_la_cour(point: Vector3) -> bool:
 	var cour: Array = Assaut.reglages()["chateau"]["cour"]
-	return not dehors(point) and point.x < cour[2] and point.z > cour[1] and point.z < cour[3]
+	var clos := Rect2(cour[0], cour[1], cour[2] - cour[0], cour[3] - cour[1]).expand(Vector2(global_position.x, global_position.z))
+	return not dehors(point) and clos.has_point(Vector2(point.x, point.z))
 
 
 ## Un squelette est en train de la frapper. À chaque image.
@@ -203,10 +208,11 @@ func _construire() -> void:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 7
 	# Deux moitiés par barreau : c'est le bas qui plie d'abord.
-	for i in 7:
-		var z := (i - 3) * 0.44
+	var barreaux := roundi(_large / 0.44)
+	for i in barreaux:
+		var z := (i - (barreaux - 1) / 2.0) * 0.44
 		for moitie in 2:
-			var barreau := _barre(Vector3(0.13, HAUTE / 2.0, 0.13), Vector3(0.0, HAUTE * (0.25 + 0.5 * moitie) + 0.25, z), fer, hasard, 0.35 * moitie)
+			var barreau := _barre(Vector3(0.13, _haute / 2.0, 0.13), Vector3(0.0, _haute * (0.25 + 0.5 * moitie) + 0.25, z), fer, hasard, 0.35 * moitie)
 			if moitie == 0:
 				var pointe := MeshInstance3D.new()
 				pointe.mesh = CylinderMesh.new()
@@ -215,10 +221,10 @@ func _construire() -> void:
 				pointe.mesh.height = 0.25
 				pointe.mesh.radial_segments = 4
 				pointe.material_override = fer
-				pointe.position.y = -HAUTE / 4.0 - 0.125
+				pointe.position.y = -_haute / 4.0 - 0.125
 				barreau.add_child(pointe)
-	for i in 5:
-		_barre(Vector3(0.09, 0.13, LARGE), Vector3(-0.09, 0.7 + i * 0.95, 0.0), fer, hasard, 0.12 * i)
+	for i in roundi(_haute / 0.95):
+		_barre(Vector3(0.09, 0.13, _large), Vector3(-0.09, 0.7 + i * 0.95, 0.0), fer, hasard, 0.12 * i)
 
 
 func _barre(taille: Vector3, ou: Vector3, fer: Material, hasard: RandomNumberGenerator, tard: float) -> MeshInstance3D:

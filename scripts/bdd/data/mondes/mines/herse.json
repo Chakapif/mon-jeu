@@ -1,0 +1,6 @@
+{
+	"_": "Agent « lieu ». Ce que la porte du tombeau change à scripts/bdd/data/herse.json. cap_deg 270 : les ennemis viennent du nord.",
+	"place": [0, 0, 0],
+	"cap_deg": 270,
+	"ouverture": [4.0, 5.0]
+}

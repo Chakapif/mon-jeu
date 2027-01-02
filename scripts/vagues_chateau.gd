@@ -299,9 +299,9 @@ func _demarrer_la_vague() -> void:
 		_remettre_la_foule()
 		return
 	vague_preparee.emit(numero, [])
-	_annoncer("VAGUE %d" % numero)
-	_sous_titre.text = "Ils arrivent %s" % Assaut.d_ou(groupes) if not groupes.is_empty() else ""
-	get_node("/root/Sons").jouer("alerte_chateau")
+	_annoncer(Assaut.mot("titre") % numero)
+	_sous_titre.text = Assaut.mot("arrivent") % Assaut.d_ou(groupes) if not groupes.is_empty() else ""
+	get_node("/root/Sons").jouer(Assaut.reglages()["sons"]["alerte"])
 	vague_commencee.emit(numero)
 	_montrer_le_chateau()
 	change.emit()
@@ -327,8 +327,8 @@ func _remettre_la_foule() -> void:
 	_quittee = {}
 	_attente = float(Assaut.reglages()["reprise_s"])
 	_abattus = maxi(_total - restants(), 0)
-	_annoncer("VAGUE %d" % numero)
-	_sous_titre.text = "Ils t'ont attendu."
+	_annoncer(Assaut.mot("titre") % numero)
+	_sous_titre.text = Assaut.mot("reprise")
 	_montrer_le_chateau()
 	change.emit()
 
@@ -434,7 +434,7 @@ func _finir_la_vague() -> void:
 		return
 	numero = 0
 	_au_calme()
-	_annoncer("VAGUE %d REPOUSSÉE" % finie)
+	_annoncer(Assaut.mot("repoussee") % finie)
 	_sous_titre.text = ""
 	var vie_avant := _assaut.vie
 	var cethiel: bool = Assaut.boss_de(finie).get("genre", "") == "cethiel"
@@ -694,7 +694,8 @@ func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
 	ennemi.marche.pas_a_lui = float(special["allure"])
 	ennemi.marche.course = float(special["allure"]) * 2.0
 	var echelle := float(special["echelle"])
-	ennemi.modele_racine.scale = Vector3.ONE * echelle
+	ennemi.modele_racine.scale *= echelle  # sa fiche lui donne peut-être déjà une taille
+	ennemi.modele_racine.position.y *= echelle
 	# Une copie : la forme est commune à tous les squelettes.
 	var forme: CapsuleShape3D = ennemi.collision.shape.duplicate()
 	forme.radius *= 1.6  # il doit encore passer la porte
@@ -898,7 +899,7 @@ func _degager_les_coinces() -> void:
 # --- La cour, le château, Luthien ---------------------------------------------------
 
 func _placer_luthien() -> void:
-	_luthien = get_node_or_null("../Pnjs/Maelle")
+	_luthien = get_node_or_null("../" + String(Assaut.reglages()["luthien"]["noeud"]))
 	if _luthien == null:
 		return
 	var place: Array = Assaut.reglages()["luthien"]["place"]
@@ -938,8 +939,8 @@ func _abimer_le_chateau(delta: float) -> void:
 		return
 	if not _luthien_atteinte() and not has_meta("entres"):
 		set_meta("entres", true)
-		_dire("Ils sont dans la cour !", Color(1.0, 0.5, 0.4))
-		get_node("/root/Sons").jouer("alerte_chateau")
+		_dire(Assaut.mot("entres"), Color(1.0, 0.5, 0.4))
+		get_node("/root/Sons").jouer(Assaut.reglages()["sons"]["alerte"])
 	if _assaut.abimer(delta, entres):
 		# Un seul chemin pour perdre : le héros tombe avec le château.
 		get_node("/root/Debug").annoncer_attaque("château", CHUTE)
@@ -964,7 +965,7 @@ func _luthien_atteinte() -> bool:
 		return false
 	_assaut.atteinte = true
 	_montrer_luthien(false)
-	_dire("Luthien s'est cachée dans la cave du donjon. Plus de récompense pour cette vague.", Color(1.0, 0.5, 0.4))
+	_dire(Assaut.mot("cachee"), Color(1.0, 0.5, 0.4))
 	return true
 
 
@@ -975,7 +976,7 @@ func _montrer_le_chateau() -> void:
 		_reparation.kill()
 		_reparation = null
 	var de_vie := int(Assaut.reglages()["chateau"]["vie"])
-	_barre.definir("Château", de_vie)
+	_barre.definir(Assaut.mot("chateau"), de_vie)
 	_barre.actualiser(ceili(_assaut.vie * de_vie))
 	_barre.visible = en_cours() and _total > 0
 	if not en_cours():
@@ -1197,7 +1198,7 @@ func _suivis_de_la_vague() -> Array[Dictionary]:
 		return [{"id": "reveil", "titre": "Avant le combat", "suite": "Choisis ton équipement : un seul, là où tu t'es réveillé", "objectifs": []}]
 	if _quetes.quete_du_donneur("pnj_villageoise") in [INTRODUCTION, Assaut.QUETE] \
 			and not _quetes.situation(INTRODUCTION) in ["en_cours", "a_rendre"] and _quetes.situation(Assaut.QUETE) == "a_donner":
-		return [{"id": "vague", "titre": "Tenir le château", "suite": "Va voir Luthien, dans la cour du château", "objectifs": []}]
+		return [{"id": "vague", "titre": Assaut.mot("but"), "suite": Assaut.mot("ou_aller"), "objectifs": []}]
 	return []
 
 
@@ -1320,10 +1321,12 @@ func _mettre_a_la_porte() -> String:
 	if _vivants.is_empty():
 		return load(Commandes).refuser("Aucune foule en route : lance une vague, attends qu'elle parte.")
 	_assaut.essai = true
-	var porte: Array = Assaut.reglages()["porte"][0]
+	var porte: Array = Assaut.reglages()["porte"]
+	var seuil := Vector3(porte[0][0], 0.0, porte[0][1])
+	var dehors := (seuil - Vector3(porte[1][0], 0.0, porte[1][1])).normalized()
 	for i in _vivants.size():
 		var place := _place_dans_le_groupe(i)
-		_vivants[i].global_position = _navigation.au_plus_pres(_au_sol(Vector3(porte[0] - 3.0 - place.x, 0.0, porte[1] + place.y * 3.0))) + HAUT * 0.05
+		_vivants[i].global_position = _navigation.au_plus_pres(_au_sol(seuil + dehors * (3.0 + place.x) + HAUT.cross(dehors) * place.y * 3.0)) + HAUT * 0.05
 		_vivants[i].reset_physics_interpolation()
 		_vivants[i].marche.reprendre_au_plus_pres()
 	return "%d squelettes devant la porte" % _vivants.size()

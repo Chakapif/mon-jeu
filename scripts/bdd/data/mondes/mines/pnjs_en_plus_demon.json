@@ -1,0 +1,18 @@
+[
+	{
+		"id": "demon_des_mines",
+		"nom": "Le démon d'en bas",
+		"famille": "infernal",
+		"attitude": "hostile",
+		"niveau": 10,
+		"description": "Il dormait très bien avant les gobelins. Coup lent et lourd, annoncé au sol. Rester collé à lui brûle.",
+		"scene": "res://scenes/infernal.tscn",
+		"modele": "res://assets/creatures/infernal/infernal.glb",
+		"taille_m": 4.6,
+		"animations": { "repos": "Repos", "poursuite": "Marche", "attaque": "Ecrase", "touche": "Touche", "mort": "Mort" },
+		"points_de_vie": 300, "degats": 0, "cadence_attaque": 3.6, "delai_impact": 1.3, "portee_attaque": 4.0,
+		"distance_detection": 25.0, "distance_abandon": 50.0, "vitesse": 3.0, "duree_reaction": 0.0,
+		"niveaux_donnes": 0, "experience_donnee": 0, "reapparition": 0.0, "duree_cadavre": 8.0, "resiste_zone": 0.3,
+		"infernal": { "corps_m": 0.7, "sortie_s": 2.4, "rotation_degres_s": 150.0, "devant_m": 2.8, "rayon_m": 3.0, "part_de_vie": 0.35, "recul_m": 3.0, "chaleur_m": 1.4, "chaleur_delai_s": 1.0, "chaleur_part_par_s": 0.03 }
+	}
+]
