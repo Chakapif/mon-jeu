@@ -189,3 +189,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-herbe-legere/scripts/bdd/data/fiches_essais/herbe_legere.json`.
 - **Changements** : `reserve/changements/herbe-legere.patch` (214 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## c3-labyrinthe
+- **Quoi** : quête 12 : les seuils du labyrinthe.
+- **D'où** : `chantier-c3-labyrinthe`, commit 591ee5ec48ec8dbb8b3cedd59de25f9b06455bc1.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/histoire_acte2b/seuils.gd`.
+- **Changements** : `reserve/changements/c3-labyrinthe.patch` (84 lignes). À relire et reposer à la main, pas à appliquer tel quel.
