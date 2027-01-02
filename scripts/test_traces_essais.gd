@@ -447,6 +447,7 @@ func _tester_objets() -> void:
 	var corps := _faire_venir("squelette_bretteur", "")
 	corps.subir_degats(1000000)
 	corps.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	corps.autres_butins = []  # ni son argent, ni ses os : une fouille prend tout
 	fouille.fouiller(corps)
 	# Le hasard et « plus utile » peuvent changer l'objet : on équipe celui qu'il a reçu.
 	var ramasse := _lignes("[butin] ramassé : ")
