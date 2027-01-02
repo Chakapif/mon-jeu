@@ -24,6 +24,7 @@
 		"blocage": {"fichiers": ["res://assets/sons/rpg/metal_01.ogg", "res://assets/sons/rpg/metal_02.ogg", "res://assets/sons/rpg/metal_03.ogg"], "volume_db": -4, "hauteur": 0.08},
 		"fleche_doree": {"fichiers": ["res://assets/sons/rpg/item_gem_02.ogg"], "volume_db": -4, "hauteur": 0.05, "ton": 1.5},
 		"bond": {"fichiers": ["res://assets/sons/sifflements/swish-12.wav", "res://assets/sons/sifflements/swish-13.wav"], "volume_db": 0, "hauteur": 0.05, "ton": 0.6},
+		"coup_dague": {"fichiers": ["res://assets/sons/kenney_rpg/knifeSlice.ogg", "res://assets/sons/kenney_rpg/knifeSlice2.ogg"], "volume_db": 0, "hauteur": 0.08},
 		"pique": {"fichiers": ["res://assets/sons/sifflements/swish-12.wav", "res://assets/sons/sifflements/swish-13.wav"], "volume_db": 0, "hauteur": 0.05, "ton": 0.9},
 		"esquive": {"fichiers": ["res://assets/sons/rpg/spell_02.ogg"], "volume_db": -4, "hauteur": 0.05, "ton": 1.8},
 		"tourbillon": {"fichiers": ["res://assets/sons/rpg/spell_01.ogg"], "volume_db": 0, "hauteur": 0.05, "ton": 0.6},

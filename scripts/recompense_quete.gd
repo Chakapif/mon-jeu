@@ -18,6 +18,18 @@ const EcranChoix := preload("res://scripts/ecran_choix.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 
+## Ce qu'écrivent Maëlle et Luthien. Un autre donneur a ses mots à lui (nain.json, « cadeau »).
+const MOTS := {
+	"tend": "te tend",
+	"en_plus": "Et ce vieux truc de famille",
+	"a_donne": "Elle t'a donné : %s (%s)",
+	"or": "De quoi rendre Gaspard aimable. Il ne demande pas d'où vient l'argent.",
+	"amelioration": "Sans attendre le prochain palier. C'est de la triche, mais elle ne dira rien.",
+	"bisou": "Un bisou",
+	"bisou_phrase": "Sur la joue. Ne te fais pas d'idées.",
+	"bisou_recu": "Smack ! Ta vie maximale augmente.",
+}
+
 ## Les tests en fixent la graine.
 var hasard := RandomNumberGenerator.new()
 
@@ -59,6 +71,10 @@ func _son_nom() -> String:
 	return Catalogue.obtenir_pnj("pnj_villageoise")["nom"]
 
 
+func _mot(cle: String) -> String:
+	return Assaut.textes().get("cadeau", {}).get(cle, MOTS[cle])
+
+
 ## Une arme au hasard, bonne ou mauvaise ; avec un peu de chance, une tenue en plus.
 ## Renvoie sa clé.
 func donner_une_arme() -> String:
@@ -66,11 +82,11 @@ func donner_une_arme() -> String:
 	var armes: Array = maelle["armes"]
 	var rarete := Butin.tirer_rarete(hasard, Butin.avec_de_la_chance(maelle["raretes"]).duplicate())
 	var arme := Butin.cle(armes[hasard.randi_range(0, armes.size() - 1)], rarete)
-	_donner(arme, _son_nom() + " te tend")
+	_donner(arme, _son_nom() + " " + _mot("tend"))
 	var tenue := Tenues.ailleurs(_joueur, hasard, "maelle")
 	if not tenue.is_empty():
 		_joueur.tenue_trouvee = true
-		_donner(Butin.cle(tenue["id"], tenue["rarete"]), "Et ce vieux truc de famille")
+		_donner(Butin.cle(tenue["id"], tenue["rarete"]), _mot("en_plus"))
 		for simple in tenue["avec"]:
 			_donner(simple, "Avec")
 	return arme
@@ -98,7 +114,7 @@ func proposer(arme := "") -> void:
 	if arme != "":
 		var objet := Catalogue.obtenir_objet(arme)
 		var rarete := Catalogue.obtenir_rarete(objet["rarete"])
-		question["sous_titre"] = "Elle t'a donné : %s (%s)" % [objet["nom"], str(rarete["nom"]).to_lower()]
+		question["sous_titre"] = _mot("a_donne") % [objet["nom"], str(rarete["nom"]).to_lower()]
 		question["couleur"] = Color(rarete["couleur"])
 	ecran.demander(question)
 
@@ -114,7 +130,7 @@ func _choisir(numero: int) -> void:
 			_joueur.ameliorations.offrir_choix()
 		2:
 			_joueur.recevoir_un_bisou()
-			_dire("Smack ! Ta vie maximale augmente.", Color(1.0, 0.6, 0.75))
+			_dire(_mot("bisou_recu"), Color(1.0, 0.6, 0.75))
 
 
 # ajouter() ne refuse jamais : un cadeau n'est pas perdu parce que le sac est plein.

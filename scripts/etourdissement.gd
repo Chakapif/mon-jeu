@@ -47,12 +47,25 @@ var _lecteur: AnimationPlayer
 var _squelette: Skeleton3D
 var _tete := -1
 var _geste := ""             # clip de l'étourdissement en cours
+var _mot := ""               # ce qui est écrit sous lui
 
 
-static func appliquer(joueur: Node, duree: float) -> void:
+## [param mot] : ce qui est écrit, « Renversé » pour la foule (foule_qui_presse.gd).
+static func appliquer(joueur: Node, duree: float, mot := "Étourdi") -> void:
 	var combat := joueur.get_node_or_null("CombatJoueur")
 	if duree <= 0.0 or (combat != null and (not combat.est_vivant() or combat.bouclier_leve() or combat.protege() or combat.inebranlable())):
 		return
+	var etat := preparer(joueur)
+	etat.restant = maxf(etat.restant, duree)
+	etat._mot = mot
+	etat._afficher()
+	etat._tomber()
+	if combat != null:
+		combat.interrompre()
+
+
+## Ses gestes, chargés une seule fois. Appelé d'avance, la première chute ne fige pas l'image.
+static func preparer(joueur: Node) -> Node:
 	var etat := joueur.get_node_or_null(NOM)
 	if etat == null:
 		etat = (load("res://scripts/etourdissement.gd") as GDScript).new()
@@ -112,6 +125,7 @@ func _ready() -> void:
 	if not SigneEtourdi.actif():
 		_etoiles = creer_etoiles(true)
 		_etoiles.position = Vector3(0.0, HAUTEUR_ETOILES, 0.0)
+		_etoiles.visible = false
 		add_child(_etoiles)
 	_calque = CanvasLayer.new()
 	_texte = Label.new()
@@ -227,13 +241,13 @@ func _afficher() -> void:
 	if _texte == null:
 		return
 	if _jauge != null:  # aucun mot dans le combat final : la jauge suffit
-		_texte.text = "Étourdi"
+		_texte.text = _mot
 		_texte.visible = not _sans_texte()
 		_jauge.value = restant / maxf(_total, restant)
 		_calque.visible = restant > 0.0
 		_vue.troubler(_passe, restant)
 		return
-	_texte.text = "Étourdi : %.1f s" % restant
+	_texte.text = "%s : %.1f s" % [_mot, restant]
 	_calque.visible = restant > 0.0 and not _sans_texte()
 
 
