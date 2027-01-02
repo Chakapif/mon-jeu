@@ -300,7 +300,11 @@ func _reparer(objet: String, pres_de: Vector3, limite: float) -> void:
 
 ## Quête 10 : payer Thibault. Trop pauvre (ou il ne prend pas) : dire à Roland qu'on s'en passe.
 ## « sans_mercenaires=1 » : il les refuse tout de suite, comme un joueur avare ; Thibault meurt alors dans la brèche.
+## « sans_or=1 » : essai d'un joueur ruiné. Sa bourse est vidée juste avant de parler à Thibault, et c'est écrit : il doit pouvoir continuer.
 func _mercenaires(_etape: Dictionary) -> void:
+	if "sans_or=1" in OS.get_cmdline_user_args():
+		_noter("ESSAI SANS OR : bourse vidée (%d pièces avant)" % p._joueur_commun.inventaire.pieces)
+		p._joueur_commun.inventaire.pieces = 0
 	for qui: String in (["roland", "roland"] if "sans_mercenaires=1" in OS.get_cmdline_user_args() else ["thibault", "thibault", "roland"]):
 		if _arret():
 			return

@@ -4,7 +4,7 @@ extends RefCounted
 ## =============================================================================
 ## Les étapes où l'armée vient (« armee », « premieres », « milieu », « dernieres », « chute » de
 ## 10_les_dix_vagues.json) : une vague est tenue quand tous ses ennemis sont morts
-## (dix_vagues.gd note « passage : vague N sur 10 tenue »). Comme un archer qui défend :
+## (dix_vagues.gd note « passage : vague N sur 6 tenue » ; 10 dans la version pre-alpha-1). Comme un archer qui défend :
 ##   - il garde son poste dans la cour (« lieu » des étapes : 81, 0, 9) entre deux vagues, et
 ##     s'y repose (la vie remonte hors combat) ;
 ##   - une vague là : il prend le plus proche de ceux de la vague (ou celui qui le frappe), à
@@ -32,6 +32,7 @@ const ECART_M := 7.0         # plus près, il s'écarte (l'arbalète tire de loi
 const ECART_INFERNAL_M := 10.0
 const REACTION := 0.35
 const ATTENTE_S := 15.0
+const IMMOBILE_S := 60.0      # un ennemi de la vague qui n'a pas bougé d'un mètre depuis : il est peut-être coincé
 const ETAPE_MAX_S := 2400.0   # quatre vagues et leurs pauses (90 s) au plus
 
 var noter := Callable()
@@ -54,6 +55,7 @@ var _dashs := 0
 var _sans_cible_depuis := 0.0
 var _vus := {}               # ennemi -> vivant à la dernière image
 var _derniere_ligne := -100.0
+var _places := {}            # ennemi -> [place, depuis quand, déjà dit]
 var _frappe_a := -100.0
 var _vie_avant := -1
 var _zones_vues := {}
@@ -127,6 +129,7 @@ func image(_pilote: SceneTree, _etape: Dictionary) -> bool:
 		var vague := _vague()
 		_noter("%.0f s : %d de la vague en vie, vie %d %%, à %.0f m du poste, %d vagues tenues, %d abattus" % [_temps - _depart,
 			vague.size(), roundi(100.0 * stats.pv_courants / maxf(stats.pv_max, 1.0)), _a_plat(POSTE), _tenues, _abattus])
+		_guetter_les_coinces(vague)
 	_mains.appliquer(1.0 / 60.0)
 	_temps += 1.0 / 60.0
 	return true
@@ -156,6 +159,20 @@ func _sur_ligne(texte: String) -> void:
 	if texte.contains("passage : vague ") and texte.contains(" tenue"):
 		_tenues += 1
 		_noter("tenue : " + texte.left(120))
+
+
+# Un ennemi de la vague qui ne bouge plus, loin du héros : la vague ne finirait pas s'il est hors d'atteinte. Dit, jamais corrigé.
+func _guetter_les_coinces(vague: Array) -> void:
+	for e in _places.keys():
+		if not is_instance_valid(e) or not e in vague:
+			_places.erase(e)
+	for e: Node3D in vague:
+		var ici := e.global_position
+		if not _places.has(e) or ici.distance_to(_places[e][0]) > 1.0 or _a_plat(ici) < 6.0:
+			_places[e] = [ici, _temps, false]
+		elif not _places[e][2] and _temps - float(_places[e][1]) >= IMMOBILE_S:
+			_places[e][2] = true
+			_noter("IMMOBILE | %s en %s depuis %.0f s, à %.0f m du héros, en vue %s" % [e.name, ici.snappedf(0.1), _temps - float(_places[e][1]), _a_plat(ici), _mains.en_vue(e)])
 
 
 # --- Une image --------------------------------------------------------------------------
