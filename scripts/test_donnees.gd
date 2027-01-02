@@ -13,6 +13,7 @@ extends SceneTree
 ## avec le code 1 si au moins un test a échoué (0 sinon). Ce fichier reste
 ## dans le dépôt : c'est le seul moyen de vérifier ce socle sans interface.
 
+const Butin := preload("res://scripts/butin.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 
@@ -52,6 +53,7 @@ func _initialize() -> void:
 		"sauvegarde.json du joueur identique après les tests (%s)" % partie_du_joueur
 	)
 	_tester_objets_anciens()
+	_tester_le_prix_du_neant()
 	await _tester_noms_affiches()
 	_tester_regeneration()
 	await _tester_retour_au_spawn()
@@ -528,6 +530,16 @@ func _tester_reequilibrage(sauvegarde: Sauvegarde) -> void:
 # -----------------------------------------------------------------------
 # Avant la version 4 : noms d'objets convertis en identifiants
 # -----------------------------------------------------------------------
+# Prise au Sorcier, légendaire : elle se rachète plus cher que n'importe quelle arme épique.
+func _tester_le_prix_du_neant() -> void:
+	var armes := Catalogue.lister_objets().filter(func(o: Dictionary) -> bool: return o.get("emplacement", "") == "arme")
+	var epiques: Array = armes.map(func(o: Dictionary) -> int: return Marchand.prix_rachat(Butin.cle(o["id"], "epique")))
+	for arme: Dictionary in armes:
+		if "neant" in arme.get("tags", []):
+			var prix := Marchand.prix_rachat(Butin.cle(arme["id"], "legendaire"))
+			_verifier(prix > epiques.max(), "%s légendaire : rachetée %d, l'épique la plus chère %d" % [arme["nom"], prix, epiques.max()])
+
+
 func _tester_objets_anciens() -> void:
 	print("\n-- Ancienne sauvegarde : noms d'objets --")
 	var sauvegarde := _nouvelle_sauvegarde()
