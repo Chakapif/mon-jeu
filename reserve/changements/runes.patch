@@ -1,0 +1,484 @@
+diff --git a/CARTE_D_ESSAI.md b/CARTE_D_ESSAI.md
+index 0cce58b0d..a46334584 100644
+--- a/CARTE_D_ESSAI.md
++++ b/CARTE_D_ESSAI.md
+@@ -24,8 +24,8 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
+ | Pointeur de la souris | jouable |
+ | Ranger sa barre de sorts | jouable |
+ | Donjon ouvert, on monte sur le toit | jouable |
+-| Dragon vert toujours ciblable | jouable |
+-| Dragon volant | jouable |
++| Vorndrak toujours ciblable | jouable |
++| Vorndrak, le dragon volant | jouable |
+ | Squelettes en morceaux | jouable |
+ | Ennemis qui s'entraident | jouable |
+ | Seize emplacements d'équipement | jouable |
+@@ -44,6 +44,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
+ | Rachat chez les marchands | jouable |
+ | Ranger son sac | jouable |
+ | Maëlle vient à toi, avec un objet au choix | jouable |
++| Runes des boss | jouable |
+ | Squelettes et joueur perché | en préparation |
+ | Suivi des objectifs de quête | jouable |
+ | Chat et terminal de test | jouable |
+@@ -146,7 +147,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
+ 
+ **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+ 
+-Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
++Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge, en visant là où le joueur va être ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
+ 
+ - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
+ - **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps, ou F à côté, pour le fouiller.
+@@ -156,9 +157,11 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
+ |---|---|---|---|
+ | Points de vie | 1500 | 1500 | `scripts/bdd/data/pnjs.json` |
+ | Niveaux gagnés | 3 | 3 | `scripts/bdd/data/pnjs.json` |
+-| Étourdissement | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | `scripts/bdd/data/pnjs.json` |
+-| Souffle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 3.0, "portee": 22.0, "demi_angle": 45.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
+-| Charge | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5 } | `scripts/bdd/data/pnjs.json` |
++| Étourdissement | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0 } | { "annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0, "portee_max_m": 3.0 } | `scripts/bdd/data/pnjs.json` |
++| Souffle | { "annonce": 3.0, "portee": 14.0, "demi_angle": 45.0, "duree": 0.8 } | { "annonce": 2.6, "annonce_etourdi": 3.0, "verrou_avant": 1.4, "portee": 22.0, "demi_angle": 45.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
++| Charge | { "annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "marge_contact": 0.5, "essoufflement": 2.5 } | { "annonce": 2.0, "verrou_avant": 1.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5 } | `scripts/bdd/data/pnjs.json` |
++| Long souffle | — | { "annonce": 2.0, "verrou_avant": 1.0, "portee": 45.0, "demi_angle": 9.0, "duree": 0.8, "marge_joueur": 0.3 } | `scripts/bdd/data/pnjs.json` |
++| Si le joueur reste loin | — | { "au_dela_m": 10.0, "pendant_s": 4.0, "pause": 1.0 } | `scripts/bdd/data/pnjs.json` |
+ | Météorites | voir le fichier | voir le fichier | `scripts/bdd/data/boss_meteores.json` |
+ | Butin | { "objets": [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | { "objets": [{ "liste": "armes", "poids": 4.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "casque", "poids": 1.0 }], "raretes": { "rare": 75.0, "epique": 25.0 }, "argent": [500.0, 900.0] } | `scripts/bdd/data/pnjs.json` |
+ | Retour après sa mort (s) | 300 | 300 | `scripts/bdd/data/pnjs.json` |
+@@ -188,7 +191,7 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
+ 
+ Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pour battre ce que tu as de mieux, porté ou dans le sac. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+ 
+-- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
++- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, Vorndrak.
+ - **Comment l'essayer** : Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.
+ - **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories et armures de essai/butin.json dans butin.json.
+ 
+@@ -233,7 +236,7 @@ Tab cible l'ennemi suivant, Maj+Tab le précédent, sans l'attaquer. Le clic dro
+ 
+ **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
+ 
+-La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon vert reste ciblable à portée de sort.
++La cible n'est plus perdue avec la distance, Tab porte plus loin et Vorndrak, le dragon vert, reste ciblable à portée de sort.
+ 
+ - **Où** : Partout sur la carte d'essai.
+ - **Comment l'essayer** : Cibler le dragon pendant un vol de combat, puis s'éloigner.
+@@ -332,17 +335,17 @@ La grande tour du château a une vraie porte (F l'ouvre et la referme), tournée
+ |---|---|---|---|
+ | Orientation du donjon (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
+ 
+-## Dragon vert toujours ciblable
++## Vorndrak toujours ciblable
+ 
+ **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+ 
+-Le dragon vert se cible et se blesse dès qu'il est à portée.
++Vorndrak, le dragon vert, se cible et se blesse dès qu'il est à portée.
+ 
+ - **Où** : Partout sur la carte d'essai.
+-- **Comment l'essayer** : Pendant un vol de combat, viser le dragon vert.
++- **Comment l'essayer** : Pendant un vol de combat, viser Vorndrak.
+ - **Pour le mettre dans le jeu** : Mettre "dragon_toujours_ciblable": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+ 
+-## Dragon volant
++## Vorndrak, le dragon volant
+ 
+ **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+ 
+@@ -470,18 +473,20 @@ Le mana remonte bien plus vite, même en combat.
+ 
+ **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+ 
+-Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.
++Juste après un mur de feu du dragon volant (sans lui, une attaque sur quatre) : des zones rouges paraissent sur la route du joueur, puis des météorites mortelles. Les dernières laissent des dragonnets.
+ 
+ - **Où** : Contre Cethiel, au bord du lac.
+-- **Comment l'essayer** : Attaquer Cethiel et sortir des zones rouges.
++- **Comment l'essayer** : Attaquer Cethiel et changer de direction quand une zone rouge paraît devant soi.
+ - **Pour le mettre dans le jeu** : Mettre "meteores_boss": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+ 
+ | Réglage | Carte de jeu | Carte d'essai | Fichier |
+ |---|---|---|---|
+-| Une attaque sur | 4 | 4 | `scripts/bdd/data/boss_meteores.json` |
++| Sans mur de feu, une attaque sur | 4 | 4 | `scripts/bdd/data/boss_meteores.json` |
+ | Météorites | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
+ | Rayon d'une zone (m) | 3 | 3 | `scripts/bdd/data/boss_meteores.json` |
+-| Temps pour s'écarter (s) | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
++| Temps pour s'écarter (s) | 2.5 | 2.5 | `scripts/bdd/data/boss_meteores.json` |
++| Temps entre deux salves (s) | 15 | 15 | `scripts/bdd/data/boss_meteores.json` |
++| Dragonnets par salve | 2 | 2 | `scripts/bdd/data/boss_meteores.json` |
+ 
+ ## 1000 points de vie et de mana
+ 
+@@ -665,6 +670,24 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
+ | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
+ | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
+ 
++## Runes des boss
++
++**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
++
++Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de loin en allume une ; à la cinquième, elles frappent là où le joueur va être. S'approcher les éteint une à une. L'épée et les sorts n'en allument pas.
++
++- **Où** : Contre Cethiel et Vorndrak.
++- **Comment l'essayer** : Équiper l'arc ou l'arbalète, tirer sur Cethiel à plus de 8 m, puis changer de direction quand la zone rouge paraît.
++- **Pour le mettre dans le jeu** : Mettre "runes_boss": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
++
++| Réglage | Carte de jeu | Carte d'essai | Fichier |
++|---|---|---|---|
++| Nombre de runes | 5 | 5 | `scripts/bdd/data/runes_boss.json` |
++| Distance qui allume (m) | 8 | 8 | `scripts/bdd/data/runes_boss.json` |
++| Temps pour s'écarter (s) | 1 | 1 | `scripts/bdd/data/runes_boss.json` |
++| Dégâts de la salve (part de la vie) | 0.35 | 0.35 | `scripts/bdd/data/runes_boss.json` |
++| Extinction de près : une rune toutes les (s) | 0.5 | 0.5 | `scripts/bdd/data/runes_boss.json` |
++
+ ## Squelettes et joueur perché
+ 
+ **État** : en préparation (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 22b82cb1c..b56072c59 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -55,12 +55,13 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Arc et arbalète : l'attaque automatique devient un tir et `1` donne le tir puissant ([détail](./scripts/README_donnees.md)). L'arbalète, les haches et le sabre des squelettes sont redressés par `essai/objets.json`, et `arme_en_main.gd` l'applique au héros, au bûcheron et aux PNJ. Sans combat, l'arc et l'arbalète sont tenus bas ; ils montent en joue avec un tir.
+ - Squelettes tireurs (arbalétrier, mages) : ils tirent à 20 m et reculent sous 5 m (`essai/pnjs.json`). Dans les vagues, un squelette sur cinq est un arbalétrier dès la troisième (`essai/vagues.json`).
+ - Entraide : un ennemi blessé ou tué appelle ceux qui sont à moins de 8 m de lui (`alerte_rayon_m`, `essai/reglages.json`) ; un « ! » rouge s'affiche sur eux. Pas à travers un mur, et sans réaction en chaîne.
+-- Cible : Tab (60 m quand la cible est libre), clic gauche bref ; le dragon vert se vise dès qu'il est à portée.
++- Cible : Tab (60 m quand la cible est libre), clic gauche bref ; Vorndrak, le dragon vert, se vise dès qu'il est à portée.
+ - Butin à ton niveau (`butin_a_niveau`) : un équipement trouvé a un niveau, celui du joueur, monté juste assez pour battre ce qu'il a de mieux. Squelettes, coffres et boss donnent autant de chaque arme. Les armes ont toutes 10 de base, l'armure se juge au niveau du joueur.
+ - Seize emplacements d'équipement (`equipement_16`, `emplacements.json`) : l'armure est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent de la vie ou de la mana au maximum. Clic droit dans le profil (`C`) : enlever.
+ - Potions : rouge (vie) et bleue (mana), 30 % du maximum, 10 s d'attente entre deux (`essai/butin.json`).
+ - Mort du héros : il tombe, l'écran devient noir avec « Tu es mort », puis tout repart de zéro : partie neuve et carte rechargée au départ. Seule la partie `compte` de la sauvegarde reste : le coffre personnel. Les squelettes abattus volent en morceaux.
+-- Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, et une attaque sur quatre en météorites (`boss_meteores.json`). Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
++- Cethiel : griffes, coup de pied, souffle (22 m, touché seulement dans la zone annoncée), charge, long souffle étroit (45 m) et météorites (`boss_meteores.json`), qui suivent un mur de feu du dragon volant et laissent deux dragonnets (`dragonnet.gd`). Elle vise là où le joueur va être (`course_joueur.gd`, clé `visee`) et réagit s'il reste loin (clé `loin`) ; `test_boss_adresse.gd` mesure, avec un joueur simulé, qui est touché et la durée du combat, à l'arc et à l'épée. Sur la carte de jeu, ses attaques ne changent pas. Il suit une carte des chemins à son gabarit (`navigation_ennemis.gd`, `pour_un_gros`) qui contourne le lac, l'escalier des îles et les murs ; il ne charge que si la voie est libre. La vie des monstres suit le niveau et l'arme (`vie_selon_niveau.json`).
++- Runes de Cethiel et de Vorndrak (`runes_boss.gd`, `runes_boss.json`) : chaque flèche ou carreau tiré à plus de 8 m en allume une ; à la cinquième, elles frappent là où le joueur va être, 1 s après l'annonce. S'approcher les éteint ; l'épée et les sorts n'en allument pas. `test_boss_adresse.gd` et `test_vorndrak_adresse.gd` comparent arc et épée.
+ - Îles : un monstre sorti d'un portail garde chacune, une barrière ferme les ponts jusqu'à sa mort ; l'île du sommet est libre (`gardiens_iles.json`). Le dragon volant vaincu, les îles restent, mais plus aucun monstre n'y vient et les ponts sont ouverts (`veiller()`).
+ - Coffre personnel (`F`, dans le donjon, 100 cases) : son contenu survit à la mort, même quand elle efface la partie. Le sac se range en glissant ses objets.
+ - Un objet glissé hors du sac tombe au sol et se reprend comme du butin (`objets_au_sol.gd`) ; la mort l'efface.
+diff --git a/TODO.md b/TODO.md
+index 0e1da0968..789cb8310 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -49,8 +49,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
+ - [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
+ - [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
+-- [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
+-- [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
++- [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat, à l'arc et à l'épée
++- [ ] Carte d'essai : runes de Cethiel et de Vorndrak : comprend-on sans texte pourquoi elles s'allument ? Le son suffit-il ?
++- [ ] Carte d'essai : Vorndrak (le dragon vert) au contact : l'épée le touche-t-elle bien ?
+ - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#244)
+ - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)
+ - [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
+diff --git a/scripts/bdd/data/boss_meteores.json b/scripts/bdd/data/boss_meteores.json
+index 2b46ab900..9c2675a10 100644
+--- a/scripts/bdd/data/boss_meteores.json
++++ b/scripts/bdd/data/boss_meteores.json
+@@ -1,13 +1,18 @@
+ {
+-	"_lisez_moi": "Météorites du boss (système « meteores_boss »). Une attaque sur « une_sur » : « nombre » boules, zones de « rayon » m à « dispersion » m au plus du joueur, impact après « annonce » s. Valeurs provisoires : le game designer tranche.",
++	"_lisez_moi": "Météorites du boss (système « meteores_boss »). La salve part juste après un mur de feu du dragon volant (au plus « perimee_s » après), à « repos_s » d'écart au moins ; sans mur depuis « sans_mur_s », une attaque sur « une_sur ». « nombre » zones de « rayon » m, une toutes les « intervalle » s, sur la route du joueur, dont « au_hasard » à « dispersion » m au plus de lui. Chacune explose « annonce » s après être apparue. « dragonnets » : les « par_salve » dernières en laissent un chacune, « vivants_max » à la fois ; « vie_s » : secondes qu'un joueur moyen met à en abattre un ; « degats_part » : part de la vie du joueur, avant armure. Valeurs provisoires : le game designer tranche.",
+ 	"une_sur": 4,
++	"repos_s": 15.0,
++	"perimee_s": 3.0,
++	"sans_mur_s": 12.0,
+ 	"nombre": 5,
++	"au_hasard": 2,
+ 	"rayon": 3.0,
+ 	"marge_joueur": 0.2,
+ 	"dispersion": 10.0,
+-	"crachat": 0.4,
+-	"annonce": 5.0,
+-	"intervalle": 0.3,
++	"crachat": 0.2,
++	"annonce": 2.5,
++	"intervalle": 0.5,
++	"dragonnets": {"par_salve": 2, "vivants_max": 4, "vie_s": 2.0, "degats_part": 0.02, "echelle": 0.9, "hauteur_m": 0.4},
+ 	"son_crachat": "boule_de_feu",
+ 	"son_impact": "boule_de_feu_impact"
+ }
+diff --git a/scripts/bdd/data/dragon_combat.json b/scripts/bdd/data/dragon_combat.json
+index 91630a6fc..d339209af 100644
+--- a/scripts/bdd/data/dragon_combat.json
++++ b/scripts/bdd/data/dragon_combat.json
+@@ -1,7 +1,7 @@
+ {
+ 	"_lisez_moi": "Vie et butin du dragon volant. duree_cadavre_s à 0 : le corps reste jusqu'à la fouille. Valeurs provisoires (issue 131) : le game designer tranche.",
+ 	"id": "dragon_volant",
+-	"nom": "Dragon vert",
++	"nom": "Vorndrak",
+ 	"famille": "dragon",
+ 	"niveau": 10,
+ 	"points_de_vie": 900,
+diff --git a/scripts/bdd/data/essai/pnjs.json b/scripts/bdd/data/essai/pnjs.json
+index 492590a85..02934e891 100644
+--- a/scripts/bdd/data/essai/pnjs.json
++++ b/scripts/bdd/data/essai/pnjs.json
+@@ -35,9 +35,12 @@
+ 			"enchainements_avant_charge": 2,
+ 			"duree_relever": 2.5,
+ 			"duree_cadavre": 0,
+-			"pied": {"annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0},
+-			"souffle": {"annonce": 3.0, "portee": 22.0, "demi_angle": 45, "duree": 0.8, "marge_joueur": 0.3},
+-			"charge": {"annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5},
++			"visee": {"lissage_s": 0.2, "avance_max_m": 25.0},
++			"loin": {"au_dela_m": 10.0, "pendant_s": 4.0, "pause": 1.0},
++			"pied": {"annonce": 1.3, "rayon": 2.0, "duree_etourdi": 3.0, "portee_max_m": 3.0},
++			"souffle": {"annonce": 2.6, "annonce_etourdi": 3.0, "verrou_avant": 1.4, "portee": 22.0, "demi_angle": 45, "duree": 0.8, "marge_joueur": 0.3},
++			"souffle_long": {"annonce": 2.0, "verrou_avant": 1.0, "portee": 45.0, "demi_angle": 9, "duree": 0.8, "marge_joueur": 0.3},
++			"charge": {"annonce": 2.0, "verrou_avant": 1.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5},
+ 			"animations": {},
+ 			"pas_marche_m_s": 2.4,
+ 			"sons": {"pied": "impact", "souffle": "boule_de_feu", "charge": "coup_puissant"},
+diff --git a/scripts/bdd/data/fiches_essais/boss_dragon.json b/scripts/bdd/data/fiches_essais/boss_dragon.json
+index 428f387db..4d14bc2c4 100644
+--- a/scripts/bdd/data/fiches_essais/boss_dragon.json
++++ b/scripts/bdd/data/fiches_essais/boss_dragon.json
+@@ -1,7 +1,7 @@
+ {
+  "id": "boss_dragon",
+  "nom": "Boss : le dragon Cethiel",
+- "description": "Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.",
++ "description": "Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge, en visant là où le joueur va être ; il tue en un coup. À la manche 10, le sorcier s'en mêle.",
+  "ou": "Autour du lac, au nord-ouest du château (crâne sur les cartes).",
+  "lieu": [
+   139.5,
+@@ -35,6 +35,16 @@
+    "fichier": "scripts/bdd/data/pnjs.json",
+    "cle": "dragon_boss.boss.charge"
+   },
++  {
++   "nom": "Long souffle",
++   "fichier": "scripts/bdd/data/pnjs.json",
++   "cle": "dragon_boss.boss.souffle_long"
++  },
++  {
++   "nom": "Si le joueur reste loin",
++   "fichier": "scripts/bdd/data/pnjs.json",
++   "cle": "dragon_boss.boss.loin"
++  },
+   {
+    "nom": "Météorites",
+    "fichier": "scripts/bdd/data/boss_meteores.json",
+diff --git a/scripts/bdd/data/fiches_essais/meteores_boss.json b/scripts/bdd/data/fiches_essais/meteores_boss.json
+index eae4692ef..a3ba3ab67 100644
+--- a/scripts/bdd/data/fiches_essais/meteores_boss.json
++++ b/scripts/bdd/data/fiches_essais/meteores_boss.json
+@@ -1,13 +1,13 @@
+ {
+ 	"id": "meteores_boss",
+ 	"nom": "Météorites de Cethiel",
+-	"description": "Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.",
++	"description": "Juste après un mur de feu du dragon volant (sans lui, une attaque sur quatre) : des zones rouges paraissent sur la route du joueur, puis des météorites mortelles. Les dernières laissent des dragonnets.",
+ 	"ou": "Contre Cethiel, au bord du lac.",
+ 	"lieu": null,
+-	"comment": "Attaquer Cethiel et sortir des zones rouges.",
++	"comment": "Attaquer Cethiel et changer de direction quand une zone rouge paraît devant soi.",
+ 	"reglages": [
+ 		{
+-			"nom": "Une attaque sur",
++			"nom": "Sans mur de feu, une attaque sur",
+ 			"fichier": "scripts/bdd/data/boss_meteores.json",
+ 			"cle": "une_sur"
+ 		},
+@@ -25,6 +25,16 @@
+ 			"nom": "Temps pour s'écarter (s)",
+ 			"fichier": "scripts/bdd/data/boss_meteores.json",
+ 			"cle": "annonce"
++		},
++		{
++			"nom": "Temps entre deux salves (s)",
++			"fichier": "scripts/bdd/data/boss_meteores.json",
++			"cle": "repos_s"
++		},
++		{
++			"nom": "Dragonnets par salve",
++			"fichier": "scripts/bdd/data/boss_meteores.json",
++			"cle": "dragonnets.par_salve"
+ 		}
+ 	],
+ 	"etat": "jouable",
+diff --git a/scripts/bdd/data/fiches_essais/runes_boss.json b/scripts/bdd/data/fiches_essais/runes_boss.json
+new file mode 100644
+index 000000000..9f116fa0d
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/runes_boss.json
+@@ -0,0 +1,40 @@
++{
++	"id": "runes_boss",
++	"nom": "Runes des boss",
++	"description": "Cinq runes tournent autour de Cethiel et de Vorndrak. Chaque flèche tirée de loin en allume une ; à la cinquième, elles frappent là où le joueur va être. S'approcher les éteint une à une. L'épée et les sorts n'en allument pas.",
++	"ou": "Contre Cethiel et Vorndrak.",
++	"lieu": null,
++	"comment": "Équiper l'arc ou l'arbalète, tirer sur Cethiel à plus de 8 m, puis changer de direction quand la zone rouge paraît.",
++	"reglages": [
++		{
++			"nom": "Nombre de runes",
++			"fichier": "scripts/bdd/data/runes_boss.json",
++			"cle": "commun.nombre"
++		},
++		{
++			"nom": "Distance qui allume (m)",
++			"fichier": "scripts/bdd/data/runes_boss.json",
++			"cle": "commun.distance_m"
++		},
++		{
++			"nom": "Temps pour s'écarter (s)",
++			"fichier": "scripts/bdd/data/runes_boss.json",
++			"cle": "commun.annonce_s"
++		},
++		{
++			"nom": "Dégâts de la salve (part de la vie)",
++			"fichier": "scripts/bdd/data/runes_boss.json",
++			"cle": "commun.degats_part"
++		},
++		{
++			"nom": "Extinction de près : une rune toutes les (s)",
++			"fichier": "scripts/bdd/data/runes_boss.json",
++			"cle": "commun.extinction_s"
++		}
++	],
++	"etat": "jouable",
++	"issue": 131,
++	"passer_au_jeu": "Mettre \"runes_boss\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
++	"noeud": "",
++	"systeme": "runes_boss"
++}
+diff --git a/scripts/bdd/data/runes_boss.json b/scripts/bdd/data/runes_boss.json
+new file mode 100644
+index 000000000..395dda6e0
+--- /dev/null
++++ b/scripts/bdd/data/runes_boss.json
+@@ -0,0 +1,27 @@
++{
++	"_lisez_moi": "Runes des boss (système « runes_boss »). Une flèche ou un carreau (« tirs ») qui touche de plus de « distance_m » (bord du corps) en allume une ; la dernière lance la salve, annoncée « annonce_s » avant là où sera le joueur : « degats_part » de sa vie, avant armure, dans « rayon_m ». Plus près, une rune s'éteint toutes les « extinction_s ». « en_vol » : ce qui change quand le boss vole. Valeurs provisoires : le game designer tranche.",
++	"commun": {
++		"nombre": 5,
++		"tirs": ["auto_attaque", "tir_rapide", "tir_puissant"],
++		"distance_m": 8.0,
++		"extinction_s": 0.5,
++		"annonce_s": 1.0,
++		"vol_s": 0.35,
++		"lissage_s": 0.2,
++		"avance_max_m": 15.0,
++		"rayon_m": 3.5,
++		"marge_joueur_m": 0.2,
++		"degats_part": 0.35,
++		"montrees_s": 8.0,
++		"rotation_degres_s": 45.0,
++		"taille_m": 1.3,
++		"ton_premiere": 0.8,
++		"ton_derniere": 1.6,
++		"alerte_db": 6.0
++	},
++	"dragon_boss": {"orbite_m": 5.5, "hauteur_m": 5.5},
++	"dragon_volant": {
++		"orbite_m": 8.0, "hauteur_m": 6.0, "taille_m": 1.8,
++		"en_vol": {"distance_m": 6.0, "orbite_m": 3.5, "hauteur_m": 4.5}
++	}
++}
+diff --git a/scripts/bdd/schemas/pnjs.schema.json b/scripts/bdd/schemas/pnjs.schema.json
+index 9479265f8..1849b3ce2 100644
+--- a/scripts/bdd/schemas/pnjs.schema.json
++++ b/scripts/bdd/schemas/pnjs.schema.json
+@@ -264,6 +264,9 @@
+        },
+        "duree_etourdi": {
+         "type": "number"
++       },
++       "portee_max_m": {
++        "type": "number"
+        }
+       },
+       "additionalProperties": false,
+@@ -290,6 +293,12 @@
+        },
+        "marge_joueur": {
+         "type": "number"
++       },
++       "verrou_avant": {
++        "type": "number"
++       },
++       "annonce_etourdi": {
++        "type": "number"
+        }
+       },
+       "additionalProperties": false,
+@@ -453,6 +462,76 @@
+      },
+      "corps_arriere": {
+       "type": "number"
++     },
++     "souffle_long": {
++      "type": "object",
++      "properties": {
++       "annonce": {
++        "type": "number"
++       },
++       "portee": {
++        "type": "number"
++       },
++       "demi_angle": {
++        "type": "number"
++       },
++       "duree": {
++        "type": "number"
++       },
++       "marge_joueur": {
++        "type": "number"
++       },
++       "verrou_avant": {
++        "type": "number"
++       },
++       "annonce_etourdi": {
++        "type": "number"
++       }
++      },
++      "additionalProperties": false,
++      "required": [
++       "annonce",
++       "portee",
++       "demi_angle",
++       "duree",
++       "verrou_avant"
++      ]
++     },
++     "visee": {
++      "type": "object",
++      "properties": {
++       "lissage_s": {
++        "type": "number"
++       },
++       "avance_max_m": {
++        "type": "number"
++       }
++      },
++      "additionalProperties": false,
++      "required": [
++       "lissage_s",
++       "avance_max_m"
++      ]
++     },
++     "loin": {
++      "type": "object",
++      "properties": {
++       "au_dela_m": {
++        "type": "number"
++       },
++       "pendant_s": {
++        "type": "number"
++       },
++       "pause": {
++        "type": "number"
++       }
++      },
++      "additionalProperties": false,
++      "required": [
++       "au_dela_m",
++       "pendant_s",
++       "pause"
++      ]
+      }
+     },
+     "additionalProperties": false,
