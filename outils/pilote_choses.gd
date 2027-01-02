@@ -864,8 +864,11 @@ func _forge(_etape: Dictionary) -> void:
 			break
 		for b: Node in enclume.fenetre.liste.find_children("*", "Button", true, false):
 			if str(b.get_meta("place", "")) == "arme":
+				# Treize pièces portées : l'arme est plus bas que le cadre. Sans la molette, le clic partait à côté (060843).
+				await p._defiler_jusqu_a(b)
 				await _clic_bouton(b)
 				break
+		_noter("à l'enclume, pièce choisie : %s ; « Forger » %s" % [enclume.fenetre.emplacement, "grisé" if enclume.fenetre.bouton_forger.disabled else "prêt"])
 		if enclume.fenetre.bouton_forger.disabled:
 			_noter("« Forger » grisé : %s" % enclume.fenetre._raison.text)
 			await p._appuyer(KEY_ESCAPE)
