@@ -1,7 +1,6 @@
 {
 	"id": "caracteristiques",
 	"nom": "Six caractéristiques sur les objets",
-	"commande": "/objet_donner cuirasse rarete=rare",
 	"description": "Force, Agilité, Intelligence, Endurance, Critique et Hâte. Les quatre premières montent avec le niveau, et un objet en ajoute dès la qualité peu commune : plus elle est haute, plus il en a. Force : épée et hache. Agilité : arc, arbalète, dague et poignards. Intelligence : sorts, bâton et mana. Endurance : vie. Critique : une chance de faire double dégât. Hâte : coups et recharges plus rapides, mais pas l'esquive ni le bouclier. Trois objets sur quatre vont avec l'arme portée, le quatrième est au hasard. Avec des objets faits pour son arme, on frappe en moyenne comme avant ; d'autres font frapper moins fort de l'arme, contre plus de vie, de mana ou de dégâts des sorts.",
 	"ou": "Partout sur la carte d'essai ; les six nombres sont dans le profil.",
 	"lieu": null,

@@ -79,6 +79,11 @@ func _ready() -> void:
 	_reprendre()
 
 
+## Elle a relu la partie : avant (deux images après l'ouverture), ni côté, ni but.
+func prete() -> bool:
+	return _garde.has("cote")
+
+
 ## Le numéro de la dernière venue : sa force (vagues.gd).
 func numero() -> int:
 	return int(_garde.get("numero", 0))

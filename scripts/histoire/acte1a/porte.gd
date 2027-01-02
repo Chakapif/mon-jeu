@@ -246,7 +246,7 @@ func _dire_le_cote() -> void:
 func visee() -> Dictionary:
 	var horloge := Horloge.de(self)
 	var seule := _vague_seule()
-	if horloge == null or horloge.en_cours() != "vagues" or seule == null:
+	if horloge == null or horloge.en_cours() != "vagues" or seule == null or not seule.prete():
 		return {}
 	# Le vrai choix de la vague : les étals si un passage est ouvert, sinon une porte, un mur.
 	var cible: Dictionary = seule._cible() if seule.has_method("_cible") else ChateauFrappe.cible(get_tree(), seule.origine())
