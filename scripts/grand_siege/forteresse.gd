@@ -12,6 +12,7 @@ const PAROI := preload("res://scripts/grand_siege/paroi.gdshader")
 const PIECES := "res://assets/grand_siege/"
 const DONNEES := "res://scripts/bdd/data/mondes/grand_siege/forteresse.json"
 const PAROI_HAUT_M := 40.0  # plus haut que tout saut
+const CREUX_TIC_S := 0.5
 
 static var _chocs := {}  # pièce -> ses formes, lues une fois
 
@@ -90,17 +91,26 @@ func _fermer_un_creux(c: Dictionary) -> void:
 	zone.collision_mask = Calques.DECOR | Calques.PERSONNAGES  # le héros est sur DECOR
 	zone.add_child(forme)
 	add_child(zone, true)
-	var retour := Vector3(c["retour"][0], c["retour"][1], c["retour"][2])
-	var dedans := {}  # corps -> son passage : sorti puis rentré, le temps repart
-	zone.body_exited.connect(func(qui: Node3D) -> void: dedans.erase(qui))
-	zone.body_entered.connect(func(qui: Node3D) -> void:
-		if not qui is CharacterBody3D:
-			return
-		var passage := get_tree().create_timer(float(c["apres_s"]), false)
-		dedans[qui] = passage
-		passage.timeout.connect(func() -> void:
-			if is_instance_valid(qui) and dedans.get(qui) == passage:
-				_ramener(qui, retour)))
+	var montre := Timer.new()
+	montre.wait_time = CREUX_TIC_S
+	montre.autostart = true
+	var depuis := {}  # corps -> ses secondes dans le creux, d'affilée
+	montre.timeout.connect(func() -> void: _surveiller_le_creux(zone, contour, c, depuis))
+	zone.add_child(montre)
+
+
+# Le milieu du corps doit être derrière la roche : celui qui se bat contre elle, dans la cour, n'y est jamais.
+func _surveiller_le_creux(zone: Area3D, contour: PackedVector2Array, c: Dictionary, depuis: Dictionary) -> void:
+	var avant := depuis.duplicate()
+	depuis.clear()
+	for qui: Node3D in zone.get_overlapping_bodies():
+		if not qui is CharacterBody3D or not Geometry2D.is_point_in_polygon(Vector2(qui.global_position.x, qui.global_position.z), contour):
+			continue
+		var s: float = avant.get(qui, 0.0) + CREUX_TIC_S
+		if s < float(c["apres_s"]):
+			depuis[qui] = s
+		else:
+			_ramener(qui, Vector3(c["retour"][0], c["retour"][1], c["retour"][2]))
 
 
 func _ramener(qui: CharacterBody3D, ou: Vector3) -> void:
