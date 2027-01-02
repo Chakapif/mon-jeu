@@ -18,7 +18,8 @@ extends Node3D
 ## Les morts longent la côte pour prendre des vivants et les livrer aux nécromanciens : on
 ## peut les libérer. Ceux qui restent dessous partent avec le navire, et la partie les compte.
 ##
-## Au journal, « [navire] » : brume, au large, à bord, cloche, planche, captif, descendu, parti.
+## Au journal, « [navire] » : brume, au large, à bord, cloche, planche, captif, descendu, parti,
+## pris dans la coque.
 ## Essai : /navire (bouton « Y aller » de sa fiche), /stop pour l'arrêter.
 
 const Horloge := preload("res://scripts/horloge_du_monde.gd")
@@ -27,6 +28,7 @@ const Pont := preload("res://scripts/navire/pont_du_navire.gd")
 const Equipage := preload("res://scripts/navire/equipage.gd")
 const Trappe := preload("res://scripts/navire/trappe_clouee.gd")
 const Captif := preload("res://scripts/navire/captif.gd")
+const SortieDeCoque := preload("res://scripts/navire/sortie_de_coque.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Retenue := preload("res://scripts/histoire_acte1b/retenue_du_monde.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
@@ -176,6 +178,7 @@ func _physics_process(delta: float) -> void:
 	var attend := not _retenu.is_empty() and (temps >= _fin or _a_quai)  # son heure passée, retenu : il ne bouge plus
 	if not attend:
 		pont.avancer(Vector3(0.0, 0.0, float(reglages["couloir"]["vitesse"])) * delta, equipage.tous())
+	_sortir_de_la_coque()
 	_suivre_le_heros()
 	if temps >= _prochain:
 		_sonner()
@@ -201,6 +204,19 @@ func retenir(qui: String, oui: bool, a_quai := false) -> void:
 			if _fin < INF:
 				_fin = maxf(_fin, temps + float(reglages["cloche"]["sursis_s"]))
 	_noter("%s : %s" % [qui, "retenu, il ne repart pas avant la fin de la scène" if oui else "laissé, il peut repartir"])
+
+
+# Le navire avance d'un bloc : qui est sur sa route se retrouve sous le pont (sortie_de_coque.gd).
+func _sortir_de_la_coque() -> void:
+	var heros := _heros()
+	if heros == null or not SortieDeCoque.enferme(pont, heros, reglages["navire"]["pont"]):
+		return
+	var avant := pont.to_local(heros.global_position)
+	var ou: Variant = SortieDeCoque.sortir(pont, heros, reglages["navire"]["pont"])
+	if ou == null:
+		_reposer_a_terre(heros)
+	_noter("le héros était pris dans la coque, en %s du navire : ressorti %s" % [avant.snappedf(0.1),
+		"sur la grève, aucune place n'était libre le long du flanc" if ou == null else "côté côte, en %s" % get_node("/root/Debug").lieu(ou)])
 
 
 func _suivre_le_heros() -> void:
