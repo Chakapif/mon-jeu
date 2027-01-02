@@ -29,6 +29,7 @@ const Trappe := preload("res://scripts/navire/trappe_clouee.gd")
 const Captif := preload("res://scripts/navire/captif.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Retenue := preload("res://scripts/histoire_acte1b/retenue_du_monde.gd")
+const LectureDeFond := preload("res://scripts/lecture_de_fond.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const CHEMIN := "res://scripts/bdd/data/navire_fantome.json"
 const SYSTEME := "navire_fantome"
@@ -48,6 +49,7 @@ var temps := 0.0            # secondes depuis qu'il est là
 var a_bord := false         # le héros
 var trappe: Trappe
 var dessous := 0            # captifs encore dans la cale
+var lecture: Node           # ses fichiers, lus pendant que la brume monte ; null : pas encore annoncé
 
 var _horloge: Node
 var _prochain := INF        # le temps du prochain coup
@@ -102,6 +104,8 @@ func _ready() -> void:
 
 func _s_annoncer(dans_s: float) -> void:
 	_tournes.clear()
+	if lecture == null:  # une fois : ce qui est lu reste en mémoire pour les passages suivants
+		lecture = LectureDeFond.pour(self, GROUPE)
 	brume.monter(dans_s)
 	set_physics_process(true)
 	_noter("la brume monte, il sera là dans %d s" % roundi(dans_s))

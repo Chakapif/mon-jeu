@@ -1,0 +1,7 @@
+{
+	"_": "Ce que le navire fantôme lit en arrivant (test_navire_lu_d_avance.gd le contrôle).",
+	"fichiers": [
+		"res://assets/navire_fantome/navire.glb",
+		"res://assets/quaternius/chateau/cloche.glb"
+	]
+}
