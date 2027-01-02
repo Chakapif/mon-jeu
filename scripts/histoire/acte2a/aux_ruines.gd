@@ -73,6 +73,7 @@ func _faire_gratter_la_porte(carte: Node3D) -> void:
 		var monde := ruines.to_global(Vector3(ici.x, 0.0, ici.z))
 		var mort := Apparition.creer(str(quoi.get("pnj", "squelette_guerrier")))
 		mort.name = "GratteLaPorte%d" % etape.get("devant_la_porte", []).find(quoi)
+		mort.add_to_group(&"de_l_histoire")
 		carte.add_child(mort)
 		mort.deplacer_poste(Vector3(monde.x, _au_sol(monde) + 0.1, monde.z))
 		mort.look_at(Vector3(porte.x, mort.global_position.y, porte.z), Vector3.UP, true)

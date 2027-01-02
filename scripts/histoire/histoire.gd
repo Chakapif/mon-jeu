@@ -10,6 +10,7 @@ extends Node
 ## en bas de l'écran, et ajoute la commande d'essai « /histoire N ».
 ## Mode d'emploi : scripts/bdd/data/essai/histoire/LISEZMOI.md.
 
+const SurPlace := preload("res://scripts/histoire/relever_sur_place.gd")
 const Deroulement := preload("res://scripts/histoire/deroulement.gd")
 const Recit := preload("res://scripts/histoire/recit.gd")
 const SousTitre := preload("res://scripts/histoire/sous_titre.gd")
@@ -172,6 +173,7 @@ func carte_ouverte() -> void:
 	if _cartes_ouvertes > 0:
 		_ecoute.dire("carte_ouverte", str(get_node("/root/Sauvegarde").carte))
 	_cartes_ouvertes += 1
+	SurPlace.retenir_les_places(get_tree())
 	_ajouter_les_commandes()
 	deroulement.faire_taire()
 	deroulement.appeler()
@@ -188,6 +190,17 @@ func carte_ouverte() -> void:
 	ApresLaNuit.veiller(self)
 	_rafraichir()
 	carte_rouverte.emit(get_tree().current_scene)
+
+
+## La carte va être remise en place sans être rechargée (relever_sur_place.gd) : les scripts d'étape et les
+## décors s'en vont, comme avec une carte qu'on quitte. carte_ouverte() les refera.
+func retirer_de_la_carte() -> void:
+	_lever_le_secours()
+	for noeud: Variant in _scripts.values() + _decors.values():
+		if is_instance_valid(noeud) and noeud is Node:
+			(noeud as Node).free()
+	_scripts.clear()
+	_decors.clear()
 
 
 # Le héros est mort : les phrases qui attendaient leur tour et le combat en pause étaient d'avant.
@@ -439,6 +452,7 @@ func _poser_le_secours() -> void:
 	for i in voulus.size():
 		var noeud := _repere(str(voulus[i]["texte"]))
 		noeud.name = "Secours_%d" % i
+		noeud.add_to_group(&"de_l_histoire")
 		carte.add_child(noeud)
 		noeud.global_position = heros.global_position + devant * SECOURS_DISTANCE_M \
 			+ cote * (i - (voulus.size() - 1) / 2.0) * SECOURS_ECART_M
@@ -806,6 +820,7 @@ func _lancer_l_ouverture() -> void:
 			continue
 		var fait = modele.new()
 		if fait is Node and get_tree().current_scene != null:
+			fait.add_to_group(&"de_l_histoire")
 			get_tree().current_scene.add_child(fait)
 		if fait.has_method("ouvrir"):
 			fait.ouvrir(deroulement)
@@ -847,6 +862,7 @@ func _poser(decor: Dictionary, cle: String, carte: Node) -> Node:
 		get_node("/root/Debug").noter("histoire", "décor introuvable : %s (%s)" % [chemin, cle])
 		return null
 	noeud.name = "Decor_" + cle.replace("/", "_")
+	noeud.add_to_group(&"de_l_histoire")
 	carte.add_child(noeud)
 	var lieu: Variant = decor.get("lieu")
 	if noeud is Node3D and lieu is Array and lieu.size() == 3:

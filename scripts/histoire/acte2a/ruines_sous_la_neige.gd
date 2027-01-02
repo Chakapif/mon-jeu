@@ -29,6 +29,7 @@ static func poser(carte: Node3D, reglages: Dictionary) -> Node3D:
 	var ruines: Node3D = (load("res://scripts/histoire/acte2a/ruines_sous_la_neige.gd") as GDScript).new()
 	ruines.name = NOM
 	ruines.fiche = reglages
+	ruines.add_to_group(&"de_l_histoire")
 	carte.add_child(ruines)
 	return ruines
 

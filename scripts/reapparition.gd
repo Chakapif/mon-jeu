@@ -33,13 +33,11 @@ static func prevoir(ennemi: Node, poste: Transform3D) -> void:
 		return
 	var moi: Node = (load("res://scripts/reapparition.gd") as GDScript).new()
 	moi._cadavre = ennemi
-	moi._parent = ennemi.get_parent()
-	moi._scene = load(ennemi.scene_file_path)
-	for propriete in ennemi.get_property_list():
-		var exportee := PROPERTY_USAGE_SCRIPT_VARIABLE | PROPERTY_USAGE_EDITOR
-		if propriete.usage & exportee == exportee:
-			moi._reglages[propriete.name] = ennemi.get(propriete.name)
-	moi._nom = ennemi.name
+	var de_quoi := recette(ennemi)
+	moi._parent = de_quoi["parent"]
+	moi._scene = de_quoi["scene"]
+	moi._reglages = de_quoi["reglages"]
+	moi._nom = de_quoi["nom"]
 	moi._poste = poste
 	moi._attente_retour = ennemi.reapparition
 	if CorpsAuSol.garde(ennemi):
@@ -54,6 +52,26 @@ static func prevoir(ennemi: Node, poste: Transform3D) -> void:
 	while racine.get_parent() != ennemi.get_tree().root:
 		racine = racine.get_parent()
 	racine.add_child.call_deferred(moi)
+
+
+## De quoi refaire [param ennemi] tel que sa scène l'a posé (aussi histoire/relever_sur_place.gd).
+static func recette(ennemi: Node) -> Dictionary:
+	var reglages := {}
+	for propriete in ennemi.get_property_list():
+		var exportee := PROPERTY_USAGE_SCRIPT_VARIABLE | PROPERTY_USAGE_EDITOR
+		if propriete.usage & exportee == exportee:
+			reglages[propriete.name] = ennemi.get(propriete.name)
+	return {"parent": ennemi.get_parent(), "scene": load(ennemi.scene_file_path), "reglages": reglages, "nom": ennemi.name, "poste": ennemi.transform}
+
+
+static func refaire(de_quoi: Dictionary) -> Node3D:
+	var ennemi: Node3D = de_quoi["scene"].instantiate()
+	for nom in de_quoi["reglages"]:
+		ennemi.set(nom, de_quoi["reglages"][nom])
+	ennemi.name = de_quoi["nom"]
+	ennemi.transform = de_quoi["poste"]
+	de_quoi["parent"].add_child(ennemi)
+	return ennemi
 
 
 func _physics_process(delta: float) -> void:
@@ -77,12 +95,7 @@ func _physics_process(delta: float) -> void:
 	if _retenu and _parent.has_node(NodePath(String(_nom))):
 		queue_free()  # elle l'a rappelé entre-temps : il est déjà là
 		return
-	var ennemi: Node3D = _scene.instantiate()
-	for nom in _reglages:
-		ennemi.set(nom, _reglages[nom])
-	ennemi.name = _nom
-	ennemi.transform = _poste
-	_parent.add_child(ennemi)
+	refaire({"parent": _parent, "scene": _scene, "reglages": _reglages, "nom": _nom, "poste": _poste})
 	queue_free()
 
 

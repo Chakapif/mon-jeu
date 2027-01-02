@@ -38,6 +38,7 @@ var _serie := false      # une vague simple lancée par nous
 var _roland_vient := false
 var _place_de_roland := Transform3D()
 var _roland_loin := false
+var _marche: Tween        # son aller, ou son retour
 var _j_appelle := false  # pendant notre appel : la vague qui se compose est la nôtre
 var _cote_dit := false
 var _visee := ""         # ce que vise la vague, tel que l'objectif le dit
@@ -362,6 +363,18 @@ func _faire_venir_roland() -> void:
 	acte.noter("la porte : l'aube, Roland vient vers le héros, %d m" % roundi(loin))
 
 
+# Retiré de la carte qui reste (relever_sur_place.gd) : il est à sa place tout de suite.
+func _exit_tree() -> void:
+	_rendre_la_fiche()  # elle reste en mémoire : sinon la quête refaite s'annonce avec l'ancienne porte
+	if _marche != null:
+		_marche.kill()
+	var r := roland() if _place_de_roland != Transform3D() else null
+	if r != null:
+		r.global_transform = _place_de_roland
+		if r.has_method("courir"):
+			r.courir(false)
+
+
 func _ramener_roland() -> void:
 	var r := roland()
 	_roland_loin = false
@@ -379,7 +392,10 @@ func _marcher(r: Node3D, but: Vector3, regard: Vector3, fin := Transform3D()) ->
 		r.look_at(Vector3(but.x, r.global_position.y, but.z), Vector3.UP, true)
 	if r.has_method("courir"):
 		r.courir(true, vitesse)
+	if _marche != null:
+		_marche.kill()  # l'aller pas fini : il ramènerait Roland après son retour, même bien plus tard
 	var tween := r.create_tween()
+	_marche = tween
 	tween.tween_property(r, "global_position", but, duree)
 	tween.tween_callback(func() -> void:
 		if r.has_method("courir"):

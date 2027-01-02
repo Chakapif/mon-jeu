@@ -140,6 +140,7 @@ func figurant(id_pnj: String, ou: Vector3, couche := false) -> Node3D:
 		corps.add_child(forme)
 	var scene := get_tree().current_scene
 	if scene != null:
+		corps.add_to_group(&"de_l_histoire")
 		scene.add_child(corps)
 	corps.global_position = ou
 	if couche:

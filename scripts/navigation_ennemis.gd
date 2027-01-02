@@ -118,7 +118,7 @@ static func _obtenir(noeud: Node, nom: String, gabarit: Dictionary) -> Node:
 	var racine := noeud
 	while racine.get_parent() != noeud.get_tree().root:
 		racine = racine.get_parent()
-	if racine.has_meta(nom):
+	if racine.has_meta(nom) and is_instance_valid(racine.get_meta(nom)):
 		return racine.get_meta(nom)
 	var navigation: Node = (load("res://scripts/navigation_ennemis.gd") as GDScript).new()
 	navigation.name = nom

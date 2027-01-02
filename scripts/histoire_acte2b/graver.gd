@@ -83,6 +83,7 @@ func _poser_la_pierre(lui: Node3D) -> void:
 	_nom.modulate = Color(0.85, 0.8, 0.7)
 	_nom.position = Vector3(0, 1.2, 0.19)
 	_pierre.add_child(_nom)
+	_pierre.add_to_group(&"de_l_histoire")
 	scene.add_child(_pierre)
 	var devant := -lui.global_transform.basis.z
 	devant.y = 0.0

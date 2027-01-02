@@ -141,6 +141,8 @@ func _quete_refaite(fiche: Dictionary) -> void:
 	var regles := RetourAuSpawn.regles()
 	var duree := float(regles["reprise_s"])
 	_annonces.clear()
+	if _annonce_en_cours:
+		_annonce_suivante()  # celle d'avant la mort ne finit pas au réveil
 	_reprise = str(regles["reprise"])
 	_rafraichir_objectif()
 	while get_tree().get_first_node_in_group(RetourAuSpawn.GROUPE_ECRAN) != null:
@@ -688,6 +690,7 @@ func _poser_le_but() -> void:
 		_but = Node3D.new()
 		_but.name = "ButHistoire"
 		_but.add_to_group(GROUPE_BUT)
+		_but.add_to_group(&"de_l_histoire")
 		carte.add_child(_but)
 		_but_cle = ""
 	_but.global_position = ou

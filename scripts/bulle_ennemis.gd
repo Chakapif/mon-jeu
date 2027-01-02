@@ -349,6 +349,22 @@ func _creer(poste: Poste, anime := true) -> void:
 		fondu.tween_property(piece, "transparency", 0.0, DUREE_FONDU)
 
 
+## Tous à leur poste, entiers, comme quand la carte s'ouvre : la quête est à refaire
+## (histoire/relever_sur_place.gd).
+func tout_remettre() -> void:
+	for poste in _postes:
+		if is_instance_valid(poste.noeud):
+			poste.noeud.free()
+		poste.noeud = null
+		poste.vivant = true
+		poste.pv = -1
+		poste.retour_dans = -1.0
+		poste.id_partie = ""
+		poste.fuit = false
+	_a_suivre.clear()
+	_marge = 0.0
+
+
 ## Le héros est redevenu faible : ceux qui sont là repartent entiers, à sa force du
 ## moment (elle est fixée à l'apparition). Recréés un par image, comme d'habitude.
 func remettre_a_la_force() -> void:

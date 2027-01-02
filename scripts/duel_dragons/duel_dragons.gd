@@ -313,6 +313,8 @@ func arreter(raison: String) -> void:
 # Les dragons s'en vont, quelle que soit la raison : les squelettes du lac peuvent revenir.
 func _exit_tree() -> void:
 	_remettre_les_rochers()
+	if is_instance_valid(cethiel) and cethiel.duel == self:
+		cethiel.duel = null  # boss.gd demande seulement s'il est vide : un nœud libéré ne l'est pas
 	var bulle := get_tree().get_first_node_in_group("postes_ennemis")
 	if _lac_desert and bulle != null:
 		bulle.laisser_revenir()

@@ -68,6 +68,7 @@ func apparaitre() -> void:
 		return
 	_morvan = Node3D.new()
 	_morvan.name = "MorvanDevant"
+	_morvan.add_to_group(&"de_l_histoire")
 	scene.add_child(_morvan)
 	var depart := Vector3.ZERO if heros == null else heros.global_position + _devant(heros) * float(_r("ecart_m", 2.4))
 	_morvan.global_position = depart
@@ -215,6 +216,7 @@ static func ouvrir_le_neant(scene: Node, ou: Vector3) -> Node3D:
 		return deja
 	var neant := Node3D.new()
 	neant.name = "NeantOuvert"
+	neant.add_to_group(&"de_l_histoire")
 	scene.add_child(neant)
 	neant.global_position = ou
 	var fente := Outils.boule(neant, 1.0, Vector3.ZERO, Color(0.02, 0.0, 0.04))

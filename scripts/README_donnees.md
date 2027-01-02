@@ -1592,7 +1592,7 @@ le héros. Un boss, lui, renonce toujours.
 Système `lit_et_coffre` (réservé à la carte d'essai) : deux pièces de plus, une de
 chaque par maison, posées sur un sol (`MEUBLES` dans `plan_maison.gd` et `maison.gd`).
 
-- `lit` (`lit_de_maison.gd`) : après une mort, on repart d'à côté, sauf si la place est prise.
+- `lit` (`lit_de_maison.gd`) : on s'y repose. Après une mort, on se relève toujours au château (`mort.json`).
 - `coffre` : le même contenu que le coffre du château. Avec `maison_attaquee`, il a une vie
   (`garde_du_coffre.gd`, réglages dans `attaque.coffre`). `part` : combien d'ennemis entrés
   s'en prennent à lui plutôt qu'au héros, ici un sur deux. `heros_m` : le héros plus loin que

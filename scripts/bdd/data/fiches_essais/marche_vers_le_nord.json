@@ -1,7 +1,7 @@
 {
 	"id": "marche_vers_le_nord",
 	"nom": "La grande marche : on part de loin",
-	"description": "La carte d'essai refaite, étape par étape. Le départ est loin du château, vers (-20 ; 184), et un grand chemin y mène ; un sentier fait le détour. Des pierres levées, une tour et un vieil arbre mort guident le long des routes. Les mannequins et Maëlle y sont aussi. Le tremplin, inchangé, est plus loin sur le chemin, en (16 ; 107), après le sorcier. Une partie déjà commencée reprend où elle était ; après une mort, on repart du nouveau départ. Le château, le lac, les îles et les quatre tours ne bougent pas.",
+	"description": "La carte d'essai refaite, étape par étape. Le départ est loin du château, vers (-20 ; 184), et un grand chemin y mène ; un sentier fait le détour. Des pierres levées, une tour et un vieil arbre mort guident le long des routes. Les mannequins et Maëlle y sont aussi. Le tremplin, inchangé, est plus loin sur le chemin, en (16 ; 107), après le sorcier. Une partie déjà commencée reprend où elle était ; après une mort, on se relève au château. Le château, le lac, les îles et les quatre tours ne bougent pas.",
 	"ou": "Au bout du grand chemin, à 23 m d'une tour du dôme.",
 	"lieu": [-20.0, 0.0, 184.0],
 	"comment": "Appuyer sur « Y aller », puis suivre le grand chemin. Dix secondes plus loin, le tremplin lance jusque dans la cour du château. L'interrupteur remet la carte d'avant, après un rechargement.",

@@ -60,6 +60,7 @@ func _en_poser_un() -> void:
 	# Là où l'on marche : ni un toit, ni le haut d'une tour.
 	var ou: Vector3 = Navigation.pour(self).point_praticable(Vector3(place[0], 0.0, place[1]))
 	mort.position = ou + Vector3.UP * 0.1
+	mort.add_to_group(&"de_l_histoire")
 	get_tree().current_scene.add_child(mort)
 	mort.reapparition = 0.0
 	mort.sans_recompense = true

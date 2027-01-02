@@ -67,6 +67,7 @@ static func poser_l_eau(scene: Node, fiche: Dictionary, couleur: Color) -> MeshI
 		matiere.roughness = 0.05
 		matiere.metallic = 0.3
 		eau.material_override = matiere
+		eau.add_to_group(&"de_l_histoire")
 		scene.add_child(eau)
 		eau.global_position = Outils.vers_vecteur(reglage(fiche, "lac", [100.0, -0.5, -105.0]))
 	(eau.material_override as StandardMaterial3D).albedo_color = couleur
@@ -122,6 +123,7 @@ static func dresser_le_mur(noeud: Node, fiche: Dictionary, compte: Dictionary) -
 	mur = Node3D.new()
 	mur.name = "MurDesNoms"
 	mur.add_to_group(MUR)
+	mur.add_to_group(&"de_l_histoire")
 	scene.add_child(mur)
 	ou.y = Outils.sol(mur, ou.x, ou.z, ou.y)
 	mur.global_position = ou

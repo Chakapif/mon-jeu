@@ -132,6 +132,8 @@ func _aider() -> void:
 
 func _exit_tree() -> void:
 	_rendre_l_objectif()
+	if is_instance_valid(_cible):  # posée sur elle, qui reste quand la carte reste (relever_sur_place.gd)
+		_cible.queue_free()
 
 
 # Vrai s'il y avait une aide à retirer.
@@ -214,6 +216,7 @@ func _faire_descendre_le_ciel() -> void:
 	matiere.emission = VIOLET
 	matiere.emission_energy_multiplier = 0.4
 	_vide.material_override = matiere
+	_vide.add_to_group(&"de_l_histoire")
 	scene.add_child(_vide)
 	_vide.global_position = centre
 	_vide_depuis = 0.0
@@ -234,6 +237,7 @@ func _disque(scene: Node, nom: String, ou: Vector3, rayon: float, couleur: Color
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
 	disque.material_override = matiere
+	disque.add_to_group(&"de_l_histoire")
 	scene.add_child(disque)
 	disque.global_position = ou
 	return disque
@@ -318,6 +322,7 @@ func _laisser_la_lueur(scene: Node) -> void:
 	var ou := Outils.vers_vecteur(_r("place_maelle", [67.0, 0.0, -100.0]))
 	_lueur = Node3D.new()
 	_lueur.name = "LueurDeMaelle"
+	_lueur.add_to_group(&"de_l_histoire")
 	scene.add_child(_lueur)
 	ou.y = _rive(ou)
 	_lueur.global_position = ou + Vector3(0, 1.0, 0)
