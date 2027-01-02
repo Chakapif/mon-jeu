@@ -1,0 +1,169 @@
+diff --git a/scripts/bdd/data/chat_lisible.json b/scripts/bdd/data/chat_lisible.json
+index 89cca25fd..0e94a4a8b 100644
+--- a/scripts/bdd/data/chat_lisible.json
++++ b/scripts/bdd/data/chat_lisible.json
+@@ -47,6 +47,7 @@
+ 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
+ 		"stop": {"famille": "combats", "exemple": "/stop"},
+ 		"nuit": {"famille": "combats", "exemple": "/nuit belier", "groupe": "lieu", "mots": {"nuit": "/nuit {suite}"}, "phrase": "au grand siège : la nuit repart de ce moment"},
++		"siege": {"famille": "combats", "exemple": "/siege", "groupe": "vague", "mots": {"siege": "/siege"}, "phrase": "le vrai grand siège s'annonce : ton héros y joue sa vie", "systeme": "siege_du_monde"},
+ 		"degats": {"famille": "personnage", "exemple": "/degats 1000", "groupe": "heros", "mots": {"degats": "/degats {suite}"}, "systeme": "regle_degats"},
+ 		"degats_tableau": {"famille": "combats", "exemple": "/degats_tableau 30", "groupe": "technique", "systeme": "regle_degats"},
+ 		"phase": {"famille": "boss", "au_sol": true, "exemple": "/phase 1", "systeme": "boss_final", "phrase": "boss final : se battre à partir de cette phase (1 à 6) ; 0 arrête l'essai"},
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index 40f5e9cd6..cf45820dd 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -141,6 +141,7 @@
+ 	"geants_vague": true,
+ 	"necromancien": true,
+ 	"horloge_du_monde": true,
++	"siege_du_monde": true,
+ 	"elephant_sauvage": true,
+ 	"elephant_chemin_commun": true,
+ 	"elephant_demolit": true,
+diff --git a/scripts/bdd/data/horloge_du_monde.json b/scripts/bdd/data/horloge_du_monde.json
+index 5d9a55d98..610fee726 100644
+--- a/scripts/bdd/data/horloge_du_monde.json
++++ b/scripts/bdd/data/horloge_du_monde.json
+@@ -4,7 +4,8 @@
+ 	"_evenements": "Une ligne par événement. systeme : éteint, il ne vient pas. priorite : le plus grand nombre passe, l'autre attend. premier_s : sa première venue. ou_niveau (facultatif) : ou plus tôt, dès ce niveau du héros. entre_s : d'une venue à la suivante, au hasard entre les deux. signes_s : combien de temps il s'annonce. reste_s : ce qu'il dure au plus sans le héros. Prévus, pas encore écrits : siège, orages, pluie d'étoiles, voleur, infernal, météorites.",
+ 	"evenements": {
+ 		"vagues": {"systeme": "vagues", "priorite": 10, "premier_s": 480, "entre_s": [480, 960], "signes_s": 60, "reste_s": 240},
+-		"dragons": {"systeme": "horloge_du_monde", "priorite": 20, "premier_s": 3600, "entre_s": [3600, 5400], "signes_s": 180, "reste_s": 720}
++		"dragons": {"systeme": "horloge_du_monde", "priorite": 20, "premier_s": 3600, "entre_s": [3600, 5400], "signes_s": 180, "reste_s": 720},
++		"grand_siege": {"systeme": "siege_du_monde", "priorite": 30, "premier_s": 7200, "ou_niveau": 30, "entre_s": [9000, 12600], "signes_s": 720, "reste_s": 720}
+ 	},
+ 	"_vague": "Une vague vise le château, pas le héros (vague_seule.gd). cotes : d'où elle vient, à plus de 40 m des tours du dôme et des feux d'alarme, et jamais dans leur direction vue du château : on ne doit pas les confondre. pres_m : héros à cette distance du milieu du château, ou à talonne_m d'elle, elle est là pour de vrai ; plus loin, elle n'est plus qu'une liste. marge_m : pour ne pas hésiter entre les deux. marche_s : le temps d'arriver au mur quand elle est loin. coup_toutes_les_s : entre deux coups au château. eclaireurs : combien se montrent pendant les signes. duree_max_s : même avec le héros, elle finit par s'en aller. cor : un son de sons.json, vide tant qu'il n'est pas fourni.",
+ 	"vague": {
+@@ -36,5 +37,17 @@
+ 	"dragons": {
+ 		"iles_apres_s": 45,
+ 		"murs": 1
++	},
++	"_siege": "Le grand siège (siege_du_monde.gd). messager : il attend près de « noeud », décalé de tant de mètres (x, z). attente_s : le temps que met l'assaut à venir sur sa carte ; arrivé en retard, on l'ajoute. sans_lui : combien de coups le château reçoit d'une nuit sans le héros, selon les feux d'alarme allumés quand l'assaut commence ; la dernière ligne atteinte compte. cendre : ce qui tombe autour de l'œil pendant les signes et la nuit ; au_debut : la part des grains au premier instant, tous à l'assaut. lueur : au nord, derrière les montagnes ; de la forêt, on ne la voit pas.",
++	"siege": {
++		"attente_s": 90,
++		"messager": {"noeud": "Chateau/Porte_Ouest", "decale": [-9.0, 5.0], "angle": -90},
++		"cendre": {"grains": 1100, "au_debut": 0.2, "grain_m": 0.11, "couleur": "d4f4ffe0"},
++		"lueur": {"ou": [40, 10, -250], "large_m": 520, "haut_m": 230, "teinte": "3fc6ff", "coeur": "d8fbff"},
++		"sans_lui": [
++			{"feux_au_moins": 0, "coups": 12},
++			{"feux_au_moins": 1, "coups": 6},
++			{"feux_au_moins": 7, "coups": 0}
++		]
+ 	}
+ }
+diff --git a/scripts/bdd/data/mondes/grand_siege/nuit.json b/scripts/bdd/data/mondes/grand_siege/nuit.json
+index 2a1743dd5..4d321161e 100644
+--- a/scripts/bdd/data/mondes/grand_siege/nuit.json
++++ b/scripts/bdd/data/mondes/grand_siege/nuit.json
+@@ -13,6 +13,8 @@
+ 	},
+ 	"_heros": "Ce que reçoit une partie neuve de cette carte : l'équipement pour lequel les ennemis sont réglés (regle_degats.json). objets : la réserve, refaite à chaque nouvelle nuit.",
+ 	"depart": [0, 0.2, 24],
++	"entree_tardive": [0, 7.1, 66],
++	"_entree_tardive": "Vrai siège : où arrive un héros qui vient après le bélier, quand le mur va tomber.",
+ 	"attente": {"duree_s": 90, "feux_s": 20, "arret_s": 66, "silence_s": 5, "cadence_s": 1.7, "coups_de_cadence": 11},
+ 	"_attente": "feux_s : les premiers feux au fond de la gorge. arret_s : ils s'arrêtent, tout se tait pendant silence_s, puis ils frappent le sol en cadence.",
+ 	"_armee_nombre": "pres : ceux qui ont un corps, les premiers rangs ; loin : des images plates, vingt fois moins chères.",
+@@ -128,7 +130,7 @@
+ 	},
+ 	"_charge": "Les cavaliers de l'aube (charge.gd). Les feux d'alarme allumés sur la carte d'essai décident : feux_en_tout, « complete » ; feux_au_moins, « partielle » ; moins, personne. finit : le choc gagne la nuit ; sinon il renverse le chef et le laisse au héros. Sans charge complète, la nuit n'est gagnée qu'une fois l'aube venue et le chef abattu. cour_envahie_avant_s : tant de secondes avant la scène, l'armée entre dans la cour basse. pente : les mêmes nombres que outils/grand_siege/relief.py.",
+ 	"recompense": {
+-		"ou": [-1.5, 7.05, 54.0], "apres_s": 14, "choix": 3,
++		"ou": [-1.5, 7.05, 54.0], "apres_s": 14, "choix": 3, "guide": {"ou": [2.5, 7.05, 54.6], "angle": 180},
+ 		"paliers": [
+ 			{"au_moins": 0.0, "raretes": {"rare": 80, "epique": 20}},
+ 			{"au_moins": 0.5, "raretes": {"rare": 30, "epique": 70}},
+diff --git a/scripts/bdd/data/mondes/grand_siege/systemes.json b/scripts/bdd/data/mondes/grand_siege/systemes.json
+index 247b9f814..8767de433 100644
+--- a/scripts/bdd/data/mondes/grand_siege/systemes.json
++++ b/scripts/bdd/data/mondes/grand_siege/systemes.json
+@@ -1,4 +1,5 @@
+ {
++	"siege_du_monde": false,
+ 	"_": "Le grand siège hérite de tout ce qui touche au héros et aux combats sur la carte d'essai, sa mort comprise, et éteint ici tout ce qui a besoin d'un lieu de l'autre carte (château, îles, vagues, marchands, combat final). retour_sur : ses refuges sont ceux de la carte d'essai, et la nuit commence par quatre-vingt-dix secondes sans ennemi.",
+ 	"coffres": false,
+ 	"trois_marchands": false,
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index 302c38e64..c4d3cc417 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -31,6 +31,7 @@
+ 	"vagues_solides": false,
+ 	"geants_vague": false,
+ 	"horloge_du_monde": false,
++	"siege_du_monde": false,
+ 	"elephant_sauvage": false,
+ 	"elephant_chemin_commun": false,
+ 	"elephant_demolit": false,
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index ed2a9615c..e1d966786 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -31,6 +31,7 @@
+ 	"rythme_des_armes": ["essai"],
+ 	"armes_a_deux_mains": ["essai"],
+ 	"horloge_du_monde": ["essai"],
++	"siege_du_monde": ["essai"],
+ 	"controles": ["essai"],
+ 	"mise_a_terre": ["essai"],
+ 	"barre_au_centre": ["essai"],
+diff --git a/scripts/bdd/schemas/horloge_du_monde.schema.json b/scripts/bdd/schemas/horloge_du_monde.schema.json
+index 0bc6c863d..652232db0 100644
+--- a/scripts/bdd/schemas/horloge_du_monde.schema.json
++++ b/scripts/bdd/schemas/horloge_du_monde.schema.json
+@@ -6,7 +6,8 @@
+ 		"repit_s",
+ 		"evenements",
+ 		"vague",
+-		"dragons"
++		"dragons",
++		"siege"
+ 	],
+ 	"properties": {
+ 		"repit_s": {
+@@ -86,6 +87,42 @@
+ 					"minimum": 0
+ 				}
+ 			}
++		},
++		"siege": {
++			"type": "object",
++			"required": [
++				"attente_s",
++				"messager",
++				"lueur",
++				"sans_lui"
++			],
++			"properties": {
++				"attente_s": {
++					"type": "number",
++					"minimum": 0
++				},
++				"sans_lui": {
++					"type": "array",
++					"minItems": 1,
++					"items": {
++						"type": "object",
++						"required": [
++							"feux_au_moins",
++							"coups"
++						],
++						"properties": {
++							"feux_au_moins": {
++								"type": "number",
++								"minimum": 0
++							},
++							"coups": {
++								"type": "number",
++								"minimum": 0
++							}
++						}
++					}
++				}
++			}
+ 		}
+ 	}
+ }

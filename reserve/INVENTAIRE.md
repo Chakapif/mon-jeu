@@ -164,3 +164,12 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `creatures/magiciennes/ancienne_des_bois.glb` — robe « Medieval Dress » (copie prise dans https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker), couleurs changées, découpée, allégée ; le reste en CC0 (voir son `License.txt`) | punkduck | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué
   - gardienne_du_grimoire.glb : robe et capuche « Monk robe » de Donitz, CC0 1.0
   - ancienne_des_bois.glb : robe « Medieval Dress » par punkduck, CC-BY 4.0, AUTEUR A CITER
+
+## grand-siege-arrivee-3
+- **Quoi** : l'arrivée au siège posée dans le monde, neige et lueur de glace.
+- **D'où** : `chantier-grand-siege-arrivee-3`, commit 32c60aca29964b6ba6280db3c703a861f05ab398.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/bdd/data/fiches_essais/siege_du_monde.json`.
+- **Changements** : `reserve/changements/grand-siege-arrivee-3.patch` (169 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-grand-siege-arrivee-3`.
+- **Étapes du travail** : Siège : des flocons ronds et serrés, une lueur de glace haute au nord ; Liste des récompenses : retour au texte d'avant, à la ligne il faisait grandir toutes les fenêtres ; Siège : une cendre froide annonce l'assaut ; coffre vers la cour, poussière beige, texte entier, un seul ordre à l'armée ; Siège du monde : le journal garde le départ du héros ; les deux heures de vagues se mesurent sans lui ; Le grand siège branché sur l'horloge du monde ; les ronds de pluie s'arrêtent avec elle ; Le grand siège vient tout seul : son essai, et la commande qui l'appelle ; Le grand siège vient tout seul, avec ou sans le héros (en cours : attend l'horloge du monde dans main).

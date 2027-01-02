@@ -1,0 +1,28 @@
+{
+	"id": "siege_du_monde",
+	"nom": "Le grand siège vient tout seul",
+	"description": "Une cendre froide tombe du ciel, de plus en plus serrée, une lueur bleue monte au nord, et un messager attend devant la porte du château. Le suivre, c'est partir au siège avec ton héros : ce que tu y gagnes revient avec toi, et y mourir est une vraie mort. Sans toi, la nuit se joue quand même : selon les feux d'alarme allumés, des morts passent et frappent le château.",
+	"ou": "Vers {horloge_du_monde.json:evenements.grand_siege.premier_s} secondes de jeu, ou dès le niveau {horloge_du_monde.json:evenements.grand_siege.ou_niveau}.",
+	"lieu": null,
+	"commande": "/siege",
+	"comment": "Le bouton fait commencer les signes tout de suite. Va voir le messager, ou reste, et regarde ce qui arrive au château.",
+	"trace": "\\[siege\\] (il suit le messager|la nuit est finie)",
+	"reglages": [
+		{
+			"nom": "Premier siège, écart entre deux, durée des signes (s)",
+			"fichier": "horloge_du_monde.json",
+			"cle": "evenements.grand_siege"
+		},
+		{
+			"nom": "Coups au château d'une nuit sans toi, selon les feux",
+			"fichier": "horloge_du_monde.json",
+			"cle": "siege.sans_lui"
+		}
+	],
+	"etat": "jouable",
+	"issue": 521,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « siege_du_monde » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "siege_du_monde",
+	"f1": "ennemis/vagues"
+}
