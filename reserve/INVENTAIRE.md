@@ -97,3 +97,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-rendu-porte-nord`, commit 013460305b08982c767a00868cc075e2f34dbc9b.
 - **Essayé** : non, son auteur le dit.
 - **Fichiers** : `outils/rendu/mesure_porte_nord.gd`.
+
+## decor-des-deux-cotes-2
+- **Quoi** : le héros n'est plus écrasé ni pris dans le décor.
+- **D'où** : `chantier-decor-des-deux-cotes-2`, commit d0204797db52d51f851fd549119318ab9d1244a8.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/jamais_ecrase.gd`, `scripts/test_jamais_ecrase.gd`.
+- **Changements** : `reserve/changements/decor-des-deux-cotes-2.patch` (14 lignes). À relire et reposer à la main, pas à appliquer tel quel.
