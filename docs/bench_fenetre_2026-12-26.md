@@ -115,7 +115,7 @@ essai »), je me suis arrêté là, sans retenter. En particulier :
 - Envisager de ne pas déplacer la fenêtre vers le bureau virtuel 2 immédiatement
   (ou de le faire une fois le préchauffage bien engagé), au cas où ce
   déplacement serait en cause.
-- Rappel matériel : rendu logiciel llvmpipe sur un Core i7-4810MQ (2014), sans
+- Rappel matériel : rendu logiciel llvmpipe sur un portable ancien, sans
   accélération GPU. Même en cas de mesure réussie, seuls les **coûts relatifs**
   entre variantes auraient été informatifs ; les valeurs absolues ne disent
-  rien de la machine cible (Quadro K2100M, 2013).
+  rien de la machine cible (un portable ancien).
