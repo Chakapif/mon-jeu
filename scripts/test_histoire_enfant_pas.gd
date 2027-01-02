@@ -53,8 +53,10 @@ func _lancer() -> void:
 	var d = _histoire.deroulement
 	d.preparer(3)
 	_histoire.replique("pnj_marchande_armes")
-	for id in ["route", "tables", "portes"]:
-		d.finir_etape(id)
+	for i in 12:  # toutes les étapes d'avant la trappe, même celles qu'on ajoutera
+		if str(d.etape_en_cours().get("id", "")) in ["plancher", ""]:
+			break
+		d.finir_etape(str(d.etape_en_cours()["id"]))
 	_verifier(str(d.etape_en_cours().get("id", "")) == "plancher", "à l'étape de la trappe (%s)" % d.etape_en_cours().get("id", ""))
 	var village: Village = _acte.village
 	_poser(village.trappe.global_position + village.plancher.global_basis.z * 1.2)
