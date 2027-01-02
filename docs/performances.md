@@ -1,6 +1,6 @@
 # Performances et limites des mesures
 
-Les chemins de code décrivent `main` à `57c05b01f` le 2 janvier 2027. Les chiffres viennent de journaux existants. La révision exacte des sessions Windows n’est pas établie. On peut y repérer une difficulté récurrente, sans en déduire une régression entre commits.
+Les chemins de code décrivent `main` à `57c05b01f` le 2 janvier 2027. Les chiffres viennent de journaux existants, pris sur un portable ancien. La révision exacte du jeu n’est pas établie. On peut y repérer une difficulté récurrente, sans en déduire une régression entre commits.
 
 ## Mesures en fenêtre sous Windows
 
@@ -8,11 +8,10 @@ Sur la carte d’essai, **937 relevés sur 2 171 passent sous 30 images/s** malg
 
 ### Deux périodes de la même session
 
-Le 1ᵉʳ janvier 2027, la session retenue passe de l’essai à Jeanzantest puis revient à l’essai. Elle tourne depuis les sources sous Godot 4.8 stable avec le rendu Compatibility. Les journaux Windows confirment l’utilisation de la carte dédiée NVIDIA Quadro K2100M de 2 Gio avec le pilote 398.36. La machine dispose de quatre cœurs, huit processeurs logiques, 16 Gio de RAM installée et un SSD SATA.
+La session retenue passe par Jeanzantest puis par la carte d’essai. Elle tourne sur un portable ancien, dont la carte graphique a 2 Gio de mémoire, depuis les sources, sous Godot 4.8 stable, avec le rendu Compatibility.
 
 | Indicateur | Jeanzantest | Carte d’essai |
 |---|---:|---:|
-| Minutes retenues depuis le début de la session, fin exclue | 3 à 40 | 41 à 78 |
 | Vue 3D rendue | 1 920 × 1 017 | 1 480 × 783 |
 | Relevés de performance | 2 182 | 2 171 |
 | Fréquence médiane | 48,0 images/s | 33,2 images/s |
@@ -24,12 +23,29 @@ Le 1ᵉʳ janvier 2027, la session retenue passe de l’essai à Jeanzantest pui
 | Mémoire vidéo indiquée par Godot | 1 663 Mio | 1 969 Mio |
 | Nœuds de scène, médiane arrondie | 4 442 | 11 896 |
 
-Chaque colonne couvre 37 minutes hors des transitions principales. Le tri se fait sur le temps écoulé dans le journal. Pour chaque période, prendre la médiane des valeurs `fps`, `memoire`, `noeuds` et de la **première** valeur de chaque paire moyenne/maximum de [temps_image.gd](../scripts/temps_image.gd). Les lignes de performance sont émises environ une fois par seconde. Chaque relevé pèse autant dans le calcul, même s’il couvre moins d’images. Les pourcentages comptent des relevés, ils ne donnent pas la durée exacte passée sous 30 images/s.
+Chaque colonne couvre 37 minutes de la même session, hors des transitions principales. Le tri se fait sur le temps écoulé dans le journal. Pour chaque période, prendre la médiane des valeurs `fps`, `memoire`, `noeuds` et de la **première** valeur de chaque paire moyenne/maximum de [temps_image.gd](../scripts/temps_image.gd). Les lignes de performance sont émises environ une fois par seconde. Chaque relevé pèse autant dans le calcul, même s’il couvre moins d’images. Les pourcentages comptent des relevés, ils ne donnent pas la durée exacte passée sous 30 images/s.
+
+### Deux régimes sur la carte d’essai
+
+La médiane de la carte d’essai mélange deux situations qui ne se soignent pas de la même façon. Le pays du Nord se pose pendant la session, et le héros y entre.
+
+| Médiane | Avant le Nord | Dans le Nord |
+|---|---:|---:|
+| Relevés | 1 175 | 990 |
+| Fréquence | 35,2 images/s | 21,2 images/s |
+| Carte graphique | 26,3 ms | 30,3 ms |
+| Phase physique | 5,0 ms | 26,1 ms |
+| Un pas de physique, dans les images lentes | 4,3 ms | 8,0 ms |
+| Nœuds de scène | 11 688 | 16 147 |
+| Relevés où la carte graphique coûte plus que tout le calcul | 1 160 | 71 |
+
+- **Avant le Nord, la carte graphique décide.** Elle prend 26 ms pour 1,16 million de pixels, alors que Jeanzantest en demande 16 pour 1,95 million sur la même machine. Les lieux regardés ne sont pas les mêmes, mais l’écart désigne ce que l’essai ajoute, plutôt que la machine ou Godot. Reste à trouver quoi, en éteignant ses systèmes un par un dans la même vue.
+- **Dans le Nord, le calcul décide.** Il y a dix ennemis dans les deux cas, et pourtant un pas de physique coûte presque le double. Chaque image lente en joue trois ou quatre, et le retard s’entretient. Soupçon, pas encore mesuré : les collisions détaillées des [lieux du Nord](../scripts/monde/poser_lieux.gd), faites de tous les triangles du modèle.
 
 ### Ce que ces chiffres permettent de dire
 
 - **Rendu.** À 30 images/s, une image dure 33,3 ms. Sur l’essai, le temps graphique médian atteint déjà 27,9 ms avec une qualité moyenne et des ombres réduites. Les temps processeur et graphique se recouvrent. Les additionner donnerait une durée trompeuse.
-- **Mémoire.** Le compteur vidéo de l’essai culmine à 2 126 Mio, au-dessus des 2 048 Mio dédiés. Godot donne une estimation des allocations. Il faudrait observer les transferts et la mémoire résidente pour établir qu’un manque de mémoire provoque une pause.
+- **Mémoire.** Le compteur vidéo de l’essai culmine à 2 126 Mio, au-dessus des 2 048 Mio dédiés. Godot donne une estimation des allocations. Dans une autre session de la même machine, le quart des relevés où la mémoire est la plus pleine, au-dessus de 2 110 Mio, n’est pas plus lent que les autres. Ces relevés dessinent aussi moins d’objets : un dépassement paraît peu probable comme cause du coût de fond, sans être écarté. Il peut encore expliquer un arrêt ponctuel.
 - **Physique.** Sur Jeanzantest, la phase physique dépasse la moitié de la durée de l’image dans 461 des 873 alertes de lenteur, contre 109 sur 1 270 sur l’essai. Le [journal](../scripts/README_debug.md#retrouver-le-début-du-ralentissement) limite ces alertes à une par seconde. On ne peut généraliser ces proportions à toutes les images ni isoler les collisions à partir de ce seul champ.
 - **Comparaison.** La vue, le nombre de nœuds, les événements et les réglages diffèrent. La seconde carte profite aussi des ressources déjà lues. Ces chiffres ne mesurent ni le coût d’une fonctionnalité isolée ni un gain possible en passant à [Forward+](rendu.md).
 
@@ -52,7 +68,7 @@ Les lancements directs passaient par `--headless --quit-after 300`. La durée to
 
 ## Apparition du navire
 
-Sur la carte d’essai, cinq apparitions en cours de partie le 1ᵉʳ janvier 2027 coïncident avec des images de **624 à 1 542 ms**. Chaque fois, le journal signale aussi les ressources du navire. Une autre apparition se trouve au milieu de l’ouverture de la carte, avec 1 119 demandes de fichiers. Elle est exclue du tableau car le chargement de tout le décor se mélange à celui du navire.
+Sur la carte d’essai, cinq apparitions en cours de partie coïncident avec des images de **624 à 1 542 ms**. Chaque fois, le journal signale aussi les ressources du navire. Une autre apparition se trouve au milieu de l’ouverture de la carte, avec 1 119 demandes de fichiers. Elle est exclue du tableau car le chargement de tout le décor se mélange à celui du navire.
 
 | Apparition en cours de partie | Durée de l’image | Dont phase physique | Pas physiques | Fichiers demandés | Durée maximale attribuée aux lectures |
 |---|---:|---:|---:|---:|---:|
@@ -68,7 +84,7 @@ Le dernier cas montre comment interpréter [les compteurs](../scripts/README_deb
 
 1. Le [minuteur de l’horloge](../scripts/horloge_du_monde.gd#L82) fonctionne pendant la physique. L’horloge signale une arrivée avec [est_la.emit](../scripts/horloge_du_monde.gd#L396).
 2. [navire_fantome.gd](../scripts/navire/navire_fantome.gd#L87) reçoit le signal et appelle `_venir()`. L’ajout du pont dans l’arbre déclenche son initialisation.
-3. [pont_du_navire.gd](../scripts/navire/pont_du_navire.gd#L41) charge et instancie le modèle directement. La construction du pont, de ses collisions et des effets peut donc allonger le pas en cours. Le signal d’annonce précédent offre déjà un moment possible pour anticiper la lecture.
+3. [pont_du_navire.gd](../scripts/navire/pont_du_navire.gd#L41) charge et instancie le modèle directement. La construction du pont, de ses collisions et des effets peut donc allonger le pas en cours. Le signal d’annonce précédent offre déjà un moment possible pour anticiper la lecture. Rien ne garde le modèle entre deux passages : la même lecture revient à chaque apparition.
 
 Ces relevés orientent vers le chargement et la création des objets pendant la simulation. Ils ne permettent pas d’isoler le temps du disque, du moteur physique ou de la préparation graphique. Aucune durée de collecte de géométrie ne relie ces cinq gels à la navigation des ennemis.
 

@@ -1,6 +1,6 @@
 # Feuille de route — Skydown
 
-Référence du 2 janvier 2027 · `main` à `57c05b01f`. La priorité de la pré-alpha est de terminer et de fiabiliser ce qui est engagé. Les [critères de sortie](docs/PRE_ALPHA_FINIE.md) portent sur une même version étiquetée. Le [TODO](TODO.md) garde les défauts individuels, les indices et les conditions de clôture.
+Référence du 2 janvier 2027 · `main` à `57c05b01f`. La [pre-alpha-1](https://github.com/Chakapif/mon-jeu/releases/tag/pre-alpha-1) est publiée depuis le 1ᵉʳ janvier. La priorité de la pré-alpha reste de terminer et de fiabiliser ce qui est engagé. Les [critères de sortie](docs/PRE_ALPHA_FINIE.md) portent sur une même version étiquetée. Le [TODO](TODO.md) garde les défauts individuels, les indices et les conditions de clôture.
 
 ## Ce qui existe sur main
 
