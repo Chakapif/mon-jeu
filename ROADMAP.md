@@ -14,6 +14,12 @@ Référence du 2 janvier 2027 · `main` à `57c05b01f`. La priorité de la pré-
 
 La présence d’une scène ou d’un outil ne dit pas si une version est prête à livrer. Le chemin autonome du Grand Siège existe toujours dans le code. Aucune suppression de cette entrée n’est actée ici.
 
+## Rôle du prototype Godot
+
+Le prototype sert à essayer rapidement des styles de jeu, des combats de boss et des ressources 3D. Un blocage qui empêche de juger une esquive ou de comparer deux effets mérite une correction ciblée. Pour le reste, conserver les observations utiles à la future version et éviter de développer deux fois une infrastructure complète.
+
+La priorité est de repérer les attentes qui faussent les essais. Dans le [cas du navire](docs/performances.md#apparition-du-navire), la première piste porte sur le moment où le modèle est chargé. Pour un problème de lisibilité lié à l’éclairage, comparer une scène représentative avec les [deux méthodes de rendu](docs/rendu.md) avant d’envisager un changement général.
+
 ## Travaux techniques à suivre
 
 | Objectif | Élément attendu pour conclure |
