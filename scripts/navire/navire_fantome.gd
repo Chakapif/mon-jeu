@@ -105,7 +105,7 @@ func _ready() -> void:
 func _s_annoncer(dans_s: float) -> void:
 	_tournes.clear()
 	if lecture == null:  # une fois : ce qui est lu reste en mémoire pour les passages suivants
-		lecture = LectureDeFond.pour(self, GROUPE)
+		lecture = LectureDeFond.pour(self, GROUPE, [Remplacements.chemin(Pont.CLOCHE)])
 	brume.monter(dans_s)
 	set_physics_process(true)
 	_noter("la brume monte, il sera là dans %d s" % roundi(dans_s))
