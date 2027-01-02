@@ -1,0 +1,23 @@
+{
+ "uid": "f707e28d4d9241c5b9eaea2e7ab83def",
+ "nom": "Melolontha melolontha",
+ "auteur": "Digital Archive of Natural History (DiNArDa)",
+ "compte": "disc3d",
+ "licence": "CC-BY 4.0",
+ "triangles": 149802,
+ "gestes": 0,
+ "likes": 48,
+ "vues_sketchfab": 1131,
+ "adresse": "https://sketchfab.com/3d-models/f707e28d4d9241c5b9eaea2e7ab83def",
+ "tags": [
+  "insect",
+  "beetle",
+  "disc3d"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 016)",
+ "sujet": "insectes",
+ "ou_dans_le_jeu": "hanneton sur une feuille de chêne au printemps, ou qui vole le soir autour du village",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

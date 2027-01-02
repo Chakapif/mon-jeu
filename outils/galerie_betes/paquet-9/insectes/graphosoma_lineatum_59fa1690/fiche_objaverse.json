@@ -1,0 +1,23 @@
+{
+ "uid": "59fa16902b924d26bde9e626c76bb28d",
+ "nom": "Graphosoma lineatum",
+ "auteur": "Digital Archive of Natural History (DiNArDa)",
+ "compte": "disc3d",
+ "licence": "CC-BY 4.0",
+ "triangles": 250000,
+ "gestes": 0,
+ "likes": 203,
+ "vues_sketchfab": 14713,
+ "adresse": "https://sketchfab.com/3d-models/59fa16902b924d26bde9e626c76bb28d",
+ "tags": [
+  "insect",
+  "bug",
+  "disc3d"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 034)",
+ "sujet": "insectes",
+ "ou_dans_le_jeu": "punaise rayée rouge et noir sur les ombelles au bord des chemins",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

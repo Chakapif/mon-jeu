@@ -1,0 +1,23 @@
+{
+ "uid": "20a41658fa284141815977b277a08520",
+ "nom": "Melitaea britomartis",
+ "auteur": "Digital Archive of Natural History (DiNArDa)",
+ "compte": "disc3d",
+ "licence": "CC-BY 4.0",
+ "triangles": 200000,
+ "gestes": 0,
+ "likes": 145,
+ "vues_sketchfab": 7809,
+ "adresse": "https://sketchfab.com/3d-models/20a41658fa284141815977b277a08520",
+ "tags": [
+  "insect",
+  "butterfly",
+  "disc3d"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 024)",
+ "sujet": "papillons",
+ "ou_dans_le_jeu": "mélitée orangée sur les fleurs d'une prairie",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

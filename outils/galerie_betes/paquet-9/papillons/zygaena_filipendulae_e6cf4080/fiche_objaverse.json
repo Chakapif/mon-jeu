@@ -1,0 +1,23 @@
+{
+ "uid": "e6cf4080c85747689483b78f88c0cd7d",
+ "nom": "Zygaena filipendulae",
+ "auteur": "Digital Archive of Natural History (DiNArDa)",
+ "compte": "disc3d",
+ "licence": "CC-BY 4.0",
+ "triangles": 100000,
+ "gestes": 0,
+ "likes": 66,
+ "vues_sketchfab": 2418,
+ "adresse": "https://sketchfab.com/3d-models/e6cf4080c85747689483b78f88c0cd7d",
+ "tags": [
+  "insect",
+  "butterfly",
+  "disc3d"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 038)",
+ "sujet": "papillons",
+ "ou_dans_le_jeu": "zygène rouge et noire sur les fleurs d'un pré sec",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
