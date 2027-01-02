@@ -19,7 +19,7 @@
 			"couleur": "orange",
 			"selon_l_origine": {},
 			"couleurs": { "orange": { "image": "res://assets/mines/personnages/demon_des_profondeurs_lave.webp", "force": 2.4, "lueur": [1.0, 0.42, 0.12], "flamme": [[0.45, 0.03, 0.0], [1.0, 0.3, 0.03], [1.0, 0.82, 0.5]] } },
-			"flammes": { "points": "res://assets/mines/personnages/demon_des_profondeurs_flammes.json", "nombre": 72, "hauteur_m": 2.8, "pres_m": 40.0, "loin_m": 90.0, "part_de_loin": 0.5 },
+			"flammes": { "points": "res://assets/mines/personnages/demon_des_profondeurs_flammes.json", "nombre": 50, "hauteur_m": 2.4, "pres_m": 40.0, "loin_m": 90.0, "part_de_loin": 0.5 },
 			"etincelles": 30, "fumees": 8, "lueur_m": 12.0, "lueur_loin_m": 60.0
 		}
 	}

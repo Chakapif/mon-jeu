@@ -33,7 +33,7 @@ REPOS = (0.95, 2.0, 10.7, -3.0)
 BATTEMENTS = {
 	"Ecrase": [(0, REPOS), (0.3, (1.0, 24, 18, -12)), (0.43, (1.0, 28, 20, -14)), (0.51, (0.95, -22, -6, 24)), (0.7, (0.9, -12, 2, 14)), (1, REPOS)],
 	"Touche": [(0, REPOS), (0.16, (0.55, -16, 30, 24)), (0.45, (0.7, 6, 20, 4)), (1, REPOS)],
-	"Mort": [(0, REPOS), (0.1, (0.8, 22, 10, -8)), (0.32, (0.5, -10, 24, 18)), (0.7, (0.4, -14, 22, 16)), (0.78, (0.45, 8, 6, -4)), (0.88, (0.02, 2, -12, 0)), (1, (0.0, 2, -12, 0))],
+	"Mort": [(0, REPOS), (0.1, (0.8, 22, 10, -8)), (0.32, (0.5, -10, 24, 18)), (0.7, (0.4, -14, 22, 16)), (0.8, (0.6, 6, 40, 0)), (0.95, (0.95, 0, 40, 0)), (1, (0.95, 0, 40, 0))],  # puis _ailes_par_terre
 	"Rage": [(0, REPOS), (0.28, (0.35, -14, 34, 20)), (0.46, (1.0, 26, 4, -10)), (0.58, (1.0, 14, 4, 12)), (0.7, (1.0, 22, 4, -4)), (1, REPOS)],
 	"Menace": [(0, REPOS), (0.3, (1.0, 18, -2, -6)), (0.5, (1.0, 8, -2, 12)), (0.7, (1.0, 18, -2, -6)), (1, REPOS)],
 	"SautAvant": [(0, REPOS), (0.25, (1.0, 30, 10, -12)), (0.42, (1.0, -26, 6, 26)), (0.62, (1.0, 16, 8, -6)), (0.78, (0.85, -8, 16, 14)), (1, REPOS)],
@@ -291,6 +291,7 @@ def demon():
 		if g != "Surgit":
 			c.au_sol(g, porte)
 	_lame_hors_du_sol(c)
+	_ailes_par_terre(c)
 	ranger(c, NOM, matieres, list(fichiers.values()), pieds=("Pied_G", "Pied_D"), armes=porte, libres=("Surgit",))
 	_mesurer(c, les_os)
 	return c
@@ -330,6 +331,72 @@ def _lame_hors_du_sol(c):
 				m[i, k, :3, :3] = glb.rot4(axe[i], doux[i])[:3, :3] @ r[i]
 
 
+def _ailes_par_terre(c):
+	"""Mort, il s'écroule de travers. Chaque aile finit étalée sur le sol, de son côté : elle ne s'enfonce pas,
+	et ne cache ni le héros ni le corps à fouiller."""
+	m = c.gestes["Mort"]
+	unit = lambda v: v / np.linalg.norm(v)
+	tete = m[-1, c.n("Dos_3"), :3, 3] - m[-1, c.n("Bassin"), :3, 3]
+	tete = unit(tete * (1, 0, 1))
+	part = peinture.marche(0.8, 0.97, np.arange(len(m)) / (len(m) - 1))  # un instant après lui
+	for x, cote, sens in zip(c.morceaux_du("Ailes"), "GD", (1, -1)):
+		racine = c.n("Aile_" + cote)
+		les_siens = np.unique(x["J"])
+		ici = c.poser(m[-1:], [x])[0] - m[-1, racine, :3, 3]
+		haut = m[-1, racine, 1, 3]
+		pointe = unit(ici[np.linalg.norm(ici, axis=1).argmax()])
+		traine = ici.mean(0)
+		traine = unit(traine - pointe * (traine @ pointe))
+		avant = np.stack([pointe, traine, np.cross(pointe, traine)], 1)
+		cote_ = sens * np.cross([0, 1.0, 0], tete)
+		pointe = unit(cote_ - 0.35 * tete)
+		traine = unit(-tete - pointe * (-tete @ pointe))
+		a_plat = np.stack([pointe, traine, np.cross(pointe, traine)], 1) @ avant.T
+		meilleur = (np.inf, None)
+		for penche in range(-50, 51, 2):  # la pointe vers le sol
+			une = glb.rot4(traine, penche)[:3, :3] @ a_plat
+			for roule in range(-50, 51, 2):  # puis le bord de la toile
+				tourne = glb.rot4(pointe, roule)[:3, :3] @ une
+				y = haut + ici @ tourne[1]
+				if y.min() > 0.03 and y.mean() < meilleur[0]:
+					meilleur = (y.mean(), tourne)
+		print("    aile %s par terre : %.2f m au-dessus du sol en moyenne" % (cote, meilleur[0]))
+		voulue = meilleur[1] @ m[-1, racine, :3, :3]
+		for i in np.flatnonzero(part > 0):
+			depart = m[i, racine].copy()
+			ecart = voulue @ depart[:3, :3].T
+			angle = np.arccos(np.clip((np.trace(ecart) - 1) / 2, -1, 1))
+			if angle < 1e-4:
+				continue
+			axe = np.array([ecart[2, 1] - ecart[1, 2], ecart[0, 2] - ecart[2, 0], ecart[1, 0] - ecart[0, 1]]) / (2 * np.sin(angle))
+			autour = np.eye(4)
+			autour[:3, :3] = glb.rot4(axe, np.degrees(angle) * part[i])[:3, :3]
+			autour[:3, 3] = depart[:3, 3] - autour[:3, :3] @ depart[:3, 3]
+			m[i, les_siens] = autour @ m[i, les_siens]
+		_au_dessus_du_sol(c, m, x, racine, les_siens)
+		y = c.poser(m, [x])[..., 1].min(1)
+		print("      au plus bas : %.2f m, à l'image %d sur %d" % (y.min(), y.argmin(), len(y)))
+
+
+def _au_dessus_du_sol(c, m, x, racine, les_siens):
+	"""En chemin, l'aile se relève autour de sa racine juste ce qu'il faut pour ne pas passer sous le sol."""
+	ici = c.poser(m, [x]) - m[:, None, racine, :3, 3]
+	angles, axes = np.zeros(len(m)), np.zeros((len(m), 3))
+	for i in range(len(m)):
+		vers = ici[i, np.linalg.norm(ici[i], axis=1).argmax()] * (1, 0, 1)
+		axes[i] = np.cross(vers, [0, 1.0, 0]) / np.linalg.norm(vers)
+		while m[i, racine, 1, 3] + (ici[i] @ glb.rot4(axes[i], angles[i])[1, :3]).min() < 0.02 and angles[i] < 150:
+			angles[i] += 1.5
+	large = np.array([angles[max(i - 3, 0):i + 4].max() for i in range(len(m))])
+	doux = np.maximum(np.convolve(np.pad(large, 3, "edge"), np.array([1, 2, 3, 4, 3, 2, 1]) / 16, "valid"), angles)
+	doux[-1] = angles[-1]
+	for i in np.flatnonzero(doux > 0):
+		autour = glb.rot4(axes[i], doux[i])
+		autour[:3, 3] = m[i, racine, :3, 3] - autour[:3, :3] @ m[i, racine, :3, 3]
+		m[i, les_siens] = autour @ m[i, les_siens]
+	print("      relevée de %.0f degrés au plus" % doux.max())
+
+
 def _peindre(c, k):
 	relief = lire_image("dantalion", 0)
 	peau = [x for x in c.morceaux if x["maillage"] == "Corps"]
@@ -359,7 +426,7 @@ def _peindre(c, k):
 
 
 def _points_de_flamme(c, lave, nombre=72):
-	"""Où le jeu plante ses flammes : les endroits les plus chauds, de plus en plus serrés, le buste d'abord.
+	"""Où le jeu plante ses flammes : les endroits les plus chauds, de plus en plus serrés, le dos d'abord.
 	Même format que assets/creatures/infernal_lave/flammes.json."""
 	x = corps.reunir(c.morceaux_du("Corps"))[0]
 	coins = x["P"][x["F"]]
@@ -374,6 +441,8 @@ def _points_de_flamme(c, lave, nombre=72):
 	os_ = x["J"][f[:, 0], 0]
 	fort = {"Dos_3": 1.7, "Dos_2": 1.5, "Dos_1": 1.3, "Tete": 1.1}
 	note = np.sqrt(masse * (0.55 + 0.45 * np.clip(n[:, 1] + 0.4, 0, 1))) * (chaud > 0.2) * (p[:, 1] > 0.5) * np.array([fort.get(c.os[k], 1.0) for k in os_])
+	# Rien qui monte devant son visage : ses cornes, ses yeux et sa barbe se voient.
+	note[(p[:, 1] > 5.6) & (p[:, 2] > -0.3) & (abs(p[:, 0]) < 1.7)] = 0.0
 	choisis = []
 	for jusqu_a, ecart in ((6, 1.9), (24, 0.9), (48, 0.58), (nombre, 0.4), (nombre, 0.25)):
 		libre = note > 0.12

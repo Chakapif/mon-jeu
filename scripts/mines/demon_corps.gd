@@ -23,6 +23,7 @@ const Feux := preload("res://scripts/mines/demon_feux.gd")
 const IMPACT_DU_GESTE := 1.33  # s, dans le clip « Ecrase » : son épée vient de toucher le sol
 const BANDES := 5             # une coulée est faite de bandes, chacune arrêtée par son mur
 const PRES_DU_HEROS := 14.0   # m : plus près, il se bat où il est
+const CHUTE_S := 6.5         # le temps qu'il met à s'écrouler : la caméra attend la fin
 const SOUFFLE := 0.7          # m au-dessus du sol : ce qu'un mur doit couvrir pour abriter
 
 var combat: Dictionary
@@ -40,6 +41,7 @@ var _voulue := ""                 # la prochaine, quoi qu'il arrive
 var _a_semer := 0
 var _semer_dans := 0.0
 var _recul := 0.0                 # m ajoutés au bras de la caméra
+var _mort_depuis := 0.0
 
 @onready var feux: Feux = $Feux
 
@@ -93,7 +95,8 @@ func _avancer(delta: float, cible: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	var camera: Dictionary = combat["camera"]
-	var pres := _joueur != null and est_sorti() and etat != Etat.MORT and _joueur_vivant() \
+	_mort_depuis += delta if etat == Etat.MORT else 0.0
+	var pres := _joueur != null and _mort_depuis < CHUTE_S and _joueur_vivant() \
 			and Bulle.distance_a_plat(global_position, _joueur.global_position) < float(camera["a_moins_de_m"])
 	_reculer_la_camera(move_toward(_recul, float(camera["recul_m"]) if pres else 0.0, float(camera["vitesse"]) * delta))
 
@@ -102,7 +105,8 @@ func _exit_tree() -> void:
 	_reculer_la_camera(0.0)
 
 
-# Comme en vol (vol_plane.gd) : le zoom choisi à la molette n'est pas touché.
+# Comme en vol (vol_plane.gd) : le zoom choisi à la molette n'est pas touché. Elle regarde
+# aussi plus haut, sinon son visage passe derrière les barres de vie.
 func _reculer_la_camera(recul: float) -> void:
 	if recul == _recul or not is_instance_valid(_joueur):
 		return
@@ -110,6 +114,8 @@ func _reculer_la_camera(recul: float) -> void:
 	vue.spring_arm.spring_length += recul - _recul
 	vue.recul_ajoute += recul - _recul
 	_recul = recul
+	var camera: Dictionary = combat["camera"]
+	vue.get_node("PitchPivot/SpringArm3D/Camera3D").rotation.x = deg_to_rad(float(camera["leve_deg"])) * recul / float(camera["recul_m"])
 
 
 # --- Choisir et annoncer ---------------------------------------------------------------
@@ -206,8 +212,8 @@ func _porter_le_coup() -> void:
 			zone = {}
 			coup_fini.emit(true)
 		"coulee":
+			feux.flamber_les_bandes(coup["bandes"])  # avant de blesser : le héros mort, il lâche son attaque
 			_toucher(dans_la_coulee, float(fiche["part_de_vie"]), "sa coulée de feu")
-			feux.flamber_les_bandes(coup["bandes"])
 		"onde":
 			var centre := global_position
 			var rayon := float(fiche["rayon_m"])

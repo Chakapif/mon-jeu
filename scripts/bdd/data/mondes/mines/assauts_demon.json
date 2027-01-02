@@ -36,8 +36,8 @@
 			"pause_s": [1.9, 1.1],
 			"_deuxieme_phase": "La part de vie où il s'embrase, et ce que sa marche y gagne.",
 			"deuxieme_phase": 0.5, "vitesse_2": 1.3,
-			"_camera": "Il fait quatre fois le héros : tant qu'il se bat à moins de a_moins_de_m, la caméra recule de recul_m pour le montrer en entier. La molette règle toujours le zoom.",
-			"camera": { "recul_m": 4.0, "vitesse": 4.0, "a_moins_de_m": 30 },
+			"_camera": "Il fait quatre fois le héros : dès qu'il surgit, et tant qu'il est à moins de a_moins_de_m, la caméra recule de recul_m et regarde leve_deg plus haut, pour montrer son visage sous les barres de vie. La molette et la souris règlent toujours la vue.",
+			"camera": { "recul_m": 8.0, "leve_deg": 15.0, "vitesse": 8.0, "a_moins_de_m": 75 },
 			"_attaques": "de_m, a_m : la distance du héros où il la choisit. phase : à partir de laquelle. poings : son coup d'épée ; la zone et le coup sont dans sa fiche (pnjs_en_plus_demon.json, « infernal »). ecarts_deg : les lignes de feu de chaque phase.",
 			"attaques": {
 				"poings": { "annonce_s": 1.3, "repos_s": 1.0, "de_m": 0, "a_m": 8.0 },
