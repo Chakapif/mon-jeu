@@ -18,6 +18,9 @@ const PLAINE := Vector3(-110.0, 0.2, 60.0)
 class Carnet extends Node:
 	var arretes := 0
 
+	func suivre(_ennemi: Node) -> void:  # debug_ennemis.gd le lui demande pour chaque ennemi
+		pass
+
 	func annoncer_attaque(_qui: Variant, _nom: String) -> void:
 		pass
 
