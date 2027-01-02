@@ -713,7 +713,7 @@ Garm, le gardien des orages, Cethiel et Vorndrak ne se combattent qu'une fois da
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Plus aucun tirage sur un corps ni dans un coffre. Chaque boss, gardien et coffre donne toujours la même chose, écrite dans butin.json, tant que ce héros ne l'a pas ramassée : chaque objet est gagné quand il est pris, pas quand le boss meurt ; un nouveau héros, après une mort, peut tout regagner. Un ennemi ordinaire laisse toujours 25 pièces, une potion toutes les 10 victoires, et son arme blanche tant que le héros n'en a pas. Choix provisoires (issue #9, docs/conception/2026-12-30-butin-sans-hasard.md).
+Plus aucun tirage sur un corps ni dans un coffre. Chaque boss, gardien et coffre donne toujours la même chose, écrite dans butin.json, tant que ce héros ne l'a pas ramassée : chaque objet est gagné quand il est pris, pas quand le boss meurt. Une mort ne le redonne pas : le héros garde ce qu'il a pris. Une nouvelle partie peut tout regagner. Un ennemi ordinaire laisse toujours 25 pièces, une potion toutes les 10 victoires, et son arme blanche tant que le héros n'en a pas. Choix provisoires (issue #9, docs/conception/2026-12-30-butin-sans-hasard.md).
 
 - **Où** : Partout sur la carte d'essai et au grand siège.
 - **Comment l'essayer** : Battre Garm : son écu bleu. Le ramasser, le rebattre : rien. Le laisser sur le corps : il revient au combat suivant. Ouvrir le coffre du départ, revenir : il reste ouvert et vide. Un nouveau héros les regagne. Tout s'écrit au journal.
@@ -2754,7 +2754,7 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 
 **État** : jouable (suivi : [#539](https://github.com/Chakapif/mon-jeu/issues/539))
 
-La carte d'essai refaite, étape par étape. Le départ est loin du château, vers (-20 ; 184), et un grand chemin y mène ; un sentier fait le détour. Des pierres levées, une tour et un vieil arbre mort guident le long des routes. Les mannequins et Maëlle y sont aussi. Le tremplin, inchangé, est plus loin sur le chemin, en (16 ; 107), après le sorcier. Une partie déjà commencée reprend où elle était ; après une mort, on repart du nouveau départ. Le château, le lac, les îles et les quatre tours ne bougent pas.
+La carte d'essai refaite, étape par étape. Le départ est loin du château, vers (-20 ; 184), et un grand chemin y mène ; un sentier fait le détour. Des pierres levées, une tour et un vieil arbre mort guident le long des routes. Les mannequins et Maëlle y sont aussi. Le tremplin, inchangé, est plus loin sur le chemin, en (16 ; 107), après le sorcier. Une partie déjà commencée reprend où elle était ; après une mort, on se relève au château. Le château, le lac, les îles et les quatre tours ne bougent pas.
 
 - **Où** : Au bout du grand chemin, à 23 m d'une tour du dôme.
 - **Comment l'essayer** : Appuyer sur « Y aller », puis suivre le grand chemin. Dix secondes plus loin, le tremplin lance jusque dans la cour du château. L'interrupteur remet la carte d'avant, après un rechargement.
