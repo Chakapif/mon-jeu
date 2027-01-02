@@ -4,6 +4,7 @@
 	"terrain": { "centre": [0, 0], "cote_m": 488, "pas_m": 2.0 },
 	"matieres": {
 		"base": { "image": "res://assets/matieres/terre.webp", "relief": "res://assets/matieres/terre_relief.webp", "taille_m": 4.0, "teinte": [0.62, 0.6, 0.62, 0.35] },
-		"roche": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 9.0, "teinte": [0.55, 0.56, 0.62, 0.3] }
+		"roche": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 9.0, "teinte": [0.55, 0.56, 0.62, 0.3] },
+		"speciale": { "image": "res://assets/matieres/mur.webp", "taille_m": 6.0, "teinte": [0.6, 0.63, 0.72, 0.3] }
 	}
 }

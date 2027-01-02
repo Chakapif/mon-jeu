@@ -1,0 +1,258 @@
+extends SceneTree
+## =============================================================================
+## test_mines_ennemis.gd — Les gobelins et les trolls des mines, dans une vraie manche
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_mines_ennemis.gd
+## L'allure de chacun, le troll qui casse la herse d'un coup et son annonce au-dessus de la
+## foule, la ligne de l'archer, la charge du grand troll contre une colonne, la danse.
+## Code de sortie 1 si un test échoue. Une seule partie : ajouter « -- _la_herse ».
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Assaut := preload("res://scripts/assaut.gd")
+const Ennemi := preload("res://scripts/ennemi.gd")
+const Lieu := preload("res://scripts/mines/lieu.gd")
+const FOULE := ["gobelin_des_mines", "gobelin_rapide", "gobelin_tetu", "gobelin_archer"]
+const A_L_ABRI := "coffre"
+
+var _echecs := 0
+var _joueur: Node
+var _corps: CharacterBody3D
+var _vagues: Node
+var _heros: Personnage
+var _place := Vector3.ZERO
+
+
+## Aucune erreur de script n'est permise, même sans effet visible.
+class Oreille extends Logger:
+	var erreurs: Array[String] = []
+
+	func _log_error(_fonction: String, fichier: String, ligne: int, code: String, raison: String,
+			_editeur: bool, genre: int, _traces: Array[ScriptBacktrace]) -> void:
+		if genre != ERROR_TYPE_WARNING:
+			erreurs.append("%s:%d %s %s" % [fichier, ligne, code, raison])
+
+
+func _init() -> void:
+	var oreille := Oreille.new()
+	await process_frame
+	_joueur = root.get_node("Joueur")
+	change_scene_to_file(Cartes.CARTES["mines"]["scene"])
+	await process_frame
+	await _tenir(30)
+	_corps = current_scene.get_node("Player")
+	_vagues = current_scene.get_node("Vagues")
+	_heros = _joueur.personnage
+	while not _vagues._navigation.est_prete():
+		await physics_frame
+		OS.delay_msec(10)
+	_joueur.ameliorations.charger_dictionnaire({"paliers_choisis": 12})  # aucune carte à choisir
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.free()
+	OS.add_logger(oreille)
+	var choix := OS.get_cmdline_user_args()
+	for partie: Callable in [_l_allure, _la_herse, _l_annonce, _l_archer, _le_grand_troll, _la_danse]:
+		if choix.is_empty() or partie.get_method() in choix:
+			await partie.call()
+	OS.remove_logger(oreille)
+	_verifier(oreille.erreurs.is_empty(), "aucune erreur dans le journal %s" % [oreille.erreurs.slice(0, 3)])
+	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print("  [%s] %s" % ["OK" if condition else "ECHEC", texte])
+	_echecs += int(not condition)
+
+
+# Le héros reste à sa place, en vie, pendant [param images] images.
+func _tenir(images: int) -> void:
+	for i in images:
+		await physics_frame
+		if _corps != null and _place != Vector3.ZERO:
+			_corps.global_position = _place
+			_corps.velocity = Vector3.ZERO
+			_heros.definir_pv(_heros.obtenir_pv_max())
+
+
+# [param ennemis] d'une manche 9, posés à [param distance] m autour du héros, lui en [param place].
+func _poser(ennemis: Dictionary, place: Vector3, distance: float) -> Array:
+	_vagues._retirer_les_ennemis()
+	_joueur.assaut.nouvelle_partie()
+	_joueur.assaut.vie = 1.0
+	_heros.restaurer_tout()
+	_place = place + Vector3.UP * 0.1
+	Assaut.reglages()["vagues"]["9"] = [{"route": "nord", "apres_s": 0, "ennemis": ennemis}]
+	_vagues.lancer(9)
+	for i in 600:
+		await _tenir(1)
+		if _vagues._total > 0 and _vagues._vivants.size() == _vagues._total:
+			break
+	var foule: Array = _vagues.ennemis_vivants()
+	for i in foule.size():
+		foule[i].global_position = _place + Vector3(0.0, 0.0, -distance).rotated(Vector3.UP, i * TAU / foule.size())
+		foule[i].velocity = Vector3.ZERO
+		foule[i].reset_physics_interpolation()
+	return foule
+
+
+func _le_premier(foule: Array, id: String) -> Node3D:
+	return foule.filter(func(e: Node3D) -> bool: return e.id_pnj == id)[0]
+
+
+func _maille(ennemi: Node3D) -> MeshInstance3D:
+	return ennemi.modele_racine.find_children("*", "MeshInstance3D", true, false)[0]
+
+
+func _arme_dans_le_corps(ennemi: Node3D) -> bool:
+	return _maille(ennemi).mesh.get_surface_count() > 1 and ennemi.find_children("*", "BoneAttachment3D", true, false).is_empty()
+
+
+func _saute(ennemi: Variant) -> bool:
+	return is_instance_valid(ennemi) and ennemi.danse() and ennemi.lecteur.is_playing() and ennemi.lecteur.current_animation.ends_with("Jump")
+
+
+func _l_allure() -> void:
+	print("\n-- L'allure --")
+	var demande := {}
+	for id: String in FOULE:
+		demande[id] = 3
+	var foule := await _poser(demande, Lieu.place(A_L_ABRI), 6.0)
+	_verifier(foule.size() == 12, "douze gobelins de quatre sortes")
+	_verifier(foule.all(func(e: Node3D) -> bool: return e.get_script() == Ennemi), "des ennemis ordinaires : la herse les arrête")
+	_verifier(foule.all(_arme_dans_le_corps), "chacun est armé, sans morceau accroché en plus")
+	var corps := {}
+	for ennemi: Node3D in foule:
+		corps[_maille(ennemi).mesh] = true
+	_verifier(corps.size() <= 6, "%d corps différents pour toute la foule" % corps.size())
+	var presse: float = _le_premier(foule, "gobelin_rapide").marche.course
+	var autre: float = _le_premier(foule, "gobelin_des_mines").marche.course
+	_verifier(presse > autre * 1.5, "le gobelin pressé court à %.1f m/s, les autres à %.1f" % [presse, autre])
+	_verifier(foule.all(func(e: Node3D) -> bool: return e.marche.tetu == (e.id_pnj == "gobelin_tetu")), "seul le têtu ignore le héros")
+	var ici := foule.map(func(e: Node3D) -> Vector3: return e.global_position)
+	for ennemi: Node3D in foule:
+		while ennemi.est_vivant():
+			ennemi.subir_degats(ennemi.pv_max)
+	await _tenir(45)
+	var loin := 0.0
+	var haut := 0.0
+	for i in foule.size():
+		var ecart: Vector3 = foule[i].modele_racine.global_position - ici[i]
+		loin = maxf(loin, Vector2(ecart.x, ecart.z).length())
+		haut = maxf(haut, absf(ecart.y))
+	_verifier(loin > 1.0 and haut < 0.2, "morts, ils s'envolent jusqu'à %.1f m et retombent au sol" % loin)
+
+
+func _la_herse() -> void:
+	print("\n-- Le troll devant la herse --")
+	var troll: Node3D = (await _poser({"troll": 1}, Lieu.place(A_L_ABRI), 6.0))[0]
+	var porte := Lieu.place("porte")
+	troll.global_position = porte + Vector3(0.0, 0.05, -14.0)
+	troll.marche.reprendre_au_plus_pres()
+	var herse: Node3D = _vagues.get_node("Herse")
+	var coups := [0]
+	var annonces := [0]
+	herse.frappee.connect(func() -> void: coups[0] += 1)
+	troll.coup_donne.connect(func() -> void: annonces[0] += 1)
+	var annonce := false
+	for i in 1200:
+		await _tenir(1)
+		annonce = annonce or troll.has_node("RideauDuTroll")
+		if not herse.baissee():
+			break
+	_verifier(not herse.baissee() and coups[0] == 0 and annonces[0] == 1, "il la casse d'un seul coup (%d)" % annonces[0])
+	_verifier(annonce, "le rideau rouge s'est levé avant")
+	for i in 900:
+		await _tenir(1)
+		if Assaut.dans_la_cour(troll.global_position):
+			break
+	_verifier(Assaut.dans_la_cour(troll.global_position), "il passe la porte et entre dans le tombeau")
+
+
+func _l_annonce() -> void:
+	print("\n-- Son coup, au milieu de la foule --")
+	var foule := await _poser({"troll": 1, "gobelin_des_mines": 8}, Lieu.place("salle"), 2.4)
+	var troll := _le_premier(foule, "troll_des_mines")
+	for ennemi: Node3D in foule:
+		ennemi.marche.frappe()
+	for i in 900:
+		await _tenir(1)
+		if troll.has_node("RideauDuTroll"):
+			break
+	var fiche: Dictionary = Assaut.reglages()["speciaux"]["troll"]["coup"]
+	var rideau: MeshInstance3D = troll.get_node_or_null("RideauDuTroll")
+	_verifier(rideau != null and troll.has_node("SigneDuTroll"), "un rideau et un signe, pendant qu'il lève son tronc")
+	if rideau == null:
+		return
+	var loin := 0.0
+	for sommet: Vector3 in rideau.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		loin = maxf(loin, Vector2(sommet.x, sommet.z).length())
+	_verifier(absf(loin - float(fiche["rayon_m"])) < 0.01, "exactement au bord de ce qui touche (%.1f m)" % loin)
+	await _tenir(roundi(float(fiche["leve_s"]) * 60.0) - 5)
+	var gobelin := _le_premier(foule, "gobelin_des_mines")
+	_verifier(rideau.mesh.get_aabb().size.y * rideau.scale.y > gobelin.get_node("BarreVie").position.y + 0.5, "plus haut que les gobelins et leur barre de vie")
+	var vie := _heros.obtenir_pv_max()
+	_heros.definir_pv(vie)
+	for i in 15:
+		await physics_frame
+	_verifier(_heros.obtenir_pv() < vie * 0.25, "resté dedans, le héros perd %d %% de sa vie" % roundi(100.0 * (vie - _heros.obtenir_pv()) / vie))
+	await _tenir(30)
+	_verifier(not troll.has_node("RideauDuTroll") and not troll.has_node("SigneDuTroll"), "puis tout s'efface")
+
+
+func _l_archer() -> void:
+	print("\n-- L'archer --")
+	var archer: Node3D = (await _poser({"gobelin_archer": 1}, Lieu.place("salle"), 9.0))[0]
+	archer.marche.frappe()
+	var ligne := false
+	var fleche := false
+	for i in 900:
+		await _tenir(1)
+		ligne = ligne or not get_nodes_in_group("lignes_de_tir").is_empty()
+		fleche = fleche or not get_nodes_in_group("projectiles_ennemis").is_empty()
+		if fleche:
+			break
+	_verifier(ligne, "une ligne jaune au sol annonce son tir")
+	_verifier(fleche, "et la flèche part")
+
+
+func _le_grand_troll() -> void:
+	print("\n-- Le grand troll --")
+	var salle := Lieu.place("salle")
+	var troll: Node3D = (await _poser({"grand_troll": 1}, salle + Vector3(8.0, 0.0, 1.0), 6.0))[0]
+	_verifier(troll.equipage.size() == 2 and troll.equipage.all(func(a: Node3D) -> bool: return a.id_pnj == "gobelin_archer"), "deux archers sur ses épaules")
+	_verifier(troll.pv_max > 600, "%d points de vie" % troll.pv_max)
+	troll.global_position = salle + Vector3(-6.0, 0.05, 1.0)  # le héros entre lui et une colonne
+	troll.marche.frappe()
+	var fins := []
+	troll.charge_finie.connect(func(resultat: String, _contre: Node) -> void: fins.append(resultat))
+	var annonce := false
+	for i in 3000:
+		await _tenir(1)
+		if not troll._navigation.est_prete():
+			OS.delay_msec(10)
+		if troll.charge == troll.Charge.ANNONCE and troll.has_node("RideauDuTroll"):
+			annonce = true
+			_place = salle + Vector3(8.0, 0.1, -9.0)  # il s'écarte
+		if not fins.is_empty():
+			break
+	_verifier(annonce, "sa charge s'annonce par un rideau tout le long du couloir")
+	_verifier(fins == ["mur"], "il s'écrase contre la colonne et reste sonné %s" % [fins])
+	await _tenir(120)
+	_verifier(troll.charge == troll.Charge.SONNE, "sonné encore deux secondes après")
+	var avant: int = _vagues.restants()
+	while troll.est_vivant():  # un seul coup n'enlève jamais tout (« os_ensorceles »)
+		troll.subir_degats(troll.pv_max)
+	await _tenir(90)
+	_verifier(_vagues.restants() == avant + 1 and _vagues.ennemis_vivants().all(func(e: Node3D) -> bool: return e.id_pnj == "gobelin_archer"),
+		"lui mort, ses deux archers se battent à pied, comptés dans la manche")
+
+
+func _la_danse() -> void:
+	print("\n-- Le héros tombe --")
+	var foule := await _poser({"gobelin_des_mines": 6}, Lieu.place("salle"), 5.0)
+	_place = Vector3.ZERO
+	_heros.definir_pv(0)
+	for i in 20:
+		await physics_frame
+	var dansent := foule.filter(_saute)
+	_verifier(dansent.size() == 6, "%d gobelins sautent de joie autour de lui" % dansent.size())
