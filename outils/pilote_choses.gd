@@ -580,16 +580,18 @@ func _point(_etape: Dictionary) -> void:
 
 
 ## Quête 2 : un corps fouillé (F), puis un clic droit dessus, et la part choisie.
+## Depuis #2005 (pre-alpha-2), les os d'un mort sont dans son butin : le fouiller suffit, rien ne se dépèce.
 func _os_des_morts(etape: Dictionary) -> void:
 	var equarrisseur := _metier("Equarrisseur")
 	if equarrisseur == null:
 		return
+	var os_au_butin := equarrisseur.has_method("os_a_prendre")
 	await p._ramasser_autour(60.0)
 	var depuis: float = p._temps
 	while p._temps - depuis < 150.0 and not _arret():
 		var corps: Node3D = null
 		for e: Node in p.get_nodes_in_group("ennemis"):
-			if equarrisseur._est_tombe(e) and (corps == null or _loin(e.global_position) < _loin(corps.global_position)) and _loin(e.global_position) < 120.0 \
+			if equarrisseur._est_tombe(e) and (not os_au_butin or equarrisseur.os_a_prendre(e)) and (corps == null or _loin(e.global_position) < _loin(corps.global_position)) and _loin(e.global_position) < 120.0 \
 					and int(_rates.get(e.get_instance_id(), 0)) < 3:
 				corps = e
 		if corps == null:
@@ -604,6 +606,9 @@ func _os_des_morts(etape: Dictionary) -> void:
 		if corps.get("butin") is Dictionary and not corps.butin.is_empty():
 			await p._appuyer(KEY_F)
 			await p._attendre(0.5)
+		if os_au_butin:
+			await p._attendre(1.0)
+			continue
 		if not is_instance_valid(corps):
 			continue
 		await _regarder(corps.global_position)
