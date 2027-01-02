@@ -17,6 +17,7 @@ MEM_MAX=MEM_TOUT*96//100   # au pire : la somme des plus hauts jamais vus, tous 
 COMPTE_MAX=MEM_TOUT*130//100   # essayé pour de vrai : l'arrêt aux 70 % réels tient, le compte (réel plus un tiers) peut donc dépasser la limite
 REEL_MAX=MEM_TOUT*70//100   # au-dessus, en mémoire vraiment prise, plus aucun départ : le reste est pour ce qui grimpe encore
 DISQUE_MIN=LIM['DISQUE_LIBRE_GO']*1e9   # ce qui doit rester libre sur le disque ; aucune limite pour notre dossier
+EFFACEE='Si la branche a été effacée de GitHub, garde ta copie et préviens le coordinateur : --prune effacerait peut-être la dernière.'
 PAR_AGENT,GROS_LOT=LIM['TACHES_PAR_AGENT'],LIM['GROS_LOT']
 IMPORT=dict(mem=3072,fils=3,duree=1800)
 ATT,ENC,TAC,PHO,IMP,ESP,LOT,BAN='file/attente','file/encours','taches','photos','imports','espaces','lots','banque'
@@ -84,7 +85,7 @@ def version(q,paquet):
         def absents(): return [l.split()[0] for l in subprocess.run(G+['cat-file','--batch-check'],input='\n'.join(q['bases']),capture_output=True,text=True).stdout.splitlines() if l.endswith('missing')]
         if absents(): git('fetch','-q','origin','+refs/heads/*:refs/heads/*')
         for b in absents()[:40]: git('fetch','-q','origin',b)   # branches effacées de GitHub depuis
-        if q['bases'][0] in absents(): sys.exit(f"le commit {q['bases'][0][:9]} n'est pas sur GitHub : fais « git fetch --prune » puis recommence")
+        if q['bases'][0] in absents(): sys.exit(f"le commit {q['bases'][0][:9]} n'est pas sur GitHub : fais « git fetch », sans --prune, puis recommence. {EFFACEE}")
         if paquet:
             r=subprocess.run(G+['index-pack','--fix-thin','--stdin'],input=paquet,capture_output=True)
             if r.returncode: sys.exit('différence illisible : '+r.stderr.decode()[-300:])
@@ -95,7 +96,7 @@ def photo_git(c): return photo_arbre(git('rev-parse',c+'^{tree}').stdout.strip()
 def extraire(a,ou,chemins=()):
     for k in range(0,max(1,len(chemins)),400):
         x=subprocess.Popen(['git','--literal-pathspecs']+G[1:]+['archive',a,'--',*chemins[k:k+400]],stdout=subprocess.PIPE); t=subprocess.run(['tar','x','-C',ou],stdin=x.stdout).returncode
-        if x.wait() or t: sys.exit('un fichier manque là-bas (branche effacée de GitHub ?) : fais « git fetch --prune » puis recommence')
+        if x.wait() or t: sys.exit('un fichier manque là-bas : fais « git fetch », sans --prune, puis recommence. '+EFFACEE)
 def photo_arbre(a):
     """La copie d'une version. Elle part de la copie la plus proche : les fichiers identiques ne prennent aucune place en plus."""
     if not ARBRE.match(a): sys.exit('version illisible')
