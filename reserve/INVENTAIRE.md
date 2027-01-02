@@ -77,3 +77,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/rendu/photo_legers.gd`, `scripts/bdd/data/fiches_essais/herbe_legere.json`, `scripts/bdd/data/fiches_essais/sol_leger.json`.
 - **Changements** : `reserve/changements/rendu-herbe.patch` (268 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## rendu-herbe-calcul
+- **Quoi** : herbe : ordre de dessin ; pas fini.
+- **D'où** : `chantier-rendu-herbe-calcul`, commit 8be8254cbf31d1716303c44f8a39b4ea28f1cc00.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `outils/rendu/photo_herbe.gd`.
+- **Changements** : `reserve/changements/rendu-herbe-calcul.patch` (94 lignes). À relire et reposer à la main, pas à appliquer tel quel.
