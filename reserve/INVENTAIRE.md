@@ -111,3 +111,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-maillages-pleins/scripts/jamais_ecrase.gd`.
 - **Changements** : `reserve/changements/maillages-pleins.patch` (14 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## petits-restes-arete-des-socles
+- **Quoi** : un ennemi ne reste plus collé à l'arête d'un socle.
+- **D'où** : `chantier-petits-restes-arete-des-socles`, commit 9b6bb59698d88f6e75d9b9dc9a9f5e189bea08ac.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/mesure_poursuites_porte_ouest.gd`, `scripts/arete_cachee.gd`.
+- **Changements** : `reserve/changements/petits-restes-arete-des-socles.patch` (141 lignes). À relire et reposer à la main, pas à appliquer tel quel.

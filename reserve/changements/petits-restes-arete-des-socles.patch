@@ -1,0 +1,141 @@
+diff --git a/scripts/accompagnement.gd b/scripts/accompagnement.gd
+index 9f3e01624..94ceb673e 100644
+--- a/scripts/accompagnement.gd
++++ b/scripts/accompagnement.gd
+@@ -23,6 +23,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
+ const Calques := preload("res://scripts/calques.gd")
+ const Dialogue := preload("res://scripts/dialogue.gd")
+ const PassageLibre := preload("res://scripts/passage_libre.gd")
++const AreteCachee := preload("res://scripts/arete_cachee.gd")
+ 
+ enum Etat { A_SA_PLACE, REJOINT, RENTRE }
+ 
+@@ -46,6 +47,8 @@ var _chemin_perime_dans := 0.0
+ var _bloque := 0.0
+ var _attente := 0.0
+ var _marche := false
++var _recul := Vector3.ZERO     # pour se dégager d'une arête
++var _recul_restant := 0.0
+ var _cherche_a_avancer := false
+ var _au_chargement := true  # partie reprise : il doit déjà être là
+ var _sans_course := false  # en rentrant : il attend de n'être plus vu
+@@ -120,8 +123,14 @@ func _physics_process(delta: float) -> void:
+ 		voulue = _rentrer(joueur, delta)
+ 	if etat == Etat.A_SA_PLACE:
+ 		return
++	if _recul_restant > 0.0 and voulue != Vector3.ZERO:
++		_recul_restant -= delta
++		voulue = _recul
+ 	_pnj.velocity += voulue * float(_reglages["vitesse"])
+ 	_pnj.move_and_slide()
++	if _recul_restant <= 0.0 and AreteCachee.retient(_pnj):
++		_recul = AreteCachee.degager(_pnj)
++		_recul_restant = AreteCachee.RECUL_S
+ 	var reelle := _pnj.get_real_velocity()
+ 	var avance := Vector2(reelle.x, reelle.z).length() > float(_reglages["vitesse"]) * 0.3
+ 	# Sans chemin, ou au bout d'un chemin qui n'arrive pas, il est bloqué aussi.
+diff --git a/scripts/ennemi.gd b/scripts/ennemi.gd
+index 5b16815b5..972095c74 100644
+--- a/scripts/ennemi.gd
++++ b/scripts/ennemi.gd
+@@ -75,6 +75,7 @@ const Voisinage := preload("res://scripts/voisinage.gd")
+ const CorpsReuni := preload("res://scripts/corps_reuni.gd")
+ const FouleLegere := preload("res://scripts/foule_legere.gd")
+ const Metiers := preload("res://scripts/metiers.gd")
++const AreteCachee := preload("res://scripts/arete_cachee.gd")
+ ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
+ const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
+ const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
+@@ -907,6 +908,10 @@ func _contourner(delta: float, cible: Vector3) -> void:
+ 		_detour_restant = 0.5
+ 		_bloque = 0.0
+ 		return
++	if AreteCachee.retient(self):
++		_detour = AreteCachee.degager(self)
++		_detour_restant = AreteCachee.RECUL_S
++		_bloque = 0.0
+ 
+ 
+ ## Une porte fermée l'arrête : il frappe dessus jusqu'à ce qu'elle cède.
+diff --git a/scripts/test_contournement.gd b/scripts/test_contournement.gd
+index f50457961..ebfb3cfc5 100644
+--- a/scripts/test_contournement.gd
++++ b/scripts/test_contournement.gd
+@@ -4,6 +4,8 @@ extends SceneTree
+ ## Code de sortie 1 si un test échoue. Affiche aussi des mesures.
+ 
+ const IMAGE := 1.0 / 60.0
++const AreteCachee := preload("res://scripts/arete_cachee.gd")
++const Apparition := preload("res://scripts/apparition.gd")
+ 
+ var _scene: Node
+ var _joueur: CharacterBody3D
+@@ -19,6 +21,7 @@ func _lancer() -> void:
+ 	print("=== Tests du contournement ===")
+ 	# Mur nord du château : l'ennemi dehors, le joueur dans la cour.
+ 	await _tester_poursuite("derrière le mur nord", Vector3(80, 0, -36), Vector3(80, 0, -24), 45.0)
++	await _tester_arete()
+ 	await _tester_arbre()
+ 	await _tester_pente_et_tronc()
+ 	# Un mur ajouté en plein champ, sans rien régénérer : la carte doit le voir.
+@@ -40,12 +43,14 @@ func _ajouter_mur(scene: Node, position: Vector3) -> void:
+ 	scene.add_child(mur)
+ 
+ 
+-## "preparer" modifie la scène avant qu'elle démarre.
+-func _charger(preparer := Callable()) -> void:
++## "preparer" modifie la scène avant qu'elle démarre. [param essai] : la carte d'essai, avec ses
++## réglages ; sinon la carte de jeu.
++func _charger(preparer := Callable(), essai := false) -> void:
+ 	if _scene != null:
+ 		_scene.free()
++	Catalogue.choisir_reglages("essai" if essai else "")
+ 	root.get_node("Joueur").personnage.restaurer_tout()
+-	_scene = load("res://scenes/main.tscn").instantiate()
++	_scene = load("res://scenes/essai.tscn" if essai else "res://scenes/main.tscn").instantiate()
+ 	if preparer.is_valid():
+ 		preparer.call(_scene)
+ 	root.add_child(_scene)
+@@ -149,6 +154,42 @@ func _tester_pente_et_tronc() -> void:
+ 	_verifier(courses == 0, "frappé sans arrêt : %d images en attaque avec l'animation de course" % courses)
+ 
+ 
++## Pile contre l'arête du socle, à la porte ouest : Godot l'arrêtait sans signaler de mur, et il
++## poussait sans fin. Ces places ont été relevées sur des poursuites restées collées (arete_cachee.gd).
++## Carte d'essai : le remède y est réservé (système « chemins_ennemis ») ; la carte de jeu ne change pas.
++func _tester_arete() -> void:
++	Catalogue.choisir_reglages("")
++	_verifier(not Catalogue.systeme_actif(AreteCachee.SYSTEME), "carte de jeu : le remède des arêtes reste éteint")
++	await _charger(Callable(), true)
++	# Sur cette carte, les squelettes de la carte de jeu ne sont plus là : on en pose un.
++	var restes: Array = _ennemis.filter(func(n: Variant) -> bool: return is_instance_valid(n) and n is CharacterBody3D)
++	var e: CharacterBody3D = Apparition.creer("squelette_guerrier")
++	e.position = Vector3(57.0, 0.0, -14.0)
++	_scene.get_node("Ennemis").add_child(e)
++	e.distance_detection = 10000.0
++	e.distance_abandon = 0.0
++	for i in 10:
++		await physics_frame
++	for autre: Node in restes:
++		if autre != e:
++			autre.process_mode = Node.PROCESS_MODE_DISABLED
++	_joueur.global_position = _sol(Vector3(80, 0, -24))
++	var colles := 0
++	var places := [Vector3(57.5803986, 0.0009406, -11.4999914), Vector3(57.5802040, 0.0009432, -11.4990692), Vector3(57.5804138, 0.0009406, -11.4996710)]
++	for place: Vector3 in places:
++		for essai in 4:
++			e._changer_etat(e.Etat.REPOS)
++			e.velocity = Vector3.ZERO
++			e.global_position = place
++			e.poste = place
++			e._changer_etat(e.Etat.POURSUITE)
++			for i in 180:
++				await physics_frame
++			if e.global_position.distance_to(place) < 1.0:
++				colles += 1
++	_verifier(colles == 0, "carte d'essai, contre l'arête du socle : %d fois collé sur %d, après 3 s" % [colles, places.size() * 4])
++
++
+ ## Prend des troncs de la forêt sur terrain plat et place l'ennemi juste derrière.
+ func _tester_arbre() -> void:
+ 	await _charger()
