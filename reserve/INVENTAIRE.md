@@ -254,3 +254,19 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/eglise-noire.patch` (21 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-eglise-noire`.
 - **Étapes du travail** : L'église noire, première version jouable : la règle du regard, l'ombre qui frappe, deux Veillés (écrit, pas testé).
+
+## essai-garm
+- **Quoi** : Garm : sa chaîne s'enroule autour des pierres et l'étrangle.
+- **D'où** : `chantier-essai-garm`, commit 4dd706e1ea126d311cf4a36d428c36be27799705.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-essai-garm/assets/creatures/duelliste/gestes.res`, `reserve/autres-versions/chantier-essai-garm/assets/lieux/pont_pierre/brasero.glb`, `reserve/autres-versions/chantier-essai-garm/assets/lieux/pont_pierre/pont_pierre.glb`, `reserve/autres-versions/chantier-essai-garm/scripts/bdd/data/fiches_essais/duelliste_pont.json`, `reserve/autres-versions/chantier-essai-garm/scripts/bdd/data/lieux_vivants/duelliste.json`.
+- **Changements** : `reserve/changements/essai-garm.patch` (230 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-essai-garm`.
+- **Étapes du travail** : Essai de Garm : sa chaîne s'enroule autour des pierres et l'étrangle ; Le chevalier du pont : un duel à lire, qui s'adapte ; Le retour du sorcier : son portail et un premier monde vide ; Lieux vivants : base commune ; Un héros peut partir dans un autre monde et en revenir ; Un sol peut glisser : ce qu'on y pousse part plus loin.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `creatures/garm` — « Black Wolf – Pale-Eyed Fierce Dark Predator » (https://sketchfab.com/3d-models/d14d5e0957f5450eb025a18635bb0d77), fait par son auteur avec un outil d'IA : allégé, squelette et collier de fer ajoutés ; ses gestes viennent de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b, https://animalanimator.com), recopiés sur son corps, et six autres en sont tirés | Pigcraft (le corps) ; Animal Animator (les gestes) | CC-BY 4.0 pour les deux | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué
+  - `creatures/duelliste` — « Paladin » (https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9), os renommés, taille et textures réduites, armure et cape assombries en jeu, gestes de KayKit (CC0) recopiés | DJMaesen (compte bumstrum) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué
+  - gestes.res : gestes de KayKit Character Animations (CC0), recopies sur ce corps par
+  - Garm, le chien enchaîné (garm.glb), assemblé par outils/gestes_garm.py à partir de deux œuvres :
+  - Modifié : seuls le squelette et les gestes sont repris, posés sur l'autre corps. Six gestes (ramasse,
+- **Origine** : le pont est fait par le projet (`outils/pont_pierre.py`).
