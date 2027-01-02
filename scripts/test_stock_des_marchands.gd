@@ -4,7 +4,7 @@ extends "res://scripts/test_etals_pilles.gd"
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_stock_des_marchands.gd
 ## Sur la carte d'essai. Le stock ne revenait que pour une quête du catalogue rendue : en suivant
-## l'histoire, jamais. Il revient quand une quête de l'histoire finit, et entre deux des dix vagues.
+## l'histoire, jamais. Il revient quand une quête de l'histoire finit, et entre deux des six vagues.
 ## Brûlé, l'étal de Gaspard garde de quoi manger et se soigner ; rebâti, il est plein, et chaque chose
 ## a repris son allure d'avant. Code 1 si échec.
 
@@ -71,7 +71,7 @@ func _une_quete_finit(plein: Dictionary) -> void:
 
 
 func _une_vague_tenue(plein: Dictionary) -> void:
-	print("\n-- Entre deux des dix vagues --")
+	print("\n-- Entre deux des six vagues --")
 	var histoire := root.get_node("Histoire")
 	histoire.deroulement.preparer(10)
 	for i in 6:
@@ -83,7 +83,7 @@ func _une_vague_tenue(plein: Dictionary) -> void:
 	_tout_acheter()
 	var vagues := root.find_children("*", "Node", true, false).filter(func(n: Node) -> bool:
 		return n.get_script() != null and n.get_script().resource_path.ends_with("/dix_vagues.gd"))
-	_verifier(vagues.size() == 1, "le script des dix vagues est là (%d)" % vagues.size())
+	_verifier(vagues.size() == 1, "le script des six vagues est là (%d)" % vagues.size())
 	if vagues.is_empty():
 		return
 	vagues[0]._tenir("essai")

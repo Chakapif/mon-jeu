@@ -273,7 +273,7 @@ func _entrer_etape() -> void:
 
 ## La carte vient de s'ouvrir : une étape « script » en cours redemande son script
 ## (le sien est parti avec l'ancienne carte). Ses scripts acceptent d'être relancés.
-## Une étape d'avant dont le script « dure_la_quete » (les dix vagues) le redemande aussi.
+## Une étape d'avant dont le script « dure_la_quete » (les six vagues) le redemande aussi.
 func relancer() -> void:
 	var etape := etape_en_cours()
 	if not etape.is_empty() and etape["type"] != "script":

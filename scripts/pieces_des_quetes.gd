@@ -32,6 +32,7 @@ const META_MONTEES := "pieces_des_quetes_montees"
 const MORCEAU_MONTEES := "pieces_des_quetes_montees"
 const ARME := "arme"
 const COULEUR_PLEIN := Color(1.0, 0.5, 0.4)
+const COULEUR_OR := Color(1.0, 0.85, 0.3)
 ## La couleur qu'une pièce de quête ne dépasse pas, même pour égaler ce qu'il porte. Provisoire.
 const PLUS_BELLE := "epique"
 
@@ -47,6 +48,13 @@ static func donner(joueur: Object, fiche: Dictionary, rang: int, donne: Dictiona
 	var cle_don := _cle_du_don(fiche, rang)
 	if _donnees(joueur).has(cle_don):
 		return false
+	if donne.has("pieces"):  # de l'or : droit dans la bourse, jamais refusé
+		var pieces := int(donne["pieces"])
+		joueur.inventaire.gagner_pieces(pieces)
+		_donnees(joueur).append(cle_don)
+		_montrer(joueur, "%s : + %s" % [fiche.get("titre", "Quête finie"), Butin.texte_monnaie(pieces)], COULEUR_OR)
+		_noter(joueur, noter, "or donné : %d pièces (quête %s)" % [pieces, Recit.dite_de(fiche)])
+		return true
 	var cle := fabriquer(joueur, donne)
 	var numero := Recit.dite_de(fiche)
 	if cle == "":
@@ -85,6 +93,8 @@ static func rattraper(joueur: Object, deroulement: Object, noter := Callable()) 
 		var liste: Array = dons if dons is Array else [dons]
 		for rang in liste.size():
 			var don: Variant = liste[rang]
+			if don is Dictionary and don.has("pieces"):
+				continue  # donné à la fin de la quête, il n'attend jamais : qui l'a finie avant n'a rien perdu
 			if don is Dictionary and not don.is_empty() and deroulement.verifie(don.get("si", {})):
 				donner(joueur, fiche, rang, don, "quête %s finie avant, sa pièce te manquait" % Recit.dite_de(fiche), noter)
 

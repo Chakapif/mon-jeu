@@ -1,6 +1,6 @@
 {
-	"_etat": "jouable (agent histoire-acte2b) : dix_vagues.gd suit le siège en deux temps s'il est sur la carte (ses dix vagues, son recruteur, sa porte qui cède ; le départ attend que Roland ait laissé le mur), sinon mène lui-même les vagues du château une par une. Il note « passage : vague N sur 10 tenue », que la fiche compte. Parler à Thibault paye les mercenaires ; payés (et encore debout avec le siège), Thibault revient de la brèche à la dixième. La quête finit quand Roland laisse le mur ; les feux d'alarme et le repli jusqu'à la porte de guerre sont la 10 bis (10b_les_sept_feux.json). Roland fait frapper la paille, puis son cavalier part de la statue. Après la sixième vague, un étal du marché brûle : du bois et un clic le rebâtissent ; la vague suivante venue, il reste brûlé et la quête continue. Gaspard donne ses portions avant le repli. Choix provisoires.",
-	"titre": "Les dix vagues",
+	"_etat": "jouable (agent histoire-acte2b) : dix_vagues.gd suit le siège en deux temps s'il est sur la carte (ses vagues, son recruteur, sa porte qui cède ; le départ attend que Roland ait laissé le mur), sinon mène lui-même les vagues du château une par une. Il note « passage : vague N sur 6 tenue », que la fiche compte. Parler à Thibault paye les mercenaires ; payés (et encore debout avec le siège), Thibault revient de la brèche à la sixième. La quête finit quand Roland laisse le mur ; les feux d'alarme et le repli jusqu'à la porte de guerre sont la 10 bis (10b_les_sept_feux.json). Roland fait frapper la paille, puis son cavalier part de la statue. Après la quatrième vague, un étal du marché brûle : du bois et un clic le rebâtissent ; la vague suivante venue, il reste brûlé et la quête continue. Gaspard donne ses portions avant le repli. Six vagues, toutes différentes, à la place de dix (2 janvier 2027) ; le fichier garde son nom, les parties enregistrées s'en servent. Choix provisoires.",
+	"titre": "Les six vagues",
 	"acte": 2,
 	"lieu": "le château",
 	"niveau": 25,
@@ -105,26 +105,26 @@
 			"exemple": "[vagues] vague 7 lancée : 20 ennemis",
 			"journal": "L'armée marche sur le château.",
 			"reglages": {
-				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première des dix, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans les dix (les nécromanciens relèvent les morts de la vague). pauses_longues : après cette vague-là, le temps d'aller au bois et de rebâtir l'étal. objectif_pause : ce que dit l'objectif entre deux vagues, quand l'étape n'attend pas autre chose du héros. cor : il sonne cor_avant_s avant la vague suivante. pauses : ce qu'on voit après chaque vague tenue (la troisième est celle des mercenaires).",
-				"vagues": 10,
+				"_lisez_moi": "premiere : le numéro de vague (vagues.gd) de la première, donc sa force. pause_s : entre deux vagues (sans le siège en deux temps). part_de_la_bourse, prix_min : ce que prennent les mercenaires. Choix provisoires. en_plus : qui vient en plus, au rang de la vague dans la quête (les nécromanciens relèvent les morts de la vague). pauses_longues : après cette vague-là, le temps d'aller au bois et de rebâtir l'étal. objectif_pause : ce que dit l'objectif entre deux vagues, quand l'étape n'attend pas autre chose du héros. cor : il sonne cor_avant_s avant la vague suivante. pauses : ce qu'on voit après chaque vague tenue (la deuxième est celle des mercenaires).",
+				"vagues": 6,
 				"premiere": 4,
-				"_remplacees": "La vague 10 du château appelle les dragons, pas l'armée : la 9 revient à sa place, les suivantes gardent leur force. Choix provisoire.",
-				"remplacees": {"10": 9},
+				"_remplacees": "Le numéro de vague joué à chaque rang : la troupe (4), un nécromancien (6), deux chevaliers (7), des chevaliers, des arbalétriers et un nécromancien en plus (8), le golem (12), puis trois chevaliers et deux nécromanciens en plus (13, la force de la dernière des dix d'avant). Jamais la 10 : elle appelle les dragons, pas l'armée. Choix provisoire.",
+				"remplacees": {"5": 6, "6": 7, "7": 8, "8": 12, "9": 13},
 				"premiere_pause_s": 6.0,
 				"objectif_pause": "Ils reviennent. Soigne-toi, tiens-toi prêt.",
 				"cor": "siege_cor_des_morts",
 				"cor_avant_s": 5.0,
 				"pause_s": 15.0,
 				"pauses_longues": {
-					"6": 45.0
+					"4": 45.0
 				},
 				"part_de_la_bourse": 0.5,
 				"prix_min": 150,
 				"en_plus": {
-					"5": [
+					"4": [
 						"necromancien"
 					],
-					"8": [
+					"6": [
 						"necromancien",
 						"necromancien"
 					]
@@ -135,17 +135,7 @@
 						"texte": "On ramasse les flèches. Personne ne parle.",
 						"voix": ""
 					},
-					{
-						"qui": "",
-						"texte": "Un défenseur grave une marque sur la porte. Une de plus.",
-						"voix": ""
-					},
 					{},
-					{
-						"qui": "",
-						"texte": "La pluie éteint les torches du mur. On les rallume.",
-						"voix": ""
-					},
 					{
 						"qui": "",
 						"texte": "Quelqu'un chante, très bas. Il s'arrête.",
@@ -154,16 +144,6 @@
 					{
 						"qui": "",
 						"texte": "Le mur se fend un peu plus.",
-						"voix": ""
-					},
-					{
-						"qui": "",
-						"texte": "Roland compte ceux qui restent. Il ne dit pas le nombre.",
-						"voix": ""
-					},
-					{
-						"qui": "",
-						"texte": "Dans le fossé, les morts de la veille se relèvent.",
 						"voix": ""
 					},
 					{
@@ -194,8 +174,8 @@
 			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
-			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
-			"quantite": 3,
+			"exemple": "[histoire] passage : vague 2 sur 6 tenue (vague 6 des vagues)",
+			"quantite": 2,
 			"journal": "Tiens le château.",
 			"lieu": [
 				81,
@@ -255,8 +235,8 @@
 			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
-			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
-			"quantite": 3,
+			"exemple": "[histoire] passage : vague 2 sur 6 tenue (vague 6 des vagues)",
+			"quantite": 2,
 			"journal": "Tiens. Ce qui casse reste cassé.",
 			"phrases": [
 				{
@@ -335,8 +315,8 @@
 			"secours": false,
 			"type": "tenir",
 			"trace": "\\[histoire\\] passage : vague \\d+ sur \\d+ tenue",
-			"exemple": "[histoire] passage : vague 3 sur 10 tenue (vague 6 des vagues)",
-			"quantite": 4,
+			"exemple": "[histoire] passage : vague 2 sur 6 tenue (vague 6 des vagues)",
+			"quantite": 2,
 			"journal": "Tiens encore.",
 			"phrases": [
 				{
@@ -474,13 +454,15 @@
 	"memoire": {
 		"fait:chateau_tombe": true
 	},
+	"_donne": "pieces : ce que laissaient les quatre vagues en moins, 27 ennemis ordinaires à 25 pièces et leurs 3 potions à 150 (test_six_vagues.gd). Les niveaux : rien à rendre, six vagues mènent aussi au niveau 60.",
 	"donne": [
 		{"emplacement": "cape", "rarete": "rare"},
 		{"objet": "pain", "rarete": "commun"},
 		{"objet": "viande_sechee", "rarete": "commun"},
-		{"objet": "fromage", "rarete": "commun"}
+		{"objet": "fromage", "rarete": "commun"},
+		{"pieces": 1125}
 	],
-	"passe": "Dix vagues. Le château est tombé. Le mur des noms est resté derrière.",
+	"passe": "Six vagues. Le château est tombé. Le mur des noms est resté derrière.",
 	"a_tester": {
 		"commande": "/lieu roland"
 	},

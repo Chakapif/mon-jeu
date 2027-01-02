@@ -47,11 +47,17 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
-# Ce que donne la fiche : une liste de dictionnaires (vide s'il n'y a rien).
+# Ce que donne la fiche : une liste de dictionnaires (vide s'il n'y a rien), sans l'or.
 func _dons(fiche: Dictionary) -> Array:
 	var dons: Variant = fiche.get("donne", {})
 	return (dons if dons is Array else [dons]).filter(func(d: Variant) -> bool:
-		return d is Dictionary and not d.is_empty())
+		return d is Dictionary and not d.is_empty() and not d.has("pieces"))
+
+
+# L'or que donne la fiche (« pieces »), droit dans la bourse.
+func _or(fiche: Dictionary) -> int:
+	var dons: Variant = fiche.get("donne", {})
+	return (dons if dons is Array else [dons]).reduce(func(total: int, d: Dictionary) -> int: return total + int(d.get("pieces", 0)), 0)
 
 
 func _finir(d: Deroulement, joueur, fiche: Dictionary) -> void:
@@ -76,7 +82,10 @@ func _tester_les_dix_huit() -> void:
 		var notes: Array[String] = []
 		d.note.connect(notes.append)
 		var dons := _dons(fiche).filter(func(don: Dictionary) -> bool: return d.verifie(don.get("si", {})))
+		var or_donne := _or(fiche)
+		var bourse: int = joueur.inventaire.pieces
 		_finir(d, joueur, fiche)
+		_verifier(joueur.inventaire.pieces == bourse + or_donne, "quête %d : %d pièces dans la bourse" % [numero, or_donne])
 		var sac: Dictionary = joueur.inventaire.vers_dictionnaire()
 		if dons.is_empty():
 			sans_piece.append(numero)
@@ -101,13 +110,13 @@ func _tester_les_dix_huit() -> void:
 		# Une seule fois : finie de nouveau, puis la partie quittée et relancée.
 		_finir(d, joueur, fiche)
 		PiecesDesQuetes.rattraper(joueur, d)
-		_verifier(joueur.inventaire.vers_dictionnaire() == sac, "quête %d : pas deux fois" % numero)
+		_verifier(joueur.inventaire.vers_dictionnaire() == sac and joueur.inventaire.pieces == bourse + or_donne, "quête %d : pas deux fois" % numero)
 		var relu = Joueur.new()
 		relu.quetes.charger_dictionnaire(JSON.parse_string(JSON.stringify(joueur.quetes.vers_dictionnaire())))
 		relu.inventaire.charger_dictionnaire(sac)
 		PiecesDesQuetes.lire(relu, JSON.parse_string(JSON.stringify(PiecesDesQuetes.ecrire(joueur))))
 		PiecesDesQuetes.rattraper(relu, Deroulement.new(relu))
-		_verifier(relu.inventaire.vers_dictionnaire() == sac, "quête %d : relancée, pas deux fois" % numero)
+		_verifier(relu.inventaire.vers_dictionnaire() == sac and relu.inventaire.pieces == 0, "quête %d : relancée, pas deux fois" % numero)
 		relu.free()
 		joueur.free()
 	print("Pour mémoire, sans pièce écrite dans leur fiche : quêtes %s" % [sans_piece])

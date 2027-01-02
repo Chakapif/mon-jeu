@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_histoire_acte2b.gd — Quêtes 10, 10 bis et 11 : les dix vagues, les feux, la nuit du siège
+## test_histoire_acte2b.gd — Quêtes 10, 10 bis et 11 : les six vagues, les feux, la nuit du siège
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_histoire_acte2b.gd
 ## Les fiches, les deux chemins (mercenaires payés ou non), les scripts d'étape joués
@@ -181,8 +181,8 @@ func _tester_les_chemins() -> void:
 		var etapes := notes.filter(func(n: String) -> bool: return n.begins_with("étape ")).size()
 		_verifier(dites >= 8 and choix == 3 and etapes >= 19 and notes.any(func(n: String) -> bool: return n == "quête 11 finie : La nuit du grand siège"),
 			"%s : tout est au journal (%d phrases, %d choix, %d étapes)" % [chemin, dites, choix, etapes])
-		var passe: Array = d.lignes_du_journal().filter(func(l: Dictionary) -> bool: return str(l["titre"]).begins_with("Les dix vagues"))
-		_verifier(passe.size() == 1 and passe[0]["etat"] == "terminée", "%s : le journal garde le passé des dix vagues" % chemin)
+		var passe: Array = d.lignes_du_journal().filter(func(l: Dictionary) -> bool: return str(l["titre"]).begins_with("Les six vagues"))
+		_verifier(passe.size() == 1 and passe[0]["etat"] == "terminée", "%s : le journal garde le passé des six vagues" % chemin)
 		joueur.free()
 
 
@@ -220,7 +220,7 @@ func _faux(source: String) -> Node:
 
 
 func _tester_les_vagues() -> void:
-	print("\n-- Les dix vagues, en jeu --")
+	print("\n-- Les six vagues, en jeu --")
 	var joueur := root.get_node("Joueur")
 	var vagues := _faux(FAUSSES_VAGUES)
 	vagues.add_to_group("vagues")
@@ -253,25 +253,25 @@ func _tester_les_vagues() -> void:
 			vagues.finir()
 		# Les vagues viennent pendant qu'il hésite : elles compteront après son choix.
 		var ici := str(d.etape_en_cours().get("id", ""))
-		if ici == "mercenaires" and vagues.lancees.size() >= 5:
+		if ici == "mercenaires" and vagues.lancees.size() >= 3:
 			tard["mercenaires"] = vagues.lancees.size()
 			d.replique(Recit.pnj_de("thibault"))
-		elif ici == "etal" and vagues.lancees.size() >= 10 and not vagues.en_cours():
+		elif ici == "etal" and vagues.lancees.size() >= 6 and not vagues.en_cours():
 			tard["etal"] = vagues.lancees.size()
 			d.replique(Recit.pnj_de("roland"))
 	await _attendre(0.2)
-	# La vague 10 du château appelle les dragons : la 9 revient à sa place (« remplacees » de la fiche).
-	_verifier(vagues.lancees == [4, 5, 6, 7, 8, 9, 9, 11, 12, 13], "dix vagues de l'armée, de plus en plus fortes, sans les dragons : %s" % [vagues.lancees])
-	_verifier(vagues.compositions.size() == 10 and "necromancien" in vagues.compositions[4] and vagues.compositions[7].count("necromancien") == 2
-		and not "necromancien" in vagues.compositions[0], "des nécromanciens en plus à la cinquième et à la huitième")
-	_verifier(_au_journal("\\[histoire\\] vague 5 sur 10 : en plus, necromancien"), "au journal : qui vient en plus")
+	# Jamais la vague 10 du château : elle appelle les dragons (« remplacees » de la fiche).
+	_verifier(vagues.lancees == [4, 6, 7, 8, 12, 13], "six vagues de l'armée, de plus en plus fortes, sans les dragons : %s" % [vagues.lancees])
+	_verifier(vagues.compositions.size() == 6 and "necromancien" in vagues.compositions[3] and vagues.compositions[5].count("necromancien") == 2
+		and not "necromancien" in vagues.compositions[0], "des nécromanciens en plus à la quatrième et à la sixième")
+	_verifier(_au_journal("\\[histoire\\] vague 4 sur 6 : en plus, necromancien"), "au journal : qui vient en plus")
 	_verifier(joueur.inventaire.pieces == 500 and joueur.histoire.valeur("paye:mercenaires") == 500, "les mercenaires prennent la moitié de la bourse (%d)" % joueur.inventaire.pieces)
 	_verifier(not joueur.histoire.est_mort("thibault") and str(d.etape_en_cours().get("id", "")) == "portions", "payés, Thibault revient de la brèche")
 	_verifier(joueur.histoire.valeur("choix:etal") == "laisse", "l'étal laissé, dit à Roland")
 	_verifier(tard.size() == 2 and _au_journal("comptée après le choix"), "les vagues sont venues pendant les deux choix, et comptent après : %s" % [tard])
 	d.replique(Recit.pnj_de("gaspard"))
-	for motif in ["\\[histoire\\] script « armee » lancé", "\\[histoire\\] l'armée envoie sa vague 1 sur 10", "\\[histoire\\] pause entre deux vagues",
-			"\\[histoire\\] mercenaires payés : 500 pièces sur 1000", "\\[histoire\\] les dix vagues sont tenues", "\\[histoire\\] passage : Thibault vient",
+	for motif in ["\\[histoire\\] script « armee » lancé", "\\[histoire\\] l'armée envoie sa vague 1 sur 6", "\\[histoire\\] pause entre deux vagues",
+			"\\[histoire\\] mercenaires payés : 500 pièces sur 1000", "\\[histoire\\] les 6 vagues sont tenues", "\\[histoire\\] passage : Thibault vient",
 			"\\[histoire\\] choix mercenaires : payes", "\\[histoire\\] choix thibault : vient",
 			"\\[histoire\\] dit :  : Un cor, au loin", "\\[histoire\\] dit :  : On ramasse les flèches", "\\[histoire\\] dit :  : Plus personne ne ramasse"]:
 		_verifier(_au_journal(motif), "au journal : %s" % motif)
@@ -314,16 +314,16 @@ func etape() -> String:
 func vague() -> int:
 	return _vague
 func nombre_de_vagues() -> int:
-	return 10
+	return 6
 func retenir_le_depart(cle: String, _raison := "") -> void:
 	retenues[cle] = true
 func liberer_le_depart(cle: String) -> void:
 	retenues.erase(cle)
 func annoncer(n: int) -> void:
 	_vague = n
-	get_node("/root/Debug").noter("siège", "vague %d sur 10 : elle s'annonce, 12 ennemis" % n)
+	get_node("/root/Debug").noter("siège", "vague %d sur 6 : elle s'annonce, 12 ennemis" % n)
 func finir(n: int) -> void:
-	get_node("/root/Debug").noter("siège", "vague %d sur 10 : finie" % n)
+	get_node("/root/Debug").noter("siège", "vague %d sur 6 : finie" % n)
 	vague_finie.emit(n)
 func ceder() -> void:
 	_etape = "repli"
@@ -338,7 +338,7 @@ func partir() -> bool:
 
 
 func _tester_le_siege_en_deux_temps() -> void:
-	print("\n-- Les dix vagues, avec le siège en deux temps --")
+	print("\n-- Les six vagues, avec le siège en deux temps --")
 	_lignes.clear()  # le journal des vagues d'avant ne compte pas ici
 	var joueur := root.get_node("Joueur")
 	var siege := _faux(FAUX_SIEGE)
@@ -357,16 +357,16 @@ func _tester_le_siege_en_deux_temps() -> void:
 	script.commencer(d, d.etape_en_cours())
 	joueur.inventaire.pieces = 10000
 	await _attendre(0.2)
-	_verifier(not _au_journal("\\[histoire\\] l'armée envoie sa vague") and _au_journal("\\[histoire\\] les dix vagues suivent le siège en deux temps"),
+	_verifier(not _au_journal("\\[histoire\\] l'armée envoie sa vague") and _au_journal("\\[histoire\\] les vagues suivent le siège en deux temps"),
 		"le siège mène les vagues : l'histoire n'en lance aucune")
-	for n in range(1, 4):
+	for n in range(1, 3):
 		siege.annoncer(n)
 		siege.finir(n)
-	_verifier(str(d.etape_en_cours().get("id", "")) == "mercenaires", "trois vagues du siège tenues : les mercenaires")
+	_verifier(str(d.etape_en_cours().get("id", "")) == "mercenaires", "deux vagues du siège tenues : les mercenaires")
 	d.replique(Recit.pnj_de("thibault"))
 	_verifier(not siege.compagnie.debout().is_empty() and joueur.inventaire.pieces == 6000 and joueur.histoire.valeur("paye:mercenaires") == 4000,
 		"parler à Thibault recrute ceux du siège (%d pièces restent)" % joueur.inventaire.pieces)
-	for n in range(4, 6):
+	for n in range(3, 5):
 		siege.annoncer(n)
 		siege.finir(n)
 	siege.ceder()
@@ -392,9 +392,9 @@ func _tester_le_siege_en_deux_temps() -> void:
 		d.finir_etape(etape_de_route)
 	await _attendre(15.0)
 	_verifier(siege.retenues.is_empty() and siege.parti, "la route faite, le siège part tout seul vers la gorge")
-	for motif in ["\\[histoire\\] passage : vague 3 sur 10 tenue \\(vague 3 du siège\\)", "\\[histoire\\] la grande porte a cédé",
-			"\\[histoire\\] passage : vague 10 sur 10 tenue \\(la porte a cédé\\)", "\\[histoire\\] mercenaires du siège recrutés par Thibault",
-			"\\[histoire\\] à la dixième : 2 mercenaires du siège debout", "\\[histoire\\] choix mercenaires : payes"]:
+	for motif in ["\\[histoire\\] passage : vague 2 sur 6 tenue \\(vague 2 du siège\\)", "\\[histoire\\] la grande porte a cédé",
+			"\\[histoire\\] passage : vague 6 sur 6 tenue \\(la porte a cédé\\)", "\\[histoire\\] mercenaires du siège recrutés par Thibault",
+			"\\[histoire\\] à la dernière : 2 mercenaires du siège debout", "\\[histoire\\] choix mercenaires : payes"]:
 		_verifier(_au_journal(motif), "au journal : %s" % motif)
 	root.get_node("Debug").ligne_notee.disconnect(d.sur_trace)
 	if is_instance_valid(script):

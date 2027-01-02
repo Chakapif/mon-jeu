@@ -1,22 +1,23 @@
 extends "res://scripts/histoire_acte2b/commun.gd"
 ## =============================================================================
-## dix_vagues.gd — Quête 10, « Les dix vagues » : l'armée du roi marche sur le château
+## dix_vagues.gd — Quête 10, « Les six vagues » : l'armée du roi marche sur le château
 ## =============================================================================
 ## Étape « armee » de 10_les_dix_vagues.json ; il vit jusqu'à la fin de la quête, et
-## l'histoire le relance à chaque ouverture de carte. Il note « passage : vague N sur 10
+## l'histoire le relance à chaque ouverture de carte. Il note « passage : vague N sur 6
 ## tenue » à chaque vague tenue : c'est ce que la fiche compte.
 ##
 ## Deux façons de faire venir l'armée :
 ##   - Le siège en deux temps (scripts/siege_deux_temps/, nœud du groupe « siege_deux_temps »)
-##     est sur la carte : c'est lui qui mène les dix vagues, les mercenaires (le recruteur) et
+##     est sur la carte : c'est lui qui mène les vagues, les mercenaires (le recruteur) et
 ##     le repli. Ce script l'écoute : vague_finie, porte_cedee. Il retient le départ vers la
 ##     gorge tant que Roland n'a pas laissé le mur des noms. Parler à Thibault, au moment des
 ##     mercenaires, les recrute (compagnie.recruter()).
 ##   - Sinon, il mène lui-même les vagues du château (vagues.gd) une par une, chacune plus
 ##     forte, avec une pause entre deux ; Thibault prend alors une part de la bourse.
-## La dixième tenue, il dit si Thibault revient de la brèche de l'est : les mercenaires
+## La dernière tenue, il dit si Thibault revient de la brèche de l'est : les mercenaires
 ## payés (et, avec le siège, encore debout) l'ont tenue avec lui ; sinon, il y est resté.
-## Réglages : « reglages » de l'étape.
+## Réglages : « reglages » de l'étape. Il y en avait dix jusqu'au 2 janvier 2027 : le fichier garde
+## son nom, et une partie enregistrée avant se finit (_rattraper_la_fiche).
 
 const GROUPE_SIEGE := &"siege_deux_temps"
 const GROUPE_ETALS := &"etals_pilles"
@@ -46,13 +47,12 @@ func _commencer() -> void:
 	_suivante = _numero_de(_tenues)
 	_pause = float(reglages.get("premiere_pause_s", 5.0))
 	if _tenues > 0:
-		noter("les dix vagues reprennent : %d déjà tenues" % _tenues)
+		noter("les vagues reprennent : %d déjà tenues sur %d" % [_tenues, _total()])
 
 
 ## Le numéro, parmi les vagues du château, de celle qui suit [param tenues] vagues tenues : une de
-## plus à chaque fois. « remplacees » : la dixième du château appelle les dragons (evenement_manche.gd),
-## pas l'armée, et leur combat est celui des quêtes 13 et 14 ; une autre prend sa place, les
-## suivantes gardent leur force.
+## plus à chaque fois, sauf « remplacees », qui en met une autre à ce rang. Jamais la dixième du
+## château : elle appelle les dragons (evenement_manche.gd), et leur combat est celui des quêtes 13 et 14.
 func _numero_de(tenues: int) -> int:
 	var numero := int(reglages.get("premiere", 1)) + tenues
 	return int(reglages.get("remplacees", {}).get(str(numero), numero))
@@ -81,7 +81,7 @@ func _deja_tenues() -> int:
 
 
 func _total() -> int:
-	return int(reglages.get("vagues", 10))
+	return int(reglages.get("vagues", 6))
 
 
 func _physics_process(delta: float) -> void:
@@ -116,7 +116,7 @@ func _brancher_le_siege() -> void:
 	_siege = siege
 	_siege.vague_finie.connect(_sur_vague_du_siege)
 	_siege.porte_cedee.connect(_sur_porte_cedee)
-	noter("les dix vagues suivent le siège en deux temps : %s, vague %d sur %d" % [_siege.etape(), _siege.vague(), _siege.nombre_de_vagues()])
+	noter("les vagues suivent le siège en deux temps : %s, vague %d sur %d" % [_siege.etape(), _siege.vague(), _siege.nombre_de_vagues()])
 	if str(_siege.etape()) == "repli":
 		_sur_porte_cedee()
 
@@ -223,7 +223,7 @@ func _sur_vague_finie(numero: int) -> void:
 		noter("pause entre deux vagues : %d s avant la vague %d sur %d" % [roundi(_pause), _tenues + 1, _total()])
 
 
-# Certaines des dix ont quelqu'un en plus (« en_plus » : {"5": ["necromancien"]}, rang dans les dix).
+# Certaines ont quelqu'un en plus (« en_plus » : {"4": ["necromancien"]}, rang dans la quête).
 func _sur_vague_preparee(numero: int, composition: Array) -> void:
 	if numero != _suivante:
 		return
@@ -244,7 +244,7 @@ func _tenir(comment: String) -> void:
 	get_node("/root/Joueur").marchand.regarnir()  # entre deux vagues, les étals se remplissent
 	passage("vague %d sur %d tenue (%s)" % [_tenues, _total(), comment])
 	if _tenues >= _total():
-		noter("les dix vagues sont tenues")
+		noter("les %d vagues sont tenues" % _total())
 		_dire_thibault.call_deferred()
 		return
 	# Ce qu'on voit après : une scène muette, jamais la même.
@@ -255,12 +255,18 @@ func _tenir(comment: String) -> void:
 
 # Une vague tenue pendant qu'un choix restait à faire (les mercenaires, l'étal) : elle vient à son
 # heure, et la fiche la compte dès que son étape vient.
+# Une partie enregistrée quand il y en avait dix peut en avoir déjà compté assez pour son étape,
+# sans qu'elle soit finie : elle finit, une fois tombée la vague qui était là.
 func _rattraper_la_fiche(ici: String) -> void:
 	if not ici in ["premieres", "milieu", "dernieres"]:
 		return
 	var comptees := _deja_tenues()
 	if comptees < _tenues:
 		passage("vague %d sur %d tenue (comptée après le choix)" % [comptees + 1, _total()])
+	elif deroulement.compte_de_l_etape() >= int(deroulement.etape_en_cours().get("quantite", 1)):
+		var vagues := get_tree().get_first_node_in_group("vagues")
+		if vagues == null or not vagues.en_cours():
+			passage("vague %d sur %d tenue (déjà comptée dans une partie d'avant)" % [mini(comptees, _total()), _total()])
 
 
 # --- L'étal qui brûle ----------------------------------------------------------------------
@@ -330,12 +336,12 @@ func _pas_payes(pourquoi: String) -> void:
 	dire([{"qui": "thibault", "texte": "Ce n'est pas assez. Ils sont partis.", "voix": ""}])
 
 
-# La dixième tenue : Thibault était sur la brèche de l'est.
+# La dernière tenue : Thibault était sur la brèche de l'est.
 func _dire_thibault() -> void:
 	if not en_cours("chute"):
 		return  # dit trop tôt, ce serait perdu : _physics_process le dit quand son étape vient
 	var vivant: bool = memoire().sait("paye:mercenaires")
 	if vivant and is_instance_valid(_siege):
 		vivant = not _siege.compagnie.debout().is_empty()
-		noter("à la dixième : %d mercenaires du siège debout" % _siege.compagnie.debout().size())
+		noter("à la dernière : %d mercenaires du siège debout" % _siege.compagnie.debout().size())
 	passage("Thibault vient" if vivant else "Thibault reste")

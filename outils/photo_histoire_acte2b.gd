@@ -6,7 +6,7 @@ extends SceneTree
 ## Le grand siège seul (banc.gd), au moment du bélier, avec le script de la quête 11
 ## (nuit_de_la_gorge.gd) : la poterne ouverte de l'intérieur, Gaspard dehors, son fils
 ## couché devant l'armée (gaspard.jpg). Puis la pierre de Roland, son nom gravé (pierre.jpg).
-## Enfin la carte d'essai : la dernière des dix vagues devant le château, Thibault seul dans
+## Enfin la carte d'essai : la dernière des six vagues devant le château, Thibault seul dans
 ## la brèche (chateau.jpg).
 ## N'écrit que ces images ; ce qui se passe est au journal.
 
