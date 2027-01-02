@@ -1,6 +1,6 @@
 # Skydown — contexte du projet
 
-Référence technique de `main`. La [présentation](README.md) donne les deux modes. Lire d’abord [l’architecture](docs/architecture.md) pour les dépendances, l’ordre de chargement et les transitions. Les procédures se trouvent dans [les outils](outils/LISEZMOI.md), le suivi dans [TODO](TODO.md) et les objectifs dans la [feuille de route](ROADMAP.md).
+Référence technique de `main`. La [présentation](README.md) donne les deux modes. Le [guide technique](docs/README.md) oriente vers chaque procédure. Lire d’abord [l’architecture](docs/architecture.md) pour les dépendances, l’ordre de chargement et les transitions. Consulter les [performances](docs/performances.md) et les [doublons](docs/doublons.md) avant de modifier le chargement ou les chemins d’une ressource. Le [TODO](TODO.md) regroupe les défauts et la [feuille de route](ROADMAP.md) fixe les objectifs.
 
 Ce fichier conserve les repères de conception et les contraintes du décor. En cas de contradiction, vérifier la scène, les couches JSON et les systèmes réellement actifs. Un chiffre provisoire ou une durée de conception ne constitue pas une mesure.
 

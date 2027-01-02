@@ -76,4 +76,4 @@ Un rapport reproductible doit donc indiquer le mode de départ, le trajet, la de
 
 ## Limites des mesures
 
-Un lancement sans fenêtre exerce le code, mais court-circuite la relance graphique et une partie de l’ouverture progressive. Le chargement, la consommation mémoire et le rythme des images demandent des relevés distincts. Voir les [outils de vérification](../outils/README_verification.md) et le [contrat des données](../scripts/README_donnees.md).
+Un lancement sans fenêtre exerce le code, mais court-circuite la relance graphique et une partie de l’ouverture progressive. Le chargement, la consommation mémoire et le rythme des images demandent des relevés distincts. Voir les [alertes et leurs limites](performances.md), le [relevé des doublons](doublons.md), les [outils de vérification](../outils/README_verification.md) et le [contrat des données](../scripts/README_donnees.md).

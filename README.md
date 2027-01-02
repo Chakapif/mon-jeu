@@ -15,10 +15,9 @@ Le nom « carte d’essai » est historique. C’est elle que le bouton **Jouer*
 - Depuis les sources, importer [project.godot](project.godot) dans Godot 4.8, attendre la fin de l’import puis lancer avec **F5**.
 - Pour signaler un défaut, ouvrir une [issue](https://github.com/Chakapif/mon-jeu/issues) en précisant la version, la carte et les étapes pour le reproduire.
 
-## Travailler sur le projet
+## Documents du projet
 
-- [Architecture et transitions](docs/architecture.md) · [Contexte technique](MON_JEU_CONTEXT.md) · [Données et sauvegardes](scripts/README_donnees.md) · [Journaux](scripts/README_debug.md)
-- [Outils](outils/LISEZMOI.md) · [Vérifications](outils/README_verification.md) · [Feuille de route](ROADMAP.md) · [Tâches et défauts connus](TODO.md)
+[Guide technique](docs/README.md) · [Feuille de route](ROADMAP.md) · [Tâches et défauts connus](TODO.md)
 
 Le dépôt contient le prototype Godot. La réécriture envisagée en C++ avec Unreal Engine est un projet ultérieur. Les décisions de conception se discutent dans les issues.
 

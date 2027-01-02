@@ -5,6 +5,8 @@
 Écrit le 30 décembre 2026. **Décidé** : on construit dessus. **Proposé** : un réglage de départ, à corriger en jouant et en
 mesurant. Un chiffre mesuré remplace un chiffre proposé, avec sa date.
 
+Pour retrouver une valeur appliquée à une partie, partir du [catalogue et de ses couches](scripts/bdd/README.md). Les objectifs ci-dessous datent du 30 décembre. Les [critères de sortie](docs/PRE_ALPHA_FINIE.md) indiquent les résultats à confirmer sur une même version.
+
 ## 1. La durée
 
 - **Décidé** : 40 heures en tout.
