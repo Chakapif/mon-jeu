@@ -10,6 +10,7 @@ extends "res://scripts/test_grand_siege.gd"
 const PASSAGE := Vector3(34.4, 7.0, 51.5)
 const ENTRE_A := 50.6  # au-delà de ce z, au niveau de la cour, entre ces deux roches, il est dedans
 const POINTE := Vector3(34.3, 9.95, 51.5)  # en sautant contre la falaise, on peut monter là
+const MILIEU := Vector3(0.0, 7.0, 60.0)
 const DEDANS := [Vector3(34, 7.6, 56), Vector3(36, 7.4, 53), Vector3(34.8, 7.1, 51.2), Vector3(33.0, 7.9, 64.8), Vector3(36, 7.4, 69), Vector3(40, 30, 66)]
 
 
