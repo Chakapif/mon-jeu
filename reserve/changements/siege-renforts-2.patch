@@ -1,0 +1,1777 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 86009a899..a0278b559 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -171,6 +171,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Vagues (`vagues.gd`, `vagues.json`) : chaque vague ajoute 10 % de vie et 5 % de dégâts, cinq fois moins après la vague 20, sans plafond (`Vagues.renfort()`, donné à l'ennemi par `renforcer()`). Un squelette de vague ne garde que 35 % de son coup (`part_du_coup`, avec l'équipement de référence), car ils frappent à plusieurs. Toutes les dix vagues, des boss à la place des squelettes : la même hausse, comptée depuis la vague 10. Plus la vague est dure, plus un squelette donne d'expérience et de butin (`Vagues.gain_en_plus()`, système `recompenses_des_vagues`, réservé à la carte d'essai) : rien en plus à la vague 1, +50 % dès la vague 20 (`gain_en_plus_max`). Les boss de vague ne donnent rien de plus. Essai éteint (`vagues_solides`, F1, réservé à la carte d'essai) : 7 ennemis au plus, dont des chevaliers morts et un golem d'os (`renforts_vague.gd`, liste `renforts_vague`), qui attaquent chacun leur tour (`tours_de_frappe.gd`).
+ - Horloge du monde (système `horloge_du_monde`, réservé à la carte d'essai ; `horloge_du_monde.gd`, réglages `horloge_du_monde.json`) : une seule horloge pour les grands événements, qui arrivent sans être lancés. Attente, signes, là ; jamais deux à la fois, la plus haute `priorite` passe. Elle compte le temps joué, s'arrête pendant une pause, un chargement, une scène, un essai ou un combat de boss, et s'écrit dans la partie avec les lieux vivants. Arrêtée d'office quand un script lance le jeu ; un test la force avec `imposee`. Un événement de plus : une ligne de données et un nœud qui écoute `signes_commencent`, `est_la`, `pas`, puis appelle `finir()`.
+ - Vagues venues seules (`vague_seule.gd`) : la troupe vise le château (`marche_de_vague.gd`), d'un côté et avec une intention qui changent à chaque fois. Le héros loin, ce n'est plus qu'une liste : aucun ennemi en scène, mais les coups tombent (`chateau_frappe.gd`). Signes : `signes_de_vague.gd`. Les dragons et les îles suivent leur propre ligne (`evenement_manche.gd`) ; `/vague 10` les lance toujours pour un essai.
++- Siège en deux temps (système `siege_deux_temps`, réservé à la carte d'essai, choix provisoire) : `scripts/siege_deux_temps/`, seul point d'entrée `poser()` de `siege_deux_temps.gd`, appelé par `main.gd` ; réglages `siege_deux_temps.json` ; pour brancher une quête : `scripts/siege_deux_temps/LISEZMOI.md`. Les vagues venues seules sont les dix du siège, plus souvent (`entre_s`, imposé par `rythmes` de `horloge_du_monde.gd`) et toujours pour de bon (`intentions_ecartees` de `vague_seule.gd`). Rien n'est réparé entre deux. Entre deux vagues, cinq mercenaires se louent (`compagnie.gd`, `mercenaire.gd`, repris de #877 avec les corps KayKit) ; un ennemi de la vague attiré par eux passe par `mission.gd`, puis reprend sa route. À la dixième, la grande porte cède ; le feu du repli fait partir vers le grand siège (`Sauvegarde.partir_en_visite`), et `arrivee_gorge.gd` règle la nuit d'après ce qui reste (défenseurs, pierres, étais), sans toucher `nuit.json`. Où il en est : `Sauvegarde.lieux["siege_deux_temps"]` (`test_siege_deux_temps.gd`, `test_siege_mercenaires.gd`).
+ - Météorites (système `meteorites`, `meteorites.json`) : `meteorites.gd` choisit quand et où (toutes les 90 s sur la carte d'essai, à l'écart du départ et du château, ou `/meteorite`), `meteorite.gd` décide du choc (zone annoncée 2,5 s, 25 % de la vie, recul), `meteorite_vue.gd` montre la chute et le cratère, sans collision. `bousculade.gd` : le recul, commun au héros et aux ennemis.
+ - Arène du montreur (système `galerie`, réservé à cette carte, `scripts/galerie/`, réglages `galerie.json`) : une arène de pierre à l'est, bâtie par `arene.gd` à la place donnée par « arene ». Le montreur (`pnj_montreur`) ouvre `fenetre_montreur.gd` ; `exposition.gd` pose le sujet choisi, un seul en mémoire à la fois. Dedans, le héros est à l'abri, les vagues attendent, et la carte des chemins contourne l'arène. `liaison.gd` lit les sujets et envoie les choix à une galerie qui tourne sur la même machine (127.0.0.1 seulement) : rien n'est gardé dans le jeu. `modele_brut.gd` charge un GLB jamais importé, dans un fil à part, et compresse ses images. `/galerie` y va et en revient.
+ - Lieux vivants (`scripts/lieux/`, réglages `data/lieux_vivants/<id>.json`) : des endroits où il se passe quelque chose, avec ou sans le joueur. `lieu_vivant.gd` est la base commune : place lue dans les données, étapes qui s'enchaînent, engagement (gagné, perdu, quitté), état gardé dans la partie, commande `/lieu`. Un lieu de plus : un script qui l'étend, une scène, un fichier de réglages, un système.
+diff --git a/outils/sons/choix.py b/outils/sons/choix.py
+index 32492cc2d..a6034d555 100644
+--- a/outils/sons/choix.py
++++ b/outils/sons/choix.py
+@@ -27,7 +27,7 @@ C = {
+  "siege_galop": (["392235", "392237"], {"duree_s": 7}, {"volume_db": 0}),
+  "siege_choc_de_la_charge": (["232358"], {"filtre": G(.8), "duree_s": 3}, {"volume_db": 4, "portee": 90}),
+  "siege_defenseur_tombe": (["85554", "198121"], {"filtre": G(.88), "duree_s": 2}, {"volume_db": -2, "portee": 50, "hauteur": .08}),
+- "siege_herse_soulevee": (["171510"], {"filtre": G(.6) + "," + PIERRE, "duree_s": 4}, {"volume_db": 2, "portee": 70}),
++ "siege_herse_soulevee": (["171510"], {"filtre": G(.6) + "," + PIERRE, "duree_s": 4}, {"volume_db": 6, "portee": 130, "ton": 0.8}),  # 31/12 : bien plus fort, plus grave, entendu du rempart
+  "siege_herse_retombe": (["336888"], {"filtre": G(.7) + "," + PIERRE, "duree_s": 3}, {"volume_db": 4, "portee": 90}),
+  "siege_tonnerre": (["434352", "155833"], {"filtre": LOIN, "duree_s": 6}, {"volume_db": -4, "bus": "Ambiance"}),
+  # --- les ennemis (paquet 2) : un cri quand ils voient le héros, un autre quand ils frappent
+diff --git a/scripts/bdd/data/a_tester_details.json b/scripts/bdd/data/a_tester_details.json
+index 5478ce244..d5a746275 100644
+--- a/scripts/bdd/data/a_tester_details.json
++++ b/scripts/bdd/data/a_tester_details.json
+@@ -97,7 +97,7 @@
+ 		"siege_echelles": {"faire": "Clic droit sur une échelle, en haut du mur.", "regarder": "As-tu le temps de courir d'un poste à l'autre ?"},
+ 		"siege_belier": {"faire": "Des pierres d'en haut, la brute, ou des étais.", "regarder": "Les trois réponses sont-elles claires ?"},
+ 		"siege_breche": {"faire": "Recule vers la cour haute.", "regarder": "Le mur qui tombe."},
+-		"siege_herse": {"faire": "Vite, les autres passent dessous.", "regarder": "La herse qui plie."},
++		"siege_herse": {"faire": "Abats la brute qui la soulève, avant qu'elle ne cède.", "regarder": "La herse qui plie."},
+ 		"siege_porte": {"faire": "Tiens la grande salle, abats le chef.", "regarder": "Le chef est-il assez fort ?"},
+ 		"siege_charge": {"faire": "Regarde la crête quand le jour se lève.", "regarder": "La charge des cavaliers."},
+ 		"siege_coffre": {"faire": "Choisis une pièce parmi trois.", "regarder": "La récompense vaut-elle la nuit ?"},
+diff --git a/scripts/bdd/data/chat_lisible.json b/scripts/bdd/data/chat_lisible.json
+index 51c55ad0f..6be2ba875 100644
+--- a/scripts/bdd/data/chat_lisible.json
++++ b/scripts/bdd/data/chat_lisible.json
+@@ -34,6 +34,7 @@
+ 		"plateforme": {"famille": "boss", "au_sol": true, "exemple": "/plateforme feu", "systeme": "boss_final", "phrase": "boss final : aller à une plateforme (air, eau, feu, terre, foudre)"},
+ 
+ 		"vague": {"famille": "combats", "exemple": "/vague 5", "systeme": "vagues"},
++		"siege": {"famille": "combats", "exemple": "/siege", "systeme": "siege_deux_temps", "cachee": true, "groupe": "technique"},
+ 		"dragons": {"famille": "combats", "exemple": "/dragons 1", "systeme": "duel_dragons", "hors_essai": true, "au_sol": true},
+ 		"geant": {"famille": "combats", "exemple": "/geant elephant", "systeme": "geants_vague"},
+ 		"garlon": {"famille": "combats", "au_sol": true, "exemple": "/garlon", "groupe": "boss", "mots": {"garlon": "/garlon"}, "systeme": "actions_essai"},
+@@ -192,6 +193,7 @@
+ 		"phase": [{"suite": "1", "nom": "Phase 1"}, {"suite": "2", "nom": "Phase 2"}, {"suite": "3", "nom": "Phase 3"}, {"suite": "4", "nom": "Phase 4"}, {"suite": "5", "nom": "Phase 5"}, {"suite": "6", "nom": "Dernier duel"}],
+ 		"element": [{"suite": "air", "nom": "Air"}, {"suite": "eau", "nom": "Eau"}, {"suite": "feu", "nom": "Feu"}, {"suite": "terre", "nom": "Terre"}, {"suite": "foudre", "nom": "Foudre"}],
+ 		"vague": [{"suite": "", "nom": "Depuis le début"}, {"suite": "seule", "nom": "Une vague qui vient seule"}, {"suite": "pillage", "nom": "L'étal le plus proche brûle"}, {"suite": "3", "nom": "Vague 3"}, {"suite": "5", "nom": "Vague 5"}, {"suite": "9", "nom": "Vague 9"}, {"suite": "10", "nom": "Vague 10 : les dragons"}, {"suite": "15", "nom": "Vague 15"}, {"suite": "20", "nom": "Vague 20"}, {"suite": "stop", "nom": "Arrêter"}],
++		"siege": [{"suite": "", "nom": "Où en est le siège"}, {"suite": "mercenaires", "nom": "Cinq mercenaires, sans payer"}, {"suite": "vague 1", "nom": "Vague 1 du siège"}, {"suite": "vague 5", "nom": "Vague 5 du siège"}, {"suite": "vague 10", "nom": "Vague 10 : la porte cède"}, {"suite": "repli", "nom": "La porte cède, le repli"}, {"suite": "gorge", "nom": "Partir vers la gorge", "confirmer": "On quitte le château pour le grand siège."}],
+ 		"geant": [{"suite": "", "nom": "Au hasard"}, {"suite": "elephant", "nom": "Éléphant de guerre"}, {"suite": "infernal", "nom": "Infernal"}],
+ 		"ennemis_appeler": {"liste": "ennemis"},
+ 		"geste": {"liste": "gestes"},
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index 2652f575b..4053b3999 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -152,6 +152,7 @@
+ 	"navire_fantome": true,
+ 	"horloge_du_monde": true,
+ 	"etals_pilles": true,
++	"siege_deux_temps": true,
+ 	"elephant_sauvage": true,
+ 	"elephant_chemin_commun": true,
+ 	"elephant_demolit": true,
+diff --git a/scripts/bdd/data/mondes/grand_siege/nuit.json b/scripts/bdd/data/mondes/grand_siege/nuit.json
+index 4de69e7b3..a16f34369 100644
+--- a/scripts/bdd/data/mondes/grand_siege/nuit.json
++++ b/scripts/bdd/data/mondes/grand_siege/nuit.json
+@@ -4,8 +4,18 @@
+ 	"_graine": "0 : une nuit différente à chaque fois. Un autre nombre : toujours la même.",
+ 	"lumiere": {"exposition": 2.2, "exposition_a_l_aube": 1.0},
+ 	"_lumiere": "Une nuit lisible, pas noire : 2.2 rend la clarté de l'image acceptée le 29/12. Plus grand : plus clair.",
+-	"debout_max": 5,
+-	"_debout_max": "Ennemis debout à la fois, grimpeurs compris. Peu, mais solides.",
++	"debout_max": 12,
++	"_debout_max": "Vrais ennemis à la fois, grimpeurs, brutes et chef compris : les plus proches du héros. Les autres sont une foule simple (« flot »).",
++	"contre_le_heros_max": 5,
++	"_contre_le_heros_max": "De ces vrais ennemis, combien s'en prennent au héros à la fois (mission.gd, peut_poursuivre) : les autres montent aux murs, entrent, frappent nos soldats et nos portes ; celui que le héros frappe se retourne quand même. Deux au plus lèvent leur arme ensemble (« coups », tours_s). Les brutes et leur chef sont à part. Choix d'essai, à revoir.",
++	"flot": {
++		"dedans_max": 36, "gardees": 2, "vrai_m": 25, "marge_m": 5, "echange_s": 0.15,
++		"vitesse_m_s": 4.6, "cadence_s": 1.7, "degats": 8,
++		"clarte": 1.3, "feu": [0.24, 0.14, 0.06],
++		"porte": {"vague": [3, 4], "toutes_les_s": 8.0},
++		"breche": {"vague": [3, 5], "toutes_les_s": 8.0}
++	},
++	"_flot": "Ils entrent par vagues, trois de front (flot.gd). dedans_max : dans la place à la fois, vrais et simples. gardees : vraies places toujours libres, pour les échelles. vrai_m : au-delà, un vrai peut redevenir simple. marge_m : un simple ne prend la place d'un vrai que s'il est plus proche de tant. degats : ce qu'un coup retire à une porte, à la herse ou à un des nôtres. clarte, feu : la lumière des simples, qui ne prennent pas celle des torches (feu : leur lueur, la même partout) ; à 0,55 sans feu, ils étaient presque noirs dans la cour. Choix provisoire, vagues : à peu près ce que le héros, nos archers et nos lances abattent (à 6-9 toutes les 7 s par la brèche, la place restait pleine et tuer ne changeait rien).",
+ 	"heros": {
+ 		"niveau": 60, "rarete": "peu_commun",
+ 		"pieces": ["epee", "ecu", "casque", "cuirasse", "collier", "epaulieres", "cape", "brassards", "gantelets", "ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"],
+@@ -17,8 +27,8 @@
+ 	"_attente": "feux_s : les premiers feux au fond de la gorge. arret_s : ils s'arrêtent, tout se tait pendant silence_s, puis ils frappent le sol en cadence.",
+ 	"_armee_nombre": "pres : ceux qui ont un corps, les premiers rangs ; loin : des images plates, vingt fois moins chères.",
+ 	"armee": {"pres": 336, "loin": 3084, "feux_pour_dix": 2, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},
+-	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 4, "un_grimpeur_s": 6, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
+-	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte.",
++	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 6, "un_grimpeur_s": 2.5, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
++	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte. Choix provisoire : six grimpeurs, un toutes les 2,5 s (quatre toutes les 6 s avant le flot) ; à neuf toutes les 1,5 s, douze ennemis étaient sur les murs dès la troisième minute et enfonçaient la grande porte par-dedans.",
+ 	"postes": [
+ 		{"nom": "le poste de l'ouest", "x": -36},
+ 		{"nom": "le poste du milieu", "x": 0},
+@@ -68,12 +78,20 @@
+ 		]
+ 	},
+ 	"_traces": "Ce qui reste du combat. acte : 1 échelles, 2 bélier, 3 mine, 4 repli, 5 aube. zone : x, z d'un coin puis de l'autre. en_s : le lot arrive peu à peu. y (ou null) : sur un mur ; sinon la hauteur du terrain.",
+-	"defenseurs": {"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8]], "vie": 70, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 500},
+-	"_defenseurs": "Deux par poste. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle.",
++	"defenseurs": {
++		"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8], [1.9, 0, -0.6], [-1.2, 0, 0.9]], "archers": [[-2.6, 0, -0.9], [3.6, 0, -0.9], [-4.0, 0, -0.9]],
++		"reserve": [[-6.0, 7.05, 70.0], [-3.0, 7.05, 69.0], [0.0, 7.05, 68.6], [3.0, 7.05, 69.0], [6.0, 7.05, 70.0], [9.0, 7.05, 71.5], [-9.0, 7.05, 71.5], [0.0, 7.05, 71.2]],
++		"porte": [[10.0, 0, 0.6], [14.0, 0, 0.6], [10.8, 0, 2.2], [13.2, 0, 2.2]],
++		"renforts": {"nombre": 18, "releve_s": 20, "de": [0.0, 7.05, 66.0]},
++		"second_mur": {"x": [-30, -24, -20, -4, 0, 5, 10, 16, 22], "y": 7.05, "z": 45.9},
++		"arc": {"portee_m": 44, "bander_s": 1.0, "recharge_s": 2.6, "part": 0.08},
++		"frappe_s": 1.6, "frappe_part": 0.10, "coup_part": 0.5, "recul_m": 0.35, "bilan_s": 20, "salle_de_front": 8, "vie": 110, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 125
++	},
++	"_defenseurs": "Par poste, quatre hommes à la lance (places) et trois archers ; huit de plus tiennent le parvis (reserve) ; quatre lances derrière la grande porte (porte). renforts : une réserve de « nombre » hommes ; quand un poste a des tombés, un homme part de « de » et monte prendre la place, toutes les « releve_s » au plus, jusqu'à la chute du mur. Choix provisoires du 31/12 : plus de nôtres, qui se battent pour de vrai. Le mur tombé, les archers reprennent place au second_mur jusqu'à ce que la herse cède. arc.part, frappe_part : la part de vie qu'ils retirent à un soldat, dix fois moins à une brute ou au chef pour une flèche. Choix provisoire du 31/12 : 0.08 et 0.10, pour que les nôtres tuent pour de vrai sans le joueur (à 0.08 et 0.06, un poste seul ne tuait que trois ennemis par minute) ; un poste laissé seul finit quand même par tomber. releve_s : à 10 ou 15 s, un poste seul tenait plus de cinq minutes ; à 25 s, il tombait en 72 s. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle. coup_part : le moment de son geste « coupe » (de 0 à 1) où la lame passe et le coup porte ; recul_m : ce que recule celui qu'ils touchent ; bilan_s : une ligne au journal dit, toutes les tant de secondes, leurs coups, leurs tués et leurs tombés (choix provisoires).",
+ 	"grimpeurs": [
+-		{"des_s": 0, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
+-		{"des_s": 150, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
+-		{"des_s": 240, "vie": 1.25, "degats": 1.0, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "squelette_hache_bouclier": 1}}
++		{"des_s": 0, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
++		{"des_s": 150, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
++		{"des_s": 240, "vie": 0.9, "degats": 1.0, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "squelette_hache_bouclier": 1}}
+ 	],
+ 	"_grimpeurs": "Qui monte, dès cette heure de la nuit. vie, degats : multiplient ceux de leur fiche.",
+ 	"coups": {"ordinaire_part": 0.15, "tours_s": [1.4, 2.2], "entre_gros_coups_s": 3.0, "entre_parades_s": 5.0},
+@@ -83,8 +101,8 @@
+ 	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",
+ 	"porteurs_du_belier": {"pnj": ["squelette_hache", "squelette_bretteur"], "nombre": 6, "vie": 1.0, "releve_s": 20},
+ 	"_porteurs_du_belier": "De vrais squelettes, qu'on tue : à chaque mort le bélier perd une part de son allure (nombre de porteurs debout sur « nombre ») ; sans porteurs il s'arrête jusqu'à la relève, releve_s plus tard. vie : multiplie celle de la fiche. Choix d'essai, à revoir.",
+-	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "entrent_d_abord": 3, "entrent_s": 8},
+-	"_porte": "coups : coups de bélier qu'elle encaisse ; etaye : en plus, si on l'a étayée avant l'assaut ; etai_s : le temps de remettre un étai, qui vaut un coup. dedans_vie : dégâts qu'un ennemi descendu dans la cour lui fait pour compter un coup.",
++	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 260, "devant_m": 1.4},
++	"_porte": "coups : coups de bélier qu'elle encaisse ; etaye : en plus, si on l'a étayée avant l'assaut ; etai_s : le temps de remettre un étai, qui vaut un coup. dedans_vie : dégâts qu'un ennemi descendu dans la cour lui fait pour compter un coup. devant_m : son bois arrête qui vient du dehors tant de mètres avant lui, pour qu'aucun bras ni aucune arme ne passe de l'autre côté en frappant (PROVISOIRE, mesuré par test_rien_ne_depasse).",
+ 	"sortie": {"rentrer_s": 12, "poursuivants": 3},
+ 	"preparatifs": {
+ 		"signal": {"texte": "allumer le feu du signal", "s": 5.0, "ou": [8, 7, 58], "aube_plus_tot_s": 60},
+@@ -95,28 +113,34 @@
+ 	},
+ 	"_preparatifs": "Pendant l'attente seulement : il y a du temps pour trois sur cinq.",
+ 	"jeter_s": 0.9,
+-	"herse": {"ou": [-12, 0, 45.6], "vie": 3000, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0, "ecrase_part": 0.5,
++	"herse": {"ou": [-12, 0, 45.6], "vie": 4200, "treuil": [-7.2, 7, 49.6], "lacher_s": 0.8, "relever_s": 5.0, "ecrase_part": 0.5,
+ 		"brute": {"pnj": "squelette_golem", "vie": 1.6, "degats": 1.0, "apres_s": 14, "encore_s": 32, "lever_s": 2.4, "hauteur_m": 2.5, "bras_en_l_air_s": 0.55, "plie_par_s": 70},
+ 		"butee_m": 3.0,
+-		"chef": {"coups": 4, "secousse_m": 0.16}
++		"chef": {"coups": 4, "secousse_m": 0.16},
++		"devant_m": 1.6
+ 	},
+-	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève une dizaine par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; les autres passent dessous. Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle, le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer.",
++	"_herse": "vie : ce qu'elle encaisse une fois baissée ; un ennemi en enlève cinq par seconde. Elle ne tombe que si le héros la lâche. brute : apres_s secondes après, s'ils sont devant, une brute vient la soulever ; soulevée, elle les retient encore tous, simples compris, et plie jusqu'à céder (choix provisoire du 31/12). Abattue, la herse retombe et écrase ce qui est dessous (ecrase_part : ce qu'elle prend au héros) ; la suivante vient encore_s plus tard. plie_par_s : ce que perd la herse tant qu'on la porte, elle finit par céder. butee_m : un ennemi arrêté à moins de tant de mètres devant elle (devant sa boîte, devant_m : il s'y arrête pour la frapper), le héros de l'autre côté, la frappe au lieu de le chercher au travers. chef : le seigneur des morts, lui, va droit à elle où qu'il soit et la fait tomber en « coups » coups (PROVISOIRE) ; chacun la secoue de secousse_m et tord le fer. devant_m : baissée, elle arrête qui vient du dehors tant de mètres avant ses barreaux, comme la grande porte (PROVISOIRE).",
+ 	"suite": {
+ 		"aube_s": 720,
+ 		"palit_avant_s": 180,
+-		"entrent_s": 6.5,
+-		"mine": {"pan": "mur_a_-12_0", "tremble_s": 340, "annonce_s": 5, "chute_s": 402, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9},
+-		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
++		"mine": {"pan": "mur_a_-12_0", "tremble_avant_s": 62, "annonce_s": 5, "chute_s": 402, "au_plus_tard_s": 520, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9,
++			"porteurs": {"pnj": "squelette_guerrier", "vie": 0.5, "debut_s": 270, "vagues": [1, 2, 3, 4], "entre_vagues_s": 28, "entre_porteurs_s": 1.2, "retard_par_tue_s": [14, 10, 7, 5, 3, 2],
++				"charges": 8, "meche_s": 14, "vitesse_m_s": 3.2, "depart_m": 40, "ecart_x_m": 9, "pied": [-12, -3.4], "pied_large_m": 3.0, "charge_haut_m": 1.75, "lueur": [0.32, 8.0, 2.6],
++				"lachee": {"saute_part": 0.6, "apres_s": [1.2, 3.5], "souffle_m": 4.5, "part_ennemis": 0.7, "part_heros": 0.2},
++				"cri": "La mine ! Tirez sur les porteurs !", "repere": "!"},
++			"_porteurs": "PROVISOIRE (mine.gd). Dès debut_s, des vagues de porteurs (vagues : combien, la dernière revient) partent toutes les entre_vagues_s, à depart_m du mur, et courent poser leur charge au pied du pan. charges : celles qu'il faut ; la dernière posée, la mèche brûle meche_s. Chaque porteur tué avant de poser recule la vague suivante de retard_par_tue_s (selon sa vague : de moins en moins). lueur : la flamme de la mèche, sa taille, la portée et la force de sa lumière. lachee : sa charge tombe, saute_part qu'elle saute, blessant les siens à souffle_m. Mesuré par test_mine_du_siege le 31/12 : personne ne tire 6:42, un sur deux abattu 8:05, tous abattus 8:40."},
++		"salle": {"ou": [0, 7, 78.6], "demi_large": 3.0, "vie": 8000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
+ 		"seigneur": {
+ 			"avant_l_aube_s": 110, "pnj": "seigneur_draugr", "echelle": 1.0, "vie": 1.25, "degats": 1.0,
+ 			"sinon": {"pnj": "squelette_hache_bouclier", "echelle": 1.6, "vie": 11.0, "degats": 1.7}
+ 		}
+ 	},
+-	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
++	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur ne tombe pas plus tôt, au_plus_tard_s : pas plus tard, même si aucune charge n'arrive (les deux décalés de retard_s si la brute du bélier a été battue) ; tremble_avant_s : le sol frissonne avant ; annonce_s : les dernières secondes, le pan tremble et perd son mortier, le temps de s'écarter de souffle_m. retard_s : plus tard si la brute du bélier a été battue. seigneur : son remplaçant, « sinon », sert tant que « pnj » n'est pas dans le jeu. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure (8000, choix provisoire : le flot la frappe à dix de front). aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
+ 	"moments": {
+ 		"attente": {"acte": 0, "heure": 0, "voir": "la nuit commence", "ou": [0, 0.2, 24]},
+ 		"echelles": {"acte": 0, "heure": 84, "voir": "échelle posée", "ou": [2.0, 9.1, 0.6]},
+ 		"belier": {"acte": 1, "heure": 258, "voir": "la porte prend un coup", "ou": [12.0, 9.1, 0.2], "belier_avance_s": 18},
++		"mine": {"acte": 1, "heure": 266, "voir": "un porteur de la mine sort", "ou": [-12.0, 9.1, 0.6]},
+ 		"breche": {"acte": 3, "heure": 392, "voir": "le mur tombe", "ou": [4.0, 0.2, 26]},
+ 		"herse": {"acte": 3, "heure": 430, "voir": "la brute soulève la herse", "ou": [-9.0, 7.1, 52.5], "herse_baissee": true},
+ 		"porte": {"acte": 3, "heure": 605, "voir": "le seigneur des morts entre", "ou": [0, 7.1, 66]},
+@@ -158,6 +182,6 @@
+ 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
+ 	"foule_mortelle": {"serre_m": 2.5, "marge_m": 3.0, "profondeur_m": 110, "chaussee_m": 7.0, "un_mort_m2": 2.6, "geste_s": 0.8, "autour": 6, "lisiere_m": 4.0, "ouvre_m": 3.5, "sortent": 3, "pnj": ["squelette_guerrier", "squelette_hache", "squelette_bretteur"]},
+ 	"_foule_mortelle": "Seul dehors au milieu de l'armée, le héros meurt d'un coup (foule_mortelle.gd), sans avertissement. marge_m : derrière le premier rang et loin des bords, on est dedans ; au pied du mur, entre le mur et l'armée et sur la chaussée du bélier (chaussee_m de part et d'autre, quand la foule s'écarte), on sort et on revient. serre_m : à cette distance les morts se referment (autour : combien sortent des rangs, pnj : lesquels) ; un_mort_m2 : la place d'un mort dans les rangs, pour les compter. geste_s : du geste au coup. lisiere_m : à moins de tant du premier rang, la foule s'ouvre de ouvre_m autour du héros (personne qu'il ne puisse frapper à portée de son arme) et sortent vrais morts en sortent pour se battre. Choix d'essai, à revoir.",
+-	"sons": {"cor_des_morts": "siege_cor_des_morts", "cor_du_mur": "siege_cor_du_mur", "cadence": "siege_cadence", "echelle": "siege_echelle", "belier": "siege_belier", "porte_tombe": "siege_porte_tombe", "pluie": "siege_pluie", "poste_pris": "siege_poste_pris", "mur_tremble": "siege_mur_tremble", "mur_tombe": "siege_mur_tombe", "cor_des_secours": "siege_cor_des_secours", "cloche_de_l_aube": "siege_cloche_de_l_aube", "cor_de_la_charge": "siege_cor_de_la_charge", "cri_de_la_charge": "siege_cri_de_la_charge", "galop": "siege_galop", "choc_de_la_charge": "siege_choc_de_la_charge", "defenseur_tombe": "siege_defenseur_tombe", "herse_soulevee": "siege_herse_soulevee", "herse_retombe": "siege_herse_retombe", "herse_frappee": "siege_herse_retombe", "tonnerre": "siege_tonnerre"},
++	"sons": {"cor_des_morts": "siege_cor_des_morts", "cor_du_mur": "siege_cor_du_mur", "cadence": "siege_cadence", "echelle": "siege_echelle", "belier": "siege_belier", "porte_tombe": "siege_porte_tombe", "pluie": "siege_pluie", "poste_pris": "siege_poste_pris", "mur_tremble": "siege_mur_tremble", "mur_tombe": "siege_mur_tombe", "cri_de_la_mine": "", "charge_saute": "", "cor_des_secours": "siege_cor_des_secours", "cloche_de_l_aube": "siege_cloche_de_l_aube", "cor_de_la_charge": "siege_cor_de_la_charge", "cri_de_la_charge": "siege_cri_de_la_charge", "galop": "siege_galop", "choc_de_la_charge": "siege_choc_de_la_charge", "defenseur_tombe": "siege_defenseur_tombe", "herse_soulevee": "siege_herse_soulevee", "herse_retombe": "siege_herse_retombe", "herse_frappee": "siege_herse_retombe", "tonnerre": "siege_tonnerre"},
+ 	"_sons": "Noms d'évènements de sons.json ou de sons_provisoires.json. Provisoires pour l'instant. pluie : une boucle qui suit la pluie du ciel ; tonnerre : après chaque éclair lointain."
+ }
+diff --git a/scripts/bdd/data/mondes/grand_siege/systemes.json b/scripts/bdd/data/mondes/grand_siege/systemes.json
+index 51b6a826a..68cf2c612 100644
+--- a/scripts/bdd/data/mondes/grand_siege/systemes.json
++++ b/scripts/bdd/data/mondes/grand_siege/systemes.json
+@@ -7,6 +7,7 @@
+ 	"horloge_du_monde": false,
+ 	"navire_fantome": false,
+ 	"etals_pilles": false,
++	"siege_deux_temps": false,
+ 	"gardiens_iles": false,
+ 	"meteores_boss": false,
+ 	"meteorites": false,
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index fe35e436f..ee960694a 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -36,6 +36,7 @@
+ 	"horloge_du_monde": false,
+ 	"etals_pilles": false,
+ 	"navire_fantome": false,
++	"siege_deux_temps": false,
+ 	"elephant_sauvage": false,
+ 	"elephant_chemin_commun": false,
+ 	"elephant_demolit": false,
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index ab7d1aff8..a7bcc9b76 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -34,6 +34,7 @@
+ 	"horloge_du_monde": ["essai"],
+ 	"etals_pilles": ["essai"],
+ 	"navire_fantome": ["essai"],
++	"siege_deux_temps": ["essai"],
+ 	"controles": ["essai"],
+ 	"mise_a_terre": ["essai"],
+ 	"barre_au_centre": ["essai"],
+diff --git a/scripts/cible_de_mission.gd b/scripts/cible_de_mission.gd
+index f36e815ed..7737610f2 100644
+--- a/scripts/cible_de_mission.gd
++++ b/scripts/cible_de_mission.gd
+@@ -17,6 +17,8 @@ var nom := ""
+ var pv_max := 1
+ var pv := 1
+ var rayon := 0.5
++## Une large porte : de part et d'autre du centre, le long de x (m). 0 : un objet rond.
++var demi_large := 0.0
+ 
+ 
+ static func poser(objet: Node3D, nom_: String, vie: int, rayon_: float) -> Node3D:
+@@ -44,6 +46,9 @@ func est_debout() -> bool:
+ func bord(depuis: Vector3) -> Vector3:
+ 	var vers := depuis - global_position
+ 	vers.y = 0.0
++	if demi_large > 0.0:
++		var a_cote := Vector3(clampf(vers.x, -demi_large, demi_large), 0.0, 0.0)
++		return global_position + a_cote + (vers - a_cote).limit_length(rayon)
+ 	return global_position + vers.limit_length(rayon)
+ 
+ 
+diff --git a/scripts/commande_kill.gd b/scripts/commande_kill.gd
+index 813368a29..af9fc5e58 100644
+--- a/scripts/commande_kill.gd
++++ b/scripts/commande_kill.gd
+@@ -27,6 +27,10 @@ static func executer(arbre: SceneTree) -> String:
+ 	var tues := 0
+ 	arbre.root.get_node("Joueur").assaut.essai = true
+ 	var debout := {}  # « nom (raison) », une fois chacun
++	if cible == null:  # la foule du grand siège n'est pas faite de nœuds (flot.gd)
++		for foule in arbre.get_nodes_in_group("foule_simple"):
++			var ici: Vector3 = arbre.get_first_node_in_group("joueur").global_position
++			tues += foule.faucher(func(ou: Vector3) -> bool: return ou.distance_to(ici) <= Catalogue.reglage("kill_rayon_m"), "/kill")
+ 	# Un combat final à portée : le gagner emporte tout ce qu'il a posé autour (œufs, oursins).
+ 	var gagne := vises.filter(func(e: Node) -> bool: return "fin_gagnee" in e and e.fin_gagnee.is_valid())
+ 	if not gagne.is_empty():
+diff --git a/scripts/grand_siege/charge.gd b/scripts/grand_siege/charge.gd
+index d38f3eaea..e6baed2bb 100644
+--- a/scripts/grand_siege/charge.gd
++++ b/scripts/grand_siege/charge.gd
+@@ -300,6 +300,7 @@ func _derouler(delta: float) -> void:
+ 		nuit.ciel.percer(smoothstep(LUEUR, LIGNE, _temps))
+ 		nuit.ciel.aube(jour())
+ 		nuit.armee.eclairer(jour())
++		nuit.flot.eclairer(jour())
+ 	if avant < CABRE and _temps >= CABRE:
+ 		nuit.noter("un cavalier seul se cabre sur la crête")
+ 		_se_retourner()
+@@ -422,6 +423,13 @@ func _renverser(delta: float) -> void:
+ 	_fuite_m += float(_regles["fuite_m_s"]) * delta
+ 	nuit.armee.renverser(_choc_m, _fuite_m)
+ 	_dire_la_fuite()
++	var sous_un_cheval := func(ou: Vector3) -> bool:
++		for i in _nombre:
++			if _vitesses[i] > 4.0 and _point(_chemins[i], _ou[i]).distance_squared_to(ou) < TOUCHE_M * TOUCHE_M:
++				return true
++		return false
++	nuit.flot.faucher(sous_un_cheval, "la charge des cavaliers")
++	nuit.flot.faucher(func(ou: Vector3) -> bool: return Vector2(ou.x, ou.z).distance_to(pied) < _fuite_m, "la débandade")
+ 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
+ 		var touche := false
+ 		for i in _nombre:
+diff --git a/scripts/grand_siege/defenseur.gd b/scripts/grand_siege/defenseur.gd
+index eb245b4dc..4dc7f13f7 100644
+--- a/scripts/grand_siege/defenseur.gd
++++ b/scripts/grand_siege/defenseur.gd
+@@ -3,9 +3,10 @@ extends Node3D
+ ## defenseur.gd — Un des nôtres : il tient son poste, tombe, se relève, court à la salle
+ ## =============================================================================
+ ## Il gagne du temps, il ne gagne pas le combat : les ennemis montés au poste le frappent avant
+-## de s'en prendre au feu. À terre, un clic droit le relève. Le mur tombé, ceux qui sont debout
+-## courent à la grande salle, et sa porte tient plus longtemps avec chacun d'eux. À l'aube, ils
+-## reviennent au bord du second mur voir l'armée s'en aller.
++## de s'en prendre au feu ; ses coups comptent un peu. Ceux « de réserve » tiennent le parvis.
++## À terre, un clic droit le relève. Le mur tombé, ceux qui sont debout courent à la grande salle,
++## et sa porte tient plus longtemps avec chacun d'eux. À l'aube, ils reviennent au bord du second
++## mur voir l'armée s'en aller.
+ ## Il n'a pas de collision : dans l'escalier ou sur le mur, il ne bloque jamais le héros.
+ 
+ const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
+@@ -14,6 +15,8 @@ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
+ const Navigation := preload("res://scripts/navigation_ennemis.gd")
+ const Calques := preload("res://scripts/calques.gd")
++const Coups := preload("res://scripts/mission.gd")
++const Effets := preload("res://scripts/effets_sorts.gd")
+ const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
+ const TETE := "Head_0"
+ const PIED := "Foot"
+@@ -29,7 +32,9 @@ signal tombe
+ signal releve
+ 
+ var nuit: Node3D
+-var poste: Node3D
++var poste: Node3D             # null : il est de réserve
++var de_reserve := false
++var a_la_porte := false       # derrière la grande porte, dans la cour basse
+ var place := Vector3.ZERO     # à son poste
+ var a_la_salle := Vector3.ZERO
+ var etat := Etat.DEBOUT
+@@ -47,6 +52,10 @@ var _but := Vector3.ZERO      # où il court
+ var _puis := Etat.DEBOUT      # ce qu'il y sera
+ var _regarde := Vector3.INF
+ var _alerte := 0.0
++var _geste_avant := 0.0       # où en était son geste « coupe », de 0 à 1, à l'image d'avant
++var _face := ""               # contre qui il se bat, pour le journal de sa chute
++var _frappe_par := {}         # qui l'a frappé depuis qu'il est debout : combien de coups
++var _dernier := ""            # le dernier qui l'a frappé
+ 
+ 
+ func _ready() -> void:
+@@ -58,9 +67,9 @@ func _ready() -> void:
+ 	_lecteur = _corps.find_child("AnimationPlayer", true, false)
+ 	for geste: String in ["attente", "marche", "course", "coupe"]:
+ 		_lecteur.get_animation(geste).loop_mode = Animation.LOOP_LINEAR
+-	_feu = Flamme.poser(self, Vector3(0.45, 1.5, -0.3), 0.42)
+-	_emmancher()
++	_prendre_en_main()
+ 	cible = CibleDeMission.poser(self, "un défenseur", int(_regles["vie"]), 0.35)
++	cible.touchee.connect(_frappe)
+ 	cible.detruite.connect(func(_de: Node3D) -> void: _tomber())
+ 	ZoneACliquer.poser(self, Vector3(1.8, 1.2, 1.8), 2.8, _texte, _relever)
+ 	_jouer("attente")
+@@ -94,6 +103,12 @@ func _habiller() -> void:
+ 			vue.set_surface_override_material(i, terne)
+ 
+ 
++# Ce qu'il porte ; l'archer prend autre chose (archer.gd).
++func _prendre_en_main() -> void:
++	_feu = Flamme.poser(self, Vector3(0.45, 1.5, -0.3), 0.42)
++	_emmancher()
++
++
+ # Le bois de la torche, sous la flamme : une tige et sa tête noircie.
+ func _emmancher() -> void:
+ 	for part: Array in [[MANCHE, 0.022, Color(0.16, 0.10, 0.06), 0.0], [0.13, 0.042, Color(0.03, 0.025, 0.02), 0.09]]:
+@@ -139,14 +154,69 @@ func _tenir(delta: float) -> void:
+ 	for ennemi: Node3D in nuit.vivants():
+ 		if ennemi.global_position.distance_to(global_position) < (FACE_A if proche == null else proche.global_position.distance_to(global_position)):
+ 			proche = ennemi
+-	if proche != null:
+-		_tourner(proche.global_position - global_position, delta)
+-		_jouer("coupe")
++	var simple: Variant = nuit.flot.le_plus_pres(global_position, FACE_A) if proche == null else null
++	_face = (get_node("/root/Debug").id_de(proche) if proche != null else "le soldat %d de la foule" % simple.numero) if proche != null or simple != null else ""
++	if proche != null or simple != null:
++		_tourner((proche.global_position if proche != null else simple.ou) - global_position, delta)
++		_se_battre(proche, simple)
+ 	else:
++		_lecteur.speed_scale = 1.0
+ 		_tourner(_regarde - global_position if _alerte > 0.0 else Vector3.FORWARD, delta)
+ 		_jouer("attente")
+ 
+ 
++# Son geste « coupe » dure « frappe_s » ; le coup porte quand la lame passe (« coup_part » du geste).
++func _se_battre(ennemi: Node3D, simple: Variant) -> void:
++	if _lecteur.current_animation != "coupe":
++		_jouer("coupe")
++		_geste_avant = 0.0
++	var duree := _lecteur.current_animation_length
++	_lecteur.speed_scale = duree / float(_regles["frappe_s"])
++	var ici := _lecteur.current_animation_position / maxf(duree, 0.01)
++	var lame := float(_regles["coup_part"])
++	var passe := _geste_avant < lame and ici >= lame if ici >= _geste_avant else (_geste_avant < lame or ici >= lame)
++	_geste_avant = ici
++	if passe:
++		_donner_un_coup(ennemi, simple)
++
++
++func _donner_un_coup(ennemi: Node3D, simple: Variant) -> void:
++	var part := float(_regles["frappe_part"])
++	if simple != null:
++		nuit.flot.blesser(simple, part, "un défenseur", "sa lance")
++		nuit.compter_un_coup("nos lances", simple.mort >= 0.0)
++	elif nuit.est_un_soldat(ennemi):
++		Coups.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1), "un défenseur", "sa lance")
++		nuit.compter_un_coup("nos lances", not ennemi.est_vivant())
++	else:  # un chef ou une brute : sa lance n'y fait rien
++		nuit.noter("un défenseur frappe %s : sa lance n'y fait rien" % get_node("/root/Debug").id_de(ennemi))
++	marquer_le_coup(ennemi, simple, global_position)
++
++
++## Ce qu'on voit d'un coup des nôtres : une gerbe d'éclats sur l'os ou le fer, et il recule.
++func marquer_le_coup(ennemi: Node3D, simple: Variant, de: Vector3) -> void:
++	var la: Vector3 = (ennemi.global_position if ennemi != null else simple.ou) + Vector3.UP * 1.15
++	Effets.etincelle(nuit, la, "metal")
++	var sens := (la - de) * Vector3(1, 0, 1)
++	if sens.length() < 0.05:
++		return
++	sens = sens.normalized()
++	var recul := float(_regles["recul_m"])
++	if simple != null:
++		simple.ou += sens * recul
++	elif ennemi != null and ennemi.est_vivant():
++		ennemi.repousser(sens, recul)
++		var corps: Node3D = ennemi.modele_racine
++		if not (corps.has_meta("bascule") and is_instance_valid(corps.get_meta("bascule"))):
++			var penche := corps.create_tween()  # il plie sous le coup, puis se redresse
++			corps.set_meta("bascule", penche)
++			var vers := sens.rotated(Vector3.UP, -corps.global_rotation.y)
++			penche.tween_property(corps, "rotation:x", 0.22 * vers.z, 0.05)
++			penche.parallel().tween_property(corps, "rotation:z", -0.22 * vers.x, 0.05)
++			penche.tween_property(corps, "rotation:x", 0.0, 0.3).set_ease(Tween.EASE_OUT)
++			penche.parallel().tween_property(corps, "rotation:z", 0.0, 0.3).set_ease(Tween.EASE_OUT)
++
++
+ func _tourner(vers: Vector3, delta: float) -> void:
+ 	vers.y = 0.0
+ 	if vers.length() > 0.05:
+@@ -154,11 +224,13 @@ func _tourner(vers: Vector3, delta: float) -> void:
+ 
+ 
+ func _porter_le_feu() -> void:
+-	if _main != null and debout():
++	if _feu != null and _main != null and debout():
+ 		_feu.global_position = _main.global_position + Vector3(0, 0.34 + (0.2 if _alerte > 0.0 else 0.0), 0)
+ 
+ 
+ func _jouer(geste: String) -> void:
++	if geste != "coupe":
++		_lecteur.speed_scale = 1.0
+ 	if _lecteur.current_animation != geste:
+ 		_lecteur.play(geste, 0.2)
+ 
+@@ -166,14 +238,47 @@ func _jouer(geste: String) -> void:
+ # --- À terre ---------------------------------------------------------------------------
+ 
+ func _tomber() -> void:
++	var faisait := _ce_qu_il_faisait()
+ 	etat = Etat.A_TERRE
+-	_feu.force = 0.0
++	if _feu != null:
++		_feu.force = 0.0
+ 	_jouer("mort")
+-	nuit.noter("un défenseur tombe à %s" % poste.fiche["nom"])
++	nuit.noter("un défenseur tombe à %s, en (%.1f, %.1f) : achevé par %s ; %s ; %s" % [_ou_il_est(), global_position.x, global_position.z,
++		_dernier if _dernier != "" else "?", _coups_recus(), faisait])
++	_frappe_par.clear()
++	nuit.compter_un_coup("tombés des nôtres", false)
+ 	nuit.son("defenseur_tombe", global_position)
+ 	tombe.emit()
+ 
+ 
++# Un coup reçu : un vrai ennemi par son nom ; un soldat du flot frappe sans nom (flot.gd).
++func _frappe(_pv: int, de: Node3D) -> void:
++	_dernier = get_node("/root/Debug").id_de(de) if de != null else "la foule"
++	_frappe_par[_dernier] = int(_frappe_par.get(_dernier, 0)) + 1
++
++
++func _coups_recus() -> String:
++	var parts: Array[String] = []
++	for qui: String in _frappe_par:
++		parts.append("%s ×%d" % [qui, _frappe_par[qui]])
++	return "frappé par " + ", ".join(parts) if not parts.is_empty() else "aucun coup reçu"
++
++
++## Ce qu'il faisait quand il est tombé ; l'archer dit autre chose (archer.gd).
++func _ce_qu_il_faisait() -> String:
++	var heros: Node3D = nuit.heros()
++	var loin := "le héros à %.0f m" % heros.global_position.distance_to(global_position) if heros != null else "sans héros"
++	if etat == Etat.COURT:
++		return "il courait, " + loin
++	return ("il se battait contre %s, " % _face if _face != "" else "personne devant lui, ") + loin
++
++
++func _ou_il_est() -> String:
++	if global_position.z >= 20.0:
++		return "la cour haute"
++	return poste.fiche["nom"] if poste != null else "la grande porte"
++
++
+ func _peut_se_relever() -> bool:
+ 	return etat == Etat.A_TERRE and nuit.en_cours()
+ 
+@@ -190,9 +295,10 @@ func relever() -> void:
+ 	if etat != Etat.A_TERRE:
+ 		return
+ 	cible.pv = maxi(roundi(cible.pv_max * float(_regles["part_relevee"])), 1)
+-	_feu.force = 1.0
++	if _feu != null:
++		_feu.force = 1.0
+ 	etat = Etat.DEBOUT
+-	nuit.noter("un défenseur est relevé à %s" % poste.fiche["nom"])
++	nuit.noter("un défenseur est relevé à %s" % _ou_il_est())
+ 	releve.emit()
+ 	if nuit.suite.mur_tombe:
+ 		se_replier()
+@@ -201,11 +307,17 @@ func relever() -> void:
+ # --- Le repli --------------------------------------------------------------------------
+ 
+ func se_replier() -> void:
+-	if etat != Etat.DEBOUT:
++	if etat != Etat.DEBOUT or de_reserve:
+ 		return
+ 	_courir_a(a_la_salle, Etat.A_LA_SALLE)
+ 
+ 
++## Un renfort : il court de la salle à [param ou], la place d'un tombé, et la tient.
++func monter_a(ou: Vector3) -> void:
++	place = ou
++	_courir_a(ou, Etat.DEBOUT)
++
++
+ ## Le jour se lève : il va là-bas, au bord du second mur.
+ func voir_l_aube(ou: Vector3) -> void:
+ 	if etat != Etat.A_TERRE:
+diff --git a/scripts/grand_siege/herse.gd b/scripts/grand_siege/herse.gd
+index d1ece8c33..5a570b9a7 100644
+--- a/scripts/grand_siege/herse.gd
++++ b/scripts/grand_siege/herse.gd
+@@ -64,7 +64,8 @@ func _ready() -> void:
+ 	var repere := Node3D.new()
+ 	repere.position = _seuil
+ 	add_child(repere)
+-	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), 1.4)
++	cible = CibleDeMission.poser(repere, "la herse du second mur", int(_regles["vie"]), float(_regles["devant_m"]))
++	cible.demi_large = 1.7
+ 	cible.touchee.connect(_sur_un_coup)
+ 	cible.detruite.connect(func(_de: Node3D) -> void: _ceder())
+ 	var t: Array = _regles["treuil"]
+@@ -100,9 +101,10 @@ func _chef() -> CharacterBody3D:
+ 	return lui if is_instance_valid(lui) and lui.est_vivant() else null
+ 
+ 
+-# Devant elle, dans le passage.
++# Devant elle, dans le passage. Compté depuis le devant de sa boîte (« devant_m ») : c'est là
++# qu'ils s'arrêtent pour la frapper, plus loin que les barreaux.
+ func _bute(ou: Vector3) -> bool:
+-	return ou.z < _seuil.z and ou.z > _seuil.z - float(_regles["butee_m"]) \
++	return ou.z < _seuil.z and ou.z > _seuil.z - float(_regles["devant_m"]) - float(_regles["butee_m"]) \
+ 		and absf(ou.x - _seuil.x) < DEMI_LARGE + 0.5 and absf(ou.y - _seuil.y) < 3.0
+ 
+ 
+@@ -172,13 +174,7 @@ func _rendre(ennemi: CharacterBody3D, avant) -> void:
+ # --- La brute --------------------------------------------------------------------------
+ 
+ func _devant() -> int:
+-	return nuit.vivants().filter(func(e: Node3D) -> bool:
+-		return e.global_position.z < _seuil.z and e.global_position.distance_to(_seuil) < 6.0).size()
+-
+-
+-## Vrai si sa brute va venir : la nuit lui garde une place (nuit.gd, place_libre).
+-func attend_sa_brute() -> bool:
+-	return etat == Etat.BASSE and not _la_brute_vit()
++	return nuit.flot.pres_de(_seuil + Vector3(0, 0, -3.0), 5.0)
+ 
+ 
+ func _la_brute_vit() -> bool:
+@@ -191,9 +187,9 @@ func _faire_venir_la_brute(delta: float) -> void:
+ 			_empoigner()
+ 		return
+ 	_brute_dans -= delta
+-	# Elle vient même si personne n'est devant ; la nuit lui garde sa place tant que la herse est
+-	# baissée, et elle attend celle-là : jamais plus de « debout_max » ennemis debout (nuit.json).
+-	if _brute_dans > 0.0 or nuit.vivants().size() >= int(nuit.reglages["debout_max"]):
++	# Elle vient même si personne n'est devant. Sa place est à part : elle n'attend pas qu'un
++	# vrai ennemi tombe (« debout_max »), elle vient à son heure.
++	if _brute_dans > 0.0:
+ 		return
+ 	_brute_dans = float(_regles["brute"]["encore_s"])
+ 	appeler_la_brute(nuit.suite.entree())
+@@ -227,7 +223,7 @@ func _empoigner() -> void:
+ 		brute._jouer(brute.anim_attaque, true)
+ 		_glisser(float(_regles["brute"]["hauteur_m"]), float(_regles["brute"]["lever_s"]), Tween.EASE_IN_OUT)
+ 		bougee.emit())
+-	nuit.noter("la brute soulève la herse, les autres passent dessous")
++	nuit.noter("la brute soulève la herse : ceux qui sont devant la frappent encore, elle les retient jusqu'à ce qu'elle cède")
+ 	nuit.son("herse_soulevee", _seuil)
+ 
+ 
+@@ -252,7 +248,7 @@ func _retomber() -> void:
+ 	etat = Etat.BASSE
+ 	_brute_dans = float(_regles["brute"]["encore_s"])
+ 	_glisser(0.0, 0.22, Tween.EASE_IN)
+-	var ecrases := 0
++	var ecrases: int = nuit.flot.faucher(_dessous, "la herse qui retombe")
+ 	for ennemi: CharacterBody3D in nuit.vivants().duplicate():
+ 		if _dessous(ennemi.global_position):
+ 			ecrases += 1
+@@ -319,8 +315,28 @@ func _glisser(hauteur: float, duree: float, comment: Tween.EaseType) -> void:
+ 
+ # --- Le métal --------------------------------------------------------------------------
+ 
++# Une boîte devant ses barreaux, qui monte et descend avec elle : collé au fer, un ennemi
++# passerait le bras à travers en frappant.
++func _epaissir_vers_le_dehors() -> void:
++	var tout := AABB()
++	var premiere := true
++	for forme: CollisionShape3D in _grille.find_children("*", "CollisionShape3D", true, false):
++		var boite := forme.transform * forme.shape.get_debug_mesh().get_aabb()
++		tout = boite if premiere else tout.merge(boite)
++		premiere = false
++	var devant := float(_regles["devant_m"])
++	var epais := BoxShape3D.new()
++	epais.size = Vector3(tout.size.x, tout.size.y, devant)
++	var forme := CollisionShape3D.new()
++	forme.name = "Devant"
++	forme.shape = epais
++	forme.position = Vector3(tout.get_center().x, tout.get_center().y, tout.position.z - devant / 2.0)
++	_grille.add_child(forme)
++
++
+ # Des barreaux droits n'ont de points qu'à leurs bouts : on les coupe, pour qu'ils puissent plier.
+ func _preparer_le_metal() -> void:
++	_epaissir_vers_le_dehors()
+ 	_maille = _grille.find_children("*", "MeshInstance3D", true, false)[0]
+ 	var sources := _maille.mesh.surface_get_arrays(0)
+ 	var points: PackedVector3Array = sources[Mesh.ARRAY_VERTEX]
+@@ -433,7 +449,7 @@ func _ceder() -> void:
+ 	_laisser_aller("elle est enfoncée")
+ 	if tenait and _la_brute_vit():  # les bras libres, elle entre avec les autres
+ 		brute.set_physics_process(true)
+-		brute.marche.viser(nuit.suite.but(brute))
++		brute.marche.viser(nuit.suite.but_de(brute.global_position))
+ 	nuit.noter("la herse est enfoncée")
+ 	nuit.son("porte_tombe", _seuil)
+ 	bougee.emit()
+diff --git a/scripts/grand_siege/nuit.gd b/scripts/grand_siege/nuit.gd
+index 4999f6bf0..b478f483e 100644
+--- a/scripts/grand_siege/nuit.gd
++++ b/scripts/grand_siege/nuit.gd
+@@ -31,6 +31,9 @@ const Defenseur := preload("res://scripts/grand_siege/defenseur.gd")
+ const Suite := preload("res://scripts/grand_siege/suite.gd")
+ const Traces := preload("res://scripts/grand_siege/traces.gd")
+ const Charge := preload("res://scripts/grand_siege/charge.gd")
++const Flot := preload("res://scripts/grand_siege/flot.gd")
++const Fleches := preload("res://scripts/grand_siege/fleches.gd")
++const Archer := preload("res://scripts/grand_siege/archer.gd")
+ const Coffre := preload("res://scripts/grand_siege/coffre_de_l_aube.gd")
+ const EtatDeLaPorte := preload("res://scripts/grand_siege/etat_de_la_porte.gd")
+ const HeureDeLaNuit := preload("res://scripts/grand_siege/heure_de_la_nuit.gd")
+@@ -57,6 +60,8 @@ signal acte_change(acte: Acte)
+ ## Vrai : l'aube est là. Faux : la grande salle est prise.
+ signal finie(tenu: bool)
+ 
++var _bilan := {}          # {qui : [coups, tués]} depuis la dernière ligne (compter_un_coup)
++var _bilan_dans := 0.0
+ var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
+ var heure := 0.0
+ var acte := Acte.ATTENTE
+@@ -70,8 +75,13 @@ var effort: Node
+ var poterne: Node3D
+ var postes: Array[Node3D] = []
+ var defenseurs: Array[Node3D] = []
++## Les hommes qui restent en réserve pour remonter aux postes (« renforts » dans nuit.json).
++var renforts := 0
++var _renfort_dans := 0.0
+ ## Ce qui s'est passé depuis le début de la nuit, avec l'heure : de quoi comprendre une défaite.
+ var histoire: PackedStringArray = []
++var flot: Node3D         # ceux qui entrent, et la foule simple
++var fleches: Node3D      # celles de nos archers
+ var suite: Node3D
+ var charge: Node3D
+ var coffre: Node3D       # la récompense, seulement si la nuit est tenue
+@@ -81,7 +91,7 @@ var hasard := RandomNumberGenerator.new()
+ ## La brute du bélier est morte au moins une fois : la mine prend du retard.
+ var brute_abattue := false
+ var sol := ShaderMaterial.new()
+-## Combien d'ennemis debout au plus à la fois, depuis le début : lu par les tests.
++## Combien d'ennemis dans la place au plus à la fois, vrais et simples, depuis le début : lu par les tests.
+ var plus_grand_nombre := 0
+ 
+ var _vif: Node3D                      # tout ce qui repart de zéro avec la nuit
+@@ -92,10 +102,8 @@ var _coup_age := 99.0
+ var _attente_echelle := 0.0
+ var _dernier := -1
+ var _belier_dans := 0.0
+-var _entrent := 0
+ var _heros_debout := true
+ var _tours: ToursDeFrappe     # qui a le droit de frapper le héros, et quand
+-var _entree_dans := 0.0
+ var _dehors := 0.0
+ var _poterne_ouverte := false
+ var _suite_dans := 0.0
+@@ -268,6 +276,11 @@ func _installer() -> void:
+ 	belier.nuit = self
+ 	belier.parti.connect(func(_vaincu: bool) -> void: _belier_dans = float(reglages["belier"]["apres_perte_s"]))
+ 	_vif.add_child(belier)
++	flot = Flot.new()
++	flot.nuit = self
++	_vif.add_child(flot)
++	fleches = Fleches.new()
++	_vif.add_child(fleches)
+ 	suite = Suite.new()
+ 	suite.nuit = self
+ 	_vif.add_child(suite)
+@@ -298,7 +311,6 @@ func _installer() -> void:
+ 	_attente_echelle = 0.0
+ 	_dernier = -1
+ 	_belier_dans = 0.0
+-	_entrent = 0
+ 	_dehors = 0.0
+ 	_poterne_ouverte = false
+ 	brute_abattue = false
+@@ -315,18 +327,72 @@ func _installer() -> void:
+ func _poster_les_defenseurs() -> void:
+ 	defenseurs.clear()
+ 	var regles: Dictionary = reglages["defenseurs"]
+-	var salle: Array = regles["salle"]
+ 	for poste in postes:
+ 		for p: Array in regles["places"]:
+-			var homme := Defenseur.new()
+-			homme.nuit = self
+-			homme.poste = poste
+-			homme.place = poste.position + Vector3(p[0], p[1], p[2])
+-			var rang := defenseurs.size()
+-			homme.a_la_salle = Vector3(salle[0] + (rang - 2.5) * float(regles["salle_ecart_m"]), salle[1], salle[2])
+-			_vif.add_child(homme)
+-			poste.defenseurs.append(homme)
+-			defenseurs.append(homme)
++			_poster(Defenseur.new(), poste, poste.position + Vector3(p[0], p[1], p[2]))
++		for p: Array in regles["archers"]:
++			var archer := Archer.new()
++			var x: float = regles["second_mur"]["x"][defenseurs.filter(func(h: Node3D) -> bool: return h is Archer).size()]
++			archer.au_second_mur = Vector3(x, regles["second_mur"]["y"], regles["second_mur"]["z"])
++			_poster(archer, poste, poste.position + Vector3(p[0], p[1], p[2]))
++	for p: Array in regles["porte"]:  # derrière la grande porte, dans la cour basse
++		var garde := Defenseur.new()
++		garde.a_la_porte = true
++		_poster(garde, null, Vector3(p[0], p[1], p[2]))
++	for p: Array in regles["reserve"]:  # devant la salle, dès le début : la dernière ligne
++		var homme := Defenseur.new()
++		homme.de_reserve = true
++		_poster(homme, null, Vector3(p[0], p[1], p[2]))
++	renforts = int(regles["renforts"]["nombre"])
++	_renfort_dans = float(regles["renforts"]["releve_s"])
++
++
++## Quand un poste s'éclaircit, un homme de la réserve monte prendre la place d'un tombé, toutes
++## les « releve_s » au plus ; la réserve a « nombre » hommes, pas un de plus. Le mur tombé,
++## personne ne monte plus.
++func _envoyer_les_renforts(delta: float) -> void:
++	_renfort_dans -= delta
++	if _renfort_dans > 0.0 or renforts <= 0 or suite.mur_tombe:
++		return
++	var regles: Dictionary = reglages["defenseurs"]["renforts"]
++	var vise: Node3D = null
++	var tombe: Node3D = null
++	var moins := 0
++	for poste in postes:
++		if poste.est_pris:
++			continue
++		var a_terre: Array = poste.defenseurs.filter(func(h: Node3D) -> bool: return not h.debout() and not h.has_meta("remplace"))
++		if a_terre.size() > moins:
++			moins = a_terre.size()
++			vise = poste
++			tombe = a_terre[0]
++	if vise == null:
++		return
++	_renfort_dans = float(regles["releve_s"])
++	renforts -= 1
++	tombe.set_meta("remplace", true)
++	var de: Array = regles["de"]
++	var homme := Defenseur.new()
++	_poster(homme, vise, Vector3(de[0], de[1], de[2]))
++	homme.monter_a(tombe.place + Vector3(0.6, 0, 0))
++	noter("un renfort monte de la salle vers %s : il y a %d des nôtres à terre ; %d restent en réserve" % [vise.fiche["nom"], moins, renforts])
++	if renforts == 0:
++		noter("plus de renfort : la réserve est vide")
++
++
++func _poster(homme: Node3D, poste: Node3D, place: Vector3) -> void:
++	var regles: Dictionary = reglages["defenseurs"]
++	var salle: Array = regles["salle"]
++	var rang := defenseurs.size()
++	var file := int(regles["salle_de_front"])
++	homme.nuit = self
++	homme.poste = poste
++	homme.place = place
++	homme.a_la_salle = Vector3(salle[0] + (rang % file - (file - 1) / 2.0) * float(regles["salle_ecart_m"]), salle[1], salle[2] - (rang / file) * 1.5)
++	_vif.add_child(homme)
++	if poste != null:
++		poste.defenseurs.append(homme)
++	defenseurs.append(homme)
+ 
+ 
+ ## Tous ceux qui sont debout lèvent leur feu et regardent là-bas.
+@@ -456,10 +522,20 @@ func vivants() -> Array[CharacterBody3D]:
+ 	return _vivants
+ 
+ 
+-## Une place est gardée pour la brute qui monte avec le bélier, pour celle qui vient soulever la
+-## herse, et pour le seigneur des morts.
++## [param ennemi] est-il un soldat du rang ? Ni une brute, ni leur chef.
++func est_un_soldat(ennemi: Node) -> bool:
++	return ennemi.has_meta("soldat")
++
++
++## Il n'est pas mort, il quitte seulement les vrais ennemis (flot.gd).
++func oublier(ennemi: CharacterBody3D) -> void:
++	_vivants.erase(ennemi)
++
++
++## Une place est gardée pour la brute qui monte avec le bélier, et pour le seigneur des morts.
++## Celle de la herse a la sienne à part (herse.gd).
+ func place_libre() -> bool:
+-	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() or suite.herse.attend_sa_brute() else 0
++	var gardee := 1 if belier.etat == belier.Etat.MONTE or suite.attend_le_seigneur() else 0
+ 	return vivants().size() + gardee < int(reglages["debout_max"])
+ 
+ 
+@@ -486,7 +562,7 @@ func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
+ 	ennemi.tours = _tours
+ 	ennemi.coup_final = _coup_ordinaire
+ 	_vivants.append(ennemi)
+-	plus_grand_nombre = maxi(plus_grand_nombre, vivants().size())
++	plus_grand_nombre = maxi(plus_grand_nombre, flot.nombre())
+ 	return ennemi
+ 
+ 
+@@ -560,23 +636,64 @@ func creer_un_soldat(ou: Vector3, origine: String) -> CharacterBody3D:
+ 			tous.append(id)
+ 	var soldat := creer(tous[hasard.randi() % tous.size()], ou, origine)
+ 	soldat.renforcer(float(ligne["vie"]), float(ligne["degats"]))
++	soldat.set_meta("soldat", true)
+ 	return soldat
+ 
+ 
+ ## Il a pris pied sur le mur : il s'en prend au feu du poste, puis à ce qui reste à prendre.
+ func envoyer(ennemi: CharacterBody3D, poste: Node3D) -> void:
+ 	var but: Node3D = poste.but() if poste != null and not poste.est_pris else _suivante(ennemi)
+-	var mission := Mission.donner(ennemi, but, {"repere_m": float(reglages["repere_m"])})
++	var mission := Mission.donner(ennemi, but, {"repere_m": float(reglages["repere_m"]), "serre_m": 1.0, "degats": float(reglages["flot"]["degats"])})
+ 	mission.suivante = _suivante
++	mission.peut_poursuivre = _peut_poursuivre
++
++
++## Peu à la fois contre le héros (« contre_le_heros_max ») : les autres montent, entrent et
++## frappent nos soldats et nos portes. Celui que le héros frappe se retourne quand même.
++func _peut_poursuivre(ennemi: CharacterBody3D) -> bool:
++	var contre := 0
++	for e: CharacterBody3D in vivants():
++		if e != ennemi and e.is_physics_processing() and (e.marche == null or e.marche.has_method("en_poursuite") and e.marche.en_poursuite()):
++			contre += 1
++	if contre < int(reglages["contre_le_heros_max"]):
++		return true
++	if not ennemi.has_meta("laisse_le_heros"):  # une fois chacun
++		ennemi.set_meta("laisse_le_heros", true)
++		noter("%s laisse le héros aux autres : %d s'en prennent déjà à lui" % [get_node("/root/Debug").id_de(ennemi), contre])
++	return false
+ 
+ 
+ func _suivante(ennemi: Node3D) -> Node3D:
++	return but_de(ennemi.global_position)
++
++
++## Ce qu'un ennemi doit prendre, de l'endroit où il est.
++func but_de(ici: Vector3) -> Node3D:
+ 	for poste in postes:  # encore sur le mur : il finit d'abord ce poste
+-		if acte < Acte.MINE and not poste.est_pris and ennemi.global_position.distance_to(poste.global_position) < 9.0:
++		if acte < Acte.MINE and not poste.est_pris and ici.distance_to(poste.global_position) < 9.0:
+ 			return poste.but()
++	var garde := _garde_de_la_porte(ici)
++	if garde != null:
++		return garde.cible
+ 	if not porte.est_tombee() and acte < Acte.MINE:
+ 		return porte.cible
+-	return suite.but(ennemi)
++	return suite.but_de(ici)
++
++
++# Dans la cour basse, le plus proche de ceux qui gardent la grande porte, à moins de 9 m, s'il
++# n'a pas déjà trois ennemis sur lui : on le tue avant de passer.
++func _garde_de_la_porte(ici: Vector3) -> Node3D:
++	if ici.z < porte.global_position.z and not porte.est_tombee():
++		return null  # dehors, la porte fermée entre eux
++	var choisi: Node3D = null
++	var loin := 9.0
++	for homme: Node3D in defenseurs:
++		if homme.a_la_porte and homme.etat == homme.Etat.DEBOUT and homme.cible.est_debout() and ici.y < 3.0:
++			var a := homme.global_position.distance_to(ici)
++			if a < loin and flot.pres_de(homme.global_position, 1.9) < 3:
++				loin = a
++				choisi = homme
++	return choisi
+ 
+ 
+ # --- Le déroulement --------------------------------------------------------------------
+@@ -587,8 +704,34 @@ func _passer(nouvel: Acte) -> void:
+ 	acte_change.emit(acte)
+ 
+ 
++## Un coup des nôtres (defenseur.gd, archer.gd), ou un des nôtres à terre : compté pour la
++## ligne du journal qui dit, toutes les « bilan_s », ce qu'ils ont fait.
++func compter_un_coup(qui: String, tue: bool) -> void:
++	var compte: Array = _bilan.get(qui, [0, 0])
++	compte[0] += 1
++	if tue:
++		compte[1] += 1
++	_bilan[qui] = compte
++
++
++func _dire_le_bilan(delta: float) -> void:
++	_bilan_dans -= delta
++	if _bilan_dans > 0.0:
++		return
++	_bilan_dans = float(reglages["defenseurs"]["bilan_s"])
++	if _bilan.is_empty():
++		return
++	var parts: Array[String] = []
++	for qui: String in _bilan:
++		var compte: Array = _bilan[qui]
++		parts.append("%s %d" % [qui, compte[0]] if qui.begins_with("tombés") else "%s : %d coups, %d tués" % [qui, compte[0], compte[1]])
++	noter("les nôtres, ces %.0f s : %s" % [float(reglages["defenseurs"]["bilan_s"]), " ; ".join(parts)])
++	_bilan.clear()
++
++
+ func _physics_process(delta: float) -> void:
+ 	_tours.avancer(delta)
++	_dire_le_bilan(delta)
+ 	_surveiller_le_heros()
+ 	_tenir_la_marque(delta)
+ 	_dire_l_heure()
+@@ -681,6 +824,7 @@ func _attendre(delta: float) -> void:
+ 
+ 
+ func _mener_les_echelles(delta: float) -> void:
++	_envoyer_les_renforts(delta)
+ 	_attente_echelle -= delta
+ 	var actives := postes.filter(func(p: Node3D) -> bool: return p.echelle in [p.Echelle.FILE, p.Echelle.LEVEE, p.Echelle.POSEE]).size()
+ 	var voulues := 2 if heure >= float(reglages["echelles"]["deux_des_s"]) and not belier.la() else 1
+@@ -714,29 +858,15 @@ func _mener_le_belier(delta: float) -> void:
+ 		belier.venir()
+ 
+ 
+-# La porte est tombée : trois d'un coup, puis un par un, vers la grande salle.
++# La porte est tombée : le flot passe par là, vers la grande salle.
+ func _ouvrir_a_l_armee() -> void:
+-	_entrent = int(reglages["porte"]["entrent_d_abord"])
+-	_entree_dans = 1.5
++	flot.attendre(1.2)
+ 	belier.repartir()
+ 
+ 
+ func _faire_entrer(delta: float) -> void:
+-	if not porte.est_tombee():
+-		return
+-	_entree_dans -= delta
+-	if _entree_dans > 0.0 or not place_libre():
+-		return
+-	_entrent -= 1
+-	_entree_dans = 1.4 if _entrent > 0 else float(reglages["porte"]["entrent_s"])
+-	entrer_par_la_porte()
+-
+-
+-func entrer_par_la_porte() -> void:
+-	var x: float = porte.position.x + hasard.randf_range(-1.2, 1.2)
+-	var ennemi := creer_un_soldat(Vector3(x, hauteur(x, -13.0) + 0.1, -13.0), "par la porte")
+-	envoyer(ennemi, null)
+-	noter("un ennemi entre par la porte")
++	if porte.est_tombee():
++		flot.verser(delta, "porte")
+ 
+ 
+ # Dehors par la poterne : passé un moment, la foule envoie du monde.
+diff --git a/scripts/grand_siege/pilote.gd b/scripts/grand_siege/pilote.gd
+index c38eb6a1d..aa11dc95f 100644
+--- a/scripts/grand_siege/pilote.gd
++++ b/scripts/grand_siege/pilote.gd
+@@ -94,7 +94,9 @@ func jouer(delta: float) -> void:
+ 		return
+ 	if travaille and _menaces(DANGER).is_empty():
+ 		return  # menacé, il lâche tout et se bat
+-	if not _nuit.attente() and (_abattre(delta) if tient > 0.0 else _se_battre(delta)):
++	# Le mur tombé, la cour basse est au flot : il ne s'y laisse pas prendre, il remonte.
++	var recule: bool = _nuit.acte >= _nuit.Acte.MINE and _heros.global_position.z < 44.0
++	if not _nuit.attente() and not recule and (_abattre(delta) if tient > 0.0 else _se_battre(delta)):
+ 		return
+ 	_pense -= delta
+ 	var idee := _choisir()
+@@ -131,6 +133,12 @@ func _choisir() -> Array:
+ 				if not _nuit.preparatifs.fait(nom):
+ 					return [nom, _cliquer_pour.bind(nom)]
+ 		return ["attendre", _y_aller.bind(Vector3(4.0, 9.05, 0.8), 0.7)]
++	# Le bélier d'abord : s'il passe, le flot entre par la porte. Puis, la porte ou le mur tombés,
++	# la herse, que la foule ne passe pas d'un coup.
++	if seulement < 0 and _nuit.acte < _nuit.Acte.MINE and _nuit.belier.frappe() and _nuit.preparatifs.pierres() > 0:
++		return ["les pierres", _cliquer.bind(_nuit.preparatifs, 1.2)]
++	if seulement < 0 and (_nuit.porte.est_tombee() or _nuit.suite.mur_tombe) and _nuit.suite.herse.peut_tomber():
++		return ["la herse", _cliquer.bind(_nuit.suite.herse, 2.0)]
+ 	var but := _le_plus_pres()
+ 	if but != null:
+ 		return ["au contact", _y_aller.bind(but.global_position, 2.0)]
+@@ -233,8 +241,10 @@ func _cliquer(delta: float, objet: Node, pres: float) -> void:
+ func _cliquer_pour(delta: float, nom: String) -> void:
+ 	var p: Array = _nuit.reglages["preparatifs"][nom]["ou"]
+ 	var ou := Vector3(p[0], p[1], p[2])
+-	for zone in _nuit.preparatifs.find_children("ZoneACliquer", "", true, false):
+-		if zone.global_position.distance_to(ou) < 0.3 and zone.texte.call() != "":
++	# Étayer se fait à la zone de la grande porte, qui s'étend jusqu'à sa place (preparatifs.gd).
++	var a_la_porte := nom == "etayer"
++	for zone in (_nuit.porte if a_la_porte else _nuit.preparatifs).find_children("ZoneACliquer", "", true, false):
++		if (a_la_porte or zone.global_position.distance_to(ou) < 0.3) and zone.texte.call() != "":
+ 			if aller(Navigation.pour(_nuit).au_plus_pres(ou), delta, 1.6):
+ 				zone.clic_droit()
+ 			return
+@@ -246,16 +256,18 @@ func _menaces(rayon: float) -> Array:
+ 	return _nuit.vivants().filter(func(e: Node3D) -> bool: return e.is_physics_processing() and _distance(e) < rayon)
+ 
+ 
+-# Sans danger : celui qui est à portée tombe après tant de secondes.
++# Sans danger : ceux qui sont à portée tombent après tant de secondes. Ses coups balaient : dans
++# le flot, les trois plus proches à la fois.
+ func _abattre(delta: float) -> bool:
+ 	var proches := _menaces(3.2)
+ 	if proches.is_empty():
+ 		return false
+-	var ennemi: Node3D = proches[0]
+-	var gros := 3.0 if ennemi == _nuit.belier.brute else (9.0 if ennemi == _nuit.suite.seigneur else 1.0)
+-	_coups[ennemi] = _coups.get(ennemi, 0.0) + delta
+-	if _coups[ennemi] >= tient * gros:
+-		Mission.blesser(ennemi, 100000000, "pilote", "essai sans danger")
++	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
++	for ennemi: Node3D in proches.slice(0, 3):
++		var gros := 3.0 if ennemi == _nuit.belier.brute else (9.0 if ennemi == _nuit.suite.seigneur else 1.0)
++		_coups[ennemi] = _coups.get(ennemi, 0.0) + delta
++		if _coups[ennemi] >= tient * gros:
++			Mission.blesser(ennemi, 100000000, "pilote", "essai sans danger")
+ 	return true
+ 
+ 
+diff --git a/scripts/grand_siege/porte.gd b/scripts/grand_siege/porte.gd
+index af86778f5..e9380ef8d 100644
+--- a/scripts/grand_siege/porte.gd
++++ b/scripts/grand_siege/porte.gd
+@@ -64,15 +64,18 @@ func _ready() -> void:
+ 	corps.collision_layer = Calques.DECOR
+ 	corps.collision_mask = 0
+ 	var boite := BoxShape3D.new()
+-	boite.size = Vector3(LARGEUR, HAUTEUR, 0.3)
++	# Épaisse vers le dehors : collé au bois, un ennemi passerait le bras à travers en frappant.
++	var devant := float(_regles["devant_m"])
++	boite.size = Vector3(LARGEUR, HAUTEUR, 0.3 + devant)
+ 	_forme.shape = boite
+-	_forme.position.y = HAUTEUR / 2.0
++	_forme.position = Vector3(0.0, HAUTEUR / 2.0, -devant / 2.0)
+ 	corps.add_child(_forme)
+ 	add_child(corps)
+ 	var dedans := Node3D.new()
+ 	dedans.position.z = 0.4
+ 	add_child(dedans)
+ 	cible = CibleDeMission.poser(dedans, "la grande porte", int(_regles["dedans_vie"]) * 1000, 0.6)
++	cible.demi_large = 1.6
+ 	cible.touchee.connect(_sur_un_coup_du_dedans)
+ 	_zone = ZoneACliquer.poser(dedans, Vector3(LARGEUR, 3.0, 2.4), 4.2, _texte, _etayer)
+ 	add_to_group(SOLIDITES)
+diff --git a/scripts/grand_siege/poste.gd b/scripts/grand_siege/poste.gd
+index a0e3aec0c..3914b9b12 100644
+--- a/scripts/grand_siege/poste.gd
++++ b/scripts/grand_siege/poste.gd
+@@ -15,6 +15,7 @@ const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
+ 
+ const COUCHEE := deg_to_rad(-86.0)
+ const EN_HAUT := 3.0      # m autour du haut : un ennemi là, et l'échelle ne se renverse pas
++const PORTEE_ECHELLE := 3.8  # m, du héros au haut de l'échelle : depuis le chemin de ronde, sans s'y coller
+ const ENJAMBE_S := 0.45
+ 
+ enum Echelle { ABSENTE, FILE, LEVEE, POSEE, TOMBE, RETIREE }
+@@ -67,7 +68,8 @@ func _ready() -> void:
+ 	var haut := Node3D.new()
+ 	haut.position = Vector3(0, 0, -1.7)
+ 	add_child(haut)
+-	ZoneACliquer.poser(haut, Vector3(1.9, 2.2, 1.4), 3.2, _texte_de_l_echelle, _pousser)
++	var zone = ZoneACliquer.poser(haut, Vector3(1.9, 2.2, 1.4), PORTEE_ECHELLE, _texte_de_l_echelle, _pousser)  # sans type : ses membres à elle
++	zone.refus = _refus_de_l_echelle
+ 
+ 
+ # --- L'échelle -------------------------------------------------------------------------
+@@ -174,7 +176,8 @@ static func _vit(ennemi) -> bool:
+ func ennemis_en_haut() -> int:
+ 	var haut := global_position + Vector3(0, 0, -1.0)
+ 	return nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.distance_to(haut) < EN_HAUT and e.global_position.y > global_position.y - 0.6).size() \
+-		+ _grimpeurs.filter(func(g: Dictionary) -> bool: return g["part"] > 0.86 and _vit(g["ennemi"]) and g["ennemi"].global_position.distance_to(haut) >= EN_HAUT).size()
++		+ _grimpeurs.filter(func(g: Dictionary) -> bool: return g["part"] > 0.86 and _vit(g["ennemi"]) and g["ennemi"].global_position.distance_to(haut) >= EN_HAUT).size() \
++		+ nuit.flot.debout().filter(func(s: RefCounted) -> bool: return s.ou.distance_to(haut) < EN_HAUT and s.ou.y > global_position.y - 0.6).size()
+ 
+ 
+ func renversable() -> bool:
+@@ -185,6 +188,12 @@ func _texte_de_l_echelle() -> String:
+ 	return "renverser l'échelle" if renversable() and not nuit.effort.occupe() else ""
+ 
+ 
++func _refus_de_l_echelle() -> String:
++	if echelle != Echelle.POSEE:
++		return ""
++	return "un ennemi tient le haut de l'échelle" if ennemis_en_haut() > 0 and not nuit.effort.occupe() else ""
++
++
+ func _pousser() -> bool:
+ 	return nuit.effort.commencer("renverser l'échelle de %s" % fiche["nom"], float(nuit.reglages["echelles"]["renverser_s"]), renversable, renverser)
+ 
+@@ -226,7 +235,7 @@ func but() -> Node3D:
+ # --- Le feu ----------------------------------------------------------------------------
+ 
+ func _soigner_le_feu(delta: float) -> void:
+-	if est_pris or cible.pv >= cible.pv_max or not nuit.vivants().all(func(e: Node3D) -> bool: return e.global_position.distance_to(cible.global_position) > 6.0):
++	if est_pris or cible.pv >= cible.pv_max or nuit.flot.pres_de(cible.global_position, 6.0) > 0:
+ 		return
+ 	_repris += float(nuit.reglages["poste"]["reprend_par_s"]) * delta
+ 	if _repris >= 1.0:
+@@ -248,7 +257,7 @@ func _s_eteindre(_de: Node3D) -> void:
+ 
+ 
+ func _peut_rallumer() -> bool:
+-	return est_pris and nuit.en_cours() and nuit.vivants().all(func(e: Node3D) -> bool: return e.global_position.distance_to(cible.global_position) > 5.0)
++	return est_pris and nuit.en_cours() and nuit.flot.pres_de(cible.global_position, 5.0) == 0
+ 
+ 
+ func _texte_du_feu() -> String:
+diff --git a/scripts/grand_siege/suite.gd b/scripts/grand_siege/suite.gd
+index 89a49bbf3..c916f87d8 100644
+--- a/scripts/grand_siege/suite.gd
++++ b/scripts/grand_siege/suite.gd
+@@ -2,7 +2,8 @@ extends Node3D
+ ## =============================================================================
+ ## suite.gd — Quand le mur ne suffit plus : la mine, le repli, le parvis, l'aube (actes 4 à 7)
+ ## =============================================================================
+-## Tenir le mur ne gagne pas la nuit : une mine le fait tomber. Ensuite, on recule. Trois arrêts :
++## Tenir le mur ne gagne pas la nuit : une mine le fait tomber, posée par des porteurs qu'on
++## abat depuis le rempart (mine.gd). Ensuite, on recule. Trois arrêts :
+ ## la barricade (si elle est dressée), la herse (herse.gd), la porte de la grande salle.
+ ## La porte de la salle enfoncée, tout est perdu. L'aube arrive à heure fixe, plus tôt si le feu
+ ## du signal brûle : c'est elle qu'on attend.
+@@ -13,10 +14,13 @@ const Herse := preload("res://scripts/grand_siege/herse.gd")
+ const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+ const Mission := preload("res://scripts/mission.gd")
+ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
++const Mine := preload("res://scripts/grand_siege/mine.gd")
+ 
+ var nuit: Node3D
+ var mur_tombe := false
+ var herse: Node3D
++## Les porteurs de la mine et la brèche qui avance.
++var mine: Node3D
+ var cible_salle: Node3D
+ var cible_barricade: Node3D
+ var seigneur: CharacterBody3D
+@@ -25,8 +29,6 @@ var chef_entame := 1.0
+ 
+ var _regles: Dictionary
+ var _feux: Array[Node3D] = []       # devant la grande salle : ce qu'il reste à sa porte
+-var _entree_dans := 0.0
+-var _montent: Array[Dictionary] = []  # {ennemi, de, par, vers, t} : ils passent les gravats
+ var _aube := 0.0
+ var _seigneur_venu := false
+ var _previent := false              # le pan de la mine tremble déjà
+@@ -42,12 +44,17 @@ func _ready() -> void:
+ 	add_child(herse)
+ 	var salle: Dictionary = _regles["salle"]
+ 	cible_salle = CibleDeMission.poser(_repere(_point(salle["ou"])), "la porte de la grande salle", int(salle["vie"]), 1.0)
++	cible_salle.demi_large = float(salle["demi_large"])
+ 	cible_salle.touchee.connect(func(_pv: int, _de: Node3D) -> void: _montrer_la_salle())
+ 	cible_salle.detruite.connect(func(_de: Node3D) -> void: nuit.perdre("la porte de la grande salle cède"))
+ 	for p: Array in salle["feux"]:
+ 		var brasero := Forteresse.poser(self, "brasero", _point(p))
+ 		_feux.append(Flamme.poser(brasero, Vector3(0, 0.72, 0), 1.15, 12.0))
+ 	_remettre_le_pan()
++	mine = Mine.new()
++	mine.nuit = nuit
++	mine.suite = self
++	add_child(mine)
+ 
+ 
+ func _point(p: Array) -> Vector3:
+@@ -63,18 +70,15 @@ func _repere(ou: Vector3) -> Node3D:
+ 
+ ## À appeler à chaque image des actes 4 à 7.
+ func pas(delta: float) -> void:
+-	_faire_monter(delta)
+ 	herse.pas(delta)
+-	var mine: Dictionary = _regles["mine"]
+-	nuit.sol.set_shader_parameter("mine", 0.0 if mur_tombe else clampf(
+-		(nuit.heure - float(mine["tremble_s"])) / 25.0, 0.0, 1.0))
++	var la_mine: Dictionary = _regles["mine"]
++	nuit.sol.set_shader_parameter("mine", 0.0 if mur_tombe else maxf(0.5 * mine.part(), clampf(
++		(nuit.heure - chute_s() + float(la_mine["tremble_avant_s"])) / 25.0, 0.0, 1.0)))
+ 	_prevenir_de_la_chute(delta)
+ 	if not mur_tombe and nuit.heure >= chute_s():
+ 		_faire_tomber_le_mur()
+-	_entree_dans -= delta
+-	if _entree_dans <= 0.0 and nuit.place_libre() and _ouvert() and not est_l_aube() and not nuit.charge.a_choque:
+-		_entree_dans = float(_regles["entrent_s"])
+-		_faire_entrer()
++	if _ouvert() and not est_l_aube() and not nuit.charge.a_choque:
++		nuit.flot.verser(delta, "breche" if mur_tombe else "porte")
+ 	if attend_le_seigneur():  # il n'attend pas qu'une place se libère : sans lui, l'aube ne finirait rien
+ 		_envoyer_le_seigneur()
+ 	if nuit.ciel != null:
+@@ -85,9 +89,9 @@ func attend_le_seigneur() -> bool:
+ 	return not _seigneur_venu and mur_tombe and nuit.heure >= aube_s() - float(_regles["seigneur"]["avant_l_aube_s"])
+ 
+ 
+-## L'heure où la mine saute : plus tard après une sortie réussie.
++## L'heure où la mine saute : selon les charges posées (mine.gd), plus tard après une sortie réussie.
+ func chute_s() -> float:
+-	return float(_regles["mine"]["chute_s"]) + (float(_regles["mine"]["retard_s"]) if nuit.brute_abattue else 0.0)
++	return mine.chute_s()
+ 
+ 
+ func aube_s() -> float:
+@@ -96,6 +100,10 @@ func aube_s() -> float:
+ 
+ # --- La mine ---------------------------------------------------------------------------
+ 
++func pan() -> Node3D:
++	return _pan()
++
++
+ func _pan() -> Node3D:
+ 	return nuit.forteresse.get_node(NodePath(_regles["mine"]["pan"]))
+ 
+@@ -119,7 +127,7 @@ func _remettre_le_pan() -> void:
+ # Le pan descend d'un bloc, se penche dehors, et la poussière cache le reste.
+ func _faire_tomber_le_mur() -> void:
+ 	mur_tombe = true
+-	_entree_dans = float(_regles["mine"]["repit_s"])
++	nuit.flot.attendre(float(_regles["mine"]["repit_s"]))
+ 	var pan := _pan()
+ 	var ou := pan.global_position
+ 	for torche: Node3D in _torches_du_pan():
+@@ -149,7 +157,8 @@ func _faire_tomber_le_mur() -> void:
+ 	nuit.armee.avancer(float(_regles["mine"]["foule_m"]), 14.0)
+ 	for homme: Node3D in nuit.defenseurs:
+ 		homme.se_replier()
+-	nuit.noter("le mur tombe")
++	nuit.noter("le mur tombe : %s" % mine.pourquoi())
++	mine.finir()
+ 	nuit.son("mur_tombe", ou)
+ 
+ 
+@@ -161,16 +170,16 @@ func _poussiere(ou: Vector3) -> void:
+ 
+ # Les dernières secondes : le pan tremble et perd son mortier. C'est le moment de s'en écarter.
+ func _prevenir_de_la_chute(delta: float) -> void:
+-	var mine: Dictionary = _regles["mine"]
++	var la_mine: Dictionary = _regles["mine"]
+ 	var reste: float = chute_s() - nuit.heure
+-	if mur_tombe or reste > float(mine["annonce_s"]) or reste <= 0.0:
++	if mur_tombe or reste > float(la_mine["annonce_s"]) or reste <= 0.0:
+ 		return
+ 	if not _previent:
+ 		_previent = true
+ 		_grain_dans = 0.0
+ 		nuit.noter("le pan de la mine tremble, il tombe dans %.1f s" % reste)
+ 		nuit.son("mur_tremble", _pan().global_position)
+-	var force: float = 0.05 * (1.0 - 0.6 * reste / float(mine["annonce_s"]))
++	var force: float = 0.05 * (1.0 - 0.6 * reste / float(la_mine["annonce_s"]))
+ 	_pan().get_node("Modele").position = Vector3(sin(nuit.heure * 61.0), 0.0, sin(nuit.heure * 47.0)) * force
+ 	_grain_dans -= delta
+ 	if _grain_dans <= 0.0:
+@@ -185,48 +194,36 @@ func _ouvert() -> bool:
+ 	return mur_tombe or nuit.porte.est_tombee() or nuit.postes_pris() == nuit.postes.size()
+ 
+ 
+-# Par la brèche d'abord ; sinon par la porte tombée ; sinon par un poste pris.
+-func _faire_entrer() -> void:
++## Les premiers pas de celui qui entre, [param file] de -1 à 1 : ils sont trois de front. Par la
++## brèche, il grimpe les gravats ; par la porte, il passe la tour ; par le mur, il est déjà en haut.
++func passage(par: String, file: int) -> PackedVector3Array:
+ 	var hasard: RandomNumberGenerator = nuit.hasard
+-	if mur_tombe:
+-		var x: float = _pan().global_position.x + hasard.randf_range(-2.0, 2.0)
+-		var ennemi: CharacterBody3D = nuit.creer_un_soldat(Vector3(x, -4.0, -7.5), "par la brèche")
+-		ennemi.set_physics_process(false)  # les gravats le portent
+-		ennemi.rotation.y = 0.0
+-		ennemi._jouer(ennemi.anim_poursuite)
+-		_montent.append({"ennemi": ennemi, "de": ennemi.position, "par": Vector3(x, 0.75, -1.8), "vers": Vector3(x, 0.1, 3.4), "t": 0.0})
+-	elif nuit.porte.est_tombee():
+-		nuit.entrer_par_la_porte()
+-	else:
+-		var poste: Node3D = nuit.postes[hasard.randi() % nuit.postes.size()]
+-		nuit.envoyer(nuit.creer_un_soldat(poste.global_position + Vector3(0, 0.05, -0.7), "par le mur"), null)
+-
+-
+-func _faire_monter(delta: float) -> void:
+-	for m: Dictionary in _montent.duplicate():
+-		var ennemi = m["ennemi"]
+-		if not is_instance_valid(ennemi) or not ennemi.est_vivant():
+-			_montent.erase(m)
+-			continue
+-		m["t"] += delta / 3.2
+-		var t: float = m["t"]
+-		if t < 1.0:
+-			ennemi.position = m["de"].lerp(m["par"], t / 0.55) if t < 0.55 else m["par"].lerp(m["vers"], (t - 0.55) / 0.45)
+-			continue
+-		_montent.erase(m)
+-		ennemi.position = m["vers"]
+-		ennemi.poste = m["vers"]
+-		ennemi.set_physics_process(true)
+-		nuit.envoyer(ennemi, null)
+-		nuit.noter("un ennemi passe la brèche")
++	if par == "breche" and mur_tombe:
++		var x: float = _pan().global_position.x + file * 1.7 + hasard.randf_range(-0.5, 0.5)
++		return PackedVector3Array([Vector3(x, -4.0, -7.5), Vector3(x, 0.75, -1.8), Vector3(x, 0.1, 3.4)])
++	if nuit.porte.est_tombee():
++		var x: float = nuit.porte.position.x + file * 1.1 + hasard.randf_range(-0.2, 0.2)
++		return PackedVector3Array([Vector3(x, nuit.hauteur(x, -13.0), -13.0), Vector3(x, 0.1, -7.0), Vector3(x, 0.1, 3.0)])
++	var poste: Node3D = nuit.postes[hasard.randi() % nuit.postes.size()]
++	return PackedVector3Array([poste.global_position + Vector3(0, 0.05, -0.7), poste.global_position + Vector3(file, 0.05, 0.3)])
++
++
++## Vrai là où l'on ne passe pas de front : la grande porte, la herse et sa rampe.
++func etroit(ici: Vector3) -> bool:
++	return ici.z < 4.5 or ici.z > 41.0 and ici.z < 63.0 and absf(ici.x + 12.0) < 9.0
++
++
++## Vrai quand la herse n'arrête plus personne pour de bon.
++func herse_perdue() -> bool:
++	return herse.etat == Herse.Etat.ENFONCEE
+ 
+ 
+ ## Pour un essai : le mur est tombé, la herse aussi, ils sont devant et leur brute arrive.
+ func ouvrir_sur_la_herse() -> void:
+ 	_faire_tomber_le_mur()
+ 	herse.lacher()
+-	for i in 4:
+-		nuit.envoyer(nuit.creer_un_soldat(Vector3(-14.0 + i * 1.3, 0.1, 41.5), "devant la herse"), null)
++	for i in 16:
++		nuit.flot.ajouter(PackedVector3Array([Vector3(-16.0 + (i % 8) * 1.2, 0.1, 40.0 - (i / 8) * 1.6)]))
+ 	herse.appeler_la_brute(Vector3(-12.0, 0.1, 22.0))
+ 
+ 
+@@ -238,20 +235,43 @@ func entree() -> Vector3:
+ 
+ 
+ ## Ce qu'il lui reste à prendre, de l'endroit où il est.
+-func but(ennemi: Node3D) -> Node3D:
+-	if ennemi.global_position.z < 46.0:
++func but_de(ici: Vector3) -> Node3D:
++	if ici.z < 46.0:
+ 		if is_instance_valid(cible_barricade) and cible_barricade.est_debout():
+ 			return cible_barricade
+-		if herse.barre():
++		# Soulevée par la brute, elle les retient encore tous, simples compris, jusqu'à ce qu'elle
++		# cède (choix provisoire du 31/12 : une seule règle pour tous).
++		if herse.barre() or herse.soulevee():
+ 			return herse.cible
++	elif ici.z > 62.0:  # sur le parvis, ceux des nôtres qui le barrent d'abord
++		var homme := _homme_devant(ici)
++		if homme != null:
++			return homme.cible
+ 	return cible_salle
+ 
+ 
++# Le plus proche des nôtres qui se bat devant la salle, s'il n'a pas déjà trois ennemis sur lui.
++func _homme_devant(ici: Vector3) -> Node3D:
++	var choisi: Node3D = null
++	var loin := 9.0
++	for homme: Node3D in nuit.defenseurs:
++		if homme.etat in [homme.Etat.DEBOUT, homme.Etat.A_LA_SALLE] and homme.cible.est_debout() and homme.global_position.z > 60.0:
++			var a := homme.global_position.distance_to(ici)
++			if a < loin and nuit.flot.pres_de(homme.global_position, 1.9) < 3:
++				loin = a
++				choisi = homme
++	return choisi
++
++
+ # La herse a bougé : chacun revoit où il va.
+ func _revoir_les_buts() -> void:
+ 	for ennemi: CharacterBody3D in nuit.vivants():
+ 		if ennemi.marche != null and ennemi.is_physics_processing() and ennemi != herse.brute:
+-			ennemi.marche.viser(but(ennemi))
++			ennemi.marche.viser(but_de(ennemi.global_position))
++	nuit.flot.revoir()
++	if herse_perdue():
++		for homme: Node3D in nuit.defenseurs:
++			homme.se_replier()
+ 
+ 
+ ## Le seigneur draugr s'il est dans le jeu ; sinon son remplaçant (« sinon »).
+@@ -314,15 +334,21 @@ func depuis_l_aube() -> float:
+ func faire_lever_le_jour(delta: float) -> void:
+ 	if _aube == 0.0:
+ 		for i in nuit.defenseurs.size():
+-			nuit.defenseurs[i].voir_l_aube(_point(nuit.reglages["defenseurs"]["aube"]) + Vector3(i * 3.1, 0, 0.7 * (i % 2)))
++			nuit.defenseurs[i].voir_l_aube(_point(nuit.reglages["defenseurs"]["aube"]) + Vector3((i % 10) * 3.1, 0, 0.7 * (i % 2) + 1.6 * (i / 10)))
+ 	_aube += delta
+ 	if nuit.ciel != null:
+ 		var part := clampf(maxf(_aube / 22.0, nuit.charge.jour()), 0.0, 1.0)
+ 		nuit.ciel.aube(part)
+ 		nuit.armee.eclairer(part)
++		nuit.flot.eclairer(part)
+ 		nuit.traces.eclairer(part)
+ 		nuit.sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52).lerp(Color(0.85, 0.62, 0.45), part))
+ 	var restent: Array[CharacterBody3D] = nuit.vivants()
+-	# La débandade d'abord (charge.gd) : le jour n'achève que ceux qu'elle a laissés.
+-	if not restent.is_empty() and _aube > 2.0 and nuit.charge.fuite_finie() and fmod(_aube, 0.7) < delta:
+-		Mission.blesser(restent[0], 100000000, "aube", "la lumière du jour")
++	# La débandade d'abord (charge.gd) : le jour n'achève que ceux qu'elle a laissés, vrais et simples.
++	if _aube > 2.0 and nuit.charge.fuite_finie() and fmod(_aube, 0.7) < delta:
++		if not restent.is_empty():
++			Mission.blesser(restent[0], 100000000, "aube", "la lumière du jour")
++		for i in 3:
++			var simple: Variant = nuit.flot.le_plus_pres(nuit.heros().global_position, INF)
++			if simple != null:
++				nuit.flot.blesser(simple, 10.0, "l'aube", "la lumière du jour")
+diff --git a/scripts/horloge_du_monde.gd b/scripts/horloge_du_monde.gd
+index 0563893bc..7ea7dfafc 100644
+--- a/scripts/horloge_du_monde.gd
++++ b/scripts/horloge_du_monde.gd
+@@ -51,6 +51,10 @@ var tirage := RandomNumberGenerator.new()
+ var reglages: Dictionary
+ var memoire: Dictionary
+ 
++## id -> [au moins, au plus] : un autre système impose le temps d'une venue à la suivante,
++## à la place d'« entre_s » (le siège, siege_deux_temps.gd). Rien d'écrit avec la partie.
++var rythmes := {}
++
+ var _ordre: Array = []   # les identifiants, du plus important au moins important
+ var _raison := "?"       # la dernière écrite au journal
+ 
+@@ -312,7 +316,7 @@ func _faire_arriver(id: String) -> void:
+ 
+ 
+ func _au_sort(id: String) -> float:
+-	var entre: Array = reglages["evenements"][id]["entre_s"]
++	var entre: Array = rythmes.get(id, reglages["evenements"][id]["entre_s"])
+ 	return tirage.randf_range(entre[0], entre[1])
+ 
+ 
+diff --git a/scripts/main.gd b/scripts/main.gd
+index 430e224de..cd3b045f7 100644
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -245,6 +245,7 @@ func _ready() -> void:
+ 			add_child(load("res://scripts/etals_pilles.gd").new())
+ 	if Catalogue.systeme_actif("navire_fantome"):
+ 		add_child(load("res://scripts/navire/navire_fantome.gd").new())
++	load("res://scripts/siege_deux_temps/siege_deux_temps.gd").poser(self)  # le siège en deux temps : son seul point d'entrée
+ 	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
+ 		add_child(load("res://scripts/gobelin_voleur.gd").new())
+ 	if Catalogue.systeme_actif("gestes_boss"):
+diff --git a/scripts/mission.gd b/scripts/mission.gd
+index 87cc67c87..f2b0ff5f7 100644
+--- a/scripts/mission.gd
++++ b/scripts/mission.gd
+@@ -15,6 +15,7 @@ extends RefCounted
+ ## Réglages : data/missions.json ; "repere_m" et "rancune_s" peuvent changer par ennemi.
+ 
+ const Bulle := preload("res://scripts/bulle_monde.gd")
++const Voisinage := preload("res://scripts/voisinage.gd")
+ const DONNEES := "res://scripts/bdd/data/missions.json"
+ const PAS := 0.8      # m : sans avoir bougé d'autant, il n'a pas avancé, même sur un chemin plus court
+ const DETOUR := 3.0   # m de plus à marcher : il a pris un autre chemin
+@@ -25,11 +26,15 @@ static var _lus := {}
+ var cible: Node3D
+ ## Où aller quand la cible n'est plus là : Callable(ennemi) -> CibleDeMission ou null.
+ var suivante := Callable()
++## (ennemi) -> bool : faux, il laisse le héros aux autres et reste à sa cible, même tout près.
++## Un coup du héros le détourne quand même. Vide : il peut toujours.
++var peut_poursuivre := Callable()
+ ## Sa vitesse quand il poursuit le héros (m/s).
+ var course := 0.0
+ ## Secondes passées sans se rapprocher de sa cible.
+ var coince := 0.0
+-## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent.
++## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent, sauf si ses
++## réglages ont « serre_m », la distance qu'il garde en marchant.
+ var ecart := Vector3.ZERO
+ var reglages: Dictionary
+ 
+@@ -114,6 +119,8 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
+ 	else:
+ 		var distance := Bulle.distance_a_plat(_ennemi.global_position, heros.global_position)
+ 		var pres := distance <= float(reglages["repere_m"])
++		if pres and not _poursuit and peut_poursuivre.is_valid() and not peut_poursuivre.call(_ennemi):
++			pres = false
+ 		_poursuit = pres or _rancune > 0.0 or _poursuit and distance <= float(reglages["lache_m"])
+ 	if _poursuit and not (_lourd() and _impact_dans >= 0.0):
+ 		_laisser_le_coup()
+@@ -121,6 +128,8 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
+ 		return false
+ 	_compter_l_arret(delta)
+ 	_frapper(delta)
++	if reglages.has("serre_m"):
++		ecart = Voisinage.poussee(_ennemi, minf(float(reglages["serre_m"]), Voisinage.CASE)).limit_length(1.0) * course * 0.4
+ 	return cible != null  # son propre coup a pu détruire la dernière
+ 
+ 
+diff --git a/scripts/test_grand_siege.gd b/scripts/test_grand_siege.gd
+index 43e4614e8..78e62c22e 100644
+--- a/scripts/test_grand_siege.gd
++++ b/scripts/test_grand_siege.gd
+@@ -170,7 +170,7 @@ func _tester_une_echelle() -> void:
+ 	_poser(poste.global_position + Vector3(0, 0.05, -0.3))
+ 	await _images(3)
+ 	var zone: Node = poste.get_child(poste.get_child_count() - 1).get_node("ZoneACliquer")
+-	_verifier(zone.a_portee() and poste.grimpent() == 1, "un ennemi dessus, personne en haut : « %s »" % zone.invite())
++	_verifier(zone.a_portee() and poste.grimpent() >= 1, "des ennemis dessus, personne en haut : « %s »" % zone.invite())
+ 	_verifier(zone.clic_droit(), "le clic droit commence")
+ 	await _images(30)
+ 	_verifier(poste.echelle == poste.Echelle.POSEE, "il faut le temps de pousser")
+@@ -183,10 +183,14 @@ func _tester_une_echelle() -> void:
+ 	await _images(roundi(60 * 17.5))
+ 	_verifier(_nuit.vivants().size() == 1 and not poste.renversable(), "un ennemi en haut : elle ne se renverse plus")
+ 	_poser(Vector3(0, 0.05, 40))
++	poste._a_venir = 200  # le flot ne s'arrête pas ; seize, les nôtres les abattent tous à présent
+ 	var debut: float = _nuit.heure
+-	while not poste.est_pris and _nuit.heure < debut + 60.0:
++	while not poste.est_pris and _nuit.heure < debut + 120.0:
+ 		await _images(10)
+-	_verifier(poste.est_pris, "poste abandonné : son feu s'éteint après %.0f s" % (_nuit.heure - debut))
++	_verifier(poste.est_pris, "poste abandonné, le flot y monte : son feu s'éteint après %.0f s" % (_nuit.heure - debut))
++	if not poste.est_pris:
++		print("   le feu à %d sur %d ; des nôtres debout : %d sur %d ; ennemis en haut : %d ; encore à monter : %d ; vrais : %d" % [poste.cible.pv, poste.cible.pv_max,
++			poste.defenseurs.filter(func(h: Node3D) -> bool: return h.debout()).size(), poste.defenseurs.size(), poste.ennemis_en_haut(), poste._a_venir, _nuit.vivants().size()])
+ 	_nuit.recommencer()
+ 
+ 
+@@ -194,7 +198,10 @@ func _tester_une_echelle() -> void:
+ func _tester_les_defenseurs() -> void:
+ 	print("-- Les défenseurs --")
+ 	var poste: Node3D = _nuit.postes[1]
+-	_verifier(_nuit.defenseurs.size() == 6 and poste.defenseurs.size() == 2, "deux par poste, %d en tout" % _nuit.defenseurs.size())
++	var regles_d: Dictionary = _nuit.reglages["defenseurs"]
++	var par_poste: int = regles_d["places"].size() + regles_d["archers"].size()
++	var en_tout: int = par_poste * _nuit.postes.size() + regles_d["porte"].size() + regles_d["reserve"].size()
++	_verifier(_nuit.defenseurs.size() == en_tout and poste.defenseurs.size() == par_poste, "%d par poste, %d en tout" % [poste.defenseurs.size(), _nuit.defenseurs.size()])
+ 	await _images(3)
+ 	var main: float = poste.defenseurs[0]._main.global_position.y - poste.global_position.y
+ 	var os: Skeleton3D = poste.defenseurs[0]._corps.find_children("*", "Skeleton3D", true, false)[0]
+@@ -207,15 +214,19 @@ func _tester_les_defenseurs() -> void:
+ 	_nuit._passer(_nuit.Acte.ECHELLES)
+ 	_nuit._attente_echelle = 1000.0
+ 	_poser(Vector3(0, 0.05, 40))
+-	poste.dresser(1)
++	poste.dresser(16)
+ 	var debut: float = _nuit.heure
+ 	var homme: Node3D = null
+-	while homme == null and _nuit.heure < debut + 60.0:
++	while homme == null and _nuit.heure < debut + 90.0:
+ 		await _images(5)
+ 		for h: Node3D in poste.defenseurs:
+ 			if not h.debout():
+ 				homme = h
+ 	_verifier(homme != null and poste.cible.pv == poste.cible.pv_max, "l'ennemi s'en prend à eux avant le feu : un homme à terre après %.0f s" % (_nuit.heure - debut))
++	if homme == null:
++		_nuit.recommencer()
++		return
++	poste.renverser()
+ 	for ennemi in _nuit.vivants():
+ 		ennemi.subir_degats(100000000)
+ 	_poser(homme.global_position + Vector3(0.6, 0.05, 0))
+@@ -234,14 +245,16 @@ func _tester_les_defenseurs() -> void:
+ 	var saut := 0
+ 	for i in 60 * 38:
+ 		await _images(1)
+-		for h: Node3D in _nuit.defenseurs:
++		for h: Node3D in _nuit.defenseurs.slice(0, par_poste * _nuit.postes.size()):
+ 			en_l_air[h] = en_l_air.get(h, 0) + 1 if h.etat == h.Etat.COURT and _au_dessus_du_sol(h) > 0.3 else 0
+ 			saut = maxi(saut, en_l_air[h])
+ 	_verifier(saut <= 12, "ils courent les pieds au sol ; la rambarde sautée, ils retombent en %.2f s" % (saut / 60.0))
+ 	_verifier(_trace("le pan de la mine tremble") == 1, "le pan qui va tomber tremble d'abord")
+ 	var arrives: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.A_LA_SALLE).size()
+-	_verifier(arrives == 5 and _nuit.suite.cible_salle.pv_max == avant + 5 * int(_nuit.reglages["defenseurs"]["salle_vie_chacun"]),
+-		"le mur tombé, les cinq debout ont couru à la grande salle : sa porte tient mieux")
++	# Les lances des postes, moins celui qu'on a abattu, et ceux de la grande porte.
++	var attendus: int = regles_d["places"].size() * _nuit.postes.size() - 1 + regles_d["porte"].size()
++	_verifier(arrives == attendus and _nuit.suite.cible_salle.pv_max == avant + attendus * int(regles_d["salle_vie_chacun"]),
++		"le mur tombé, les %d debout ont couru à la grande salle : sa porte tient mieux (%d arrivés)" % [attendus, arrives])
+ 	_nuit.recommencer()
+ 
+ 
+@@ -258,7 +271,7 @@ func _tester_la_charge() -> void:
+ 	_poser(Vector3(-20, 7.05, 60))
+ 	_nuit.heure = 402.5
+ 	_nuit._passer(_nuit.Acte.MINE)
+-	_nuit.suite._entree_dans = 100000.0
++	_nuit.flot.attendre(100000.0)
+ 	await _images(60 * 3)
+ 	_nuit.heure = _nuit.suite.aube_s() - 60.0
+ 	await _images(60 * 20)
+@@ -374,7 +387,7 @@ func _tester_le_belier() -> void:
+ 	_verifier(arrivee > 28.0 and arrivee < 36.0, "il met %.0f s à monter la chaussée" % arrivee)
+ 	_verifier(_nuit.porte.est_tombee() and _trace("un étai casse") >= 2, "deux étais puis huit planches : la porte tombe à %d:%02d" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+ 	await _images(60 * 20)
+-	_verifier(_nuit.vivants().size() >= 3, "ils entrent : %d dans la place" % _nuit.vivants().size())
++	_verifier(_nuit.flot.nombre() >= 8, "ils entrent : %d dans la place" % _nuit.flot.nombre())
+ 	_nuit.recommencer()
+ 
+ 
+@@ -391,12 +404,11 @@ func _tester_le_repli() -> void:
+ 	root.get_node("Joueur").personnage.restaurer_tout()
+ 	_poser(Vector3(20, 7.05, 66))
+ 	await _images(60 * 14)
+-	_verifier(_trace("un ennemi passe la brèche") >= 1, "ils entrent par la brèche")
++	_verifier(_trace("une vague entre par la brèche") >= 1, "ils entrent par la brèche")
+ 	_nuit.suite.herse.lacher()
+ 	await _images(60 * 25)
+-	var dehors: int = _nuit.vivants().filter(func(e: Node3D) -> bool: return e.global_position.z < 46.0).size()
+-	# Une place reste gardée pour sa brute (nuit.gd, place_libre) : moins de monde devant.
+-	_verifier(dehors >= 1 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
++	var dehors: int = _nuit.flot.pres_de(Vector3(-12, 0, 42), 6.0)
++	_verifier(dehors >= 3 and _nuit.suite.herse.cible.pv < _nuit.suite.herse.cible.pv_max, "%d ennemis s'arrêtent à la herse et la frappent" % dehors)
+ 	var debut: float = _nuit.heure
+ 	while _nuit.en_cours() and _nuit.heure < debut + 240.0:
+ 		await _images(20)
+@@ -437,11 +449,16 @@ func _tester_le_pilote() -> void:
+ 	_poser(Vector3(0, 0.05, 24))
+ 	await _derouler(HABILE)
+ 	_verifier(_fin == [true], "il tient jusqu'à l'aube (%d:%02d)" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
++	if _fin != [true]:  # de quoi comprendre : la fin de la nuit, sans les flèches
++		var recit := Array(_nuit.histoire).filter(func(l: String) -> bool: return not "flèche" in l and not "tire sur" in l)
++		for ligne: String in recit.slice(maxi(recit.size() - 25, 0)):
++			print("        " + ligne)
+ 	_verifier(_nuit.traces.visibles > 500, "la nuit a laissé ses traces : %d flèches, armes et corps" % _nuit.traces.visibles)
+ 	await _images(60 * 25)
+ 	var au_bord: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.DEBOUT and h.global_position.z > 45.0).size()
+ 	_verifier(au_bord >= 1, "à l'aube, %d des nôtres sont debout au bord du second mur" % au_bord)
+-	_verifier(_nuit.plus_grand_nombre <= 5, "jamais plus de cinq ennemis debout (%d)" % _nuit.plus_grand_nombre)
++	var au_plus := int(_nuit.reglages["flot"]["dedans_max"]) + 4  # leur chef, une brute et deux grimpeurs entrent quand même
++	_verifier(_nuit.plus_grand_nombre <= au_plus, "jamais plus de %d ennemis dans la place (%d)" % [au_plus, _nuit.plus_grand_nombre])
+ 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
+ 	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "un cor, loin", "la charge brise l'armée", "l'aube"]:
+ 		_verifier(_trace(morceau) > 0, "journal : « %s »" % morceau)
+diff --git a/scripts/test_grand_siege_combat.gd b/scripts/test_grand_siege_combat.gd
+index 105db6746..36386d2fa 100644
+--- a/scripts/test_grand_siege_combat.gd
++++ b/scripts/test_grand_siege_combat.gd
+@@ -134,8 +134,9 @@ func _doser(r: Dictionary) -> void:
+ 				r["coups"]["ordinaire_part"] = valeur
+ 			"tours":
+ 				r["coups"]["tours_s"] = r["coups"]["tours_s"].map(func(s: float) -> float: return s * valeur)
+-			"entrent":
+-				r["suite"]["entrent_s"] = valeur
++			"entrent":  # une vague toutes les tant de secondes, par la brèche comme par la porte
++				for par: String in ["breche", "porte"]:
++					r["flot"][par]["toutes_les_s"] = valeur
+ 			"potions":
+ 				r["heros"]["objets"]["potion_vie"] = int(valeur)
+ 			"grimpe":
+diff --git a/scripts/test_horloge_du_monde.gd b/scripts/test_horloge_du_monde.gd
+index 9c73b7c7b..619cf4e50 100644
+--- a/scripts/test_horloge_du_monde.gd
++++ b/scripts/test_horloge_du_monde.gd
+@@ -75,6 +75,7 @@ func _quitter() -> void:
+ 
+ func _rouvrir() -> void:
+ 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
++	Catalogue.forcer_systeme("siege_deux_temps", false)  # les vagues ordinaires ; celles du siège : test_siege_deux_temps.gd
+ 	root.get_node("Sauvegarde").chemin = CHEMIN
+ 	root.get_node("Sauvegarde").demarrer()
+ 	await _ouvrir()
+diff --git a/scripts/test_plus_de_cartoon.gd b/scripts/test_plus_de_cartoon.gd
+index 1116b10b8..c89c34e49 100644
+--- a/scripts/test_plus_de_cartoon.gd
++++ b/scripts/test_plus_de_cartoon.gd
+@@ -50,6 +50,7 @@ func _lancer() -> void:
+ 		if nom == "essai":
+ 			await _poser_les_objets(nom)
+ 			await _faire_venir_les_ennemis(nom)
++			await _faire_venir_les_mercenaires(nom)
+ 	_verifier(not "/kaykit/" in FileAccess.get_file_as_string("res://scenes/tour_du_dome.tscn"),
+ 		"les tours du dôme n'ont plus aucune pièce ancienne dans leur scène, torches comprises")
+ 	for chemin: String in EXCEPTIONS:
+@@ -125,6 +126,18 @@ func _faire_venir_les_ennemis(carte: String) -> void:
+ 	_juger(trouves, carte + ", ennemis et habitants")
+ 
+ 
++# Les mercenaires du siège et leur recruteur ne sont là qu'une fois le siège commencé et le
++# groupe payé : /siege mercenaires fait les deux.
++func _faire_venir_les_mercenaires(carte: String) -> void:
++	var siege := current_scene.get_tree().get_first_node_in_group(&"siege_deux_temps")
++	if siege == null:
++		return
++	siege.commande(PackedStringArray(["mercenaires"]))
++	await _images(30)
++	_verifier(siege.compagnie.debout().size() == 5, "%s : cinq mercenaires et leur recruteur" % carte)
++	_juger(Anciens.chercher(siege), carte + ", mercenaires du siège")
++
++
+ func _juger(trouves: Dictionary, ou: String) -> void:
+ 	var refuses := []
+ 	for chemin: String in trouves:
+diff --git a/scripts/test_siege_outils.gd b/scripts/test_siege_outils.gd
+index 4cb111172..6b1167608 100644
+--- a/scripts/test_siege_outils.gd
++++ b/scripts/test_siege_outils.gd
+@@ -108,9 +108,12 @@ func _lancer() -> void:
+ 	await _images(60 * 20)
+ 	_verifier(not nuit.vivants().is_empty(), "témoin : des ennemis sont là")
+ 	current_scene.get_node("Player").global_position = nuit.vivants()[0].global_position + Vector3(0.5, 0, 0.5)
++	var la: Array = nuit.vivants().duplicate()
++	nuit.flot.ajouter(PackedVector3Array([la[0].global_position + Vector3(2.0, 0, 0)]))
+ 	chat.lancer("/kill", "test")
+-	await _images(30)
+-	_verifier(nuit.vivants().is_empty() and nuit.en_cours(), "/kill les abat, la nuit continue")
++	_verifier(nuit.flot.debout().is_empty(), "/kill abat aussi la foule simple")
++	await _images(30)  # d'autres montent déjà
++	_verifier(la.all(func(e: Variant) -> bool: return not is_instance_valid(e) or not e.est_vivant()) and nuit.en_cours(), "/kill les abat, la nuit continue")
+ 
+ 	print("-- F1 et les fenêtres --")
+ 	var f1: Node = current_scene.get_node("PanneauF1")
+diff --git a/scripts/vague_seule.gd b/scripts/vague_seule.gd
+index bd30bc340..17218b048 100644
+--- a/scripts/vague_seule.gd
++++ b/scripts/vague_seule.gd
+@@ -35,6 +35,8 @@ const SERRE_M := 1.6       # entre deux ennemis devant le même mur
+ var reglages: Dictionary
+ ## Vrai quand ses ennemis sont en scène, faux quand elle n'est qu'une liste.
+ var presente := false
++## Les intentions qu'un autre système interdit pour un temps (le siège, siege_deux_temps.gd).
++var intentions_ecartees: Array = []
+ 
+ var _vagues: Node3D
+ var _horloge: Node
+@@ -122,9 +124,11 @@ func _preparer(rang: int) -> void:
+ func _une_intention(rang: int) -> String:
+ 	var intentions: Dictionary = reglages["intentions"]
+ 	var choix := intentions.keys().filter(func(nom: String) -> bool:
+-		return nom != _garde.get("intention", "") and rang >= int(intentions[nom]["des_la"]) \
++		return nom != _garde.get("intention", "") and rang >= int(intentions[nom]["des_la"]) and not nom in intentions_ecartees \
+ 			and not (_horloge.appele(ID) and float(intentions[nom]["troupe"]) == 0.0))  # un essai montre une troupe
+ 	if choix.is_empty():  # une seule possible à cette venue
++		choix = intentions.keys().filter(func(nom: String) -> bool: return not nom in intentions_ecartees).slice(0, 1)
++	if choix.is_empty():
+ 		choix = [intentions.keys()[0]]
+ 	return choix[_horloge.tirage.rand_weighted(PackedFloat32Array(choix.map(
+ 		func(nom: String) -> float: return intentions[nom]["part"])))]
+@@ -286,7 +290,7 @@ func _physics_process(delta: float) -> void:
+ 		_sortir_de_scene()
+ 		return
+ 	for ennemi: Node3D in _vagues.ennemis_vivants():
+-		if not is_instance_valid(ennemi) or ennemi.marche == null:
++		if not is_instance_valid(ennemi) or not ennemi.marche is Marche:  # détourné un moment (compagnie.gd)
+ 			continue
+ 		if _repart and ennemi.marche.arrive():
+ 			_vagues.laisser_partir(ennemi)
+@@ -309,7 +313,7 @@ func _sur_pas(secondes: float) -> void:
+ 		if not _repart and depuis > float(reglages["duree_max_s"]):
+ 			_s_en_aller("elle est là depuis trop longtemps")
+ 		elif not _repart and _vagues.ennemis_vivants().any(func(e: Variant) -> bool:
+-				return is_instance_valid(e) and e.marche != null and e.marche.arrive()):
++				return is_instance_valid(e) and e.marche is Marche and e.marche.arrive()):
+ 			_frapper(secondes)
+ 		return
+ 	if _heros_pres(0.0):
+@@ -341,7 +345,7 @@ func _s_en_aller(pourquoi: String) -> void:
+ 	_repart = true
+ 	_garde["repart"] = true
+ 	for ennemi: Variant in _vagues.ennemis_vivants():
+-		if is_instance_valid(ennemi) and ennemi.marche != null:
++		if is_instance_valid(ennemi) and ennemi.marche is Marche:
+ 			ennemi.marche.repart = true
+ 
+ 

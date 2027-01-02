@@ -43,3 +43,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scenes/siege_deux_temps/mercenaire.tscn`, `scripts/bdd/data/fiches_essais/siege_deux_temps.json`, `scripts/bdd/data/siege_deux_temps.json`, `scripts/grand_siege/archer.gd`, `scripts/grand_siege/fleches.gd`, `scripts/grand_siege/flot.gd`, `scripts/grand_siege/pose_d_archer.gd`, `scripts/grand_siege/soldat_simple.gdshader`, `scripts/siege_deux_temps/LISEZMOI.md`, `scripts/siege_deux_temps/arrivee_gorge.gd`, `scripts/siege_deux_temps/compagnie.gd`, `scripts/siege_deux_temps/mercenaire.gd`, `scripts/siege_deux_temps/siege_deux_temps.gd`, `scripts/test_flot_du_siege.gd` et 6 autres.
 - **Changements** : `reserve/changements/mine-du-siege-c39.patch` (1464 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## siege-renforts-2
+- **Quoi** : siège : les deux temps, le flot, la mine et de vrais soldats réunis ; pas fini.
+- **D'où** : `chantier-siege-renforts-2`, commit 46e73c3d18c59114b29fdd843c42c16ade510d5a.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `reserve/autres-versions/chantier-siege-renforts-2/scripts/grand_siege/archer.gd`, `reserve/autres-versions/chantier-siege-renforts-2/scripts/grand_siege/flot.gd`, `reserve/autres-versions/chantier-siege-renforts-2/scripts/grand_siege/soldat_simple.gdshader`, `reserve/autres-versions/chantier-siege-renforts-2/scripts/test_flot_du_siege.gd`, `scripts/test_herse_retient.gd`, `scripts/test_soldats_du_siege.gd`.
+- **Changements** : `reserve/changements/siege-renforts-2.patch` (1777 lignes). À relire et reposer à la main, pas à appliquer tel quel.
