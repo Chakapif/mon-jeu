@@ -1,0 +1,61 @@
+{
+ "_": "AELDRIC, le premier chevalier en armure pris dans la galerie (30/12, 23 h 26) : un chevalier de l'armée du vieux roi, le premier qui paraît au son du cor dans la dernière charge. Choix provisoire.",
+ "source": "$BANQUE/014865ad708d0db8/aeldric__the_silver_oathblade.zip",
+ "auteur": "Atahan3D",
+ "licence": "CC-BY 4.0",
+ "lien": "https://sketchfab.com/3d-models/aeldric-the-silver-oathblade-9225975259e34b7eb19108e4ee9bef71", "sortie": "assets/creatures/chevaliers-armure/aeldric.glb",
+ "hauteur": 1.9,
+ "tour": 0,
+ "triangles": 20000,
+ "image": 1024,
+ "sans": [
+  {
+   "os": [
+    "upperarm",
+    "lowerarm",
+    "hand"
+   ],
+   "boite": [
+    -0.5,
+    0.5,
+    0.0,
+    0.43,
+    -0.5,
+    0.5
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "os": "hand.r",
+   "boite": [
+    -0.24,
+    -0.165,
+    0.0,
+    0.45,
+    -0.02,
+    0.2
+   ]
+  }
+ ],
+ "ecart": -8,
+ "_fixes": "L'épée est soudée à la main droite (de y 0 à 0,44, x -0,24 à -0,165) : elle suit la main seule. Sous 0,43, les bras ne tirent plus les tassettes.",
+ "articulations": {
+  "lowerarm": [
+   0.16,
+   0.645,
+   -0.025
+  ],
+  "hand": [
+   0.19,
+   0.505,
+   -0.035
+  ],
+  "doigts": [
+   0.2,
+   0.455,
+   -0.04
+  ]
+ },
+ "_articulations": "Bras pendants : la main est plus bas que ce que devine la chaîne (gantelet de 0,44 à 0,52)."
+}

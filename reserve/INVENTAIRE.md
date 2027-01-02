@@ -119,3 +119,14 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-poseur-2-carcasse-2`, commit f3eafdeb8c115ad57fd0028aca396f51cc3dd8f6.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/poseur-2-carcasse-2.patch` (71 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## poseur-5-chevaliers-2
+- **Quoi** : Aeldric, chevalier en armure, garde la porte.
+- **D'où** : `chantier-poseur-5-chevaliers-2`, commit fe085afe62a6625d31ff412d8205dc983ffe5c4f.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/creatures/chevaliers-armure/License.txt`, `assets/creatures/chevaliers-armure/aeldric.glb`, `outils/chevaliers/fiches/aeldric.json`, `scenes/chevaliers_armure/aeldric.tscn`, `scenes/chevaliers_armure/chevalier_maudit.tscn`, `scenes/chevaliers_armure/gardes_de_la_porte.tscn`, `scripts/bdd/data/fiches_essais/gardes_de_la_porte.json`, `scripts/bdd/data/gardes_de_la_porte.json`, `scripts/chevaliers_armure/chevalier_en_armure.gd`, `scripts/chevaliers_armure/gardes_de_la_porte.gd`, `scripts/test_chevaliers_en_armure.gd`.
+- **Changements** : `reserve/changements/poseur-5-chevaliers-2.patch` (182 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - 1. aeldric.glb : « AELDRIC // The Silver Oathblade », par Atahan3D.
+  - https://sketchfab.com/3d-models/aeldric-the-silver-oathblade-9225975259e34b7eb19108e4ee9bef71
+  - Crédit obligatoire, aussi dans le jeu distribué. Modèle modifié : allégé de 2 millions à 20 000 triangles, images réduites à 1024, morceaux réunis, os et gestes de KayKit (CC0) recopiés sur ses os, épée tenue par la main droite, morts posées au sol, version simple ajoutée pour le lointain (outils/chevaliers/chaine.py, fiche outils/chevaliers/fiches/aeldric.json).

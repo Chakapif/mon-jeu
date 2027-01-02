@@ -1,0 +1,15 @@
+{
+	"id": "gardes_de_la_porte",
+	"nom": "Chevaliers à la grande porte",
+	"description": "Deux chevaliers différents gardent la grande porte du château, tournés vers le chemin : AELDRIC, en armure d'argent, et le chevalier massif. Ce sont des figures : ils respirent, ne se battent pas, et on ne les traverse pas.",
+	"ou": "Dehors, à côté de la grande porte du château.",
+	"lieu": [56, 0.5, -12],
+	"f1": "decor/chateau",
+	"comment": "Arriver par le chemin devant la grande porte : un de chaque côté du passage.",
+	"reglages": ["scripts/bdd/data/gardes_de_la_porte.json"],
+	"etat": "jouable",
+	"trace": "\\[chevaliers\\] garde posé à la porte",
+	"passer_au_jeu": "Ajouter \"jeu\" à \"gardes_de_la_porte\" dans scripts/bdd/data/systemes_reserves.json, mettre \"gardes_de_la_porte\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis poser scenes/chevaliers_armure/gardes_de_la_porte.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn.",
+	"noeud": "GardesDeLaPorte",
+	"systeme": "gardes_de_la_porte"
+}

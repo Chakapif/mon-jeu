@@ -1,0 +1,9 @@
+{
+	"_": "Système « gardes_de_la_porte », carte d'essai seulement (scripts/chevaliers_armure/gardes_de_la_porte.gd). CHOIX PROVISOIRES. Des chevaliers en armure debout de part et d'autre de la grande porte du château, dehors, tournés vers le chemin. porte : le nœud de la porte, depuis la scène principale. Chaque garde : sa scène (scenes/chevaliers_armure/), cote (+1 : à droite de la porte vue de dehors, -1 : à gauche), de_cote_m (depuis le milieu du passage), devant_m (devant le mur), geste (en boucle ; « Garde » : AELDRIC immobile dans la pose de son auteur, l'épée en main). Sa hauteur est mesurée sur le sol, sous lui, au moment de la pose. Deux gardes côte à côte ne sont jamais le même chevalier : AELDRIC et le chevalier massif déjà choisi (#1027), en attendant le second chevalier en armure.",
+	"porte": "Chateau/Porte_Ouest",
+	"sol_depuis_m": 12.0,
+	"gardes": [
+		{"scene": "res://scenes/chevaliers_armure/aeldric.tscn", "cote": 1, "de_cote_m": 3.4, "devant_m": 2.2, "geste": "Garde"},
+		{"scene": "res://scenes/chevaliers_armure/chevalier_maudit.tscn", "cote": -1, "de_cote_m": 3.4, "devant_m": 2.2, "geste": "Idle"}
+	]
+}
