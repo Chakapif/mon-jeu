@@ -1,0 +1,59 @@
+diff --git a/scripts/bdd/data/pnjs.json b/scripts/bdd/data/pnjs.json
+index d758b18bb..cff91db36 100644
+--- a/scripts/bdd/data/pnjs.json
++++ b/scripts/bdd/data/pnjs.json
+@@ -301,7 +301,8 @@
+ 			"recul_m": 3.0,
+ 			"chaleur_m": 1.4,
+ 			"chaleur_delai_s": 1.0,
+-			"chaleur_part_par_s": 0.03
++			"chaleur_part_par_s": 0.03,
++			"se_penche": {"hauteur_m": 3.2, "devant_m": 2.2, "duree_s": 0.5, "os": {"spine": 40.0, "chest": 35.0, "head": -25.0}}
+ 		}
+ 	},
+ 	{
+diff --git a/scripts/bdd/schemas/pnjs.schema.json b/scripts/bdd/schemas/pnjs.schema.json
+index 3e56f5410..45f0081d6 100644
+--- a/scripts/bdd/schemas/pnjs.schema.json
++++ b/scripts/bdd/schemas/pnjs.schema.json
+@@ -859,6 +859,30 @@
+      },
+      "chaleur_part_par_s": {
+       "type": "number"
++     },
++     "se_penche": {
++      "type": "object",
++      "properties": {
++       "hauteur_m": {
++        "type": "number"
++       },
++       "devant_m": {
++        "type": "number"
++       },
++       "duree_s": {
++        "type": "number"
++       },
++       "os": {
++        "type": "object"
++       }
++      },
++      "additionalProperties": false,
++      "required": [
++       "hauteur_m",
++       "devant_m",
++       "duree_s",
++       "os"
++      ]
+      }
+     },
+     "additionalProperties": false,
+@@ -872,7 +896,8 @@
+      "recul_m",
+      "chaleur_m",
+      "chaleur_delai_s",
+-     "chaleur_part_par_s"
++     "chaleur_part_par_s",
++     "se_penche"
+     ]
+    }
+   },
