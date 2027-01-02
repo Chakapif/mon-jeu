@@ -4380,7 +4380,8 @@ Au fond de la grande salle, dans l'axe des portes : un trône de pierre sur son 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Modèle du roi | res://assets/osric/osric.glb | res://assets/osric/osric.glb | `scripts/bdd/data/essai/osric.json` |
-| Place du roi dans la salle (m) | [0.0, 1.99, -5.01] | [0.0, 1.99, -5.01] | `scripts/bdd/data/essai/osric.json` |
+| Place du roi dans la salle (m) | [0.0, 2.106, -4.94] | [0.0, 2.106, -4.94] | `scripts/bdd/data/essai/osric.json` |
+| Sa taille (1 : 1,90 m debout) | 1.2 | 1.2 | `scripts/bdd/data/essai/osric.json` |
 | Son geste (assis, debout) | assis | assis | `scripts/bdd/data/essai/osric.json` |
 | Vers où il regarde (degrés) | 0 | 0 | `scripts/bdd/data/essai/osric.json` |
 
