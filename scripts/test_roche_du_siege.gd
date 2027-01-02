@@ -8,7 +8,8 @@ extends "res://scripts/test_grand_siege.gd"
 ## trouve quand même. Le vrai héros, les vraies touches. Sa partie n'est pas écrite. Code 1 si échec.
 
 const PASSAGE := Vector3(34.4, 7.0, 51.5)
-const ENTRE_A := 50.6  # au-delà de ce z, entre ces deux roches, il est dedans
+const ENTRE_A := 50.6  # au-delà de ce z, au niveau de la cour, entre ces deux roches, il est dedans
+const POINTE := Vector3(34.3, 9.95, 51.5)  # en sautant contre la falaise, on peut monter là
 const DEDANS := [Vector3(34, 7.6, 56), Vector3(36, 7.4, 53), Vector3(34, 7.4, 51.2), Vector3(33.0, 7.9, 64.8), Vector3(36, 7.4, 69), Vector3(40, 30, 66)]
 
 
@@ -29,17 +30,23 @@ func _tout() -> void:
 	for de: Vector3 in [Vector3(34.3, 7.3, 48.4), Vector3(32.0, 7.3, 48.4), Vector3(30.0, 7.3, 49.0)]:
 		for saute in [false, true]:
 			await _pousser(de, PASSAGE, 3.0, saute)
-			_verifier(_heros.global_position.z < ENTRE_A, "de %s, %s : il reste dans la cour (%s)" % [
+			_verifier(_heros.global_position.z < ENTRE_A or _heros.global_position.y > 9.0, "de %s, %s : il n'entre pas dans la roche (%s)" % [
 				de, "en sautant" if saute else "en courant", _heros.global_position.snappedf(0.1)])
 	# Tout le long de la falaise, collé contre elle : jamais pris pour quelqu'un qui est dedans.
 	for z in range(50, 76, 2):
 		await _pousser(Vector3(27.0, 7.3, z), Vector3(40.0, 7.0, z), 2.0, z % 4 == 0)
 	_verifier(_lignes.is_empty(), "contre la falaise, dans la cour, personne n'est ramené %s" % [_lignes])
+	# Perché sur la pointe : il en redescend de tous les côtés, tout seul ou ramené.
+	for i in 8:
+		await _pousser(POINTE, POINTE + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8) * 30.0, 3.0, true)
+		await _images(200)
+		var la := _heros.global_position
+		_verifier(la.y < 9.0 and (la.z < ENTRE_A or la.x < 33.5), "de la pointe, vers %d° : revenu dans la cour (%s)" % [i * 45, la.snappedf(0.1)])
 	for ou: Vector3 in DEDANS:
 		_lignes.clear()
 		_heros.global_position = ou
 		_heros.velocity = Vector3.ZERO
-		await _images(180)
+		await _images(360)
 		var ici := _heros.global_position
 		_verifier(ici.z < 49.6 and ici.x < 34.0 and absf(ici.y - 7.0) < 0.3 and _lignes.size() == 1,
 			"posé dans la roche, en %s : ramené une fois dans la cour (%s)" % [ou, ici.snappedf(0.1)])

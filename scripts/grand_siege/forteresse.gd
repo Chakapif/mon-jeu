@@ -58,10 +58,9 @@ func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: floa
 
 
 # Un creux derrière une falaise, où rien ne se voit et d'où l'on ne sort presque jamais : une paroi
-# invisible ferme son entrée, et ce qui s'y trouve quand même (tombé de haut) revient dans la cour.
-# La paroi a le calque des créneaux : ni la vue, ni les flèches, ni les sorts ne s'y arrêtent.
+# invisible ferme son entrée, du même calque que la roche qu'elle prolonge, et ce qui reste quand même
+# dans le creux (tombé de haut) revient dans la cour. Pas decoincer.gd : on y marche, on n'y est pas coincé.
 func _fermer_un_creux(c: Dictionary) -> void:
-	var haut := float(c["haut"]) - float(c["bas"])
 	var milieu := (float(c["haut"]) + float(c["bas"])) / 2.0
 	var a := Vector3(c["entree"][0], milieu, c["entree"][1])
 	var b := Vector3(c["entree"][2], milieu, c["entree"][3])
@@ -71,7 +70,7 @@ func _fermer_un_creux(c: Dictionary) -> void:
 	paroi.shape = boite
 	var corps := StaticBody3D.new()
 	corps.name = "ParoiDuCreux"
-	corps.collision_layer = Calques.CRENEAUX
+	corps.collision_layer = Calques.DECOR
 	corps.collision_mask = 0
 	corps.add_child(paroi)
 	add_child(corps, true)
@@ -82,7 +81,7 @@ func _fermer_un_creux(c: Dictionary) -> void:
 		contour.append(Vector2(p[0], p[1]))
 	var forme := CollisionPolygon3D.new()
 	forme.polygon = contour
-	forme.depth = haut
+	forme.depth = float(c["haut"]) - float(c["bas"])
 	forme.rotation.x = PI / 2.0  # le contour est au sol, la profondeur devient la hauteur
 	var zone := Area3D.new()
 	zone.name = "Creux"
@@ -92,14 +91,19 @@ func _fermer_un_creux(c: Dictionary) -> void:
 	zone.add_child(forme)
 	add_child(zone, true)
 	var retour := Vector3(c["retour"][0], c["retour"][1], c["retour"][2])
+	var dedans := {}  # corps -> son passage : sorti puis rentré, le temps repart
+	zone.body_exited.connect(func(qui: Node3D) -> void: dedans.erase(qui))
 	zone.body_entered.connect(func(qui: Node3D) -> void:
-		if qui is CharacterBody3D:
-			_ramener.call_deferred(qui, retour))
+		if not qui is CharacterBody3D:
+			return
+		var passage := get_tree().create_timer(float(c["apres_s"]), false)
+		dedans[qui] = passage
+		passage.timeout.connect(func() -> void:
+			if is_instance_valid(qui) and dedans.get(qui) == passage:
+				_ramener(qui, retour)))
 
 
 func _ramener(qui: CharacterBody3D, ou: Vector3) -> void:
-	if not is_instance_valid(qui) or not qui.is_inside_tree():
-		return
 	get_node("/root/Debug").noter("siege", "%s était dans la roche, en %s : ramené dans la cour" % [qui.name, qui.global_position.snappedf(0.1)])
 	qui.velocity = Vector3.ZERO
 	qui.global_position = ou
