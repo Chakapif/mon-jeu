@@ -5,7 +5,7 @@ extends Node
 ## Histoire « Là où rien ne meurt ». Gaspard et Roland sont morts dans la gorge (quête 11) :
 ## leur place reste vide pour de bon (histoire.gd les cache). Choix provisoires :
 ##   - Isaure prend les étagères de Gaspard : elle vend tout (potions comprises).
-##   - Thibault, s'il a survécu aux dix vagues, ne vend plus : il entraîne, à la place de
+##   - Thibault, s'il a survécu aux six vagues, ne vend plus : il entraîne, à la place de
 ##     Roland. Mort, personne n'entraîne plus : les talents restent ce qu'ils sont.
 ## Le catalogue est changé pendant la partie seulement (rien n'est écrit dans les données),
 ## et remis comme avant pour un autre héros. Un seul nœud veille, sous /root/Histoire.

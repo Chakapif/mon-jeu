@@ -73,7 +73,7 @@ func _tester_les_fiches() -> void:
 	_verifier(ordre.slice(9, 12) == ["10", "10 bis", "11"] and Recit.precedente(fiches[11]).get("id", "") == fiches[10]["id"],
 		"la 10 bis se joue entre la 10 et la 11 : %s" % [ordre])
 	for dite: String in ["10b", "10 bis"]:
-		_verifier(Recit.trouver(dite).get("id", "") == "10b_les_sept_feux" and Recit.par_numero(10)["id"] == "10_les_dix_vagues", "« %s » la nomme, « 10 » reste les dix vagues" % dite)
+		_verifier(Recit.trouver(dite).get("id", "") == "10b_les_sept_feux" and Recit.par_numero(10)["id"] == "10_les_dix_vagues", "« %s » la nomme, « 10 » reste les vagues du château" % dite)
 	_verifier(range(1, 19).all(func(n: int) -> bool: return not Recit.par_numero(n).is_empty()), "numérotées de 1 à 18")
 	var fautes := Recit.fautes()
 	_verifier(fautes.is_empty(), "aucune faute dans les fiches %s" % [fautes])

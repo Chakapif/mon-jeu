@@ -2,10 +2,10 @@ extends Node
 ## =============================================================================
 ## commun.gd — Ce que partagent les scripts des quêtes 10 et 11 de l'histoire
 ## =============================================================================
-## Histoire « Là où rien ne meurt », acte 2 (les dix vagues, la nuit du grand siège).
+## Histoire « Là où rien ne meurt », acte 2 (les six vagues, la nuit du grand siège).
 ## Un script d'étape (type « script » dans une fiche) hérite de ceci : histoire.gd le
 ## pose sur la carte ouverte et appelle commencer(). Son étape finie, il reste (encore_la) :
-## les dix vagues se mènent jusqu'au bout, le héros rentre de la gorge. Il s'en va tout seul
+## les vagues se mènent jusqu'au bout, le héros rentre de la gorge. Il s'en va tout seul
 ## quand sa quête n'est plus en cours (fin, mort, /histoire N).
 ## Tout ce qu'il fait s'écrit au journal de partie, catégorie « histoire ».
 ## Réglages : « reglages » dans l'étape de la fiche (scripts/bdd/data/essai/histoire/).

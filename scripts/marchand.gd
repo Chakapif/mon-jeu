@@ -209,7 +209,7 @@ func _deja_en_stock(cle: String) -> String:
 
 
 ## Le stock sera refait à la prochaine visite : une quête de l'histoire vient de finir (histoire.gd), une
-## des dix vagues est tenue (dix_vagues.gd). Les quêtes de l'histoire ne comptent pas dans total_rendues().
+## des six vagues est tenue (dix_vagues.gd). Les quêtes de l'histoire ne comptent pas dans total_rendues().
 func regarnir() -> void:
 	cycle = -1
 

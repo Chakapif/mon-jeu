@@ -1284,7 +1284,7 @@ lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_li
 - Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
 - `au_moins` : ce qu'un étal brûlé garde à coup sûr, `{objet: nombre}`. Vide : éteint.
 - Le stock change à chaque quête rendue, à chaque quête de l'histoire finie et entre deux des
-  dix vagues. Un étal rebâti est de nouveau plein. Augmenter `edition` le refait aussi dans les
+  six vagues. Un étal rebâti est de nouveau plein. Augmenter `edition` le refait aussi dans les
   parties déjà commencées.
 - `rayons` (système `trois_marchands`, carte d'essai) : qui vend quoi. Le stock reste un
   seul, tiré d'un coup ; `marchand.articles_de(id_pnj)` en donne la part d'un personnage.

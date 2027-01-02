@@ -166,7 +166,7 @@ Chaque chose faite, et comment un joueur l'atteint sans aucune commande ni le pa
 | Dépecer un corps | 2 — os_des_morts : un mort de la vague à dépecer, à l'aube | dans l'histoire | par la quête 2 |  |
 | Bâtir une maison (H), ses meubles, son lit | 12 — maison | dans l'histoire | par la quête 12 — Un toit hors des murs, et un lit dessous (H). |  |
 | Manger, la nourriture | 10 — portions | dans l'histoire | par la quête 10 — Gaspard donne sa part pour ceux de la gorge ; aussi au sol et chez les marchands. |  |
-| Rebâtir l'étal brûlé | 10 — etal | dans l'histoire | par la quête 10 — Après la sixième vague, l'étal d'Isaure prend feu. |  |
+| Rebâtir l'étal brûlé | 10 — etal | dans l'histoire | par la quête 10 — Après la quatrième vague, l'étal d'Isaure prend feu. |  |
 
 ## Moyens de voyager
 

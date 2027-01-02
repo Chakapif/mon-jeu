@@ -76,7 +76,11 @@ func _tester_les_dix_huit() -> void:
 		var notes: Array[String] = []
 		d.note.connect(notes.append)
 		var dons := _dons(fiche).filter(func(don: Dictionary) -> bool: return d.verifie(don.get("si", {})))
+		var or_donne: int = dons.reduce(func(total: int, don: Dictionary) -> int: return total + int(don.get("pieces", 0)), 0)
+		dons = dons.filter(func(don: Dictionary) -> bool: return not don.has("pieces"))
+		var bourse: int = joueur.inventaire.pieces
 		_finir(d, joueur, fiche)
+		_verifier(joueur.inventaire.pieces == bourse + or_donne, "quête %d : %d pièces dans la bourse" % [numero, or_donne])
 		var sac: Dictionary = joueur.inventaire.vers_dictionnaire()
 		if dons.is_empty():
 			sans_piece.append(numero)
@@ -101,13 +105,13 @@ func _tester_les_dix_huit() -> void:
 		# Une seule fois : finie de nouveau, puis la partie quittée et relancée.
 		_finir(d, joueur, fiche)
 		PiecesDesQuetes.rattraper(joueur, d)
-		_verifier(joueur.inventaire.vers_dictionnaire() == sac, "quête %d : pas deux fois" % numero)
+		_verifier(joueur.inventaire.vers_dictionnaire() == sac and joueur.inventaire.pieces == bourse + or_donne, "quête %d : pas deux fois" % numero)
 		var relu = Joueur.new()
 		relu.quetes.charger_dictionnaire(JSON.parse_string(JSON.stringify(joueur.quetes.vers_dictionnaire())))
 		relu.inventaire.charger_dictionnaire(sac)
 		PiecesDesQuetes.lire(relu, JSON.parse_string(JSON.stringify(PiecesDesQuetes.ecrire(joueur))))
 		PiecesDesQuetes.rattraper(relu, Deroulement.new(relu))
-		_verifier(relu.inventaire.vers_dictionnaire() == sac, "quête %d : relancée, pas deux fois" % numero)
+		_verifier(relu.inventaire.vers_dictionnaire() == sac and relu.inventaire.pieces == 0, "quête %d : relancée, pas deux fois" % numero)
 		relu.free()
 		joueur.free()
 	print("Pour mémoire, sans pièce écrite dans leur fiche : quêtes %s" % [sans_piece])

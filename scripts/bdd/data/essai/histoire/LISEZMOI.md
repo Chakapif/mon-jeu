@@ -37,6 +37,7 @@ reconnaît à son `id`, se range par son `rang` et se dit par `Recit.dite_de(fic
   Une liste en donne plusieurs, et chacune peut avoir son `si` (mémoire du monde, lue à la fin de la
   quête) : `[{"objet": "epee_longue", "rarete": "rare", "si": {"fait:anneau_rapporte": true}}]`. Sans
   lui, elle n'est pas donnée (`pièce non donnée` au journal).
+  `{"pieces": 1125}` donne de l'or, droit dans la bourse, à la fin de la quête seulement.
   Avec `"a_deux_mains": "cape"`, qui tient une arme à deux mains reçoit la pièce de cet emplacement à la
   place d'un bouclier. La pièce prend la sorte que le héros porte déjà, et sa couleur monte s'il le faut
   pour valoir au moins ce qu'il porte (épique au plus). Jamais deux fois la même pièce qu'une autre

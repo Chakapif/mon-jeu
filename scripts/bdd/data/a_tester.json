@@ -70,7 +70,7 @@
 				},
 				{
 					"id": "histoire_10",
-					"texte": "Quête 10 : Les dix vagues, le château",
+					"texte": "Quête 10 : Les six vagues, le château",
 					"commande": "/histoire 10",
 					"trace": "\\[histoire\\] quête 10 finie"
 				},
