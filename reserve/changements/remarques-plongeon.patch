@@ -1,0 +1,70 @@
+diff --git a/scripts/plongeon.gd b/scripts/plongeon.gd
+index 42187d8ec..3701eb690 100644
+--- a/scripts/plongeon.gd
++++ b/scripts/plongeon.gd
+@@ -36,6 +36,8 @@ const Vue := preload("res://scripts/plongeon_vue.gd")
+ const GESTE := "2H_Melee_Attack_Chop"
+ ## Le geste du choc ; tant qu'il joue, animation_chevalier.gd laisse la place.
+ const BIBLIOTHEQUE := "plongeon"
++## Le genou à terre avance à peine : tenu au plus « repos_rate_s », il reste à genou.
++const CHOC_VITESSE := 0.04
+ ## Au-delà, en une image, il a été emmené ailleurs (mort, retour au départ).
+ const SAUT_DE_POSITION := 3.0
+ 
+@@ -329,7 +331,7 @@ func _mettre_un_genou_a_terre() -> void:
+ 		_noter("genou à terre impossible : pas de clip %s" % clip)
+ 		return
+ 	_noter("un genou à terre (%s, à %.0f %% du clip)" % [clip, float(reglages["choc_moment"]) * 100.0])
+-	lecteur.play(clip, 0.0, 0.04)
++	lecteur.play(clip, 0.0, CHOC_VITESSE)
+ 	lecteur.seek(lecteur.get_animation(clip).length * float(reglages["choc_moment"]), true)
+ 
+ 
+diff --git a/scripts/test_heros_visible.gd b/scripts/test_heros_visible.gd
+index ca0a02d73..528f2a235 100644
+--- a/scripts/test_heros_visible.gd
++++ b/scripts/test_heros_visible.gd
+@@ -8,6 +8,7 @@ extends SceneTree
+ ## Les mêmes contrôles sur le héros réaliste : test_heros_gestes.gd.
+ 
+ const Cartes := preload("res://scripts/cartes.gd")
++const Plongeon := preload("res://scripts/plongeon.gd")
+ const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+ const BUTIN := preload("res://scripts/butin_joueur.gd")
+ const KNIGHT := "res://assets/kaykit/adventurers/Characters/gltf/Knight.glb"
+@@ -212,6 +213,19 @@ func _sens(squelette: Skeleton3D, segment: Array) -> Vector3:
+ 		- squelette.get_bone_global_pose(squelette.find_bone(segment[0])).origin).normalized()
+ 
+ 
++# Les moments du clip que le jeu montre. Le genou à terre du plongeon (plongeon.gd) est
++# pris à « choc_moment » de sa durée, avance à CHOC_VITESSE pendant le repos le plus long,
++# puis le héros se relève : la suite du clip, où il tombe sur le dos, ne se voit jamais.
++func _moments(clip: String) -> Array:
++	var plongeon := Catalogue.reglages_plongeon()
++	if plongeon.is_empty() or clip != "plongeon/" + String(plongeon["choc_geste"]):
++		return [0.0, 0.3, 0.6, 0.95]
++	var longueur := _joueur.get_node("AnimationPlayer").get_animation(clip).length as float
++	var debut := float(plongeon["choc_moment"])
++	var repos := maxf(float(plongeon["repos_touche_s"]), float(plongeon["repos_rate_s"]))
++	return [debut, minf(debut + repos * Plongeon.CHOC_VITESSE / longueur, 1.0)]
++
++
+ # Tous les clips du lecteur, sans liste : ceux d'un autre chantier y passeront.
+ func _tester_les_clips() -> void:
+ 	print("\n-- Les mouvements --")
+@@ -226,13 +240,13 @@ func _tester_les_clips() -> void:
+ 		if vus.has(clip.get_file()):
+ 			continue
+ 		vus[clip.get_file()] = true
+-		for part in [0.0, 0.3, 0.6, 0.95]:
++		for part in _moments(clip):
+ 			await _poser(clip, lecteur.get_animation(clip).length * part)
+ 			for segment in SEGMENTS:
+ 				var ecart := rad_to_deg(_sens(_pilote, segment).angle_to(_sens(_corps, segment)))
+ 				if ecart > pire:
+ 					pire = ecart
+-					pire_clip = clip
++					pire_clip = "%s, à %d %%, %s-%s" % [clip, roundi(part * 100.0), segment[0], segment[1]]
+ 			var pieds := absf(_plus_bas(_pilote) - _plus_bas(_corps) * _corps.scale.y)
+ 			if pieds > glisse:
+ 				glisse = pieds

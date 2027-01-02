@@ -213,3 +213,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Quoi** : lancer et suivre des agents sur le serveur.
 - **D'où** : `chantier-agents-serveur`, commit bbb736d9493f1d6fb0ce4784ce38e2ee3201318f.
 - **Essayé** : pas sur le main du 2 janvier.
+
+## remarques-plongeon
+- **Quoi** : photo et essai du plongeon.
+- **D'où** : `chantier-remarques-plongeon`, commit d05a580c153d0b226dbf5baea039020fce67f241.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/photo_plongeon_choc.gd`.
+- **Changements** : `reserve/changements/remarques-plongeon.patch` (70 lignes). À relire et reposer à la main, pas à appliquer tel quel.
