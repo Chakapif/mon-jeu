@@ -40,4 +40,4 @@ connue | test_boss_final_air | shader_parameter/presence.*autel_air\.gd | autel 
 connue | * | "data\.tree" is null.*_jouer \(res://scripts/effet_niveau_joueur\.gd | un niveau gagné pendant que la carte se referme
 connue | test_traverser_ennemis | "body" is null.*_bloque | le héros garde en mémoire les corps des ennemis disparus
 connue | test_armes_distance test_retour_au_sol | geste_joue.*conduite_vive\.gd | le test enlève au héros le coup automatique que les squelettes écoutent
-connue | test_butin_des_boss | PNJ inconnu 'gardien_(cerf|passeur|ossuaire|fleau)' | butin.json (essai) donne un butin à quatre gardiens absents de pnjs.json
+connue | test_butin_des_boss | PNJ inconnu 'gardien_(brute|tisseuse|cerf|passeur|ossuaire|fleau)' | butin.json (essai) donne un butin à six gardiens absents de pnjs.json

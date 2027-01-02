@@ -3,7 +3,7 @@
 Écrit par `outils/depot/lister_outils.py` d'après l'en-tête de chaque outil : pour changer une ligne, changer
 l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi dans [`LISEZMOI.md`](./LISEZMOI.md).
 
-526 outils, 1 sans en-tête.
+527 outils, 1 sans en-tête.
 
 | Outil | À quoi il sert |
 |---|---|
@@ -137,6 +137,7 @@ l'en-tête de l'outil, puis relancer. Les grands outils ont leur mode d'emploi d
 | `elephant/lire_dae.py` | Lit un modèle .dae de 0 A.D. |
 | `equilibrage/simu_caracteristiques.py` | Caractéristiques : le joueur type et les vagues, aujourd'hui et avec le plan. |
 | `equilibrage/simu_vagues.py` | Vagues : le joueur type (butin, boutique, quêtes) et ce que chaque vague lui prend. |
+| `erreurs_de_test.sh` | les erreurs qu'un test vert cache dans son journal |
 | `extraire_terrain.gd` | Outil "source de verite" -- extraction. |
 | `fabriquer_anciens_heros.gd` | Les os de ceux qui sont venus trop tôt, devant le portail du sorcier |
 | `fabriquer_infernal.py` | Fabrique assets/creatures/infernal/infernal.glb : une créature de blocs de roche et de lave. |
