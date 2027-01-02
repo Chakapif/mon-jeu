@@ -57,13 +57,13 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : coup de hache de côté et pas de placement du bûcheron, hache de combat le tranchant en bas, squelette arbalétrier qui tient son arme pointée devant lui
 - [ ] Carte d'essai : miner un gros rocher (geste de la pioche, fente, poussière, sons), et s'en servir d'abri contre les arbalétriers : assez de rochers, bien placés ?
 - [ ] Carte d'essai : pioches et haches de bûcheron de cinq qualités (F1 en donne) : couleurs faciles à distinguer, vitesse agréable ?
-- [ ] Carte d'essai : le lit (clic droit) : geste, durée du repos, refus après un combat
+- [ ] Carte d'essai : le lit (clic droit) : geste, durée du repos, refus après un combat, retour au lit après une mort
 - [ ] Carte d'essai : dépecer et choisir ce qu'on garde, puis forger à l'enclume en choisissant la qualité : choix clairs ? prix des recettes ? F1 donne les matières et les rangs
 - [ ] Métiers : un tas d'os et un couteau à dépecer réalistes (la dague sert de couteau)
 - [ ] Carte d'essai : construire une maison (`H`, matériaux dans F1) : aperçu, bandeau, forme du toit, murs aux coins, porte ; la caméra à l'intérieur est-elle gênante ?
 - [ ] Carte d'essai : la ferme de rondins que l'on construit : belle de près, de loin et dedans ?
 - [ ] Carte d'essai : la maison attaquée (fermer la porte devant un squelette) : dégâts lisibles, durée de la porte et du mur, morceaux de tronc
-- [ ] Carte d'essai : le lit et le coffre de la maison (`H`, puis `5` et `6`) : place, taille
+- [ ] Carte d'essai : le lit et le coffre de la maison (`H`, puis `5` et `6`) : place, taille, retour au lit après une mort
 - [ ] Carte d'essai : l'armoire, le brasero et le lustre de la maison (`H`, puis `7` à `9`) : place, lumière, feu
 - [ ] Carte d'essai : arbalète et arc tenus bas sans combat, en joue avec un tir, baissés 3 s après
 - [ ] Carte d'essai : déplacements fins (jambes en diagonale, de côté et à reculons, arrêt net, descentes) : aussi précis que dans WoW ? (#283)
