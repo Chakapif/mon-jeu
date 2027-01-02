@@ -121,10 +121,14 @@ func _les_textes() -> void:
 	print("\n-- Les textes --")
 	var fautes := []
 	# « Bûcher » est un autre mot : un feu d'alarme de la carte d'essai, rien à couper.
-	var mots := RegEx.create_from_string("(?i)b[uû]cheron|b[uû]che(?!rs?\\b)|couper|\\bbois\\b")
-	var interdits := ["le bûcheron", "des bucherons", "une bûche", "dix bûches", "une buche", "couper un arbre", "du bois"]
+	# « L'orée du bois » est un endroit, « un corps de bois » une matière : rien à couper non plus.
+	var mots := RegEx.create_from_string("(?i)b[uû]cheron|b[uû]che(?!rs?\\b)|couper|(?<!\\borée du )(?<!\\bcorps de )(?<!\\ben )\\bbois\\b")
+	var interdits := ["le bûcheron", "des bucherons", "une bûche", "dix bûches", "une buche", "couper un arbre", "du bois",
+		"Rapporte-moi du bois", "dix tas de bois", "ton bois"]
+	var permis := ["Garde un bûcher d'alarme, sept bûchers", "Ils sont trois, à l'orée du bois.", "Un corps de bois, peint en bois."]
 	_verifier(interdits.all(func(mot: String) -> bool: return mots.search(mot) != null)
-		and mots.search("Garde un bûcher d'alarme, sept bûchers") == null, "les mots cherchés, sans confondre bûche et bûcher")
+		and permis.all(func(phrase: String) -> bool: return mots.search(phrase) == null),
+		"les mots cherchés, sans confondre bûche et bûcher, ni du bois à couper et l'orée du bois")
 	for chemin: String in ["luthien.json", "quetes.json", "essai/quetes.json", "jeanzantest/quetes.json",
 			"pnjs.json", "essai/pnjs.json", "jeanzantest/pnjs.json"]:
 		var texte := FileAccess.get_file_as_string("res://scripts/bdd/data/" + chemin)
