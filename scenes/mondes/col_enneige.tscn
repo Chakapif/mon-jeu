@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/monde/col_enneige.gd" id="script"]
+[ext_resource type="Shader" path="res://assets/mondes_modeles/poudre_de_neige.gdshader" id="poudre"]
+[ext_resource type="Texture2D" path="res://assets/matieres/neige.webp" id="neige"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/falaise_blocs.glb" id="r0"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/falaise_fracturee.glb" id="r1"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/falaise_grise.glb" id="r2"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/paroi_strates.glb" id="r3"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/rochers_1.glb" id="r4"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/rochers_2.glb" id="r5"]
+[ext_resource type="PackedScene" path="res://assets/mondes_modeles/roches/tronc_mort.glb" id="r6"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_blocs.tres" id="m0"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_fracturee.tres" id="m1"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_grise.tres" id="m2"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_rochers_1.tres" id="m3"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_rochers_2.tres" id="m4"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_strates.tres" id="m5"]
+[ext_resource type="Material" path="res://assets/mondes_modeles/roches/neige_tronc.tres" id="m6"]
+
+[sub_resource type="StandardMaterial3D" id="Neige"]
+transparency = 1
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.86, 0.9, 0.97, 1)
+albedo_texture = ExtResource("neige")
+roughness = 0.85
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="ShaderMaterial" id="Trait"]
+shader = ExtResource("poudre")
+
+[sub_resource type="QuadMesh" id="Flocon"]
+material = SubResource("Trait")
+size = Vector2(0.34, 0.012)
+
+[sub_resource type="ParticleProcessMaterial" id="Vent"]
+emission_shape = 3
+emission_box_extents = Vector3(16, 3.5, 30)
+direction = Vector3(1, -0.08, 0.25)
+spread = 7.0
+initial_velocity_min = 7.0
+initial_velocity_max = 13.0
+gravity = Vector3(0, -0.5, 0)
+turbulence_enabled = true
+turbulence_noise_strength = 1.2
+turbulence_noise_scale = 3.0
+scale_min = 0.5
+scale_max = 1.5
+
+[node name="ColEnneige" type="Node3D"]
+script = ExtResource("script")
+neige = SubResource("Neige")
+
+[node name="Roche1" parent="." instance=ExtResource("r1")]
+transform = Transform3D(0.53989, 0, 1.0154, 0, 1.15, 0, -1.0154, 0, 0.53989, -27.00, -2.08, -4.00)
+
+[node name="Roche" parent="Roche1"]
+material_override = ExtResource("m1")
+
+[node name="Roche2" parent="." instance=ExtResource("r2")]
+transform = Transform3D(1.3926, 0, 0.97508, 0, 1.7, 0, -0.97508, 0, 1.3926, -15.00, 7.53, -47.00)
+
+[node name="Roche" parent="Roche2"]
+material_override = ExtResource("m2")
+
+[node name="Roche3" parent="." instance=ExtResource("r3")]
+transform = Transform3D(0.70421, 0, -1.3244, 0, 1.5, 0, 1.3244, 0, 0.70421, 20.00, -2.42, -6.00)
+
+[node name="Roche" parent="Roche3"]
+material_override = ExtResource("m5")
+
+[node name="Roche4" parent="." instance=ExtResource("r3")]
+transform = Transform3D(0.25989, 0, -1.2227, 0, 1.25, 0, 1.2227, 0, 0.25989, 24.00, -2.84, 15.00)
+
+[node name="Roche" parent="Roche4"]
+material_override = ExtResource("m5")
+
+[node name="Roche5" parent="." instance=ExtResource("r0")]
+transform = Transform3D(0.8999, 0, -1.0725, 0, 1.4, 0, 1.0725, 0, 0.8999, 38.00, -2.56, -20.00)
+
+[node name="Roche" parent="Roche5"]
+material_override = ExtResource("m0")
+
+[node name="Roche6" parent="." instance=ExtResource("r4")]
+transform = Transform3D(0.27061, 0.13586, 1.4691, 0.10406, 1.4881, -0.15679, -1.4717, 0.13021, 0.25905, -11.00, -1.70, 9.00)
+
+[node name="Roche" parent="Roche6"]
+material_override = ExtResource("m3")
+
+[node name="Roche7" parent="." instance=ExtResource("r5")]
+transform = Transform3D(-0.13945, -0.13892, 1.5878, 0, 1.5939, 0.13945, -1.5939, 0.012154, -0.13892, 10.00, -1.79, 10.00)
+
+[node name="Roche" parent="Roche7"]
+material_override = ExtResource("m4")
+
+[node name="Roche8" parent="." instance=ExtResource("r4")]
+transform = Transform3D(-1.1272, 0.037565, -0.40986, 0.062717, 1.1967, -0.062803, 0.40677, -0.080415, -1.1261, 12.00, -2.22, 27.00)
+
+[node name="Roche" parent="Roche8"]
+material_override = ExtResource("m3")
+
+[node name="Roche9" parent="." instance=ExtResource("r6")]
+transform = Transform3D(0.89887, -0.062855, 0.63093, 0.076732, 1.0973, 0, -0.6294, 0.044012, 0.90107, 5.20, -1.48, 17.00)
+
+[node name="Roche" parent="Roche9"]
+material_override = ExtResource("m6")
+
+[node name="NeigeAuVent" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 2)
+cast_shadow = 0
+amount = 500
+lifetime = 3.0
+preprocess = 3.0
+visibility_range_end = 120.0
+visibility_aabb = AABB(-30, -8, -45, 75, 18, 90)
+process_material = SubResource("Vent")
+draw_pass_1 = SubResource("Flocon")
+
+[editable path="Roche1"]
+[editable path="Roche2"]
+[editable path="Roche3"]
+[editable path="Roche4"]
+[editable path="Roche5"]
+[editable path="Roche6"]
+[editable path="Roche7"]
+[editable path="Roche8"]
+[editable path="Roche9"]

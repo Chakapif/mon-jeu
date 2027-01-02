@@ -14,3 +14,20 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `essai-marteau-en-main`, commit 3776f2be0efb4667ef8516a65c6f9f100a4ab15a.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/essai-marteau-en-main.patch` (1588 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## trois-lieux-du-nord
+- **Quoi** : trois lieux finis pour le Nord : caverne au lac, canyon de lave, col enneigé, avec 27 rochers de Poly Haven.
+- **D'où** : `chantier-trois-lieux-du-nord`, commit 064928a747f6a6bd96656459c2e7b45b6fd25602.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/mondes_modeles/caverne_au_lac.glb`, `assets/mondes_modeles/chute_d_eau.gdshader`, `assets/mondes_modeles/coulee_de_lave.gdshader`, `assets/mondes_modeles/eau_de_grotte.gdshader`, `assets/mondes_modeles/poudre_de_neige.gdshader`, `assets/mondes_modeles/roche_scan.gdshader`, `assets/mondes_modeles/roches/colonne.glb`, `assets/mondes_modeles/roches/falaise_blocs.glb`, `assets/mondes_modeles/roches/falaise_fracturee.glb`, `assets/mondes_modeles/roches/falaise_grise.glb`, `assets/mondes_modeles/roches/falaise_grise_couleur.webp`, `assets/mondes_modeles/roches/falaise_grise_relief.webp`, `assets/mondes_modeles/roches/grotte_ecailles.tres`, `assets/mondes_modeles/roches/grotte_flanc.tres` et 46 autres.
+- **Changements** : `reserve/changements/trois-lieux-du-nord.patch` (33 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `roches/falaise_fracturee.glb`, `roches/falaise_blocs.glb` | les mêmes scans que `falaise_fracturee.glb` et `falaise_blocs.glb`, avec leur forme simple dedans (`Forme-colonly`) ; leurs images sont celles du défilé
+  - `roches/falaise_grise*` | https://polyhaven.com/a/coastal_cliff_02 (Poly Haven, CC0), allégée
+  - `roches/paroi_strates*` | https://polyhaven.com/a/rock_face_02 (Poly Haven, CC0), allégée
+  - `roches/rochers_1*`, `roches/rochers_2*` | https://polyhaven.com/a/rock_moss_set_01 et https://polyhaven.com/a/rock_moss_set_02 (Poly Haven, CC0), allégés
+  - `roches/tronc_mort*` | https://polyhaven.com/a/dead_tree_trunk_02 (Poly Haven, CC0), allégé
+  - `roches/lave_couleur.webp`, `lave_relief.webp`, `lave_hauteur.webp` | « Lava001 », https://ambientcg.com/a/Lava001 (Lennart Demes, ambientCG, CC0), réduites
+  - `roches/paroi_ecailles*` | https://polyhaven.com/a/mountainside (Poly Haven, CC0), allégée
+  - `roches/stalactites.glb`, `stalagmites.glb`, `colonne.glb` | faits ici, sans modèle extérieur (brouillons de `chantier-paysages-nord-brouillons`)
+  - `caverne_au_lac.glb`, `roches/grotte_*.tres`, `eau_de_grotte.gdshader`, `chute_d_eau.gdshader` | faits ici (`outils/mondes/caverne_au_lac.py`) : le sol, la voûte et le flanc de la caverne ; l'eau noire du lac, la cascade
