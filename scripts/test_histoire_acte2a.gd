@@ -311,9 +311,15 @@ func _aller_et_revenir_de_gnipa(ruines: Node3D, passage: Node) -> void:
 		return
 	var cote := signf(arche.to_local(_heros.global_position).z) if absf(arche.to_local(_heros.global_position).z) > 0.01 else 1.0
 	var pris := func() -> bool: return passage._en_route or passage.nom == "gnipa"
-	var devant := arche.to_global(Vector3(0.0, 0.0, 4.0 * cote))
-	_verifier(await MarcheAuClavier.par_les_chemins(_heros, devant, "devant l'arche froide", 60.0, pris)
-		and await MarcheAuClavier.vers(_heros, [arche.to_global(Vector3(0.0, 0.0, -3.0 * cote))], "sous l'arche froide", 0.6, 10.0, pris),
+	# Le retour l'a posé dans l'arche : il en sort de trois pas, pas plus, comme un joueur. À
+	# l'allure du jeu : accéléré, un seul pas fait un mètre.
+	Engine.time_scale = 1.0
+	await MarcheAuClavier.vers(_heros, [arche.to_global(Vector3(0.0, 0.0, 3.0 * cote))], "devant l'arche froide", 0.6, 10.0, pris)
+	await _attendre(0.3)
+	Engine.time_scale = ACCELERE
+	var recul := Vector2(_heros.global_position.x - arche.global_position.x, _heros.global_position.z - arche.global_position.z).length()
+	_verifier(not passage.ailleurs() and recul > 2.0 and recul < 3.4, "sorti de l'arche de trois pas, il est encore sur la carte (à %.1f m d'elle)" % recul)
+	_verifier(await MarcheAuClavier.vers(_heros, [arche.to_global(Vector3(0.0, 0.0, -3.0 * cote))], "sous l'arche froide", 0.6, 10.0, pris),
 		"à pied, jusque sous l'arche froide")
 	_verifier(await _jusqu_a(func() -> bool: return passage.nom == "gnipa" and not passage._en_route, 10.0), "l'arche mène à Gnipa")
 	_verifier(await _jusqu_a(func() -> bool: return _etape() != "gnipa", 5.0) and _a_vu("dit :  : Un fjord pris dans la glace"),
