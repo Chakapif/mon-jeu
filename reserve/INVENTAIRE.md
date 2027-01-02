@@ -13,3 +13,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-pilote-traites-31125744`, commit d44e4c54d8b2b42f66133cd77c62fbc8ffd0b145.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/chaine/traites.py`, `reserve/autres-versions/chantier-pilote-traites-31125744/outils/pilote_alpha.gd`, `reserve/autres-versions/chantier-pilote-traites-31125744/outils/pilote_combats/05_trois_coups_de_cloche.gd`, `outils/pilote_combats/12_le_visiteur.gd`, `outils/pilote_combats/16_les_cinq_prisonniers/montee.gd`, `outils/pilote_combats/16_les_cinq_prisonniers/sorcier.gd`, `outils/pilote_combats/18_le_nord_s_endort.gd`, `outils/pilote_combats_essai/plusieurs_fois.py`.
+
+## pilote-essai-sortie-2
+- **Quoi** : essai de la sortie des lieux.
+- **D'où** : `chantier-pilote-essai-sortie-2`, commit 82be6ba7bb25da06603b6b699c1573701f68d66d.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-pilote-essai-sortie-2/outils/pilote_alpha.gd`, `outils/pilote_combats_essai/essai_cour.gd`, `outils/pilote_combats_essai/essai_sortie_lieu.gd`.
