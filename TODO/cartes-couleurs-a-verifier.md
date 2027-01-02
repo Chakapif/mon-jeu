@@ -1,4 +1,6 @@
-# Cartes à couleurs : à vérifier avant la fusion
+# Cartes à couleurs
+
+> Fiche du chantier d’origine. Les résultats et les mentions de fusion ci-dessous datent de sa rédaction. Pour le suivi actuel sur `main`, voir les [priorités techniques](../TODO.md#priorités-techniques).
 
 Contrôle léger déjà fait : tous les scripts se chargent, les trois cartes s'ouvrent, et sur Jeanzantest trois cartes se choisissent l'une après l'autre, avec une relance.
 `test_cartes_couleurs`, `test_premiere_amelioration` et `test_cartes_personnage` passent.

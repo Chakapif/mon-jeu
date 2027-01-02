@@ -1,4 +1,6 @@
-# Lueur de la dague : à vérifier avant la fusion
+# Lueur de la dague
+
+> Fiche du chantier d’origine. Les résultats et les mentions de fusion ci-dessous datent de sa rédaction. Pour le suivi actuel sur `main`, voir les [priorités techniques](../TODO.md#priorités-techniques).
 
 L'étape 8 de Jeanzantest (`505c8fc7f`) est réunie dans la branche, sans conflit.
 Les tests tournent sans image : personne n'a encore vu la lueur à l'écran.
