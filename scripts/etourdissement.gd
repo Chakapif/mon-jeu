@@ -71,13 +71,7 @@ static func preparer(joueur: Node) -> Node:
 		etat = (load("res://scripts/etourdissement.gd") as GDScript).new()
 		etat.name = NOM
 		joueur.add_child(etat)
-	etat.restant = maxf(etat.restant, duree)
-	if joueur.get_tree().get_first_node_in_group(COMBAT_FINAL) == null:  # jamais dans le combat final
-		LigneEffets.montrer(joueur, "Étourdi", "etourdi", etat.restant)  # sous ses barres de vie
-	etat._afficher()
-	etat._tomber()
-	if combat != null:
-		combat.interrompre()
+	return etat
 
 
 ## Un coup d'ennemi ordinaire, toujours annoncé : court, et jamais coup sur coup

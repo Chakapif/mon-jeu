@@ -101,6 +101,18 @@ static func mot(cle: String) -> String:
 	return reglages()["mots"][cle]
 
 
+# Une autre carte vient de s'ouvrir. Si elle n'a pas de vagues à elle, rien n'est relu.
+static func _suivre_la_carte() -> void:
+	if _edition == Catalogue.edition:
+		return
+	_edition = Catalogue.edition
+	var fichiers := Catalogue.fichiers_de_la_carte(CHEMIN)
+	if fichiers != _fichiers:
+		_fichiers = fichiers
+		_lus = {}
+		_phrases = {}
+
+
 static func _lire(chemin: String) -> Dictionary:
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(chemin))
 	if lu is Dictionary:

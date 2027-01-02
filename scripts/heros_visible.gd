@@ -107,6 +107,21 @@ static func portee_outils(joueur: Node) -> float:
 	return 1.0 if heros == null else float(heros._fiche["portee_outils"])
 
 
+## Plus dessiné, ni son ombre, mais toujours là pour qui le cherche.
+static func cacher(piece: MeshInstance3D) -> void:
+	piece.layers = 0
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Le squelette que l'on voit, et sa fiche dans heros.json.
+func corps() -> Skeleton3D:
+	return _corps
+
+
+func fiche_du_corps() -> Dictionary:
+	return _fiche
+
+
 ## Vrai si [param joueur] n'est plus le chevalier.
 static func habille(joueur: Node) -> bool:
 	return joueur.find_child("HerosVisible", true, false) != null

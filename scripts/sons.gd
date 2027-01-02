@@ -60,6 +60,7 @@ var _provisoires_poses := false
 var _remplaces := {}           # évènement -> sa fiche de sons.json, mise de côté par un provisoire « remplace »
 var _demandes := {}            # chemins en cours de lecture, sur un autre fil
 
+var _de_la_carte := PackedStringArray()  # les fichiers de la carte ouverte lus dans la table
 var _flux := {}      # chemin -> AudioStream (null = introuvable)
 var _avertis := {}
 var _dernier := {}   # évènement -> instant du dernier départ (ms)
@@ -151,6 +152,13 @@ func _lire_table() -> Dictionary:
 		donnees["provisoires"] = provisoires.get("evenements", {})
 	else:
 		push_warning("sons.gd : table illisible : %s" % CHEMIN_PROVISOIRES)
+	for fichier in _de_la_carte:
+		var change = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_TABLE.get_base_dir().path_join(fichier)))
+		if typeof(change) != TYPE_DICTIONARY:
+			push_warning("sons.gd : table illisible : %s" % fichier)
+			continue
+		for partie in ["reglages", "evenements"]:
+			donnees[partie].merge(change.get(partie, {}), true)
 	return donnees
 
 

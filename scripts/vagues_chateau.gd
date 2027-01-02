@@ -37,6 +37,8 @@ const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
 const CommandeRestart := preload("res://scripts/commande_restart.gd")
 const Epreuves := preload("res://scripts/epreuves.gd")
+const DevantLaHerse := preload("res://scripts/devant_la_herse.gd")
+const Calques := preload("res://scripts/calques.gd")
 const RECORD := "record_vagues"
 const TROPHEE := "cethiel_battu"
 const INTRODUCTION := "quete_premiers_os"
@@ -1136,7 +1138,7 @@ func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 	var genre := genre_de_la_cause(cause, autour)
 	if genre == "gardien" and _garde_un_coin(cause):
 		genre = "mini_boss"
-	return {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
+	var bilan := {"victoire": victoire, "vague": _assaut.vague_atteinte(numero), "tues": _assaut.tues,
 		"temps_s": _assaut.temps_s, "cause": cause, "genre": genre, "autour": autour,
 		"essai": _assaut.essai, "cethiel_battu": _assaut.cethiel_battu, "foule": _assaut.meilleure_foule}
 	# Le château tombé tue le héros avec lui : la foule qui le tenait n'y est pour rien.
