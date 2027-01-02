@@ -1,0 +1,24 @@
+{
+ "uid": "a84b9689b83344db9a6cc8cda778b7f7",
+ "nom": "Гибрид волка и шакала |Hybrid of wolf and jackal",
+ "auteur": "darwinmuseum.ru",
+ "compte": "darwinmuseum.ru",
+ "licence": "CC-BY-NC 4.0",
+ "triangles": 145164,
+ "gestes": 0,
+ "likes": 44,
+ "vues_sketchfab": 2471,
+ "adresse": "https://sketchfab.com/3d-models/a84b9689b83344db9a6cc8cda778b7f7",
+ "tags": [
+  "museum",
+  "jakal",
+  "animal",
+  "wolf"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 016)",
+ "sujet": "loups_renards",
+ "ou_dans_le_jeu": "loup naturalisé (vrai pelage) : bord de forêt, ou trophée dans la salle du chasseur ; ne bouge pas, très beau",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

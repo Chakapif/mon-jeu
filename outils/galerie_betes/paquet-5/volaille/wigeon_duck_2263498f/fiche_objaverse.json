@@ -1,0 +1,23 @@
+{
+ "uid": "2263498f601c46278bdc04951a249d37",
+ "nom": "Wigeon Duck",
+ "auteur": "ryanbair",
+ "compte": "ryanbair",
+ "licence": "CC-BY 4.0",
+ "triangles": 999707,
+ "gestes": 0,
+ "likes": 1,
+ "vues_sketchfab": 130,
+ "adresse": "https://sketchfab.com/3d-models/2263498f601c46278bdc04951a249d37",
+ "tags": [
+  "iphone",
+  "duck",
+  "realitycapture"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 036)",
+ "sujet": "volaille",
+ "ou_dans_le_jeu": "canard siffleur dans les roseaux d'un marais, ou pendu au crochet d'une cuisine",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
