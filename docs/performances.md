@@ -15,6 +15,34 @@ Relevé du 2 janvier 2027 sur `main` à `57c05b01f`, Godot 4.8 stable. Ce bilan 
 
 Les lancements directs passaient par `--headless --quit-after 300`. La durée totale du processus comprend le démarrage et l’arrêt. La diviser par 300 donnerait un indicateur trompeur. Les avertissements de lecture Unicode contenant `Unexpected NUL character` n’identifient pas le fichier concerné. Leur lien avec les lenteurs reste inconnu.
 
+## Apparition du navire
+
+Sur la carte d’essai, cinq apparitions en cours de partie le 1ᵉʳ janvier 2027 coïncident avec des images de **624 à 1 542 ms**. Chaque fois, le journal signale aussi les ressources du navire. Une autre apparition se trouve au milieu de l’ouverture de la carte, avec 1 119 demandes de fichiers. Elle est exclue du tableau car le chargement de tout le décor se mélange à celui du navire.
+
+| Apparition en cours de partie | Durée de l’image | Dont phase physique | Pas physiques | Fichiers demandés | Durée maximale attribuée aux lectures |
+|---|---:|---:|---:|---:|---:|
+| 1 | 1 118 ms | 1 102 ms | 2 | 44 | 1 086 ms |
+| 2 | 930 ms | 905 ms | 2 | 38 | 894 ms |
+| 3 | 1 268 ms | 1 255 ms | 1 | 44 | 1 251 ms |
+| 4 | 624 ms | 603 ms | 1 | 38 | 598 ms |
+| 5 | 1 542 ms | 1 520 ms | 1 | 44 | 1 516 ms |
+
+Le dernier cas montre comment interpréter [les compteurs](../scripts/README_debug.md#retrouver-le-début-du-ralentissement). La phase physique a duré 1 520 ms en un seul pas. Les 1 516 ms attribuées au maximum aux lectures se situent dans la même image. Les additionner compterait deux fois une grande partie de l’attente.
+
+**Chemin dans les sources de `main`**
+
+1. Le [minuteur de l’horloge](../scripts/horloge_du_monde.gd#L82) fonctionne pendant la physique. L’horloge signale une arrivée avec [est_la.emit](../scripts/horloge_du_monde.gd#L396).
+2. [navire_fantome.gd](../scripts/navire/navire_fantome.gd#L87) reçoit le signal et appelle `_venir()`. L’ajout du pont dans l’arbre déclenche son initialisation.
+3. [pont_du_navire.gd](../scripts/navire/pont_du_navire.gd#L41) charge et instancie le modèle directement. La construction du pont, de ses collisions et des effets peut donc allonger le pas en cours. Le signal d’annonce précédent offre déjà un moment possible pour anticiper la lecture.
+
+Ces relevés orientent vers le chargement et la création des objets pendant la simulation. Ils ne permettent pas d’isoler le temps du disque, du moteur physique ou de la préparation graphique. Aucune durée de collecte de géométrie ne relie ces cinq gels à la navigation des ennemis.
+
+### Quand le jeu rattrape son retard
+
+Le [changement du 29 décembre](https://github.com/Chakapif/mon-jeu/commit/e77dc0538) rapporte une chute à 5 images/s pendant dix secondes. Une image lente peut repousser plusieurs pas de simulation sur la suivante et prolonger le ralentissement. [limite_rattrapage.gd](../scripts/limite_rattrapage.gd) borne ce travail sur l’essai à [quatre pas par image](../scripts/bdd/data/reglages.json). Ce système est [réservé à l’essai](../scripts/bdd/data/systemes_reserves.json). Jeanzantest conserve le réglage du moteur, normalement huit pas.
+
+À 60 pas par seconde et quatre pas par image, le jeu peut maintenir la cadence de simulation à partir de 15 images/s si le rythme est régulier. En dessous, la simulation peut ralentir. Les lignes `[fluidite]` estiment ce décalage. Réduire le nombre de pas ne raccourcit pas un chargement qui bloque déjà le premier.
+
 ## Quelle phase ralentit ?
 
 ### Ouverture et retour au menu

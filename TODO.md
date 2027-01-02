@@ -11,6 +11,7 @@ Relevé technique du 2 janvier 2027 sur `main` à `57c05b01f`. La [feuille de ro
 
 ### 2. Temps de chargement et fluidité
 
+- [ ] **Apparition du navire sur l’essai.** [Cinq blocages de 624 à 1 542 ms](docs/performances.md#apparition-du-navire) coïncident avec la demande du modèle et de ses fichiers. Comparer la première arrivée et les suivantes, en séparant la lecture du modèle de la création du pont. Si la lecture domine, évaluer sa préparation dès l’annonce. Vérifier que l’attente ne se déplace pas simplement au début de l’annonce.
 - [ ] **Retour du siège.** Jusqu’à 18 s de gel signalées sur la version e du 31 décembre. Séparer chargement, reconstruction du catalogue, navigation, installation du décor et première image qui accepte les commandes. Comparer à froid puis à chaud sur le même matériel. L’objectif de [pré-alpha](docs/PRE_ALPHA_FINIE.md) limite une interruption à 5 s.
 - [ ] **Catalogue.** Les journaux donnent 434 ms et 292 ms pour un seuil interne de 250 ms. Compter les relectures et leur durée sur un seul aller-retour avant de désigner la cause du gel. Voir le [détail des mesures](docs/performances.md) et les [seuils de stockage](scripts/bdd/ECHELLE.md).
 - [ ] **Jeanzantest.** Isoler l’alerte de fermeture sur huit instances encore enregistrées. Comparer la mémoire et le nombre d’objets après chaque cycle accueil → partie → accueil. Vérifier si les valeurs se stabilisent une fois les caches remplis. Une alerte de sortie isolée ne démontre pas une fuite.
