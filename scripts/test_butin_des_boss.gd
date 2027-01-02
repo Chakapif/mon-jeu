@@ -569,11 +569,17 @@ func _butin_dragons_laisses() -> void:
 	await _a_l_etape("14", "vorndrak")
 	await _a_l_etape("15", "oeuf")
 	await _aucun_coffre(VORNDRAK, "déjà pris, la quête refaite")
-	# La cuirasse reçue autrement : pas de coffre pour elle.
+	# Une cape et une cuirasse épiques venues d'ailleurs (quêtes 6 et 9, forge) : le butin des deux
+	# dragons reste dû, et ne se donne qu'une fois.
 	_oublier_les_gains()
+	_joueur().inventaire.ajouter("cape:epique:60:force")
 	_joueur().inventaire.ajouter("cuirasse:epique:60:force")
-	await _jusqu_a(func() -> bool: return _coffre(CETHIEL) != null, 8.0)
-	_verifier(_coffre(CETHIEL) != null and _coffre(VORNDRAK) == null, "il a déjà une cuirasse épique : seul le coffre de Cethiel attend")
+	await _fermer_et_rouvrir()
+	await _prendre_le_coffre(CETHIEL, "F")
+	await _prendre_le_coffre(VORNDRAK, "clic")
+	await _fermer_et_rouvrir()
+	await _aucun_coffre(CETHIEL, "pris, avec une autre cape épique")
+	await _aucun_coffre(VORNDRAK, "pris, avec une autre cuirasse épique")
 
 
 func _vider(corps: Node3D) -> void:
