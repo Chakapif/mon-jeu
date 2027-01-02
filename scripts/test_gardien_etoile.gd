@@ -11,6 +11,7 @@ const Pluie := preload("res://scripts/pluie_d_etoiles.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const PARTIES := ["regle", "sortie", "taille", "fracas", "eclats", "enchainements", "mort_du_heros", "combats", "fonceur"]
 const NIVEAU := 10
 const COMBATS := 6
@@ -95,9 +96,11 @@ func _taille() -> void:
 	var perte := _part_perdue()
 	var voulue: float = RegleDegats.avant_armure(0.24, "rare") * (1.0 - _combat.reduction_armure())
 	_verifier(_suites == ["touché"] and absf(perte - voulue) < 0.03, "non parée : %.0f %% de vie, %.0f attendus" % [perte * 100.0, voulue * 100.0])
+	_verifier(Etourdissement.est_etourdi(_heros), "et elle étourdit, comme tout coup doré (coup_dore.gd)")
 	await _face_a_face()
 	await _un_coup("taille", 0.3)
 	_verifier(_suites == ["paré"] and _part_perdue() < 0.001, "le bouclier l'arrête %s" % [_suites])
+	_verifier(not Etourdissement.est_etourdi(_heros), "parée, elle n'étourdit pas")
 	_verifier(_lui.fragilite > 1.0 and _lui._ouvert > 1.0, "et il reste ouvert")
 	_verifier(_lui.signe_vulnerable.allume, "ouvert, ça se voit : le signe « frappe maintenant » est allumé")
 	await _attendre(float(_lui.reglage["contre_s"]) + 0.1)
@@ -114,6 +117,7 @@ func _fracas() -> void:
 	await _face_a_face()
 	await _un_coup("fracas", 0.3)
 	_verifier(_suites == ["touché"] and _part_perdue() > 0.2, "le bouclier n'y peut rien : %.0f %% de vie" % (_part_perdue() * 100.0))
+	_verifier(not Etourdissement.est_etourdi(_heros), "pas doré : il n'étourdit pas")
 	await _face_a_face()
 	_lui._annoncer("fracas", _heros.global_position - _lui.global_position)
 	await _attendre(0.2)
