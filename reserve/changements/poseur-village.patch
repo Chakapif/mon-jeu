@@ -1,0 +1,194 @@
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index d94c8136f..3366c4242 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -107,3 +107,4 @@ Le décor de Gnipa (`lieux/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 :
+ Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
+ wobbleboxx, SketchMan3, Versilian Studios (VCSL), CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
+ | `the_dark_mod/epaves` — épave de galion, proue et poupe, de The Dark Mod (https://www.thedarkmod.com), converties, mises à l'échelle, éclats épaissis et habillés de bois ; détail dans `the_dark_mod/epaves/SOURCES.md` | The Dark Mod team | CC BY-NC-SA 3.0 (**non commercial**) | citer l'auteur, la licence et les modifications, aussi dans le jeu distribué ; garder `LICENCE.txt` ; partager les modifications sous la même licence |
++| `village_vide/table.glb`, `porte.glb` — table de taverne et vieille porte de The Dark Mod (https://www.thedarkmod.com), converties, mises à la taille ; tabouret, assiette, écuelle, bougeoir de Poly Haven et pains d'ambientCG (CC0), allégés ; détail dans `village_vide/SOURCES.md` | The Dark Mod team ; Kuutti Siitonen, Jan Martens, Josh Dean (Poly Haven) ; Lennart Demes (ambientCG) | CC BY-NC-SA 3.0 (**non commercial**) pour la table et la porte ; CC0 pour le reste | citer l'auteur, la licence et les modifications, aussi dans le jeu distribué ; garder `LICENCE_THE_DARK_MOD.txt` ; partager les modifications sous la même licence |
+diff --git a/scripts/bdd/data/essai/histoire/acte1a.json b/scripts/bdd/data/essai/histoire/acte1a.json
+index 2ebf9e4cc..566b7ece1 100644
+--- a/scripts/bdd/data/essai/histoire/acte1a.json
++++ b/scripts/bdd/data/essai/histoire/acte1a.json
+@@ -224,6 +224,19 @@
+ 		],
+ 		"portes_vues_m": 3.0,
+ 		"griffures": 9,
++		"_modeles": "Les objets des tables et les portes (assets/village_vide/, sources et licences dans son SOURCES.md, fabriqués par outils/poseur/village_q3.py). Posés au sol, à leur taille ; la table s'étire à « longueur_m » et à « table_large_m », sa hauteur à « table_haut_m » (le dessus, où sont les couverts). Choix provisoire (poseur) : l'écuelle de bois sert de gobelet, le village est pauvre.",
++		"modeles": {
++			"table": "res://assets/village_vide/table.glb",
++			"tabouret": "res://assets/village_vide/tabouret.glb",
++			"assiette": "res://assets/village_vide/assiette.glb",
++			"gobelet": "res://assets/village_vide/ecuelle.glb",
++			"pain": "res://assets/village_vide/pain.glb",
++			"miche": "res://assets/village_vide/miche.glb",
++			"bougeoir": "res://assets/village_vide/bougeoir.glb",
++			"porte": "res://assets/village_vide/porte.glb"
++		},
++		"table_haut_m": 0.79,
++		"table_large_m": 0.9,
+ 		"plancher": {
+ 			"x": -8.2,
+ 			"z": 6.0,
+diff --git a/scripts/histoire/acte1a/village_vide.gd b/scripts/histoire/acte1a/village_vide.gd
+index 807a9fda3..c1aff4b81 100644
+--- a/scripts/histoire/acte1a/village_vide.gd
++++ b/scripts/histoire/acte1a/village_vide.gd
+@@ -43,6 +43,9 @@ var _depuis := 0.0
+ var _attente_dite := false
+ var _pret := false
+ var _decor_montre := true
++## Les modèles posés, par nom ; ceux qui manquaient, pour ne le dire qu'une fois.
++var _poses := {}
++var _manquants := {}
+ 
+ 
+ func _ready() -> void:
+@@ -57,6 +60,8 @@ func _ready() -> void:
+ 	for i in fiche["portes"].size():
+ 		portes.append(_porte(fiche["portes"][i], i))
+ 	_plancher(fiche["plancher"])
++	acte.noter("village vide : modèles posés (poseur) : %s" % ", ".join(_poses.keys().map(
++		func(nom: String) -> String: return "%s ×%d" % [nom, _poses[nom]])))
+ 	_creer_l_enfant()
+ 	_pret = true
+ 	_montrer_le_decor(_se_joue())
+@@ -428,20 +433,53 @@ func _poser(fiche: Dictionary, nom: String) -> Node3D:
+ 	return noeud
+ 
+ 
++# Un modèle de « modeles » (data/essai/histoire/acte1a.json, clé « village »), posé dans
++# « parent ». Absent : rien, et une ligne au journal (une fois par modèle).
++func poser_modele(nom: String, parent: Node3D, ou := Vector3.ZERO, tour := Vector3.ZERO) -> Node3D:
++	var chemin := str(reglages.get("modeles", {}).get(nom, ""))
++	if chemin == "" or not ResourceLoader.exists(chemin):
++		if not _manquants.has(nom):
++			_manquants[nom] = true
++			acte.noter("village vide : le modèle « %s » manque (%s)" % [nom, chemin])
++		return null
++	var chose: Node3D = (load(chemin) as PackedScene).instantiate()
++	chose.name = nom.capitalize()
++	chose.position = ou
++	chose.rotation_degrees = tour
++	parent.add_child(chose)
++	_poses[nom] = int(_poses.get(nom, 0)) + 1
++	return chose
++
++
++# La boîte qui contient les maillages d'un modèle, dans son propre repère.
++static func boite_du_modele(chose: Node3D) -> AABB:
++	var tout := AABB()
++	var premiere := true
++	for maille: MeshInstance3D in chose.find_children("*", "MeshInstance3D", true, false):
++		var vers := Transform3D.IDENTITY
++		var n: Node = maille
++		while n != chose and n is Node3D:
++			vers = (n as Node3D).transform * vers
++			n = n.get_parent()
++		var cadre: AABB = vers * maille.get_aabb()
++		tout = cadre if premiere else tout.merge(cadre)
++		premiere = false
++	return tout
++
++
+ # Une table mise pour un repas que personne n'a fini. Les tabourets sont repoussés.
++# Modèles : la table de taverne (étirée à sa longueur), l'assiette, l'écuelle, le pain, la miche,
++# le bougeoir et le tabouret.
+ func _table(fiche: Dictionary) -> Node3D:
+ 	var table := _poser(fiche, "Table%d" % tables.size())
+ 	var longueur := float(fiche["longueur_m"])
+ 	table.set_meta("rayon_m", longueur / 2.0)
+-	var planches := bois()
+-	var sombre := bois("bois", "4d3f33")
+-	boite(table, Vector3(longueur, 0.07, 0.82), Vector3(0, 0.755, 0), planches)
+-	for x in [-1.0, 1.0]:
+-		for z in [-1.0, 1.0]:
+-			boite(table, Vector3(0.08, 0.72, 0.08), Vector3(x * (longueur / 2.0 - 0.14), 0.36, z * 0.3), sombre)
+-	var argile := uni("5b4a3b", 0.85)
+-	var etain := uni("6a6c6e", 0.45, 0.6)
+-	var pain := uni("6b4a2a", 1.0)
++	var haut := float(reglages.get("table_haut_m", 0.79))
++	var meuble := poser_modele("table", table)
++	if meuble != null:
++		var cadre := boite_du_modele(meuble)
++		meuble.scale = Vector3(longueur / maxf(cadre.size.x, 0.01), haut / maxf(cadre.end.y, 0.01),
++			float(reglages.get("table_large_m", 0.9)) / maxf(cadre.size.z, 0.01))
+ 	var couverts := int(fiche["couverts"])
+ 	var par_cote := ceili(couverts / 2.0)
+ 	var renverses: Array = fiche.get("renversees", [])
+@@ -449,55 +487,51 @@ func _table(fiche: Dictionary) -> Node3D:
+ 		var cote := 1.0 if i < par_cote else -1.0
+ 		var rang := i % par_cote
+ 		var px := -longueur / 2.0 + (rang + 0.5) * longueur / par_cote
+-		var haut := 0.79
+-		cylindre(table, 0.12, 0.1, 0.018, Vector3(px, haut + 0.009, cote * 0.24), argile)
++		poser_modele("assiette", table, Vector3(px, haut, cote * 0.24), Vector3(0, 40.0 * i, 0))
+ 		if i in renverses:
+-			cylindre(table, 0.036, 0.03, 0.095, Vector3(px + 0.14, haut + 0.035, cote * 0.16), etain, Vector3(90, 30, 0))
++			# L'écuelle couchée sur le flanc, l'ouverture vers le bord : on l'a lâchée.
++			poser_modele("gobelet", table, Vector3(px + 0.16, haut + 0.062, cote * 0.12), Vector3(90.0 * cote, 30, 0))
+ 		else:
+-			cylindre(table, 0.036, 0.03, 0.095, Vector3(px + 0.14, haut + 0.048, cote * 0.12), etain)
++			poser_modele("gobelet", table, Vector3(px + 0.17, haut, cote * 0.1), Vector3(0, 70.0 * i, 0))
+ 		if i % 2 == 0:
+-			var morceau := boite(table, Vector3(0.11, 0.05, 0.07), Vector3(px - 0.02, haut + 0.04, cote * 0.24), pain, Vector3(0, 25.0 * i, 0))
+-			morceau.scale = Vector3(1.0, 0.8, 1.0)
++			poser_modele("pain", table, Vector3(px - 0.02, haut + 0.012, cote * 0.24), Vector3(0, 25.0 * i, 0))
+ 		# Le tabouret, repoussé, ou renversé : on s'est levé d'un coup.
+ 		var tabouret := Node3D.new()
++		tabouret.name = "Tabouret%d" % i
+ 		tabouret.position = Vector3(px + 0.08 * sin(i * 1.7), 0.0, cote * (0.75 + 0.18 * absf(sin(i * 2.9))))
+ 		tabouret.rotation_degrees.y = 25.0 * sin(i * 1.3)
+ 		table.add_child(tabouret)
+-		boite(tabouret, Vector3(0.34, 0.045, 0.32), Vector3(0, 0.45, 0), planches)
+-		for lx in [-0.13, 0.13]:
+-			for lz in [-0.12, 0.12]:
+-				boite(tabouret, Vector3(0.04, 0.43, 0.04), Vector3(lx, 0.215, lz), sombre)
++		poser_modele("tabouret", tabouret)
+ 		if i in renverses:
+ 			tabouret.rotation_degrees = Vector3(0.0, tabouret.rotation_degrees.y, 90.0 * cote)
+-			tabouret.position += Vector3(0.0, 0.17, cote * 0.3)
+-	# Une chandelle morte, au milieu.
+-	cylindre(table, 0.025, 0.028, 0.12, Vector3(0, 0.85, 0), uni("c9bfa8", 0.7))
++			tabouret.position += Vector3(0.0, 0.22, cote * 0.3)
++	# La miche entamée et le bougeoir, la chandelle morte, au milieu.
++	poser_modele("miche", table, Vector3(-0.32, haut, 0.0), Vector3(0, 15, 0))
++	poser_modele("bougeoir", table, Vector3(0.1, haut, 0.0))
+ 	return table
+ 
+ 
+-# Une porte de planches. Sa face gravée regarde vers +z : couchée, vers le ciel.
++# Une porte de planches (la vieille porte, 1,9 m). Sa face griffée regarde vers +z : couchée,
++# vers le ciel.
+ func _porte(fiche: Dictionary, rang: int) -> Node3D:
+ 	var porte := _poser(fiche, "Porte%d" % rang)
+ 	var battant := Node3D.new()
++	battant.name = "Battant"
+ 	porte.add_child(battant)
+ 	if bool(fiche.get("couchee", false)):
+ 		battant.rotation_degrees.x = -90.0
+-		battant.position.y = 0.06
++		battant.position.y = 0.09  # les pentures de fer dessous touchent l'herbe
+ 	else:
+ 		battant.rotation_degrees.x = -11.0
+-	var planches := bois("planches", "5e4e3f")
+-	for i in 5:
+-		boite(battant, Vector3(0.19, 1.9, 0.05), Vector3(-0.39 + i * 0.195, 0.95, 0), planches)
+-	for y in [0.35, 1.55]:
+-		boite(battant, Vector3(0.95, 0.12, 0.04), Vector3(0, y, -0.045), bois("bois", "3f342a"))
+-	boite(battant, Vector3(0.95, 0.12, 0.04), Vector3(0, 0.95, -0.045), bois("bois", "3f342a"), Vector3(0, 0, 51))
++	poser_modele("porte", battant)
+ 	var griffes := Decal.new()
+-	griffes.size = Vector3(0.95, 0.16, 1.85)
+-	griffes.position = Vector3(0, 0.95, 0.05)
++	griffes.size = Vector3(0.95, 0.12, 1.85)
++	griffes.position = Vector3(0, 0.95, 0.07)
+ 	griffes.rotation_degrees.x = 90.0
+ 	griffes.texture_albedo = griffures(rang, int(reglages["griffures"]))
+ 	griffes.upper_fade = 0.0
+ 	griffes.lower_fade = 0.0
++	griffes.normal_fade = 0.5  # seulement la face de devant, pas le dos
+ 	battant.add_child(griffes)
+ 	porte.set_meta("rayon_m", 0.5)
+ 	return porte

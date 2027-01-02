@@ -63,3 +63,19 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/paysage-ouest.patch` (513 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
   - `lance`, `lance_brisee`, `cloture`, `cloture_brisee`, `charrette_brisee`, `gibet`, `palissade`, `ferme_brulee`, `puits` | faits par `outils/bris/fabriquer.py`, avec le bois, la pierre et l'acier de `assets/chateau_nord/` | le projet, CC0
+
+## poseur-village
+- **Quoi** : quête 3 : vaisselle, pains et tabouret réalistes à la place des boîtes.
+- **D'où** : `chantier-poseur-village`, commit 33f9153af899e948c9d14652b923c39ecc088ddf.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/village_vide/SOURCES.md`, `assets/village_vide/assiette.glb`, `assets/village_vide/bougeoir.glb`, `assets/village_vide/ecuelle.glb`, `assets/village_vide/miche.glb`, `assets/village_vide/pain.glb`, `assets/village_vide/tabouret.glb`, `outils/poseur/photos_village.gd`, `outils/poseur/village_q3.py`, `scripts/test_poseur_village.gd`.
+- **Changements** : `reserve/changements/poseur-village.patch` (194 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `tabouret.glb` | « Wooden Stool 01 », https://polyhaven.com/a/wooden_stool_01 | Kuutti Siitonen (Poly Haven) | CC0 | allégé de 10 946 à 1 800 triangles
+  - `assiette.glb` | « Carved Wooden Plate », https://polyhaven.com/a/carved_wooden_plate | Jan Martens (Poly Haven) | CC0 | allégée à 500 triangles, images en 512
+  - `ecuelle.glb` | « Wooden Bowl 02 », https://polyhaven.com/a/wooden_bowl_02 | Kuutti Siitonen (Poly Haven) | CC0 | allégée à 600 triangles, images en 512 ; sert de gobelet
+  - `pain.glb` | « 3D Bread 006 », https://ambientcg.com/a/3DBread006 | Lennart Demes (ambientCG) | CC0 | converti, images en 512
+  - `miche.glb` | « 3D Bread 003 », https://ambientcg.com/a/3DBread003 | Lennart Demes (ambientCG) | CC0 | converti, images en 512
+  - `bougeoir.glb` | « Wooden Candlestick », https://polyhaven.com/a/wooden_candlestick | Josh Dean (Poly Haven) | CC0 | allégé de 212 992 à 1 500 triangles, images en 512
+- **Origine** : la table et la porte de The Dark Mod (licence SA) ne sont pas reprises.
+- **Pas repris** : `assets/village_vide/LICENCE_THE_DARK_MOD.txt`, `assets/village_vide/porte.glb`, `assets/village_vide/table.glb`.
