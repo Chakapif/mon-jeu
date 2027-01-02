@@ -29,3 +29,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `assets/grand_siege/cheval/SOURCES.md`, `scripts/bdd/data/mondes/grand_siege/derniere_charge.json`, `scripts/grand_siege/derniere_charge.gd`, `scripts/photo_derniere_charge.gd`, `scripts/test_derniere_charge.gd`.
 - **Changements** : `reserve/changements/siege-deux-temps-3.patch` (53 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## mine-du-siege-2
+- **Quoi** : siège : les porteurs de mine, la branche la plus propre.
+- **D'où** : `chantier-mine-du-siege-2`, commit 843a2aaf967e0ea8548ce9ad1624dc08cd965cdf.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/photo_mine_du_siege.gd`, `scripts/grand_siege/mine.gd`, `scripts/test_mine_du_siege.gd`.
+- **Changements** : `reserve/changements/mine-du-siege-2.patch` (144 lignes). À relire et reposer à la main, pas à appliquer tel quel.
