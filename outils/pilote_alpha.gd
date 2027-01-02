@@ -1366,7 +1366,9 @@ func _sans_passer_la_crete(vers: Vector3) -> Vector3:
 		return vers
 	_crete_vue_a = _temps
 	var direct := _prix_du_chemin(ici, vers)
-	if direct["prix"] == INF and (_chercher_ses_pas(vers) or _par_la_porte_de_guerre(vers)):
+	# La porte d'abord : une partie rouverte au nord y a laissé son premier pas, et refaire les siens menait tout
+	# droit au mur invisible de la montagne (059947, quête 12, pris devant la porte ouverte).
+	if direct["prix"] == INF and (_par_la_porte_de_guerre(vers) or _chercher_ses_pas(vers)):
 		return vers
 	if direct["monte"] <= maxf(MONTER_M, vers.y - ici.y + 4.0):
 		return vers
