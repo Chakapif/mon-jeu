@@ -116,3 +116,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-outils-objets-du-village`, commit 7af2a9d381236007c13c9967ae0cb3e37b9039fc.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/plus_de_cartoon/emballer_gltf.py`, `outils/plus_de_cartoon/village.py`.
+
+## banc-image
+- **Quoi** : banc d'image : mesurer le rendu sur un vrai PC.
+- **D'où** : `chantier-banc-image`, commit b2660fca8f2c48b4048f74c386935db7bf5dbec2.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/banc/banc_image.gd`, `outils/banc/banc_windows.sh`, `outils/banc/charge.ps1`, `outils/banc/essai_serveur.sh`.
