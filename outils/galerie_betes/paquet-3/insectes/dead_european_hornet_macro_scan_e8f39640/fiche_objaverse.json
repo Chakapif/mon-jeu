@@ -1,0 +1,25 @@
+{
+ "uid": "e8f39640a5b742b180ee0d34a72ae49c",
+ "nom": "Dead European Hornet - Macro Scan",
+ "auteur": "Nik",
+ "compte": "nikska",
+ "licence": "CC-BY 4.0",
+ "triangles": 45820,
+ "gestes": 0,
+ "likes": 94,
+ "vues_sketchfab": 2787,
+ "adresse": "https://sketchfab.com/3d-models/e8f39640a5b742b180ee0d34a72ae49c",
+ "tags": [
+  "hornet",
+  "macro",
+  "metashape",
+  "agisoft",
+  "3dscan"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 001)",
+ "sujet": "insectes",
+ "ou_dans_le_jeu": "frelon mort sur l'appui d'une fenêtre, près d'un nid dans une grange",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

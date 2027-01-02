@@ -1,0 +1,24 @@
+{
+ "uid": "ae38fe1aecb742f4b94a45fd60e366b0",
+ "nom": "UA MNH Rhino Beetle 2",
+ "auteur": "Alexandre Tokovinine",
+ "compte": "tokovinin3d",
+ "licence": "CC-BY 4.0",
+ "triangles": 1999010,
+ "gestes": 0,
+ "likes": 180,
+ "vues_sketchfab": 5020,
+ "adresse": "https://sketchfab.com/3d-models/ae38fe1aecb742f4b94a45fd60e366b0",
+ "tags": [
+  "3d-scanning",
+  "structured-light",
+  "entomology",
+  "smartscan"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 009)",
+ "sujet": "insectes",
+ "ou_dans_le_jeu": "scarabée rhinocéros sur un tronc pourri de la forêt profonde",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

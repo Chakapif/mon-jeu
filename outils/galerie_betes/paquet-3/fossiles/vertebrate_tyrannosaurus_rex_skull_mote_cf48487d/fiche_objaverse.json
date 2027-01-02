@@ -1,0 +1,27 @@
+{
+ "uid": "cf48487de55d454b8adc92dce2840a0d",
+ "nom": "Vertebrate: Tyrannosaurus rex skull (MOTE)",
+ "auteur": "Digital Atlas of Ancient Life",
+ "compte": "DigitalAtlasOfAncientLife",
+ "licence": "CC0",
+ "triangles": 618101,
+ "gestes": 0,
+ "likes": 201,
+ "vues_sketchfab": 19594,
+ "adresse": "https://sketchfab.com/3d-models/cf48487de55d454b8adc92dce2840a0d",
+ "tags": [
+  "t-rex",
+  "cast",
+  "fossil",
+  "paleontology",
+  "theropod",
+  "tyrannosaurus",
+  "dinosaur"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 050)",
+ "sujet": "fossiles",
+ "ou_dans_le_jeu": "crâne de tyrannosaure dans une grotte, une fouille, ou la salle d'un savant : os de dragon",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

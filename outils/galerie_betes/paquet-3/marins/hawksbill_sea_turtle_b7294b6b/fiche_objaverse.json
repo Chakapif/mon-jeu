@@ -1,0 +1,25 @@
+{
+ "uid": "b7294b6b1ad64cc6b624f1185be8523e",
+ "nom": "Hawksbill Sea Turtle",
+ "auteur": "Auckland Museum",
+ "compte": "aucklandmuseum",
+ "licence": "CC-BY 4.0",
+ "triangles": 220391,
+ "gestes": 0,
+ "likes": 148,
+ "vues_sketchfab": 5370,
+ "adresse": "https://sketchfab.com/3d-models/b7294b6b1ad64cc6b624f1185be8523e",
+ "tags": [
+  "turtle",
+  "3d-scan",
+  "museum",
+  "creaform",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 032)",
+ "sujet": "marins",
+ "ou_dans_le_jeu": "tortue de mer échouée sur la côte, ou à l'étal d'un marchand d'écailles",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

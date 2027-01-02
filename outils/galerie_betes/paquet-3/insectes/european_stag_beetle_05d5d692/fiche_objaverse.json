@@ -1,0 +1,22 @@
+{
+ "uid": "05d5d69295644b9eadd4cd8a7ac5adca",
+ "nom": "European stag beetle",
+ "auteur": "Virtual Museums of Małopolska",
+ "compte": "WirtualneMuzeaMalopolski",
+ "licence": "CC0",
+ "triangles": 345893,
+ "gestes": 0,
+ "likes": 96,
+ "vues_sketchfab": 1809,
+ "adresse": "https://sketchfab.com/3d-models/05d5d69295644b9eadd4cd8a7ac5adca",
+ "tags": [
+  "insect",
+  "nature"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 031)",
+ "sujet": "insectes",
+ "ou_dans_le_jeu": "lucane sur une souche de la forêt ; vitrine d'un savant",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

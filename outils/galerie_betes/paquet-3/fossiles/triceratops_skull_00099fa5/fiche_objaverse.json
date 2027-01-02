@@ -1,0 +1,29 @@
+{
+ "uid": "00099fa513df45a8a6e1f70013e0f695",
+ "nom": "Triceratops Skull",
+ "auteur": "James",
+ "compte": "james",
+ "licence": "CC-BY 4.0",
+ "triangles": 407798,
+ "gestes": 0,
+ "likes": 390,
+ "vues_sketchfab": 12951,
+ "adresse": "https://sketchfab.com/3d-models/00099fa513df45a8a6e1f70013e0f695",
+ "tags": [
+  "3d-scan",
+  "museum",
+  "nyc",
+  "amnh",
+  "agisoft",
+  "photoscan",
+  "photogrammetry",
+  "3dscan",
+  "dinosaur"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 042)",
+ "sujet": "fossiles",
+ "ou_dans_le_jeu": "crâne à cornes dans une falaise ou une grotte : os d'une bête ancienne",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
