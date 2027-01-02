@@ -110,3 +110,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/photo_loup_nourri.gd`, `outils/photo_modeles/habiller_comme_le_jeu.gd`, `outils/photo_modeles/lot_notes.py`, `outils/photo_modeles/portraits_galerie.sh`, `outils/photos/galerie_lieux.gd`, `outils/photos/pieces_en_place.gd`, `outils/plus_de_cartoon/photos_siege.gd`, `scripts/photos_longue_vue.gd`.
 - **Changements** : `reserve/changements/outils-photos-gardes.patch` (354 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## outils-objets-du-village
+- **Quoi** : de quoi refaire les objets du village.
+- **D'où** : `chantier-outils-objets-du-village`, commit 7af2a9d381236007c13c9967ae0cb3e37b9039fc.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/plus_de_cartoon/emballer_gltf.py`, `outils/plus_de_cartoon/village.py`.
