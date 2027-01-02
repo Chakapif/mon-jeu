@@ -4,7 +4,7 @@
 Usage : python3 outils/catalogue_assets.py
 "Utilise" = le fichier est cite (chemin res://) par le jeu, ou par un fichier
 lui-meme utilise. Les tests et les scripts de outils/ ne comptent pas.
-Demande un reglage local : voir outils/banque/lignes_sautees.py.
+Des fichiers sont laisses de cote : voir outils/banque/lignes_sautees.py.
 """
 import collections
 import json
@@ -17,9 +17,7 @@ from urllib.parse import unquote
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, "outils", "banque"))
-import lignes_sautees  # noqa: E402
-
-saute = lignes_sautees.lire()
+from lignes_sautees import saute  # noqa: E402
 MODELES = (".glb", ".gltf", ".fbx", ".obj", ".dae")
 IMAGES = (".png", ".jpg", ".svg", ".webp")
 SONS = (".ogg", ".wav", ".mp3")

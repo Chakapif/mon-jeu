@@ -4,7 +4,7 @@
 python3 outils/banque/lister.py              réécrit outils/banque/LISTE.md
 python3 outils/banque/lister.py --verifier   code 1 si la liste n'est plus à jour
 python3 outils/banque/lister.py --depuis origin/main   lit les SOURCES.md dans git (copie sans banque/)
-Demande un réglage local : voir lignes_sautees.py, à côté.
+Des lignes sont laissées de côté : voir lignes_sautees.py.
 """
 import argparse
 import re
@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import lignes_sautees
+from lignes_sautees import saute
 
 DEPOT = Path(__file__).resolve().parents[2]
 SORTIE = DEPOT / "outils/banque/LISTE.md"
@@ -129,7 +129,6 @@ def sources(depuis):
 
 
 def ecrire(packs):
-    saute = lignes_sautees.lire()
     rangs = [r for pack, texte in packs.items() for r in lire_pack(pack, texte) if not saute(" ".join(r))]
     manque = sum(not r[2] or not r[3] for r in rangs)
     lignes = ["# Liste de la banque", "",
