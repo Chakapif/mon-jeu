@@ -29,6 +29,7 @@ const Trappe := preload("res://scripts/navire/trappe_clouee.gd")
 const Captif := preload("res://scripts/navire/captif.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Retenue := preload("res://scripts/histoire_acte1b/retenue_du_monde.gd")
+const Remplacements := preload("res://scripts/remplacements.gd")
 const LectureDeFond := preload("res://scripts/lecture_de_fond.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const CHEMIN := "res://scripts/bdd/data/navire_fantome.json"
