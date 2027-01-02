@@ -17,7 +17,7 @@ Le nom « carte d’essai » est historique. C’est elle que le bouton **Jouer*
 
 ## Travailler sur le projet
 
-- [Contexte technique](MON_JEU_CONTEXT.md) · [Données et sauvegardes](scripts/README_donnees.md) · [Journaux](scripts/README_debug.md)
+- [Architecture et transitions](docs/architecture.md) · [Contexte technique](MON_JEU_CONTEXT.md) · [Données et sauvegardes](scripts/README_donnees.md) · [Journaux](scripts/README_debug.md)
 - [Outils](outils/LISEZMOI.md) · [Vérifications](outils/README_verification.md) · [Feuille de route](ROADMAP.md) · [Tâches et défauts connus](TODO.md)
 
 Le dépôt contient le prototype Godot. La réécriture envisagée en C++ avec Unreal Engine est un projet ultérieur. Les décisions de conception se discutent dans les issues.

@@ -4,12 +4,19 @@ Ce dossier contient la couche de stockage du **catalogue** (objets, sorts,
 gabarits de PNJ, dialogues) : contenu écrit par l'auteur du jeu, lu en masse,
 jamais modifié en cours de partie.
 
-**Ce dossier ne contient pas** le modèle de **l'état courant** (inventaire du
-joueur, PV, avancement des quêtes...). Ce modèle est construit séparément
-(chantier `chantier-donnees`) ; il vient se brancher sur l'API décrite plus
-bas pour résoudre les identifiants qu'il stocke (ex : un slot d'inventaire
-qui contient `"obj_0001"` appelle `Catalogue.obtenir_objet("obj_0001")` pour
-connaître son nom, son poids, etc.).
+L’état d’une partie est porté par [Joueur](../joueur.gd) et [Sauvegarde](../sauvegarde.gd). Les objets y sont désignés par des identifiants. Le catalogue résout ces identifiants à partir des tables. Les mesures historiques de ce dossier décrivent les jeux de données des études.
+
+## Comment retrouver une valeur effective
+
+1. Partir de [Cartes.CARTES](../cartes.gd) et de la [liste des couches](../../docs/architecture.md#deux-modes-trois-formes-dhéritage). `choisir_reglages()` invalide le cache uniquement si la chaîne change. Le prochain accès reconstruit les tables via `_assurer_chargement()`.
+2. Pour un dictionnaire, `_lire_reglages()` remplace les clés de premier niveau dans l’ordre des couches. Modifier une propriété dans un sous-objet peut donc remplacer tout le sous-objet. Pour une liste, `_appliquer_une_couche()` rapproche les entrées par `id`. Une différence ne crée pas de nouvel identifiant. Les couches `mondes/` utilisent `Monde.superposer()` pour les champs imbriqués des fiches.
+3. Pour un système, suivre `PARTOUT`, les exceptions, puis [systemes_reserves.json](data/systemes_reserves.json). `jeanzantest?` exige une activation dans son propre dossier. Un monde déclaré avec `comme` est reconnu sous son nom et celui de son parent. La réservation peut aussi viser une fiche `table.id`.
+4. Les forçages autorisés puis [les exclusions de l’export joueurs](../livraison/joueurs.gd) s’appliquent ensuite. Vérifier `Catalogue.systeme_actif()` au moment de l’usage. Un fichier JSON seul ne prouve pas qu’un nœud existe.
+5. Consulter `lister_erreurs()` et `table_abimee()`. Les [schémas](schemas/) examinent les entrées et les références contrôlées. Une seconde fiche de base portant le même identifiant est ignorée. Deux clés identiques dans un même objet JSON peuvent déjà avoir été fusionnées par l’analyseur avant ce contrôle.
+
+**Cas concret.** `histoire` est actif sur l’essai et désactivé dans [jeanzantest/systemes.json](data/jeanzantest/systemes.json). Le siège reprend ce système mais désactive `boss_final` dans [ses propres réglages](data/mondes/grand_siege/systemes.json). Une dépendance à la scène d’essai doit donc être distinguée d’une dépendance au système `histoire`.
+
+Le [contrôle de l’héritage](../test_jeanzantest_herite.gd) compare les écarts repris de l’essai à [la liste de référence](jeanzantest_herite.json). Lire les différences avant d’utiliser son option `--accepter`, qui réécrit cette liste.
 
 ## Décision : dictionnaires GDScript chargés depuis du JSON
 
