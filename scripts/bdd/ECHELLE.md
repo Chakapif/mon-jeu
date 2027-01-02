@@ -5,9 +5,13 @@ Suite de la première étude (`README.md`, mesurée à 850 entrées). Godot 4.8
 (8 Go, carte de 2013). Entrées synthétiques à 10 champs. 6 exécutions, la
 première écartée, médiane des 5 autres. Données : `echelle/resultats/`.
 
+## Périmètre de l’étude
+
+Les courbes ci-dessous gardent les mesures d’origine. Sur `main`, la partie comprend aussi le compte et les données fournies par les systèmes enregistrés. La taille réelle dépend de la progression. Les journaux ont une [limite globale](../README_debug.md#la-place-des-journaux).
+
 ## Ce qui grossit dans ce projet
 
-| Nature | Aujourd'hui | Ce qui la fait grossir |
+| Nature | Lors de l’étude | Ce qui la fait grossir |
 |---|---|---|
 | Catalogue | 850 entrées (500 objets, 100 sorts, 50 PNJ, 200 dialogues), 212 Ko | l'écriture à la main : lent et borné |
 | État du monde | 450 arbres ; sauvegarde = position + joueur (taille non mesurée) | la surface de la carte et le nombre de systèmes : **c'est ce qui risque d'exploser** |
@@ -124,7 +128,7 @@ Changer d'étage dès qu'**un** de ces seuils est franchi, sur la machine cible 
 2. le chargement des données dépasse **250 ms** ;
 3. une sauvegarde dépasse **100 ms** (accroc visible en jeu).
 
-Rien dans le code ne surveille encore ces seuils.
+[Catalogue](catalogue.gd) surveille `ENTREES_MAX` et `CHARGEMENT_MAX_MS`. [Sauvegarde](../sauvegarde.gd) surveille `SAUVEGARDE_MAX_MS` dans `_ecrire()`. Ces seuils produisent des avertissements. Les alertes de 292 et 434 ms du [relevé sur main](../../docs/performances.md) justifient de distinguer la taille des tables de la fréquence de reconstruction du catalogue. La machine cible et le rendu en fenêtre restent à mesurer.
 
 ## Non mesuré (TODO)
 

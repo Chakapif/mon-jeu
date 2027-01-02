@@ -14,14 +14,20 @@ et ses modules :
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
 
-## Règle n°1 : le jeu normal ne doit jamais changer
+## Quand le journal est actif
 
-Sans l'argument `--debug`, l'autoload `Debug` ne fait **rien** : pas
-d'enfant instancié, pas de fichier ouvert, pas de traitement par frame.
-Un module ne doit donc jamais supposer qu'il sera chargé par défaut, et ne
-doit rien faire au chargement du script lui-même (pas de code au niveau
-fichier, pas de `static` qui s'exécute à l'import) — tout doit passer par
-`_ready()`, appelé seulement si `Debug` décide de l'instancier.
+La décision se prend dans [Debug._ready()](debug.gd#L82). Dans [project.godot](../project.godot), `mon_jeu/journal_d_office` vaut `true`. Les arguments du jeu se placent après `--`.
+
+| Contexte | Ce qui démarre |
+|---|---|
+| Fenêtre normale avec le réglage actuel | Journal et modules associés d’office. `--sans-journal` désactive cet automatisme |
+| Sans fenêtre, sans option particulière | Le module des ennemis reste chargé. Le signal `ligne_notee` sert à la progression même sans fichier de partie |
+| `--debug`, `--decouverte` ou version `testeur` | Le journal est demandé explicitement, y compris si l’automatisme est coupé |
+| `--bench`, `--scenario=`, `--agent-port=` | Modules supplémentaires si le démarrage complet est actif. Sans fenêtre ajouter `--debug` |
+
+Le terminal de la carte est réglé séparément. Dans la version distribuée, [joueurs.json](bdd/data/joueurs.json) limite commandes et diagnostics. Le journal Godot et les fichiers de partie ont des cycles distincts. Un module optionnel peut manquer. Toujours vérifier le retour de `Debug.module()`.
+
+Pour analyser une image lente, lire [le bilan performances](../docs/performances.md) avant de comparer une partie affichée et une exécution sans fenêtre.
 
 ## Comment `Debug` charge un module
 
@@ -74,12 +80,11 @@ if log != null and log.has_method("info"):
 ## Arguments de ligne de commande reconnus
 
 Lus via `OS.get_cmdline_user_args()` (arguments utilisateur, après `--`
-quand on lance depuis l'éditeur, ou arguments directs d'un export /
-binaire `--headless`).
+y compris avec `--headless`).
 
 | Argument              | Effet                                                        |
 |------------------------|--------------------------------------------------------------|
-| `--debug`              | Active le bootstrap. **Sans lui, rien ne se passe, jamais.** |
+| `--debug`              | Demande le journal et les modules associés. |
 | `--bench`              | En plus de `--debug` : charge `bench.gd`.                    |
 | `--agent-port=NNNN`    | En plus de `--debug` : charge `debug_agent.gd`.              |
 | `--scenario=<chemin>`  | En plus de `--debug` : charge `debug_agent.gd`.              |
@@ -105,9 +110,7 @@ func attention(categorie: String, message: String) -> void  # journal("attention
 func erreur(categorie: String, message: String) -> void     # journal("erreur", ...)
 ```
 
-- Écrit chaque entrée à la fois sur `stdout` (`print`) et dans un fichier
-  sous `user://logs/` (un fichier par session est raisonnable, le format
-  exact est laissé à l'agent qui l'écrit).
+- Le journal de partie est écrit dans `user://logs/`. Voir [la rotation](#la-place-des-journaux).
 - Le fichier reçoit chaque ligne aussitôt, flushée : tout y est, même si le jeu plante
   ou s'il est tué. `stdout` reçoit les lignes d'une image ensemble, en un seul `print` à
   sa fin (chaque `print` écrit aussi `godot.log`) ; une alerte (`ATTENTION`, `ERREUR`)
@@ -165,38 +168,24 @@ jamais de crash sur un scénario mal écrit.
 - Enchaîne des variantes de réglages (ex. densité de décor, distance
   d'affichage, qualité d'ombres) dans un seul processus, et journalise ses
   résultats via `Debug.module("log")` si disponible.
-- Le format exact des variantes (fichier de config, constantes internes,
-  argument `--bench-variantes=`, etc.) est laissé à l'agent qui l'écrit ;
-  ce document n'impose que le point d'entrée (`_ready()`, chargé par
-  `Debug` si `--bench` est présent).
+- Le [banc](bench.gd) enchaîne préchauffage, stabilisation et mesures. Sans fenêtre, ses chiffres ne décrivent pas le coût du rendu graphique.
 
 ## Exemples de lancement (headless, jamais de fenêtre)
 
 Le `--` sépare les arguments de Godot des arguments utilisateur lus par
 `OS.get_cmdline_user_args()` — c'est ce qui suit `--` que `Debug` regarde.
-Pour un essai manuel qui ne se ferme pas tout seul, on borne la durée avec
-`timeout` (le process reste headless, rien d'autre ne l'arrête) :
+Les deux premières commandes bornent la durée en images et laissent Godot se fermer. Le scénario se termine selon son contenu. Ici, `godot` désigne la version 4.8, après [import du projet](../outils/README_verification.md).
 
 ```bash
-# Jeu normal : Debug totalement inerte, aucun message.
-timeout 5 godot --headless --path .
+# Accueil, sans journal automatique de partie
+godot --headless --path . --quit-after 300
 
-# Bootstrap debug seul (journalisation si debug_log.gd existe) :
-timeout 5 godot --headless --path . -- --debug
+# Choisir la carte explicitement pour éviter le choix par défaut
+godot --headless --path . --quit-after 300 -- --debug --carte=essai
 
-# Debug + banc d'essai :
-timeout 5 godot --headless --path . -- --debug --bench
-
-# Debug + pilotage externe sur le port 8001 :
-timeout 5 godot --headless --path . -- --debug --agent-port=8001
-
-# Debug + pilotage externe rejouant un scénario :
-timeout 5 godot --headless --path . -- --debug --scenario=res://scenarios/tour_du_spawn.txt
+# Scénario du monde de base
+godot --headless --path . -- --debug --carte=jeu --scenario=res://scenarios/tour_du_spawn.txt
 ```
-
-En usage réel (CI, agents automatisés), c'est `debug_agent.gd` qui décide
-quand appeler `get_tree().quit()` (fin de scénario, fin de session TCP),
-plutôt que de dépendre d'un `timeout` externe.
 
 ## Points de rupture possibles avec ce contrat
 
@@ -215,8 +204,7 @@ plutôt que de dépendre d'un `timeout` externe.
 
 ## Noter un évènement du joueur dans le fichier de partie
 
-Tout ce qui arrive au joueur laisse une ligne `[INFO]` dans `partie_*.log`, sur
-les deux cartes. Un nouvel évènement (la forge...) s'ajoute en une ligne, là où il réussit :
+Quand le journal est ouvert, les événements sont enregistrés dans `partie_*.log`. Noter chaque événement au moment où il réussit.
 
 ```gdscript
 get_node("/root/Debug").noter_objet("jeté", cle, quantite)
@@ -225,8 +213,8 @@ get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
 ```
 
 La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`, et sur la carte
-d'essai `epee:rare#104`, avec le numéro de l'objet. Sans `--debug`, aucune ligne
-ne s'écrit, mais `noter_objet` suit quand même l'objet (`exemplaires.gd`) :
+d'essai `epee:rare#104`, avec le numéro de l'objet. Même sans journal de partie,
+`noter_objet` suit l’objet (`exemplaires.gd`) :
 l'appeler une fois le mouvement fait.
 
 Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque image :
@@ -234,7 +222,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 
 | Catégorie | Lignes |
 |---|---|
-| `[carte]` | la carte ouverte, `jeu` ou `essai` |
+| `[carte]` | l’identifiant de la carte ouverte et les changements de carte, y compris les visites |
 | `[ennemi]` | apparu (vie, arme, corps réaliste s'il en a un, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
 | `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée ; dépecé (qui, où, comment il est mort, la part gardée et les autres) ; choix des os laissé ; forgé (la pièce avant et après, la matière) ; dépeçage ou forge arrêtés, et pourquoi ; rang atteint |

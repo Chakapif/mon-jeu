@@ -4,6 +4,21 @@ Ils servent à fabriquer et à vérifier le jeu. Aucun n'est dans une version ex
 de fichier, ou dans le `LISEZMOI.md` de son dossier. Comment on travaille : [`REGLES_DE_TRAVAIL.md`](./REGLES_DE_TRAVAIL.md).
 Tous les outils, un par ligne : [`TOUS_LES_OUTILS.md`](./TOUS_LES_OUTILS.md). Ce qu'il y a dans la banque : [`banque/LISTE.md`](./banque/LISTE.md).
 
+## Diagnostic technique
+
+Choisir l’instrument d’après la question. Les résultats à distinguer sont décrits dans [Performances et limites des mesures](../docs/performances.md).
+
+| Besoin | Outil ou guide |
+|---|---|
+| Charger les scripts et repérer les appels incompatibles avec un export | [verifier_scripts.gd](verifier_scripts.gd) |
+| Vérifier les scènes, tests et invariants du monde | [Procédure complète](README_verification.md) |
+| Comparer les deux premières ouvertures | [mesure_premiere_partie.sh](rendu/mesure_premiere_partie.sh) |
+| Isoler foule, décor, ombres ou premier affichage d’un lieu | [mesure_lenteur.gd](rendu/mesure_lenteur.gd), [mesure_ombres.gd](rendu/mesure_ombres.gd), [mesurer_arrivee.gd](mesurer_arrivee.gd) |
+| Distinguer copie de source et ressource chargée | [Relevé des doublons](../docs/doublons.md) |
+| Préparer un paquet joueurs | [fabriquer.py](livraison/fabriquer.py) et [modèle de la notice](livraison/INSTALLATION.md) |
+
+## Fabrication et exploitation
+
 | Outil | À quoi il sert |
 |---|---|
 | `verifier.sh` | vérifie tout le projet ([détail](./README_verification.md)) |
