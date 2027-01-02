@@ -221,3 +221,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/nourriture-loup.patch` (13 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-nourriture-loup`.
 - **Étapes du travail** : Nourriture : le loup sauvé se nourrit, mord plus fort nourri et moins fort affamé.
+
+## cibles-des-ennemis
+- **Quoi** : un allié peut attirer les ennemis.
+- **D'où** : `chantier-cibles-des-ennemis`, commit a5448e6e50fe9b47a802398401026f19f8a5edc7.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `reserve/autres-versions/chantier-cibles-des-ennemis/scripts/bdd/data/cibles_des_ennemis.json`.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-cibles-des-ennemis`.
+- **Étapes du travail** : Essais : chaque genre d'ennemi face à un allié d'essai, trace avant/après, mesure à trente (pas encore joués) ; Ennemis : un allié déclaré peut les attirer un moment, puis ils reviennent au héros (écrit, pas encore essayé) ; Ennemis : « _joueur » devient « _cible », rien d'autre ne change (même valeur, même moment).
