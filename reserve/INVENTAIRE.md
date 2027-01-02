@@ -15,3 +15,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-matieres-d-avance/outils/fluidite/relever_matieres.gd`, `reserve/autres-versions/chantier-matieres-d-avance/scripts/matieres/fiche_matiere.gd`, `reserve/autres-versions/chantier-matieres-d-avance/scripts/matieres/preparation.gd`, `scripts/mesure/mesure_fluidite.gd`, `scripts/mesure/relance.gd`, `scripts/test_longue_vue_sans_arret.gd`, `reserve/autres-versions/chantier-matieres-d-avance/scripts/test_matieres_d_avance.gd`, `scripts/test_mesure_fluidite.gd`.
 - **Changements** : `reserve/changements/matieres-d-avance.patch` (321 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## fiches-vides
+- **Quoi** : même sujet : réserve allégée ; pas dans main avant une épreuve sur un vrai PC.
+- **D'où** : `chantier-fiches-vides`, commit 40f98ddafa2c907da6988f3b7acd514dda4b0a8a.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `outils/fluidite/relever_empreintes.gd`, `reserve/autres-versions/chantier-fiches-vides/outils/fluidite/relever_matieres.gd`, `scripts/bdd/data/matieres.json`, `scripts/matieres/epreuve.gd`, `reserve/autres-versions/chantier-fiches-vides/scripts/matieres/fiche_matiere.gd`, `reserve/autres-versions/chantier-fiches-vides/scripts/matieres/preparation.gd`, `scripts/matieres/reserve_allegee.gd`, `reserve/autres-versions/chantier-fiches-vides/scripts/mesure/mesure_fluidite.gd`, `scripts/test_fiches_vides.gd`, `reserve/autres-versions/chantier-fiches-vides/scripts/test_mesure_fluidite.gd`.
+- **Changements** : `reserve/changements/fiches-vides.patch` (259 lignes). À relire et reposer à la main, pas à appliquer tel quel.
