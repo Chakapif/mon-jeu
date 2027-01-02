@@ -88,3 +88,16 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/plus-de-cartoon-11.patch` (142 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
   - - **Le village vide** (quête 3), tous de Poly Haven, CC0 (licence et auteurs lus sur leurs pages et sur api.polyhaven.com le 31 décembre 2026) : `village_tabouret.glb`, « Wooden Stool 01 » de Kuutti Siitonen (https://polyhaven.com/a/wooden_stool_01) ; `village_assiette.glb`, « Carved Wooden Plate » de Jan Martens (https://polyhaven.com/a/carved_wooden_plate) ; `village_gobelet.glb`, un des « Brass Goblets » de Tina (https://polyhaven.com/a/brass_goblets) ; `village_bol.glb`, « Wooden Bowl 02 » de Kuutti Siitonen (https://polyhaven.com/a/wooden_bowl_02) ; `village_bougeoir.glb`, « Wooden Candlestick » de Josh Dean (https://polyhaven.com/a/wooden_candlestick), allégé à 4000 triangles. Images réduites à 512 pixels par `outils/plus_de_cartoon/prendre_polyhaven.py`.
+
+## train-d27
+- **Quoi** : scierie et carcasse de bateau pour la côte.
+- **D'où** : `chantier-train-d27`, commit cf9af42a8acbaebd6be1a1a7faf8d9971f6e3823.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/lieux/cote/License.txt`, `assets/lieux/cote/carcasse.glb`, `assets/lieux/scierie/SOURCES.md`, `assets/lieux/scierie/scierie.glb`, `outils/poseur/scierie.py`, `outils/poseur_cote/carcasse.py`, `scenes/lieux/scierie.tscn`, `scripts/bdd/data/lieux_vivants/scierie.json`, `scripts/lieux/scierie.gd`, `scripts/test_cote_modeles.gd`, `scripts/test_lieu_scierie.gd`.
+- **Changements** : `reserve/changements/train-d27.patch` (125 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `lieux/cote/carcasse.glb` — « Shipwreck » (https://sketchfab.com/3d-models/shipwreck-1bedc7892b9e4666b89c0d25cf2a6d1e), allégée, sans le sable du scan, taches claires teintées rouille. Détail dans `lieux/cote/License.txt` | bckface | CC-BY 4.0 | citer l'auteur, le titre, la page, la licence et les modifications, aussi dans le jeu distribué
+  - `lieux/scierie/scierie.glb` — « Sawmill in Trenta, Slovenia » (https://sketchfab.com/3d-models/sawmill-in-trenta-slovenia-6c28f95f49d1480f923acb60ea18fc30), allégée, image réduite | fotogram | CC-BY 4.0 | citer auteur, titre, page, licence et modifications
+  - carcasse.glb — la carcasse dans le sable, au pied du phare :
+  - `scierie.glb` : « Sawmill in Trenta, Slovenia », par fotogram (https://sketchfab.com/fotogram),
+  - de 8192 à 2048 (WebP), matière qui prend la lumière. Outil : `outils/poseur/scierie.py`.

@@ -1,0 +1,125 @@
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index 790680244..aa9f3189e 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -18,6 +18,7 @@
+ | `polices/cinzel` | The Cinzel Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
+ | `icones/` | voir `icones/CREDITS.md` | CC BY 3.0 | citer les auteurs dans le jeu distribué |
+ | `creatures/loup_gris` — « Gray Wolf: Textured 3D Model » (https://sketchfab.com/3d-models/191489fd583b4a729698c556c16cab9f), tête redressée ; squelette et gestes de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b), adaptés | itzKiiro (corps) ; Animal Animator (squelette et gestes) | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
++| `lieux/cote/carcasse.glb` — « Shipwreck » (https://sketchfab.com/3d-models/shipwreck-1bedc7892b9e4666b89c0d25cf2a6d1e), allégée, sans le sable du scan, taches claires teintées rouille. Détail dans `lieux/cote/License.txt` | bckface | CC-BY 4.0 | citer l'auteur, le titre, la page, la licence et les modifications, aussi dans le jeu distribué |
+ | `creatures/garm` — « Black Wolf – Pale-Eyed Fierce Dark Predator » (https://sketchfab.com/3d-models/d14d5e0957f5450eb025a18635bb0d77), fait par son auteur avec un outil d'IA : allégé, squelette et collier de fer ajoutés, poitrail et cou élargis, mèches de poil et yeux ajoutés ; ses gestes viennent de « Gray Wolf (Northwestern Wolf) Rigged, Animated » (https://sketchfab.com/3d-models/747ff8f2e4ca4a4c8df2ae315db97c7b, https://animalanimator.com), recopiés sur son corps, et six autres en sont tirés | Pigcraft (le corps) ; Animal Animator (les gestes) | CC-BY 4.0 pour les deux | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
+ | `dragons/oeufs` — œuf fabriqué par nous, pierre de Poly Haven | nous | CC0 | aucune |
+ | `dragons/cethiel` | Drummyfish, d'après Cethiel | CC0 | aucune |
+@@ -100,6 +101,7 @@
+ | `gare/klamath.glb`, `gare/klamath-tender.glb` — « Klamath & Hoppow Valley RR number 10 » (https://sketchfab.com/3d-models/00626c8d16c54450809ca54d6e1b5afd), coupée en deux voitures, allégée, trous bouchés, couleurs assombries, inscriptions effacées, roues détachées | Petra54 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `gare/wagon-1922.glb` — le wagon de « 1922 Steam locomotive with wooden carriage » (https://sketchfab.com/3d-models/ce9da6585a3d4ae0b4f7f8a827ba87c7), séparé de sa machine, allégé, plancher ajouté, couleurs éteintes | laszlog | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `gare/halle_chaume.glb` — « Museum Village Düppel - House 12 » (https://sketchfab.com/3d-models/85e3f7af143d4611beb923ff7f1c0fe9), allégée, redressée, sol du relevé coupé, un peu réduite | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
++| `lieux/scierie/scierie.glb` — « Sawmill in Trenta, Slovenia » (https://sketchfab.com/3d-models/sawmill-in-trenta-slovenia-6c28f95f49d1480f923acb60ea18fc30), allégée, image réduite | fotogram | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
+ 
+ Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
+ La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
+diff --git a/outils/inventaire_release/inventaire.json b/outils/inventaire_release/inventaire.json
+index 7f5123089..09dfa331c 100644
+--- a/outils/inventaire_release/inventaire.json
++++ b/outils/inventaire_release/inventaire.json
+@@ -31,6 +31,7 @@
+ 		{"genre": "lieu", "id": "fosse_aux_os", "nom": "La fosse aux os", "acces": "pied", "couvre": ["lieu:fosse_aux_os"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "mur_de_boucliers", "nom": "Le mur de boucliers", "acces": "pied", "couvre": ["lieu:mur_de_boucliers"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "village_abandonne", "nom": "Le village abandonné", "acces": "quete:3", "couvre": ["lieu:village_abandonne", "scene_lieu:village_abandonne", "systeme:lieu_village_abandonne"], "quete": 3, "etat": "dans l'histoire", "etape": ""},
++		{"genre": "lieu", "id": "scierie", "nom": "La scierie, au pied de la colline boisée", "acces": "pied", "comment": "Un décor : rien ne s'y passe encore.", "couvre": ["lieu:scierie", "scene_lieu:scierie"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "phare", "nom": "Le phare et la côte aux épaves", "acces": "quete:4", "couvre": [], "quete": 4, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "navire_fantome", "nom": "Le navire fantôme", "acces": "quete:5", "comment": "Aussi à heures (horloge du monde).", "couvre": ["systeme:navire_fantome"], "quete": 5, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "lieu", "id": "eglise_noire", "nom": "L'église noire", "acces": "quete:6", "couvre": ["lieu:eglise_noire", "scene_lieu:eglise_noire", "systeme:lieu_eglise_noire"], "quete": 6, "etat": "dans l'histoire", "etape": ""},
+diff --git a/outils/lieux/photos_lieu.gd b/outils/lieux/photos_lieu.gd
+index 7b34ca752..2a8dd8a0e 100644
+--- a/outils/lieux/photos_lieu.gd
++++ b/outils/lieux/photos_lieu.gd
+@@ -41,6 +41,16 @@ const SUJETS := {
+ 			["nuit-lueur", Vector3(1.0, 1.7, 30.0), Vector3(-9.6, 1.2, 3.6), 55.0, "nuit"],
+ 		],
+ 	},
++	# La scierie (poseur-4) : de près, à hauteur d'homme ; puis de haut et de loin, comme la caméra du jeu.
++	"scierie": {
++		"lieu": "scierie",
++		"heros": Vector3(45.0, 0.0, 45.0),
++		"vues": [
++			["jour-pres", Vector3(12.0, 1.7, 9.0), Vector3(0.0, 2.2, -1.0), 60.0, "jour"],
++			["jour-jeu", Vector3(20.0, 15.0, 20.0), Vector3(0.0, 1.0, 0.0), 55.0, "jour"],
++			["jour-dos", Vector3(-14.0, 6.0, -16.0), Vector3(0.0, 1.5, 0.0), 60.0, "jour"],
++		],
++	},
+ 	# La porte du Nord : son origine est le milieu du seuil, la carte vers +z (porte_de_guerre.gd).
+ 	# Devant elle, le chemin est plat : les hauteurs se comptent depuis le seuil.
+ 	"porte_de_guerre": {
+diff --git a/scripts/bdd/data/essai/histoire/acte1b/lieux.json b/scripts/bdd/data/essai/histoire/acte1b/lieux.json
+index f7ed351de..411c54600 100644
+--- a/scripts/bdd/data/essai/histoire/acte1b/lieux.json
++++ b/scripts/bdd/data/essai/histoire/acte1b/lieux.json
+@@ -20,7 +20,9 @@
+ 		"_epaves": "modele : l'épave du galion de The Dark Mod (CC BY-NC-SA 3.0, assets/the_dark_mod/epaves/LICENCE.txt), choisie : son allure est définitive. Déjà à l'échelle : long_m 0 la garde ; repeindre faux : elle garde ses images. x, z : autour du phare. penche_deg : couchée sur le flanc (32 à 38°). enfonce_m : dans le sable (les 2/5 de la coque).",
+ 		"epaves": [
+ 			{"modele": "res://assets/the_dark_mod/epaves/epave_proue.glb", "x": -17.0, "z": 16.0, "cap_deg": 25.0, "long_m": 0.0, "repeindre": false, "penche_deg": 36.0, "enfonce_m": 3.0},
+-			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0}
++			{"modele": "res://assets/the_dark_mod/epaves/epave_poupe.glb", "x": -12.0, "z": -24.0, "cap_deg": 200.0, "long_m": 0.0, "repeindre": false, "penche_deg": -33.0, "enfonce_m": 3.0},
++			{"_carcasse": "« Shipwreck » de bckface (CC-BY 4.0, assets/lieux/cote/License.txt), choisie le 30/12 : la carcasse au pied du phare, sans le sable du scan (il n'y a pas de grève ici). suit_le_sol : elle prend la pente du terrain (sur sol_m) ; enfonce_m : son bas sous le sol, ses membrures dans la terre. Place et cap : choix provisoires.",
++				"modele": "res://assets/lieux/cote/carcasse.glb", "x": -10.0, "z": -6.0, "cap_deg": 75.0, "long_m": 0.0, "repeindre": false, "penche_deg": 0.0, "enfonce_m": 0.4, "suit_le_sol": true, "sol_m": 7.0}
+ 		],
+ 		"bois": [0.3, 0.27, 0.24],
+ 		"_matieres": "[image, relief, échelle] des matières du jeu, posées sur le monde. pierre : la tour ; muree : les pierres de la porte ; bois : la rampe (les épaves gardent leurs images).",
+diff --git a/scripts/histoire_acte1b/phare.gd b/scripts/histoire_acte1b/phare.gd
+index 469e58783..9529211f3 100644
+--- a/scripts/histoire_acte1b/phare.gd
++++ b/scripts/histoire_acte1b/phare.gd
+@@ -832,6 +832,8 @@ func _poser_les_epaves() -> void:
+ 		if epave != null:
+ 			posees += 1
+ 			epave.name = "Epave%d" % posees
++			_noter("phare : épave %s posée en %s, modèle %s" % [epave.name, get_node("/root/Debug").lieu(epave.global_position),
++				str(fiche.get("modele", "")).get_file() if ResourceLoader.exists(str(fiche.get("modele", ""))) else "absent, en planches"])
+ 	_noter("phare : %d épaves sur %d posées" % [posees, reglages["epaves"].size()])
+ 
+ 
+@@ -868,9 +870,30 @@ static func _poser_une_epave(fiche: Dictionary, bois: Material, repere: Node3D)
+ 	var sol: Variant = PlaceDeCombat.terrain(repere, Vector3(place.x, 80.0, place.z))
+ 	porteur.global_position = Vector3(place.x, (float(sol) if sol != null else place.y) - float(fiche["enfonce_m"]), place.z)
+ 	porteur.rotation = Vector3(0.0, deg_to_rad(float(fiche["cap_deg"])), deg_to_rad(float(fiche["penche_deg"])))
++	if fiche.get("suit_le_sol", false):
++		_suivre_le_sol(porteur, place, float(fiche.get("sol_m", 6.0)), float(fiche["enfonce_m"]))
+ 	return porteur
+ 
+ 
++# Un scan posé avec son sable : il prend la pente du terrain sous lui (quatre points à [param d]
++# mètres), à la hauteur moyenne, pour que le bord de son sable entre partout dans la grève.
++static func _suivre_le_sol(porteur: Node3D, place: Vector3, d: float, enfonce: float) -> void:
++	var h := {}
++	for cote: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
++		var y: Variant = PlaceDeCombat.terrain(porteur, Vector3(place.x, 80.0, place.z) + cote * d)
++		if y == null:
++			return
++		h[cote] = float(y)
++	var haut := Vector3(h[Vector3.LEFT] - h[Vector3.RIGHT], 2.0 * d, h[Vector3.FORWARD] - h[Vector3.BACK]).normalized()
++	var avant := porteur.global_basis.x
++	avant = (avant - haut * avant.dot(haut)).normalized()
++	porteur.global_basis = Basis(avant, haut, avant.cross(haut))
++	var moyenne := 0.0
++	for y: float in h.values():
++		moyenne += y / 4.0
++	porteur.global_position.y = moyenne - enfonce
++
++
+ static func _boite_de(racine: Node3D) -> AABB:
+ 	var boite := AABB()
+ 	var premiere := true
+diff --git a/scripts/main.gd b/scripts/main.gd
+index 0841e8f5c..874ece420 100644
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -175,6 +175,8 @@ func _ready() -> void:
+ 		add_child(load("res://scenes/lieux/village_abandonne.tscn").instantiate())
+ 	if Catalogue.systeme_actif("lieu_champs_des_morts"):  # les squelettes dorment sous terre, carte d'essai
+ 		add_child(load("res://scenes/lieux/champ_des_morts.tscn").instantiate())
++	if Catalogue.systeme_actif("bois"):  # la scierie, là où l'on coupe le bois (poseur-4)
++		add_child(load("res://scenes/lieux/scierie.tscn").instantiate())
+ 	if Catalogue.reglage("obstacles_visibles") > 0.0:
+ 		ObstaclesVisibles.ajuster(self)
+ 	if Catalogue.systeme_actif("beaux_sorts"):
