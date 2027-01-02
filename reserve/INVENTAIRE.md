@@ -43,3 +43,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-ouverture-qui-avance/scripts/chargement_carte.gd`.
 - **Changements** : `reserve/changements/ouverture-qui-avance.patch` (442 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## interface-legere-2
+- **Quoi** : interface dessinée une fois puis gardée en image.
+- **D'où** : `chantier-interface-legere-2`, commit 12d4f50bd0255a35b43e2ae9850a06ef6fa67326.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/interface_en_image.gd`, `scripts/test_interface_en_image.gd`.
+- **Changements** : `reserve/changements/interface-legere-2.patch` (146 lignes). À relire et reposer à la main, pas à appliquer tel quel.

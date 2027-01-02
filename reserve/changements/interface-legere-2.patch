@@ -1,0 +1,146 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index a56a4d4c7..e381f7f16 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -101,6 +101,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Boutique à deux onglets (`boutique_a_onglets`, `boutique_onglets.gd`) : Acheter et Vendre. Même base que la fenêtre de Maëlle, `liste_par_emplacement.gd` : colonnes par emplacement, pièce portée en face, fond plein. Clic droit sur le sac : vendre, ou protéger de la vente (cadenas) ; dans le sac, Maj + clic droit fait la même chose. « Tout vendre » laisse les potions, les outils, ce qui est protégé et l'arme à reprendre après la longue-vue, et tout se rachète (`tout_vendre`).
+ - Caméra dos à un mur (`camera_dos_au_mur`, réservé à cette carte, `camera_rig.gd`, valeurs `camera_*` de `reglages.json`) : au lieu d'entrer dans la tête du héros, elle monte au-dessus de lui et regarde plus bas. Sans effet en vol ni quand un autre script tient la caméra.
+ - Une seule fenêtre à la fois (`une_seule_fenetre`, dans `main.gd`) : parler ferme le profil, le sac, la carte, le coffre.
++- Interface gardée en image (`interface_en_image.gd`, avec `themes_interface`) : le HUD et la minicarte se dessinent dans un `SubViewport`, refait seulement quand un élément change, 30 fois par seconde au plus. Fenêtre ouverte : tout se dessine en direct. Une couleur (`modulate`) ou une échelle changée seule se voit avec 0,15 s de retard au plus : pour l'animer dans le HUD, appeler aussi `queue_redraw()`.
+ - Coffres (clic droit ou `F`) : 70 % d'équipement, jamais deux de suite sans. En haut de chaque tour du dôme, un coffre d'une autre sorte (système `coffres_des_tours`, réservé à cette carte ; `sortes` de `coffres.json`) : toujours un équipement. Il ne s'ouvre pas d'un autre étage.
+ - Aussi : barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
+ - Ambiance spatiale (nœud `Ambiance`, valeurs dans `ambiance.json`) : ciel, lumière, matières du sol et du château, et dôme violet entre quatre tours (`TourNord`, `TourEst`, `TourSud`, `TourOuest`). Le groupe `dome_magique` donne le dôme : `eteindre_pan("Nord")` et `rallumer_pan("Nord")`. Les matières sont partagées avec la carte de jeu : `ambiance_matieres.gd` les remet comme avant en quittant la carte.
+diff --git a/scripts/ameliorations.gd b/scripts/ameliorations.gd
+index 37561c037..f7bd313f3 100644
+--- a/scripts/ameliorations.gd
++++ b/scripts/ameliorations.gd
+@@ -98,9 +98,11 @@ func tirage_en_cours(combien: int) -> Array:
+ 
+ ## Combien de choix le joueur doit encore faire.
+ func choix_dus() -> int:
+-	if not Catalogue.systeme_actif("ameliorations") or possibles().is_empty():
++	# Demandé à chaque image : la liste des cartes n'est parcourue que s'il en est dû une.
++	var dus := _paliers_dus() + _offerts
++	if dus == 0 or not Catalogue.systeme_actif("ameliorations") or possibles().is_empty():
+ 		return 0
+-	return _paliers_dus() + _offerts
++	return dus
+ 
+ 
+ ## Le palier de niveau du prochain choix, ou 0 si c'est un cadeau.
+diff --git a/scripts/emplacement_sort.gd b/scripts/emplacement_sort.gd
+index 6b9399817..08294264a 100644
+--- a/scripts/emplacement_sort.gd
++++ b/scripts/emplacement_sort.gd
+@@ -104,7 +104,7 @@ func definir_recharge(restant: float) -> void:
+ 	if sort_actuel.is_empty():
+ 		return
+ 	sort_actuel["temps_recharge_restant"] = restant
+-	_rafraichir_affichage()
++	_voiler()  # à chaque image : le reste de la case ne change pas
+ 
+ func _rafraichir_affichage() -> void:
+ 	if etiquette_nom == null:
+@@ -112,8 +112,7 @@ func _rafraichir_affichage() -> void:
+ 	var chemin := String(sort_actuel.get("icone", ""))
+ 	image_icone.texture = load(chemin) if chemin != "" else null
+ 	disabled = sort_actuel.is_empty()
+-	voile.definir(float(sort_actuel.get("temps_recharge_restant", 0.0)),
+-		float(sort_actuel.get("temps_recharge", 0.0)))
++	_voiler()
+ 	if sort_actuel.is_empty():
+ 		etiquette_nom.visible = true
+ 		etiquette_nom.text = "Vide"
+@@ -125,6 +124,13 @@ func _rafraichir_affichage() -> void:
+ 	tooltip_text = etiquette_nom.text
+ 	etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
+ 
++func _voiler() -> void:
++	if voile == null:
++		return
++	voile.definir(float(sort_actuel.get("temps_recharge_restant", 0.0)),
++		float(sort_actuel.get("temps_recharge", 0.0)))
++
++
+ ## Déclenche l'emplacement (no-op si vide). Appelé par le clic (signal
+ ## `pressed`) et par le raccourci clavier correspondant (touches 1 à 4,
+ ## gérées par hud.gd).
+diff --git a/scripts/jauge_ultime.gd b/scripts/jauge_ultime.gd
+index 75b1667d0..001a4e78a 100644
+--- a/scripts/jauge_ultime.gd
++++ b/scripts/jauge_ultime.gd
+@@ -85,18 +85,23 @@ func _process(delta: float) -> void:
+ 	if pouvoirs.ultime_en_cours() != "":
+ 		var temps: Vector2 = pouvoirs.ultimes.temps()
+ 		_barre.value = temps.x / maxf(temps.y, 0.1)
+-		_remplissage.bg_color = ROUGE
++		_teinter(ROUGE)
+ 		_texte.text = "%s : %d s" % [nom, ceili(temps.x)]
+ 	elif pouvoirs.jauge >= 1.0:
+ 		_barre.value = 1.0
+-		_remplissage.bg_color = OR.lerp(Color.WHITE, 0.35 + 0.35 * sin(_temps * 7.0))
++		_teinter(OR.lerp(Color.WHITE, 0.35 + 0.35 * sin(_temps * 7.0)))
+ 		_texte.text = "Touche %d : %s !" % [TOUCHE, nom]
+ 	else:
+ 		_barre.value = pouvoirs.jauge
+-		_remplissage.bg_color = OR.darkened(0.25)
++		_teinter(OR.darkened(0.25))
+ 		_texte.text = "%s  %d %%" % [nom, floori(pouvoirs.jauge * 100.0)]
+ 
+ 
++# Même la même couleur referait toute la mise en page de la barre.
++func _teinter(couleur: Color) -> void:
++	if _remplissage.bg_color != couleur:
++		_remplissage.bg_color = couleur
++
+ 
+ func _montrer_le_coup_brutal(barre: Array) -> void:
+ 	_brutal.visible = "coup_brutal" in barre
+diff --git a/scripts/main.gd b/scripts/main.gd
+index 36e89e4ce..b2b8989ff 100644
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -12,6 +12,7 @@ const Bucheron := preload("res://scripts/bucheron.gd")
+ const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+ const Mineur := preload("res://scripts/mineur.gd")
+ const Curseur := preload("res://scripts/curseur.gd")
++const InterfaceEnImage := preload("res://scripts/interface_en_image.gd")
+ const DegatsRecus := preload("res://scripts/degats_recus.gd")
+ const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
+ const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+@@ -156,6 +157,10 @@ func _ready() -> void:
+ 	var prechauffage := Prechauffage.new()
+ 	prechauffage.pivot = $Player/CameraPivot
+ 	add_child(prechauffage)
++	if ThemeInterface.actif():  # ses cadres sont des images : une centaine de dessins
++		var en_image := InterfaceEnImage.new($Hud, $Minimap)
++		add_child(en_image)
++		move_child(en_image, $Hud.get_index())  # sous les mêmes calques que l'interface
+ 	# En dernier : son Échap passe avant celui des autres.
+ 	add_child(MenuPause.new(carte))
+ 	if Catalogue.systeme_actif("ameliorations"):
+diff --git a/scripts/minimap.gd b/scripts/minimap.gd
+index e1a03aff6..597d89f33 100644
+--- a/scripts/minimap.gd
++++ b/scripts/minimap.gd
+@@ -12,6 +12,7 @@ extends "res://scripts/vue_carte.gd"
+ 
+ func _ready() -> void:
+ 	super()
++	images_par_seconde = 10.0
+ 	custom_minimum_size = Vector2.ONE * taille
+ 
+ 
+diff --git a/scripts/vue_carte.gd b/scripts/vue_carte.gd
+index 71de9381f..a9440f57e 100644
+--- a/scripts/vue_carte.gd
++++ b/scripts/vue_carte.gd
+@@ -72,7 +72,7 @@ func configurer(nouveau_joueur: Node3D, depart: Vector2, chateau: Vector2) -> vo
+ func _process(delta: float) -> void:
+ 	_attente -= delta
+ 	if _attente <= 0.0 and is_visible_in_tree():
+-		_attente = 1.0 / images_par_seconde
++		_attente = maxf(_attente + 1.0 / images_par_seconde, 0.0)  # le retard se rattrape
+ 		queue_redraw()
+ 
+ 
