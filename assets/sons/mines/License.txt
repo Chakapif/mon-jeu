@@ -1,0 +1,42 @@
+Sons des mines
+Licences lues sur les pages sources le 2026-12-30.
+Tous coupés, mis au même volume et enregistrés en ogg par outils/mines_decor/sons.py.
+
+=== CC0 1.0 Universal (domaine public), citation non obligatoire ===
+https://creativecommons.org/publicdomain/zero/1.0/
+
+USC Cinema / Sunset Editorial
+- tambour_geant_coup, tambour_geant_annonce, tambour_geant_boucle : « R29-58 Huge Drum or Fantasy Footsteps », https://archive.org/details/Red_Library_Sci-Fi
+- gobelins_cri_1 à 6, gobelins_foule_boucle : « Wild men growl and fight », https://archive.org/details/SSE_Library_CARTOON
+- gobelins_hurlement : dix-huit voix faites avec gobelins_cri_1 à 6, donc le même enregistrement CC0, mélangées par outils/mines_decor/hurlement.py
+- troll_grognement_1 à 6, troll_grognement_court_1 et 2 : « Monster Growls and roars; slowed animal growl », https://archive.org/details/SSE_Library_CREATURES
+- troll_voix_1 à 3 : « R01-06 Big Animal Growling Performed by Human », https://archive.org/details/Red_Library_Animals_Misc
+- demon_feu_1 à 4 : « Dragon spits fire; breathy roar; gas jet », https://archive.org/details/SSE_Library_CREATURES
+- porte_belier_1 à 5 : « Battering ram hits castle door; big wooden », https://archive.org/details/SSE_Library_WOOD
+- porte_coup_1 à 5 : « Battering ram bangs against heavy door », https://archive.org/details/SSE_Library_WOOD
+- porte_brisee : « R09-40 Breaking a Wooden Door », https://archive.org/details/Red_Library_Doors
+- feu_crepitement_boucle : « Heavy fire crackle », https://archive.org/details/SSE_Library_FIRE
+- feu_grondement_boucle : « Fire burning with rumble; without crackle », https://archive.org/details/SSE_Library_FIRE
+- caverne_grondement_boucle : « Background ominous rumble; loopable », https://archive.org/details/SSE_Library_DESIGNED
+- caverne_goutte_1 à 6 : « G53-16 Water Drip », https://archive.org/details/GOLD_TAPE_53_54_Water
+- fouet_claquement : « Whip crack », https://archive.org/details/SSE_Library_WEAPONS
+- fouet_serie_1 à 5, fouet_tournoie : « R24-10 Whip Cracks », https://archive.org/details/Red_Library_Weapons_Misc
+
+Nicholas A. Judy (The Designer's Choice)
+- demon_rugissement_1 à 4, demon_rugissement_long : « Roars, Demonic », https://archive.org/details/Designers-Choice-Collection-Creatures
+- feu_rafale : « Swoosh, Huge, Windy », https://archive.org/details/Designers-Choice-Collection-Designed
+
+Bojan Marušič
+- caverne_vraie_boucle : « Smodinkna pečina, vodne kapljice », https://commons.wikimedia.org/wiki/File:Smodinkna_pečina,_vodne_kapljice.flac
+  Une minute choisie sur douze, souffle du micro atténué.
+
+=== CC-BY : citer l'auteur, aussi dans le jeu distribué ===
+
+- tambours_annonce, tambours_loin_boucle : « Big Drumming », Kevin MacLeod (incompetech.com)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100000
+  Licence : CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Modifications : coupés, volume égalisé ; la boucle est étouffée pour paraître lointaine.
+- fouet_sec : « Whip », Mike Koenig
+  https://soundbible.com/1150-Whip.html
+  Licence : CC-BY 3.0, https://creativecommons.org/licenses/by/3.0/
+  Modifications : coupé, volume égalisé.

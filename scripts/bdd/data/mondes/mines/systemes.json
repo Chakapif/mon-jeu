@@ -1,0 +1,15 @@
+{
+	"_": "Les mines : ce qui diffère de Jeanzantest. Rien de ce qui demande l'autre carte (château, îles, lac, ciel). « ennemis_debout » : dans la foule, ceux qui ne bougent pas demandent moins de calculs. « foule_qui_presse » : la foule agrippe et renverse. « reveil_blanc » : cinq sorts dès le réveil.",
+	"hors_carte": true,
+	"coffres": false,
+	"gardiens_iles": false,
+	"meteores_boss": false,
+	"donjon_ouvert": false,
+	"tour_ouverte": false,
+	"ciel_spatial": false,
+	"lumiere_spatiale": false,
+	"dome_magique": false,
+	"ennemis_debout": true,
+	"foule_qui_presse": true,
+	"reveil_blanc": true
+}
