@@ -1,0 +1,24 @@
+{
+ "uid": "87aeee7a22e2477c9ee5897c138a4156",
+ "nom": "Western capercaillie",
+ "auteur": "Virtual Museums of Małopolska",
+ "compte": "WirtualneMuzeaMalopolski",
+ "licence": "CC0",
+ "triangles": 345540,
+ "gestes": 0,
+ "likes": 44,
+ "vues_sketchfab": 809,
+ "adresse": "https://sketchfab.com/3d-models/87aeee7a22e2477c9ee5897c138a4156",
+ "tags": [
+  "bird",
+  "nature",
+  "wildlife",
+  "animal"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 005)",
+ "sujet": "oiseaux",
+ "ou_dans_le_jeu": "grand tétras qui parade dans la forêt de sapins du Nord, ou trophée de chasse",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

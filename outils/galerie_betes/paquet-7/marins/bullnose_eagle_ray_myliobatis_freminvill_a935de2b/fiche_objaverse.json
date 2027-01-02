@@ -1,0 +1,28 @@
+{
+ "uid": "a935de2bf87f4bc5a2594818cfb45c93",
+ "nom": "Bullnose Eagle Ray - Myliobatis freminvillii",
+ "auteur": "MTSUichthyology",
+ "compte": "MTSUichthyology",
+ "licence": "CC-BY 4.0",
+ "triangles": 599999,
+ "gestes": 0,
+ "likes": 10,
+ "vues_sketchfab": 928,
+ "adresse": "https://sketchfab.com/3d-models/a935de2bf87f4bc5a2594818cfb45c93",
+ "tags": [
+  "marine",
+  "fish",
+  "biology",
+  "stingray",
+  "ichthyology",
+  "mtsu",
+  "4220",
+  "5220"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 044)",
+ "sujet": "marins",
+ "ou_dans_le_jeu": "raie sur l'étal du port ou dans l'eau claire près de la côte",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

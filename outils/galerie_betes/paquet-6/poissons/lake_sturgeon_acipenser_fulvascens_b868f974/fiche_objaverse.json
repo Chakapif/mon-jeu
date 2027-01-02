@@ -1,0 +1,26 @@
+{
+ "uid": "b868f974a1a54395a0aa0d9b33933fb7",
+ "nom": "Lake Sturgeon - Acipenser fulvascens",
+ "auteur": "MTSUichthyology",
+ "compte": "MTSUichthyology",
+ "licence": "CC-BY 4.0",
+ "triangles": 401793,
+ "gestes": 0,
+ "likes": 18,
+ "vues_sketchfab": 816,
+ "adresse": "https://sketchfab.com/3d-models/b868f974a1a54395a0aa0d9b33933fb7",
+ "tags": [
+  "fish",
+  "biology",
+  "ichthyology",
+  "mtsu",
+  "4220",
+  "5220"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 026)",
+ "sujet": "poissons",
+ "ou_dans_le_jeu": "esturgeon pendu au fumoir ou couché sur l'étal du poissonnier",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

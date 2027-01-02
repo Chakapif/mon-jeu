@@ -1,0 +1,27 @@
+{
+ "uid": "7e09cb3a9ff941c4b37fcea47cb78200",
+ "nom": "Common Carp - Cyprinus carpio",
+ "auteur": "MTSUichthyology",
+ "compte": "MTSUichthyology",
+ "licence": "CC-BY 4.0",
+ "triangles": 599999,
+ "gestes": 0,
+ "likes": 4,
+ "vues_sketchfab": 520,
+ "adresse": "https://sketchfab.com/3d-models/7e09cb3a9ff941c4b37fcea47cb78200",
+ "tags": [
+  "fish",
+  "biology",
+  "freshwater",
+  "ichthyology",
+  "mtsu",
+  "4220",
+  "5220"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 023)",
+ "sujet": "poissons",
+ "ou_dans_le_jeu": "carpe sur l'étal du marché, dans le vivier du moine, ou dans l'étang",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
