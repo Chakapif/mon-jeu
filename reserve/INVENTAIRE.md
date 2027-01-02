@@ -64,3 +64,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/mesurer_bataille.gd`, `reserve/autres-versions/chantier-train-d73/scripts/grand_siege/archer.gd`, `reserve/autres-versions/chantier-train-d73/scripts/grand_siege/flot.gd`, `reserve/autres-versions/chantier-train-d73/scripts/grand_siege/soldat_simple.gdshader`, `reserve/autres-versions/chantier-train-d73/scripts/test_flot_du_siege.gd`, `reserve/autres-versions/chantier-train-d73/scripts/test_soldats_du_siege.gd`.
 - **Changements** : `reserve/changements/train-d73.patch` (1646 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## siege-aube
+- **Quoi** : siège : l'aube, le flot et la herse.
+- **D'où** : `chantier-siege-aube`, commit e7925580eb053761f7a533928af5f88ef91ca99d.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-siege-aube/scripts/grand_siege/flot.gd`, `reserve/autres-versions/chantier-siege-aube/scripts/grand_siege/soldat_simple.gdshader`.
+- **Changements** : `reserve/changements/siege-aube.patch` (1400 lignes). À relire et reposer à la main, pas à appliquer tel quel.
