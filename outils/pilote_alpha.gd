@@ -3875,8 +3875,9 @@ func _retrouve(n_brut, id_pnj: String) -> Node3D:
 	return _pnj(id_pnj) if id_pnj != "" else null
 
 
+## Mort, il n'est pas là : depuis #1948 la carte ne se recharge plus, et son corps y reste. Tout ce qu'il faisait s'arrête.
 func _heros_la() -> bool:
-	return _joueur != null and is_instance_valid(_joueur) and _joueur.is_inside_tree() and not _joueur.is_queued_for_deletion() \
+	return not _a_terre and _joueur != null and is_instance_valid(_joueur) and _joueur.is_inside_tree() and not _joueur.is_queued_for_deletion() \
 		and _camera != null and is_instance_valid(_camera)
 
 
