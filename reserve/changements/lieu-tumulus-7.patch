@@ -1,0 +1,366 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 8429848e9..b06c5a268 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -240,6 +240,9 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
+ - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
+ - Éléphant de guerre (`elephant.gd`, système `elephants_guerre`, carte d'essai) : lent à tourner, il annonce un couloir rouge, charge en ligne droite, bouscule le héros et les ennemis, puis reste sonné. Deux archers dans sa nacelle (`archer_porte.gd`, `equipage` de sa fiche) tirent pendant qu'il marche ; s'il meurt, ils tombent avec lui et continuent à pied. Un seul, derrière le château ; postes dans `elephants_guerre.json`. Carte d'essai, système `elephant_sauvage` : corps de bête de guerre (0 A.D., CC-BY-SA), sonné 6 s contre un mur, sans étoiles (`elephant_sauvage_vue.gd`, clé `sauvage` de sa fiche).
+ - Gobelin voleur (`voleur.gd`, `gobelin_voleur.gd`, système `gobelin_voleur`, carte d'essai) : dans une vague sur quatre, il prend l'objet le plus cher du sac (ni verrouillé, ni porté, ni de quête) et fuit de terrier en terrier. Tué, il le rend ; échappé, Gaspard le revend à moitié prix. L'objet volé n'est noté qu'à une place, `Joueur.larcin` (`larcin.gd`), écrite dans la sauvegarde. `/voleur`.
++- Porter un objet (`scripts/lieux/porteur.gd`, `objet_porte.gd`, `data/objets_portes.json`) : il prend la main du bouclier ; sa touche le lance, F le pose. Commun à tous les lieux.
++- Les feux d'alarme (`scripts/lieux/feux/`, système `lieu_feux`, carte d'essai) : sept bûchers sur sept collines, une torche de vingt secondes que chaque feu ranime, trois gardes. Un garde laissé vivant étouffe son feu plus tard. `scripts/lieux/coup_de_garde.gd` donne à un ennemi ordinaire un coup annoncé, réglé dans les données.
++- Le tumulus (`scripts/lieux/tumulus/`, système `lieu_tumulus`, carte d'essai) : un roi mort va où est sa couronne et frappe là. Portée, lancée, posée sur un tombeau qu'il écrase, ou rendue. Trois temps : seul ; sa garde se relève et le protège tant qu'un tombeau tient ; seul de nouveau, il fait tomber la voûte. La butte creuse est taillée au chargement avec les volumes de Godot.
+ - Murs qui se cassent (`mur_cassable.gd`, système `murs_cassables`, carte d'essai) : un pan droit prend trois coups, puis une brèche s'ouvre et les ennemis y passent. Un seul mur d'essai, à part ; ceux du château tiennent. Refait au chargement de la carte, rien dans la sauvegarde. `/mur`, `/mur reparer`.
+ - Château qui se casse et se répare (`chateau_cassable.gd`, système `chateau_cassable`, réservé à la carte d'essai, éteint pour l'instant) : les sept pans droits, trois portes (`porte_du_chateau.gd` : la grande à l'entrée, une plus petite dans le mur nord et une dans le mur sud ; clic droit : ouvrir, fermer), la cloche de la cour. Réparer : clic droit hors combat, 5 pierres par coup reçu (15 pour une brèche), 5 bûches pour la grande porte, 3 pour une petite. Dégâts dans la partie. `/porte`, `/porte reparer`.
+ - 80 au total (165 sur Jeanzantest) : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
+diff --git a/TODO.md b/TODO.md
+index 8f6b8547a..4bbe3a367 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -44,6 +44,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ 
+ - [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ? deux archers sur son dos : trop de tirs à la fois ? doivent-ils mourir avec lui ?
+ - [ ] Carte d'essai : l'éléphant en bête de guerre (`elephant_sauvage`) : 6 s sonné contre un mur, est-ce le bon temps ? sa tête reste-t-elle hors de la pierre ? (#352)
++- [ ] Carte d'essai : les feux d'alarme (`/lieu feux`) : comprend-on seul qu'il faut courir d'une colline à l'autre avant que la torche meure ? voit-on les fumées de loin ? laisser un garde derrière soi se paie-t-il assez ?
++- [ ] Carte d'essai : le tumulus (`/lieu tumulus`) : comprend-on seul que le roi va où est sa couronne ? voit-on assez dans le noir pour s'écarter ? la lancer sert-elle à quelque chose ?
+ - [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
+ - [ ] Carte d'essai : gobelin voleur (`/voleur`, ou une vague sur quatre) : a-t-on le temps de le voir venir ? le rattrape-t-on, sans que ce soit trop facile ? les terriers se remarquent-ils ? (#453)
+ - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
+diff --git a/scripts/bdd/data/fiches_essais/lieu_feux.json b/scripts/bdd/data/fiches_essais/lieu_feux.json
+new file mode 100644
+index 000000000..5ad959759
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/lieu_feux.json
+@@ -0,0 +1,24 @@
++{
++	"id": "lieu_feux",
++	"nom": "Les feux d'alarme",
++	"description": "Sept collines, sept bûchers, un seul brûle encore. On porte le feu de l'un à l'autre avant que la torche s'éteigne et que les gardes étouffent ce qu'on a allumé.",
++	"ou": "Sur les sept collines autour du départ. Celle qui fume est au nord.",
++	"lieu": [-1, 8, -64],
++	"comment": "Clic droit sur le feu qui fume pour y prendre une torche. Elle brûle {lieux_vivants/feux.json:torche_s} s, chaque feu la ranime. Reste contre un bûcher {lieux_vivants/feux.json:prend_s} s et il prend ; un coup reçu, et c'est à refaire. Trois sommets sont gardés. Un garde laissé derrière étouffe son feu {lieux_vivants/feux.json:etouffe_apres_s} s plus tard. La torche se lance aussi, sur un bûcher ou sur un garde. Terminal : /lieu feux pour y aller, /lieu feux veille pour recommencer, /lieu feux ronde pour voir ce qui s'y passe sans toi.",
++	"trace": "\\[lieu\\] feux : (gagné|perdu|quitté) en \\d+ s",
++	"reglages": [
++		{"nom": "secondes de flamme d'une torche", "fichier": "lieux_vivants/feux.json", "cle": "torche_s"},
++		{"nom": "secondes contre le bois pour qu'il prenne", "fichier": "lieux_vivants/feux.json", "cle": "prend_s"},
++		{"nom": "secondes avant qu'un garde étouffe son feu", "fichier": "lieux_vivants/feux.json", "cle": "etouffe_apres_s"},
++		{"nom": "secondes de flamme perdues par coup reçu", "fichier": "lieux_vivants/feux.json", "cle": "coup_coute_s"},
++		{"nom": "secondes sans flamme avant l'abandon", "fichier": "lieux_vivants/feux.json", "cle": "abandon_s"},
++		{"nom": "place des bûchers (m)", "fichier": "lieux_vivants/feux.json", "cle": "buchers"},
++		{"nom": "coups des gardes", "fichier": "lieux_vivants/feux.json", "cle": "gardes"},
++		{"nom": "récompense provisoire (pièces)", "fichier": "lieux_vivants/feux.json", "cle": "recompense.pieces"}
++	],
++	"etat": "jouable",
++	"issue": 848,
++	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_feux » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il lui faut sept hauteurs autour du départ : leurs places sont dans scripts/bdd/data/lieux_vivants/feux.json.",
++	"noeud": "",
++	"systeme": "lieu_feux"
++}
+diff --git a/scripts/bdd/data/fiches_essais/lieu_tumulus.json b/scripts/bdd/data/fiches_essais/lieu_tumulus.json
+new file mode 100644
+index 000000000..afc355584
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/lieu_tumulus.json
+@@ -0,0 +1,29 @@
++{
++	"id": "lieu_tumulus",
++	"nom": "Le tumulus : le roi sans couronne",
++	"description": "Un roi mort dort sous une butte, sa couronne sur les genoux. On la prend : la dalle tombe, les feux meurent, il se lève. Il n'en veut qu'à elle et frappe là où elle est.",
++	"ou": "Sous la grande butte aux pierres debout, à l'ouest.",
++	"lieu": [-88, 0.5, -65],
++	"comment": "Clic droit sur la couronne. Elle prend la main du bouclier : sa touche la lance, F la pose. Posée sur un tombeau, le roi l'écrase et son arme y reste prise {lieux_vivants/tumulus.json:roi.coince_s} s : c'est le moment de frapper. De face il encaisse presque tout. À moitié mort, ou après deux tombeaux brisés, il appelle sa garde : elle se relève et le protège tant qu'il reste un tombeau. Il épargne la tombe d'un garde debout : couche le garde, puis attire le roi sur sa tombe avant qu'il se relève. Seul, il fait tomber la voûte : lance la couronne derrière lui, il te tourne le dos. S'il la remet sur sa tête, parer son coup d'épée la fait tomber. Terminal : /lieu tumulus pour y aller, /lieu tumulus dort pour recommencer, /lieu tumulus pilleur de loin pour voir ce qui s'y passe sans toi.",
++	"trace": "\\[lieu\\] tumulus : (gagné|perdu|quitté) en \\d+ s",
++	"reglages": [
++		{"nom": "où il est (m)", "fichier": "lieux_vivants/tumulus.json", "cle": "x"},
++		{"nom": "secondes de coups pour l'abattre", "fichier": "pnjs.json", "cle": "roi_du_tumulus.tient_s"},
++		{"nom": "vitesse du roi (m/s)", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.vitesse"},
++		{"nom": "temps pour sortir du grand coup (s)", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.abattre.annonce_s"},
++		{"nom": "dégâts du grand coup, en part de la vie", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.abattre.degats_part"},
++		{"nom": "dégâts du balayage, en part de la vie", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.faucher.degats_part"},
++		{"nom": "arme prise dans un tombeau (s)", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.coince_s"},
++		{"nom": "ce qu'il encaisse de face, en part du coup", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.de_face_part"},
++		{"nom": "vie du roi où il appelle sa garde", "fichier": "lieux_vivants/tumulus.json", "cle": "gardes.appel_sous"},
++		{"nom": "secondes avant qu'un garde tombé se relève", "fichier": "lieux_vivants/tumulus.json", "cle": "gardes.se_releve_s"},
++		{"nom": "pierres qui tombent de la voûte", "fichier": "lieux_vivants/tumulus.json", "cle": "roi.ebranler.pierres"},
++		{"nom": "lumière qui reste dans le noir", "fichier": "lieux_vivants/tumulus.json", "cle": "ambiante"},
++		{"nom": "récompense, une parmi trois", "fichier": "lieux_vivants/tumulus.json", "cle": "recompense.choix"}
++	],
++	"etat": "jouable",
++	"issue": 849,
++	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_tumulus » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Sa place est dans scripts/bdd/data/lieux_vivants/tumulus.json.",
++	"noeud": "",
++	"systeme": "lieu_tumulus"
++}
+diff --git a/scripts/bdd/data/lieux_vivants/feux.json b/scripts/bdd/data/lieux_vivants/feux.json
+new file mode 100644
+index 000000000..7026e520c
+--- /dev/null
++++ b/scripts/bdd/data/lieux_vivants/feux.json
+@@ -0,0 +1,64 @@
++{
++	"_lisez_moi": "Les feux d'alarme (scripts/lieux/feux/), carte d'essai : sept bûchers, une torche qui s'éteint, trois sommets gardés. m : mètres, s : secondes, _part : part de la vie. Les places des bûchers sont dans le repère du lieu, ici celui de la carte. Étapes : voir lieu_vivant.gd. Valeurs provisoires : le game designer tranche.",
++	"nom": "Les feux d'alarme",
++	"systeme": "lieu_feux",
++	"x": 0.0, "z": 0.0, "cap_deg": 0.0,
++	"rayon_m": 105.0,
++	"depart": "veille",
++	"etapes": {
++		"veille": {"dure_s": [90, 170], "puis": "ronde", "attend_le_calme": true},
++		"ronde": {"reprise": "veille"},
++		"course": {"reprise": "veille"},
++		"s_eteignent": {"reprise": "veille"},
++		"allumes": {}
++	},
++	"_buchers": "Du nord-est au sud-est, un par colline. « garde » : une ligne de « gardes ».",
++	"buchers": [
++		{"x": 47.0, "z": -75.0},
++		{"x": -7.0, "z": -70.0},
++		{"x": -60.0, "z": -55.0, "garde": "fonceur"},
++		{"x": -67.0, "z": 5.0, "garde": "archer"},
++		{"x": -42.0, "z": 55.0},
++		{"x": -7.0, "z": 70.0, "garde": "souffleur"},
++		{"x": 40.0, "z": 72.0}
++	],
++	"_premier": "Le rang de celui qui brûle toujours, à partir de 0.",
++	"premier": 1,
++	"poste_m": [2.6, 1.6],
++	"torche_s": 20.0,
++	"_torche_s": "La flamme tient aussi longtemps. Un feu à « ranime_m » la remet à neuf ; un coup reçu lui coûte « coup_coute_s ».",
++	"ranime_m": 4.5,
++	"coup_coute_s": 6.0,
++	"petit_coup": {"sous_part": 0.08, "reste": 0.2},
++	"_petit_coup": "Un coup qui prend moins que cette part de la vie ne coûte que ce reste-là : à la torche, et au bois qui prend.",
++	"clairiere_m": 6.0,
++	"_clairiere_m": "Aucun arbre si près d'un bûcher : on voit son feu, et la torche lancée passe.",
++	"contre_m": 3.2,
++	"prend_s": 7.0,
++	"_prend_s": "Torche contre le bois. Un coup reçu, et tout est à refaire.",
++	"etouffe_apres_s": 50.0,
++	"_etouffe_apres_s": "Un garde laissé derrière étouffe son feu. Il faiblit les « faiblit_s » dernières secondes.",
++	"faiblit_s": 12.0,
++	"abandon_s": 40.0,
++	"_abandon_s": "Plus de flamme depuis aussi longtemps : c'est fini, les feux meurent.",
++	"meurent_toutes_les_s": 1.4,
++	"brule": {"rayon_m": 2.2, "part": 0.12, "sonne_s": 2.5},
++	"_brule": "La torche lancée sur un garde.",
++	"ronde": {"garde": 3, "reste_s": 6.0, "reprend_s": 18.0, "au_plus_s": 110.0},
++	"_ronde": "Le garde de ce rang va étouffer le dernier feu, puis rentre.",
++	"_gardes": "« coup » : voir coup_de_garde.gd.",
++	"gardes": {
++		"fonceur": {"pnj": "feux_fonceur", "coup": {"nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre",
++			"longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6,
++			"avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6}},
++		"archer": {"pnj": "feux_archer", "coup": {"nom": "flèche qui fend le sol", "forme": "bande", "trace": "entailles", "matiere": "pierre",
++			"fleche": true,
++			"longueur_m": 15.0, "largeur_m": 2.2, "part_a_m": 14.0, "annonce_s": 0.85, "impact_s": 0.35,
++			"degats_part": 0.25, "repos_s": 0.8, "recharge_s": 3.2, "premier_apres_s": 0.4}},
++		"souffleur": {"pnj": "feux_souffleur", "coup": {"nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true,
++			"longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5,
++			"degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4}}
++	},
++	"recompense": {"pieces": 120},
++	"_recompense": "En attendant la vraie : au prochain siège, des mercenaires viennent sans payer (demandes de siège et de mercenaires pas encore réunies)."
++}
+diff --git a/scripts/bdd/data/lieux_vivants/tumulus.json b/scripts/bdd/data/lieux_vivants/tumulus.json
+new file mode 100644
+index 000000000..eb75051a6
+--- /dev/null
++++ b/scripts/bdd/data/lieux_vivants/tumulus.json
+@@ -0,0 +1,96 @@
++{
++	"_lisez_moi": "Le tumulus (scripts/lieux/tumulus/), carte d'essai. Le roi n'attaque jamais le voleur : il va vers sa couronne et frappe là où elle est. Elle prend la main du bouclier ; la porter, la lancer ou la poser sur un tombeau, c'est choisir où il frappe. m : mètres, s : secondes, _part : part de la vie. Le repère est celui du lieu : l'entrée vers +z, le trône vers -z. Places et étapes : voir lieu_vivant.gd. Valeurs provisoires : le game designer tranche.",
++	"nom": "Le tumulus",
++	"systeme": "lieu_tumulus",
++	"x": -108.0, "z": -80.0, "cap_deg": 53.5, "rayon_m": 20.0,
++	"arrivee_m": [0.0, 0.0, 25.0],
++	"depart": "dort",
++	"etapes": {
++		"dort": {"dure_s": [70, 140], "puis": "pilleur", "attend_le_calme": true},
++		"pilleur": {"dure_s": [15, 15], "puis": "dort", "reprise": "dort"},
++		"eveille": {"reprise": "dort"},
++		"se_referme": {"dure_s": [4, 4], "puis": "dort", "reprise": "dort"},
++		"ouvert": {}
++	},
++	"_releve_m": "Le sol de la salle, au-dessus du terrain au milieu du lieu.",
++	"releve_m": 0.35,
++	"dedans_visible_m": 38.0,
++	"butte": {
++		"rayon_m": 16.0, "hauteur_m": 8.2, "pied_m": 0.7, "bosses_m": 0.7, "herbe": "2c6c11",
++		"salle_m": 9.0, "mur_m": 2.7, "gradin_m": [1.25, 0.58], "cheminee_m": 1.7, "couloir_m": [2.5, 2.8],
++		"pierres_du_mur": 18,
++		"roche": {"teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 0.45, "moyenne": 0.052, "lueur": 0.16},
++		"pierres_dehors": [
++			{"modele": "menhir_a", "x": -2.15, "y": -0.6, "z": 13.0, "tour_deg": 10, "echelle": 0.86, "penche_deg": 2, "epais_m": 0.8},
++			{"modele": "menhir_b", "x": 2.15, "y": -0.6, "z": 13.2, "tour_deg": 100, "echelle": 0.88, "penche_deg": -2, "epais_m": 0.8},
++			{"modele": "menhir_c", "x": -2.6, "y": -0.9, "z": 16.4, "tour_deg": 60, "echelle": 0.62, "penche_deg": -7, "epais_m": 0.6},
++			{"modele": "menhir_a", "x": 2.7, "y": -0.9, "z": 16.8, "tour_deg": 200, "echelle": 0.55, "penche_deg": 9, "epais_m": 0.55},
++			{"modele": "menhir_b", "x": -11.0, "y": -0.8, "z": 15.5, "tour_deg": 30, "echelle": 1.15, "penche_deg": 5, "epais_m": 1.0},
++			{"modele": "menhir_c", "x": 12.5, "y": -0.8, "z": 14.0, "tour_deg": 140, "echelle": 1.05, "penche_deg": -4, "epais_m": 1.0}
++		],
++		"linteau": {"modele": "bloc_b", "x": 0.0, "y": 3.35, "z": 13.1, "tour_deg": 90, "echelle": 1.0, "etire": [0.45, 0.32, 1.45]},
++		"faite": {"modele": "bloc_a", "x": 0.0, "y": 7.55, "z": 0.0, "tour_deg": 25, "echelle": 1.0, "etire": [1.45, 0.42, 1.7]}
++	},
++	"trone": {"z": -7.3, "assise_m": [1.7, 0.46, 1.3], "recul_m": 0.85, "genoux_m": [0.0, 0.66, -0.1]},
++	"_trone": "Le roi se lève à « z », plus la moitié de l'assise. « recul_m » : la pierre est plus au fond, sous ses cuisses, et ses pieds touchent le sol.",
++	"dalle": {"z": 9.6, "tombe_s": 0.45, "attend_s": 0.5, "remonte_s": 2.4},
++	"feux": {
++		"dehors": [[-1.75, 0.0, 15.4], [1.75, 0.0, 15.6], [-1.95, 0.0, 18.0], [2.0, 0.0, 18.4], [-2.2, 0.0, 20.6], [2.2, 0.0, 21.0]],
++		"_dehors": "Les deux premiers brûlent toujours ; un de plus à chaque voleur mort ici.",
++		"dedans": [[-6.7, 0.0, 4.4], [6.7, 0.0, 4.4], [-6.9, 0.0, -4.4], [6.9, 0.0, -4.4]],
++		"meurent_s": [0.4, 1.0, 1.6, 2.2]
++	},
++	"ambiante": 0.12,
++	"couronne_lampe": {"couleur": "6fb4ff", "energie": 1.5, "portee_m": 6.5},
++	"tombeaux": [
++		{"x": -5.6, "z": 2.6, "cap_deg": 65}, {"x": 5.6, "z": 2.6, "cap_deg": -65},
++		{"x": -5.9, "z": -2.6, "cap_deg": 114}, {"x": 5.9, "z": -2.6, "cap_deg": -114}
++	],
++	"gardes": {
++		"pnjs": ["garde_du_tumulus", "garde_du_tumulus_hache"],
++		"_pnjs": "À tour de rôle, un par tombeau.",
++		"premier_sous": 0.75,
++		"_premier_sous": "Part de vie du roi où un premier garde se lève.",
++		"appel_sous": 0.5, "appel_apres_tombeaux": 2,
++		"_appel_sous": "Le roi appelle sa garde sous cette part de vie, ou après ce nombre de tombeaux brisés. Les feux meurent, les dalles s'ouvrent ; les gardes se relèvent un par un et le protègent tant qu'un tombeau tient. Il n'écrase pas la tombe d'un garde debout. Le dernier brisé, il est seul.",
++		"tous_les_s": 5.0, "debout_au_plus": 2, "se_releve_s": 11.0,
++		"coup": {"nom": "fente", "forme": "bande", "trace": "entailles", "matiere": "pierre", "longueur_m": 4.4, "largeur_m": 1.8, "part_a_m": 3.4,
++			"annonce_s": 0.9, "impact_s": 0.6, "degats_part": 0.15, "repos_s": 1.1, "recharge_s": 3.2, "premier_apres_s": 0.8},
++		"_coup": "Voir coup_de_garde.gd. Un garde attend que le coup du roi soit tombé.",
++		"coup_du_roi_part": 0.6
++	},
++	"roi": {
++		"pnj": "roi_du_tumulus",
++		"assis_plus_bas_m": 0.95,
++		"_assis_plus_bas_m": "Le geste « assis » est fait pour des jambes courtes : sans cela, il flotte au-dessus de son trône.",
++		"se_leve_apres_s": 0.9, "se_leve_s": 2.3,
++		"vitesse": 5.2, "portee_m": 3.6, "pres_de_la_couronne_m": 1.4,
++		"pas_vitesse": 4.0, "pas_s_arrete_a_m": 1.6,
++		"_pas": "Il avance en frappant, jusqu'à cette distance de sa cible.",
++		"coups_sur_place": 2, "recul_s": 0.55, "recul_vitesse": 7.0,
++		"_coups_sur_place": "Après ce nombre de coups donnés du même endroit, il se dégage d'un bond en arrière.",
++		"de_face_part": 0.2, "coiffe_part": 0.35, "face_deg": 80,
++		"abattre": {"annonce_s": 1.05, "part_a_m": 3.4, "rayon_m": 2.9, "degats_part": 0.25, "repos_s": 1.7, "clip": "2H_Melee_Attack_Chop", "impact_s": 0.8},
++		"trancher": {"annonce_s": 0.9, "rayon_m": 3.6, "part_a_m": 2.8, "degats_part": 0.15, "repos_s": 0.6, "clip": "1H_Melee_Attack_Slice_Diagonal", "impact_s": 0.55},
++		"faucher": {"annonce_s": 0.85, "rayon_m": 4.3, "part_a_m": 3.4, "angle_deg": 150, "degats_part": 0.15, "repos_s": 0.7, "clip": "2H_Melee_Attack_Slice", "impact_s": 0.7},
++		"coince_s": 3.2,
++		"_coince_s": "Quand il écrase un tombeau, son arme y reste prise.",
++		"appel_s": 2.4,
++		"garde_part": 0.1,
++		"_garde_part": "Ce qu'il encaisse tant que sa garde le protège. Son arme prise dans un tombeau, ou sonné : tout.",
++		"repos_part": 0.5, "seul_part": 0.4, "seul_repos": 0.8,
++		"_repos_part": "Ce qu'il encaisse quand il souffle après un coup, au premier temps. « seul_part » : au dernier, où il souffle aussi moins longtemps (« seul_repos »).",
++		"fendre": {"annonce_s": 1.1, "des_m": 4.5, "largeur_m": 2.4, "degats_part": 0.25, "repos_s": 1.2, "tous_les_s": 6.0, "clip": "2H_Melee_Attack_Chop", "impact_s": 0.8},
++		"_fendre": "Dès l'appel, au-delà de « des_m » : le sol se fend jusqu'au mur.",
++		"ebranler": {"d_abord_s": 3.0, "tous_les_s": 10.0, "leve_s": 1.0, "impact_s": 0.8, "pierres": 6, "espace_s": 0.6, "annonce_s": 1.2, "devance_s": 0.35, "rayon_m": 2.1, "degats_part": 0.15},
++		"_ebranler": "Seul, il plante son arme et la voûte lâche ses pierres une à une sur le héros. Il ne frappe pas pendant ce temps.",
++		"suite_coiffe": ["trancher", "abattre", "trancher", "faucher"],
++		"_suite_coiffe": "Ses coups quand il a remis sa couronne. « trancher » se pare, et une parade la fait tomber ; les autres s'esquivent. « part_a_m » : à quelle distance du héros il commence.",
++		"double_sous": 0.5, "double_annonce_s": 0.75,
++		"ramasse_s": 1.1, "decoiffe_apres_part": 0.12, "couronne_vole_m": 3.5, "tete_m": 0.24, "sonne_s": 1.6
++	},
++	"recompense": {"rarete": "epique", "choix": ["epee", "ecu", "cuirasse"], "places": [[-1.5, 0.0, -4.9], [0.0, 0.0, -4.5], [1.5, 0.0, -4.9]]},
++	"_voleur_modele": "Le corps des voleurs morts à l'entrée. Vide : la place reste libre, en attendant un corps réaliste.",
++	"voleur_modele": "",
++	"pillards_morts": [{"x": 0.75, "z": 11.6, "cap_deg": 160}, {"x": -0.7, "z": 14.6, "cap_deg": 20}, {"x": 0.8, "z": 17.4, "cap_deg": 75}]
++}
+diff --git a/scripts/bdd/data/objets_portes.json b/scripts/bdd/data/objets_portes.json
+new file mode 100644
+index 000000000..5b6ab3fe5
+--- /dev/null
++++ b/scripts/bdd/data/objets_portes.json
+@@ -0,0 +1,25 @@
++{
++	"_lisez_moi": "Ce qui se porte à la main du bouclier (scripts/lieux/porteur.gd et objet_porte.gd), carte d'essai. « commun » : le geste et le vol. Un objet par ligne : « nom » pour le texte du clic, « lancer_m » la distance d'un appui bref, « vers_la_cible » : cet appui bref vise l'ennemi désigné, « main » sa place dans la main, « pose » sa tenue une fois au sol (m et degrés). Valeurs provisoires : le game designer tranche.",
++	"commun": {
++		"portee_m": 2.8,
++		"appui_long_s": 0.2,
++		"portee_du_lancer_m": 16.0,
++		"vitesse": 20.0,
++		"gravite": 22.0,
++		"duree_min_s": 0.35,
++		"hauteur_depart": 1.6,
++		"geste_s": 0.4,
++		"chute_s": 0.25,
++		"apercu_rayon_m": 0.6
++	},
++	"couronne": {
++		"nom": "la couronne", "lancer_m": 9.0, "vers_la_cible": false,
++		"main": {"position": [0.0, 0.06, 0.0], "rotation_degres": [70.0, 0.0, 0.0]},
++		"pose": {"hauteur_m": 0.03, "rotation_degres": [0.0, 0.0, 0.0]}
++	},
++	"torche": {
++		"nom": "la torche", "lancer_m": 11.0, "vers_la_cible": true,
++		"main": {"position": [0.0, 0.05, 0.0], "rotation_degres": [0.0, 0.0, 0.0]},
++		"pose": {"hauteur_m": 0.1, "rotation_degres": [0.0, 0.0, 78.0]}
++	}
++}
+diff --git a/scripts/bdd/data/pnjs.json b/scripts/bdd/data/pnjs.json
+index d758b18bb..29c76de33 100644
+--- a/scripts/bdd/data/pnjs.json
++++ b/scripts/bdd/data/pnjs.json
+@@ -664,5 +664,66 @@
+ 			"rotation_degres": [12.0, 180.0, 0.0],
+ 			"taille": 0.42
+ 		}
++	},
++	{
++		"id": "feux_fonceur", "nom": "Garde des feux, le fonceur", "famille": "draugr", "attitude": "hostile", "niveau": 9,
++		"description": "Garde un bûcher d'alarme. Il traverse en ligne droite : on le laisse passer. Son coup : lieux_vivants/feux.json.",
++		"modele": "res://assets/creatures/squelettes/brute-draugr.glb", "armes_dans_le_modele": true, "fumee": 0.6,
++		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "1H_Melee_Attack_Chop", "touche": "Hit_A", "mort": "Death_A"},
++		"points_de_vie": 220, "tient_s": 12.0, "degats": 14, "cadence_attaque": 2.6, "delai_impact": 0.6,
++		"portee_attaque": 2.4, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 5.5, "duree_reaction": 0.2,
++		"niveaux_donnes": 0, "experience_donnee": 40, "reapparition": 0.0, "duree_cadavre": 12.0,
++		"butin_table": [], "dialogue_id": "", "equipement": []
++	},
++	{
++		"id": "feux_archer", "nom": "Garde des feux, l'archer", "famille": "draugr", "attitude": "hostile", "niveau": 9,
++		"description": "Garde le plus haut bûcher et fait la ronde. Il bande son arc longtemps, et sa flèche ouvre le sol tout droit.",
++		"modele": "res://assets/creatures/squelettes/squelette-archer.glb", "armes_dans_le_modele": true,
++		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "Tir_Arc", "touche": "Hit_A", "mort": "Death_A"},
++		"attaque": {"effet": "projectile", "vitesse_projectile": 16.0, "portee": 15.0, "modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf", "effet_visuel": ""},
++		"points_de_vie": 200, "tient_s": 11.0, "degats": 14, "cadence_attaque": 3.0, "delai_impact": 0.35, "distance_min": 6.0,
++		"portee_attaque": 12.0, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 5.0, "duree_reaction": 0.2,
++		"niveaux_donnes": 0, "experience_donnee": 40, "reapparition": 0.0, "duree_cadavre": 12.0,
++		"butin_table": [], "dialogue_id": "", "equipement": []
++	},
++	{
++		"id": "feux_souffleur", "nom": "Garde des feux, le souffleur", "famille": "draugr", "attitude": "hostile", "niveau": 9,
++		"description": "Garde un bûcher d'alarme. Son souffle de givre éteint les torches.",
++		"modele": "res://assets/creatures/squelettes/mage-draugr.glb", "armes_dans_le_modele": true, "fumee": 0.8,
++		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "Spellcast_Shoot", "touche": "Hit_A", "mort": "Death_A"},
++		"points_de_vie": 200, "tient_s": 11.0, "degats": 12, "cadence_attaque": 2.6, "delai_impact": 0.5,
++		"portee_attaque": 2.4, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 4.8, "duree_reaction": 0.2,
++		"niveaux_donnes": 0, "experience_donnee": 40, "reapparition": 0.0, "duree_cadavre": 12.0,
++		"butin_table": [], "dialogue_id": "", "equipement": []
++	},
++	{
++		"id": "roi_du_tumulus", "nom": "Le roi du tumulus", "famille": "draugr", "attitude": "hostile", "niveau": 10,
++		"description": "Il dort sous sa butte, sa couronne sur les genoux. On la lui prend, il se lève. Son combat : lieux_vivants/tumulus.json.",
++		"modele": "res://assets/creatures/squelettes/chef-draugr.glb", "armes_dans_le_modele": true, "fumee": 1.0,
++		"animations": {"repos": "2H_Melee_Idle", "poursuite": "Running_A", "attaque": "2H_Melee_Attack_Chop", "touche": "Hit_B", "mort": "Death_A"},
++		"points_de_vie": 600, "tient_s": 40.0, "degats": 26, "cadence_attaque": 1.8, "delai_impact": 0.8,
++		"portee_attaque": 2.6, "distance_detection": 0.0, "distance_abandon": 0.0, "vitesse": 5.2, "duree_reaction": 0.0,
++		"niveaux_donnes": 2, "experience_donnee": 0, "reapparition": 0.0, "duree_cadavre": 20.0,
++		"butin_table": [], "dialogue_id": "", "equipement": []
++	},
++	{
++		"id": "garde_du_tumulus", "nom": "Garde du tumulus", "famille": "draugr", "attitude": "hostile", "niveau": 8,
++		"description": "Il dort dans un tombeau et se lève quand son roi faiblit : une épée rouillée.",
++		"modele": "res://assets/creatures/squelettes/squelette-epee.glb", "armes_dans_le_modele": true,
++		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "1H_Melee_Attack_Chop", "touche": "Hit_A", "mort": "Death_A"},
++		"points_de_vie": 120, "tient_s": 7.0, "degats": 12, "cadence_attaque": 2.4, "delai_impact": 0.6,
++		"portee_attaque": 2.2, "distance_detection": 25.0, "distance_abandon": 0.0, "vitesse": 5.0, "duree_reaction": 0.3,
++		"niveaux_donnes": 0, "experience_donnee": 20, "reapparition": 0.0, "duree_cadavre": 12.0,
++		"butin_table": [], "dialogue_id": "", "equipement": []
++	},
++	{
++		"id": "garde_du_tumulus_hache", "nom": "Garde du tumulus", "famille": "draugr", "attitude": "hostile", "niveau": 8,
++		"description": "Il dort dans un tombeau et se lève quand son roi faiblit : hache et bouclier, les mêmes forces que l'autre.",
++		"modele": "res://assets/creatures/squelettes/squelette-briseur.glb", "armes_dans_le_modele": true,
++		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "1H_Melee_Attack_Chop", "touche": "Hit_A", "mort": "Death_A"},
++		"points_de_vie": 120, "tient_s": 7.0, "degats": 12, "cadence_attaque": 2.4, "delai_impact": 0.6,
++		"portee_attaque": 2.2, "distance_detection": 25.0, "distance_abandon": 0.0, "vitesse": 5.0, "duree_reaction": 0.3,
++		"niveaux_donnes": 0, "experience_donnee": 20, "reapparition": 0.0, "duree_cadavre": 12.0,
++		"butin_table": [], "dialogue_id": "", "equipement": []
+ 	}
+ ]
