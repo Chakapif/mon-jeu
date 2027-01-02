@@ -1,0 +1,96 @@
+diff --git a/outils/serveur/CALCUL.md b/outils/serveur/CALCUL.md
+index e05fb492b..7590ade28 100644
+--- a/outils/serveur/CALCUL.md
++++ b/outils/serveur/CALCUL.md
+@@ -27,7 +27,7 @@ Pour faire travailler un agent entier là-bas : [Claude sur le serveur](./CLAUDE
+ 8. **Retour** : `--rapporte <chemins>`, rangés dans `--vers <dossier>` (donné au dépôt ou à `rapporter`), sinon dans le dossier déposé, sinon dans le dossier courant ; jamais dans la copie principale du dépôt, celle avec laquelle on joue ; les grosses images PNG deviennent des JPG, sauf avec `--brut` (textures, transparence).
+ 9. **Longue tâche** : `--detache` donne un numéro ; puis `calcul reprendre <numéro>`. Une coupure, un `timeout` ou Ctrl+C n'arrêtent jamais le calcul : seul `calcul arreter <numéro>` le fait. **Liaison coupée** : la commande se reconnecte seule au retour du réseau, même pour un dépôt (rien n'est déposé deux fois) ; laisse-la tourner. **Ce qui a fini sans que tu le lises** : `calcul resultats <agent>`, puis `calcul reprendre <numéro>`, sans rien relancer. Les fichiers restent là-bas un jour, le texte sept ; un travail en pause : `calcul garder <numéro…>`, sans limite de durée (`calcul relacher` ensuite).
+ 10. **Voir** : `calcul etat` (tableau), `calcul charge 60` (tâches, mémoire, fils et disque de la dernière heure), `calcul suivre` (journal en direct), `calcul journal 100` (les 100 dernières lignes), `calcul sortie <numéro>`, `calcul arreter <numéro>`. Le numéro seul suffit : `001411`.
+-11. **File**, dans cet ordre : lot de l'intégrateur, liste `calcul dabord` (tenue par le chef de chantier : `devant`, `ajouter`, `retirer <numéro|lot|branche>` ; un numéro fini s'en va seul), tests des branches dont la PR est ouverte, mises au point, images et fabrications, autres tests, puis les demandes des chantiers en pause (`calcul apres ajouter <numéro…>`, `retirer` au réveil). Dans un groupe, premier arrivé, premier servi ; après 90 minutes d'attente, un groupe plus haut. Six tâches à la fois par agent, plus une dans le **couloir des moins de cinq minutes** : trois places à part, à tour de rôle entre agents. On y entre avec `--duree 300` (la tâche est alors arrêtée au bout de 300 s), ou tout seul quand le même test ou le même script a déjà fini en moins de cinq minutes. Une nouvelle version d'un test remplace l'ancienne encore en attente et garde sa place (même agent, même test, même branche). `--priorite` : l'intégrateur seulement. `--premiere` : le tout premier lancement d'un travail jamais essayé ; `--mise-au-point` : un essai qu'on corrige et relance, pour les seuls noms de la liste commune `calcul mise-au-point` (`calcul mise-au-point ajouter <mot>` ou `retirer <mot>` ; pareil pour `premiers` et `permis` ; n'y touche que pour ton propre sujet). Les deux passent avant les images, avec 8 fils et 8 Go au plus. Sous 50 Go libres sur le disque, les nouvelles demandes sont refusées et la file attend ; aucune autre limite de place pour nous. 36 tests à la fois par lot (`--a-la-fois` pour moins), les plus longs d'abord avec `--tous`. Après une fusion : `calcul importer-main` fait passer l'import du nouveau `main` devant tout (la file le fait aussi seule, en trois minutes environ) et relit la liste des PR ouvertes (`calcul pr actualiser` pour elle seule). Mémoire : 150 Go tenus par le système, aucun départ au-dessus de 105 Go vraiment pris, 195 Go comptés au plus ; Blender garde toute sa promesse. Processeur : tout ce que les autres calculs laissent, 24 fils au moins ; un frein arrête les départs quand les autres en ont besoin. **Un seul lot direct à la fois** (`bin/detache`, intégrateur) : le deuxième est refusé et renvoyé vers la file.
++11. **File**, dans cet ordre : lot de l'intégrateur, liste `calcul dabord` (tenue par le chef de chantier : `devant`, `ajouter`, `retirer <numéro|lot|branche>` ; un numéro fini s'en va seul), tests des branches dont la PR est ouverte, mises au point, images et fabrications, autres tests, puis les demandes des chantiers en pause (`calcul apres ajouter <numéro…>`, `retirer` au réveil). Dans un groupe, premier arrivé, premier servi ; après 90 minutes d'attente, un groupe plus haut. Six tâches à la fois par agent, plus une dans le **couloir des moins de cinq minutes** : trois places à part, à tour de rôle entre agents. On y entre avec `--duree 300` (la tâche est alors arrêtée au bout de 300 s), ou tout seul quand le même test ou le même script a déjà fini en moins de cinq minutes. Une nouvelle version d'un test remplace l'ancienne encore en attente et garde sa place (même agent, même test, même branche). `--priorite` : l'intégrateur seulement. `--premiere` : le tout premier lancement d'un travail jamais essayé ; `--mise-au-point` : un essai qu'on corrige et relance, pour les seuls noms de la liste commune `calcul mise-au-point` (`calcul mise-au-point ajouter <mot>` ou `retirer <mot>` ; pareil pour `premiers` et `permis` ; n'y touche que pour ton propre sujet). Les deux passent avant les images, avec 8 fils et 8 Go au plus. Sous 50 Go libres sur le disque, les nouvelles demandes sont refusées et la file attend ; aucune autre limite de place pour nous. 36 tests à la fois par lot (`--a-la-fois` pour moins) ; dans un lot, les tests de moins de cinq minutes partent avant les longs, et parmi eux les plus longs d'abord avec `--tous`. `--stop-au-rouge` (éteint par défaut) : au premier rouge du lot, ses longs pas encore finis s'arrêtent, 75 s'ils attendaient, 130 s'ils tournaient ; ni verts ni rouges. Après une fusion : `calcul importer-main` fait passer l'import du nouveau `main` devant tout (la file le fait aussi seule, en trois minutes environ) et relit la liste des PR ouvertes (`calcul pr actualiser` pour elle seule). Mémoire : 150 Go tenus par le système, aucun départ au-dessus de 105 Go vraiment pris, 195 Go comptés au plus ; Blender garde toute sa promesse. Processeur : tout ce que les autres calculs laissent, 24 fils au moins ; un frein arrête les départs quand les autres en ont besoin. **Un seul lot direct à la fois** (`bin/detache`, intégrateur) : le deuxième est refusé et renvoyé vers la file.
+ 12. **Codes** : 75 jamais lancée, 76 import raté, 124 trop longue, 130 arrêtée, 143 tuée pour la mémoire (un test de `calcul tests` est alors rejoué une fois avec le double ; ce n'est jamais un rouge), 99 test fini mais avec des erreurs de script.
+ 13. **Rien hors de notre dossier, rien de privé.** La cage l'impose.
+ Au dépôt, `calcul` affiche les règles du moment que tu n'as pas encore vues (`REGLES.md` de `MON_JEU_DONNEES`, par `outils/poste/regles`). Ne jette pas la sortie d'erreur : elles ne sont montrées que deux fois.
+diff --git a/outils/serveur/cote-serveur/jeu.py b/outils/serveur/cote-serveur/jeu.py
+index fabd4fb21..1727f3261 100755
+--- a/outils/serveur/cote-serveur/jeu.py
++++ b/outils/serveur/cote-serveur/jeu.py
+@@ -123,6 +123,9 @@ def photo_arbre(a):
+         os.utime(p)
+     return p
+ UTILE=lambda b,p: b'\n'.join(l for l in b.split(b'\n') if re.match(rb'\s*(class_name|extends|@icon|@tool|@abstract)\b',l)) if p.endswith('.gd') else b.split(b'\n',1)[0] if p.endswith(('.tscn','.tres')) else b
++# Ce que Godot n'importe jamais et qui n'entre pas dans .godot : données, textes, outils, corps des nuanceurs (leur .uid,
++# lui, compte). Deux versions qui ne diffèrent que par ces fichiers, et par le corps des scripts, partagent un seul import.
++SANS_IMPORT=('.md','.log','.json','.txt','.py','.sh','.gdshader','.gdshaderinc')
+ def cle_import(photo,commit=None):
+     """Contenu de tout ce qui compte pour l'import. Des scripts, seulement les lignes de classe ; des scènes en texte, seulement
+     la première : changer le corps d'un script ne redemande pas d'import."""
+@@ -135,7 +138,7 @@ def cle_import(photo,commit=None):
+         q=photo+'/'+p
+         return p,os.readlink(q) if os.path.islink(q) else hashlib.blake2b(UTILE(open(q,'rb').read(),p),digest_size=16).hexdigest()
+     with ThreadPoolExecutor(8) as ex:
+-        for p,c in ex.map(un,sorted(p for p in L if not p.endswith(('.md','.log')) and not any(p.startswith(i) for i in ign)),chunksize=64): h.update(f'{p}\0{c}\n'.encode())
++        for p,c in ex.map(un,sorted(p for p in L if not p.endswith(SANS_IMPORT) and not any(p.startswith(i) for i in ign)),chunksize=64): h.update(f'{p}\0{c}\n'.encode())
+     return h.hexdigest()
+ def copie(e,p):
+     subprocess.run(['cp','-a','--reflink=auto',e,p+'.tmp'],check=True); os.rename(p+'.tmp',p); os.utime(p); return p
+@@ -190,7 +193,7 @@ def preparer():
+         for t in q['taches']:
+             n=numero(); i=f"{n:06d}-{nom(t['nom'])}"; ids.append(i)
+             deposer(0 if q.get('priorite') else 1,n,dict(base,id=i,nom=t['nom'],genre='tache',cle=cle,lot=lot,premiere=premiere,limite=int(q.get('a_la_fois') or LIM['TESTS_PAR_LOT']),cmd=t['cmd'],env=t.get('env',{}),mem=int(t['mem']),fils=min(large,int(t['fils'])),duree=int(t['duree']),blender=not nom_test(t['cmd']) and parle_de_blender(t)))
+-        ecrire(f'{LOT}/{lot}.json',json.dumps(dict(ids=ids,proprietaire=propr,debut=time.time()))); rep=json.dumps(dict(lot=lot,ids=ids,import_pret=pret,secondes=round(time.time()-t0,1)))
++        ecrire(f'{LOT}/{lot}.json',json.dumps(dict(ids=ids,proprietaire=propr,debut=time.time(),stop_au_rouge=bool(q.get('stop_au_rouge'))))); rep=json.dumps(dict(lot=lot,ids=ids,import_pret=pret,secondes=round(time.time()-t0,1)))
+         if jeton: jeton.write(rep); jeton.flush()
+     print(rep,flush=True)
+     try: rappels(q,lot,propr)
+@@ -398,9 +401,38 @@ def finir(i,code,texte=None):
+     if PASSE and retenir(d,m,code): ecrire('file/passe.json',json.dumps(PASSE))
+     ecrire(f'{TAC}/{i}/code',str(code)); tracer(i,code)
+     if (d['nb']<=5 or code or d['genre']=='import') and not (code==130 and d['nb']>5): noter(quoi,d['proprietaire'],d['nom'],f'code {code}',f'{s} s',f"{m.get('memoire_mo',0)} Mo",i)
++    if d['lot'] and d['nb']>1 and code and code not in NON_VERDICT and d['genre']=='tache':
++        A=arreter_les_longs(d['lot'],f"{d['nom']}, code {code}")
++        if A: noter('LONGS ARRÊTÉS',d['proprietaire'],f"{len(A)} test(s) long(s) du lot {d['lot']} : {d['nom']} a rougi",i)
+     if d['nb']>5 and d['lot']:
+         a=avance(d['lot'])
+         if (a['faits']%25==0 and code!=130) or a['reste']==0: noter('LOT FINI' if a['reste']==0 else 'LOT',d['proprietaire'],phrase(a))
++NON_VERDICT=(75,76,130,137,143)   # jamais lancée, import raté, arrêtée, coupée, tuée pour la mémoire : ni vert ni rouge
++def long_de_lot(d): return int(bool(d.get('lot')) and d['nb']>1 and d['genre']=='tache' and not court(d))
++def ordre_dans_le_rang(d,n):
++    """Dans un même rang : le numéro du lot (une tâche seule, le sien), puis ses courts avant ses longs. L'ordre court/long ne joue
++    qu'à l'intérieur d'un lot : les longs d'un ancien lot ne sont jamais doublés par les courts des lots arrivés après."""
++    m=re.match(r'(\d{6})-',d.get('lot') or '')
++    return (int(m[1]) if m else int(n),long_de_lot(d))
++def arreter_les_longs(lot,cause):
++    """Un lot déposé avec --stop-au-rouge, dont un test vient de rougir : ses longs qui n'ont pas fini s'arrêtent. En file :
++    75 (jamais lancée) ; en cours : 130. Ni l'un ni l'autre n'est un vert : le train et l'intégrateur savent qu'ils n'ont pas
++    été joués. Sans l'option (le cas ordinaire : un rouge déjà connu sur main ne doit pas tout faire redéposer), rien ne s'arrête."""
++    q=lire(f'{LOT}/{nom(lot)}.json')
++    if not q or not json.loads(q).get('stop_au_rouge'): return []
++    A=[]
++    for i in json.loads(q)['ids']:
++        if not os.path.isdir(f'{TAC}/{nom(i)}') or os.path.exists(f'{TAC}/{i}/code'): continue
++        d=dem(i)
++        if not long_de_lot(d): continue
++        open(f'{TAC}/{i}/arret','w').close(); A.append(i)
++        for y in [y for y in os.listdir(ATT) if y.split('-',2)[2]==i]:
++            try: os.unlink(f'{ATT}/{y}'); finir(i,75,f'calcul : pas joué, un test du même lot a rougi ({cause}) : les longs du lot s\'arrêtent')
++            except OSError: pass
++        if os.path.exists(f'{ENC}/{i}'):
++            open(f'{TAC}/{i}/sortie.txt','a').write(f'\ncalcul : arrêté, un test du même lot a rougi ({cause}) : les longs du lot s\'arrêtent\n')
++            subprocess.run(['systemctl','--user','stop','--no-block',f'jeu-{i}.service'])
++    return A
+ def rejouer(i):
+     """Un test tué pour la mémoire repart seul, une fois, avec le double. Rend False s'il faut le finir, None s'il faut attendre que son ancienne unité soit partie."""
+     d=dem(i); t=nom_test(d['cmd']); T=f'{TAC}/{i}'; mo=min(2*TEST_MAX,2*plafond(d))
+@@ -659,8 +691,9 @@ def lancer(att,enc):
+             if k<=0 and d['nb']>GROS_LOT and FL.get(d['lot'],0)>=maxi*LIM['PART_GROS_LOT']/100 and not any(d['lot'].startswith(m) for m in DABORD): k=4.5   # sauf si son numéro est dans file/pr-dabord ; une passe complète garde sa part ; au-delà, elle ne prend que ce que les autres demandes laissent
+             if k>=1.5 and d.get('premiere') and sum(bool(e.get('premiere')) for e in enc.values())>=LIM['PREMIERES_MAX']: continue
+             if pause and k>=1.5 and est_test(d) and not permis(d): continue   # tests des branches gardés en file, sans partir
+-            if rapide: L.append((k,0,int(n),x,i,d))
+-            if not assez: C.append((k,0,int(n),x,i,d))
++            o=ordre_dans_le_rang(d,n)   # les lots dans leur ordre d'arrivée ; dans un lot, ses courts avant ses longs
++            if rapide: L.append((k,o,int(n),x,i,d))
++            if not assez: C.append((k,o,int(n),x,i,d))
+         if not C: bloque[0]=None
+         if not C and not L: noter_cause((mem,pire),fils,maxi,f'ce qui attend n\'a pas le droit de partir ({PAR_AGENT} par agent, import pas encore fait, pause ou frein)'); return
+         def tient(c,couloir=False):

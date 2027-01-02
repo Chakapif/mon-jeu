@@ -143,3 +143,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/serveur/mesurer_import.py`, `outils/serveur/sons_charges.gd`, `outils/serveur/test_import_fige.py`.
 - **Changements** : `reserve/changements/tests-efficaces-import.patch` (44 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## tests-efficaces-lots-2
+- **Quoi** : file d'essais : lots et import partagé.
+- **D'où** : `chantier-tests-efficaces-lots-2`, commit 35e47e13bdb2876ab65a0b4aa01da7c8457d9c90.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/serveur/test_import_partage.py`, `outils/serveur/test_lots.py`.
+- **Changements** : `reserve/changements/tests-efficaces-lots-2.patch` (96 lignes). À relire et reposer à la main, pas à appliquer tel quel.
