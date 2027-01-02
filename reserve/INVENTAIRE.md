@@ -270,3 +270,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - Garm, le chien enchaîné (garm.glb), assemblé par outils/gestes_garm.py à partir de deux œuvres :
   - Modifié : seuls le squelette et les gestes sont repris, posés sur l'autre corps. Six gestes (ramasse,
 - **Origine** : le pont est fait par le projet (`outils/pont_pierre.py`).
+
+## carte-du-nord
+- **Quoi** : le pays du Nord : lac, relief, neige et roche.
+- **D'où** : `chantier-carte-du-nord`, commit d9c01d4eb8da78d1ef1fc6191e551adafb65076f.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/carte-du-nord.patch` (2421 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-carte-du-nord`.
+- **Étapes du travail** : Les terres du Nord : lac plus grand, berges douces, vraie neige et roche sans damier ; Les terres du Nord : routes en pente douce, ruines, pierres levées et colosse ; Les terres du Nord : une grande carte en cercle autour du lac ; Les systèmes suivent la carte ouverte : taille, places et données du monde ; Mondes : les systèmes peuvent lire leurs données selon le monde ouvert ; Mondes décrits par des données : relief, lieux, liste des cartes.
