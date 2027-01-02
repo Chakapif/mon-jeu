@@ -29,6 +29,8 @@ const ARMES := {
 const OUTILS := ["Pioche", "HacheBucheron"]
 ## Tenu dans la main gauche, sans poignée : sa place est dans « au_creux » de sa prise.
 const LIVRE := "livre_magicien"
+## Son modèle sur la carte d'essai (objets_realistes.json) : sa prise porte ce nom-là.
+const MODELE_DU_LIVRE := "livre_de_cuir"
 ## Les armes à deux mains d'Isaure : leur seul modèle est le réaliste, sur toutes les cartes.
 const A_DEUX_MAINS := ["epee_deux_mains", "lance", "marteau"]
 ## Ce qu'une capacité montre : ce qui part de sa main, et le bouclier de garde.
@@ -202,7 +204,7 @@ func _verifier_les_lignes() -> void:
 # Une faute dans un nom de prise ne se verrait pas : l'arme se tiendrait comme avant.
 func _verifier_les_prises() -> void:
 	for nom: String in JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["prises"]:
-		_verifier(nom in OUTILS or nom == LIVRE or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
+		_verifier(nom in OUTILS or nom in [LIVRE, MODELE_DU_LIVRE] or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
 			"prise « %s » : un outil, un modèle, ou une arme attendue" % nom)
 
 
@@ -322,7 +324,7 @@ func _tester_le_livre() -> void:
 	_donnees.equiper("bouclier", LIVRE)
 	await _images(40)
 	var livre: Node3D = _pilote.get_node("Equipement_bouclier").get_child(0)
-	_verifier(livre.scene_file_path.get_file() == LIVRE + ".glb", "le livre : %s" % livre.scene_file_path.get_file())
+	_verifier(livre.scene_file_path.get_file() == MODELE_DU_LIVRE + ".glb", "le livre : %s" % livre.scene_file_path.get_file())
 	var boite := _boite(_points(livre.scene_file_path))
 	var paume := livre.global_transform.affine_inverse() * _os("hand.l").lerp(_os("middle_01_l"), 0.8)
 	_verifier(absf(paume.x) > boite.end.x * 0.7, "le livre : la paume sur la couverture, pas dans les pages %s" % paume.snappedf(0.01))
