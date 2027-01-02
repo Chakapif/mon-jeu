@@ -1,0 +1,1588 @@
+diff --git a/scripts/README_donnees.md b/scripts/README_donnees.md
+index 9bb3f5f88..912f1f4c9 100644
+--- a/scripts/README_donnees.md
++++ b/scripts/README_donnees.md
+@@ -112,6 +112,30 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
+   ennemi des `resistances` (`{"feu": 0.5}` : la moitié du feu est retirée). Sans l'un
+   ou sans l'autre, rien ne change. Jamais de soin, et 1 de dégât au moins.
+ 
++**Rythme des armes** (système `rythme_des_armes`, réservé à la carte d'essai, champs `rythme` et `balayage` de
++`objets.json`, calcul dans `Catalogue.au_rythme_de_l_arme()`). `rythme` multiplie les
++dégâts, la recharge, la mana et le recul des coups au contact : dague 0,6, épée 1,
++hache 1,5.
++Les dégâts par seconde sont donc les mêmes, et chaque arme reste dans la règle.
++Sous 1, le geste est plus vif ; au-dessus, il ne ralentit pas. `balayage` : part du
++coup que prennent les autres ennemis à portée, devant le héros (hache 0,3, épée
++0,15, dague rien). `test_rythme_armes.gd` mesure de vrais combats.
++Autres champs d'une arme, tous facultatifs : `force` (× les seuls dégâts, 5 % d'écart
++au plus), `portee_coup` (m), `zone` (`devant`, `onde` autour de la cible, `ligne`
++derrière elle) et sa taille `zone_m`, `recul_coup` (m, à chaque coup automatique ;
++2 au plus, sinon ce serait un contrôle), `recul_voisins`. Le recul de la touche 1 suit
++le rythme sans dépasser `rythme_recul_max` fois celui de l'épée (`reglages.json`).
++Ses gestes sont dans `tenue` : `frappe`, `puissant` et `garde`.
++
++**Armes à deux mains** (système `armes_a_deux_mains`, réservé à la carte d'essai) :
++`sans_bouclier: true` sur l'objet verrouille l'emplacement du bouclier
++(`Joueur.refus_d_equiper()`, `bouclier_verrouille()`), et la touche de parade lève
++l'arme. `part_deux_mains`, sur la capacité `blocage`, dit ce qui passe d'un coup paré,
++et `plafond_deux_mains` le plus qu'une parade puisse coûter (en % de la vie maximale) :
++sinon les gros coups des boss tueraient en deux minutes un joueur sans faute.
++À ne pas confondre avec `tenue.deux_mains` (arc, arbalète) : là, le bouclier reste
++porté, dans le dos. `test_armes_deux_mains.gd` vérifie le tout.
++
+ Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
+ terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
+ si une attaque s'en écarte de plus de 5 %.
+@@ -1045,7 +1069,7 @@ lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_li
+   Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
+   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
+   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
+-- `qualites_par_piece` (système `deux_qualites`) : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
++- `qualites_par_piece` (système `deux_qualites`, éteint partout) : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
+   qui se suivent, sans dépasser ce que la réputation permet. Rien d'écrit pour un emplacement : une seule.
+ - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
+   qu'on retrouve une hache de bûcheron ou une pioche perdue.
+@@ -1115,8 +1139,12 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
+ | `echelle_objets` | taille de ce qu'il porte, par rapport au chevalier |
+ | `echelle_tete` | rapproche les étoiles de l'étourdissement de la tête |
+ | `portee_outils` | il se place plus près du tronc que le chevalier (part de `distance_au_tronc`) |
+-| `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
+-| `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
++| `prises` (à la racine, pour tous les corps) | comment il tient ce qu'il a en main droite, si ce n'est pas comme le chevalier. Clé : le nom de l'outil, ou celui du modèle de l'arme (`hache` vaut aussi pour `hache_neant`) |
++| `prises` : `repos`, `visee`, `sort` | sa pose quand l'arme est portée, en joue, ou quand il lance un sort. `main` : place de la main depuis l'épaule droite (m : gauche, haut, avant). `vers` : où pointe le manche. `balance` : part du balancement du bras qui reste (0 à 1) |
++| `prises` : `gauche`, `paume` | place de la main gauche sur l'arme, depuis la droite (m, axes du modèle), et vers où se tourne son creux (Y : vers le haut, pour soutenir) |
++| `prises` : `debout`, `garde` | pour un bouclier : il reste droit le long du buste ; en garde, `main` est la place de la main gauche depuis l'épaule gauche, `face` vers où il regarde |
++| `prises` : `tient` | vrai : tant qu'il porte l'arme, au repos ou en courant, sa main gauche reste dessus, même si le geste écarte les bras |
++| `prises` : `penche` | il se penche pour frapper |
+ | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
+ | `bouclier_au_dos` | place du bouclier rangé, quelle que soit l'arme : `place` en mètres depuis le buste (côté, haut, arrière négatif), `degres` |
+ | `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |
+diff --git a/scripts/bdd/catalogue.gd b/scripts/bdd/catalogue.gd
+index 8c486ca6b..9ae36ba2c 100644
+--- a/scripts/bdd/catalogue.gd
++++ b/scripts/bdd/catalogue.gd
+@@ -206,6 +206,10 @@ static func _assurer_chargement() -> void:
+ 		for objet in _objets.values():
+ 			if objet["type"] == "outil" and objet["emplacement"] == "":
+ 				objet["rarete"] = _qualites.keys()[0]
++	if _systemes.get("armes_realistes", false):
++		for fiche: Dictionary in _objets.values() + _capacites.values():
++			if fiche.get("modele_realiste", "") != "":
++				fiche["modele"] = fiche["modele_realiste"]
+ 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
+ 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
+ 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
+@@ -630,9 +634,11 @@ static func lister_equipements() -> Array:
+ ## geste de l'arme : un arc ne se tient pas comme une arbalète.
+ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
+ 	var capacite := obtenir_capacite(id)
++	if capacite.get("effet", "") == "blocage" and a_deux_mains(cle_arme):
++		return _parade_a_deux_mains(capacite, cle_arme)
+ 	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
+ 			or not systeme_actif("armes_a_distance"):
+-		return capacite
++		return au_rythme_de_l_arme(capacite, cle_arme)
+ 	var tir := capacite if capacite.get("demande_arme", "") == "distance" else {}
+ 	for autre in lister_capacites():
+ 		if autre.get("remplace", "") == id:
+@@ -644,13 +650,72 @@ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
+ 	return tir if geste == "" else tir.merged({"animation": geste}, true)
+ 
+ 
+-## Les clips de tir propres à une arme : à charger avec ceux des capacités.
+-static func clips_de_tir() -> Array:
++## Un coup au contact, au rythme de l'arme en main (objets.json, système
++## « rythme_des_armes »). « rythme » multiplie les dégâts comme l'attente : une arme
++## lente frappe plus fort et moins souvent, et toutes se valent sur une cible.
++## Aucun geste n'est ralenti. « force » : un écart de quelques pour cent, sur les seuls
++## dégâts. « balayage » : la part du coup que prennent les autres ennemis de la
++## « zone » : devant le héros, dans une « onde » de zone_m autour de la cible, ou en
++## « ligne » large de deux fois zone_m. « portee_coup » : jusqu'où l'arme touche.
++## « recul_coup » : le petit recul de chaque coup automatique.
++## « rythme_fixe » (capacites.json) : le coup est le même avec toutes les armes, et ne
++## balaie pas. C'est une mise à mort, qui n'a qu'une proie, ou un gros coup de talent.
++static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dictionary:
++	if capacite.get("effet", "") != "frappe" or capacite.get("rythme_fixe", false) \
++			or not systeme_actif("rythme_des_armes"):
++		return capacite
++	var arme := obtenir_objet(cle_arme)
++	var rythme: float = arme.get("rythme", 1.0)
++	var coup := capacite.merged({"balayage": arme.get("balayage", 0.0), "zone": arme.get("zone", "devant"),
++		"zone_m": arme.get("zone_m", 0.0), "recul_voisins": arme.get("recul_voisins", false)}, true)
++	if capacite.has("degats"):
++		coup["degats"] = roundi(capacite["degats"] * rythme * float(arme.get("force", 1.0)))
++	if capacite.has("cout_mana"):
++		coup["cout_mana"] = roundi(capacite["cout_mana"] * rythme)
++	if arme.get("portee_coup", 0.0) > 0.0 and capacite.has("portee"):
++		coup["portee"] = arme["portee_coup"]
++	var geste: String = arme.get("tenue", {}).get("frappe" if capacite.get("automatique", false) else "puissant", "")
++	if geste != "":
++		coup["animation"] = geste
++	coup["delai_recharge"] = capacite["delai_recharge"] * rythme
++	if capacite.get("automatique", false):
++		coup["recul"] = arme.get("recul_coup", 0.0)
++	elif capacite.has("recul"):  # autant de recul par seconde, sans envoyer trop loin
++		coup["recul"] = capacite["recul"] * minf(rythme, reglage("rythme_recul_max"))
++	if rythme < 1.0:
++		coup["allure"] = 1.0 / rythme
++		for champ: String in ["delai_impact", "duree_action"]:
++			coup[champ] = capacite.get(champ, 0.0) * rythme
++	return coup
++
++
++## Vrai si [param cle_arme] se tient à deux mains sans laisser de place au bouclier :
++## son emplacement est alors verrouillé (joueur.gd) et on pare avec l'arme. L'arc et
++## l'arbalète n'en sont pas : leur bouclier va dans le dos.
++static func a_deux_mains(cle_arme: String) -> bool:
++	return systeme_actif("armes_a_deux_mains") and obtenir_objet(cle_arme).get("sans_bouclier", false)
++
++
++# Lever sa garde avec une arme à deux mains : même touche, même attente, mais une part
++# du coup passe (capacites.json, « part_deux_mains »).
++static func _parade_a_deux_mains(capacite: Dictionary, cle_arme: String) -> Dictionary:
++	var geste: String = obtenir_objet(cle_arme)["tenue"].get("garde", "")
++	var parade := capacite.merged({"nom": "Parer avec l'arme", "part_subie": capacite.get("part_deux_mains", 0.0),
++		"plafond_subi": capacite.get("plafond_deux_mains", 100.0),
++		"explication": capacite.get("explication_deux_mains", ""),
++		"animation": geste if geste != "" else capacite["animation"]}, true)
++	parade.erase("modele")  # aucun bouclier ne se montre
++	return parade
++
++
++## Les clips propres à une arme (tir, coups, garde) : à charger avec ceux des capacités.
++static func clips_des_armes(gestes := ["tir", "frappe", "puissant", "garde"]) -> Array:
+ 	var clips: Array = []
+ 	for objet in lister_objets():
+-		var clip: String = objet["tenue"].get("tir", "")
+-		if clip != "" and not clip in clips:
+-			clips.append(clip)
++		for quoi: String in gestes:
++			var clip: String = objet["tenue"].get(quoi, "")
++			if clip != "" and not clip in clips:
++				clips.append(clip)
+ 	return clips
+ 
+ 
+@@ -1159,6 +1224,7 @@ static func _charger_objets() -> Dictionary:
+ 			"tags": o.tags,
+ 			"icone": o.get("icone", ""),
+ 			"modele": o.get("modele", ""),
++			"modele_realiste": o.get("modele_realiste", ""),  # le vrai modèle, là où un système le demande
+ 			"emplacement": o.get("emplacement", ""),  # "" = ne s'équipe pas
+ 			"pile_max": int(o.get("pile_max", 1)),
+ 			"rend_pv": int(o.get("rend_pv", 0)),
+@@ -1174,6 +1240,15 @@ static func _charger_objets() -> Dictionary:
+ 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
+ 			# {"repos", "haut": clips tenus, "tir": clip du tir, "deux_mains": pas de bouclier}
+ 			"tenue": o.get("tenue", {}),
++			"rythme": float(o.get("rythme", 1.0)),  # voir au_rythme_de_l_arme()
++			"balayage": float(o.get("balayage", 0.0)),
++			"force": float(o.get("force", 1.0)),
++			"portee_coup": float(o.get("portee_coup", 0.0)),  # 0 : celle de l'attaque
++			"zone": o.get("zone", "devant"),
++			"zone_m": float(o.get("zone_m", 0.0)),
++			"recul_coup": float(o.get("recul_coup", 0.0)),
++			"recul_voisins": bool(o.get("recul_voisins", false)),
++			"sans_bouclier": bool(o.get("sans_bouclier", false)),  # voir a_deux_mains()
+ 			"rotation_degres": o.get("rotation_degres", []),
+ 			"lancer": o.get("lancer", {}),  # {} : ne se lance pas (objets_a_lancer.json)
+ 		}
+diff --git a/scripts/bdd/data/animations.json b/scripts/bdd/data/animations.json
+index ab5932738..71f72ce55 100644
+--- a/scripts/bdd/data/animations.json
++++ b/scripts/bdd/data/animations.json
+@@ -33,6 +33,15 @@
+ 			"fondu_arret_s": 0.12
+ 		}
+ 	},
++	"gestes_realistes": {
++		"_": "Système gestes_realistes (carte d'essai). Des gestes sans équivalent chez KayKit, ajoutés à « chevalier » et à « frappes » : la suite de coups, et la pose de garde d'une capacité. Fabriqués par outils/gestes/.",
++		"enchainements": {"1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"]},
++		"frappes": {"Coup_Plongeant": 0.6, "2H_Melee_Attack_Chop": 0.83},
++		"gardes": {"parade": "Parade_Haute"},
++		"styles": {"squelette": "Mort"},
++		"_gestes_du_modele": "Débuts de noms. Un ennemi sculpté avec ses armes (« armes_dans_le_modele ») garde ces gestes-là : ses deux mains y sont réglées sur l'arme.",
++		"gestes_du_modele": ["2H_", "Ranged_Bow_", "Tir_"]
++	},
+ 	"squelettes": {
+ 		"actif": true,
+ 		"fondu": 0.15,
+diff --git a/scripts/bdd/data/heros.json b/scripts/bdd/data/heros.json
+index 6273e5e2a..32f4f04e9 100644
+--- a/scripts/bdd/data/heros.json
++++ b/scripts/bdd/data/heros.json
+@@ -1,5 +1,26 @@
+ {
+ 	"_": "Le corps que l'on voit du héros. Le système « heros_rodeur » choisit (F1) : le rôdeur s'il est allumé, sinon le chevalier. Longueurs en mètres, dans le modèle avant « echelle » ; « appuis » : distance de l'os au bord du corps, pour le poser au sol ; « paume » : du poignet vers les doigts, puis vers le creux de la main.",
++	"prises": {
++		"Pioche": {"gauche": [0.0, 0.13, 0.0], "penche": true},
++		"HacheBucheron": {"gauche": [0.0, 0.27, 0.0]},
++		"epee_deux_mains": {"gauche": [0.0, 0.25, 0.0], "tient": true},
++		"lance": {"gauche": [0.0, 0.42, 0.0], "tient": true},
++		"marteau": {"gauche": [0.0, 0.4, 0.0], "tient": true},
++		"epee": {"repos": {"vers": [0.05, -0.6, 0.8]}},
++		"dague": {"repos": {"vers": [0.05, -0.45, 0.9]}},
++		"ecu": {"debout": true, "garde": {"main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0]}},
++		"bouclier_rond": {"debout": true, "garde": {"main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0]}},
++		"hache": {"repos": {"main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2}},
++		"arbalete": {
++			"gauche": [0.0, -0.03, 0.16], "paume": [0.0, 1.0, 0.0], "tient": true,
++			"repos": {"main": [0.2, -0.28, 0.22], "balance": 0.2},
++			"visee": {"main": [0.07, -0.07, 0.2]}
++		},
++		"baton": {
++			"repos": {"main": [-0.08, -0.42, 0.3], "vers": [0.0, 1.0, 0.08], "balance": 0.15},
++			"sort": {"vers": [0.0, 0.55, 0.83]}
++		}
++	},
+ 	"chevalier": {
+ 		"appuis": {"hips": 0.25, "chest": 0.3, "head": 0.3, "lowerleg.l": 0.12, "lowerleg.r": 0.12, "foot.l": 0.13, "foot.r": 0.13, "toes.l": 0.05, "toes.r": 0.05, "lowerarm.l": 0.1, "lowerarm.r": 0.1, "hand.l": 0.1, "hand.r": 0.1}
+ 	},
+@@ -10,8 +31,6 @@
+ 		"echelle_objets": 0.7,
+ 		"echelle_tete": 0.35,
+ 		"portee_outils": 0.66,
+-		"outils_a_deux_mains": ["Pioche"],
+-		"entre_les_mains": 0.13,
+ 		"penche_max": 0.2,
+ 		"avance_bouclier": 0.13,
+ 		"bouclier_au_dos": {"place": [0.0, 0.06, -0.275], "degres": [0, 180, 0]},
+@@ -28,8 +47,6 @@
+ 		"echelle_objets": 0.7,
+ 		"echelle_tete": 0.35,
+ 		"portee_outils": 0.66,
+-		"outils_a_deux_mains": ["Pioche"],
+-		"entre_les_mains": 0.13,
+ 		"penche_max": 0.2,
+ 		"avance_bouclier": 0.11,
+ 		"bouclier_au_dos": {"place": [0.0, 0.06, -0.295], "degres": [0, 180, 0]},
+diff --git a/scripts/bdd/data/objets.json b/scripts/bdd/data/objets.json
+index 74623514b..4e04d5e97 100644
+--- a/scripts/bdd/data/objets.json
++++ b/scripts/bdd/data/objets.json
+@@ -13,7 +13,8 @@
+   "tags": [],
+   "icone": "res://assets/icones/objets/epee.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf",
+-  "rotation_degres": [0, 180, 0]
++  "rotation_degres": [0, 180, 0],
++  "modele_realiste": "res://assets/armes_heros/epee.glb"
+  },
+  {
+   "id": "hache",
+@@ -29,7 +30,8 @@
+   "tags": [],
+   "icone": "res://assets/icones/objets/hache.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
+-  "rotation_degres": [0, 150, 0]
++  "rotation_degres": [0, 150, 0],
++  "modele_realiste": "res://assets/armes_heros/hache.glb"
+  },
+  {
+   "id": "dague",
+@@ -44,7 +46,8 @@
+   "description": "Courte et vive.",
+   "tags": [],
+   "icone": "res://assets/icones/objets/dague.svg",
+-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf"
++  "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
++  "modele_realiste": "res://assets/armes_heros/dague.glb"
+  },
+  {
+   "id": "arbalete",
+@@ -60,6 +63,7 @@
+   "tags": [],
+   "icone": "res://assets/icones/objets/arbalete.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/crossbow_1handed.gltf",
++  "modele_realiste": "res://assets/armes_heros/arbalete.glb",
+   "combat": "distance",
+   "tenue": {"repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true}
+  },
+@@ -77,6 +81,7 @@
+   "tags": [],
+   "icone": "res://assets/icones/objets/arc.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf",
++  "modele_realiste": "res://assets/armes_heros/arc.glb",
+   "combat": "distance",
+   "main": "handslot.l",
+   "tenue": {"repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true},
+@@ -111,7 +116,8 @@
+   "description": "Léger, en bois cerclé.",
+   "tags": [],
+   "icone": "res://assets/icones/objets/bouclier.svg",
+-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_round.gltf"
++  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_round.gltf",
++  "modele_realiste": "res://assets/armes_heros/bouclier_rond.glb"
+  },
+  {
+   "id": "ecu",
+@@ -126,7 +132,8 @@
+   "description": "Un bouclier de chevalier.",
+   "tags": [],
+   "icone": "res://assets/icones/objets/bouclier.svg",
+-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_badge.gltf"
++  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_badge.gltf",
++  "modele_realiste": "res://assets/armes_heros/ecu.glb"
+  },
+  {
+   "id": "casque",
+@@ -623,6 +630,7 @@
+   "tags": [],
+   "icone": "res://assets/icones/objets/dague.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
++  "modele_realiste": "res://assets/armes_heros/dague.glb",
+   "systeme": "styles"
+  },
+  {
+@@ -842,6 +850,7 @@
+   ],
+   "icone": "res://assets/icones/objets/epee.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf",
++  "modele_realiste": "res://assets/armes_heros/epee_neant.glb",
+   "systeme": "boss_final",
+   "rotation_degres": [
+    0,
+@@ -865,6 +874,7 @@
+   ],
+   "icone": "res://assets/icones/objets/hache.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
++  "modele_realiste": "res://assets/armes_heros/hache_neant.glb",
+   "systeme": "boss_final",
+   "rotation_degres": [
+    0,
+@@ -888,6 +898,7 @@
+   ],
+   "icone": "res://assets/icones/objets/dague.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
++  "modele_realiste": "res://assets/armes_heros/dague_neant.glb",
+   "systeme": "boss_final"
+  },
+  {
+@@ -924,6 +935,7 @@
+   ],
+   "icone": "res://assets/icones/objets/arc.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf",
++  "modele_realiste": "res://assets/armes_heros/arc_neant.glb",
+   "combat": "distance",
+   "main": "handslot.l",
+   "tenue": {
+@@ -956,6 +968,7 @@
+   ],
+   "icone": "res://assets/icones/objets/arbalete.svg",
+   "modele": "res://assets/kaykit/adventurers/Assets/gltf/crossbow_1handed.gltf",
++  "modele_realiste": "res://assets/armes_heros/arbalete_neant.glb",
+   "combat": "distance",
+   "tenue": {
+    "repos": "2H_Melee_Idle",
+@@ -970,5 +983,96 @@
+    90,
+    0
+   ]
++ },
++ {
++  "id": "epee_deux_mains",
++  "nom": "Épée à deux mains",
++  "type": "arme",
++  "emplacement": "arme",
++  "valeur": 600,
++  "poids": 5.0,
++  "rarete": "commun",
++  "degats": 10,
++  "armure": 0,
++  "description": "Une grande lame : elle fauche tout ce qui est devant toi.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/epee_deux_mains.svg",
++  "modele": "res://assets/armes_heros/epee_deux_mains.glb",
++  "tenue": {
++   "repos": "2H_Melee_Idle",
++   "haut": "2H_Melee_Idle",
++   "frappe": "2H_Melee_Attack_Slice",
++   "puissant": "2H_Melee_Attack_Chop",
++   "garde": "2H_Melee_Idle"
++  },
++  "systeme": "armes_a_deux_mains",
++  "sans_bouclier": true,
++  "rythme": 1.4,
++  "force": 0.97,
++  "portee_coup": 3.0,
++  "balayage": 0.5,
++  "zone": "devant"
++ },
++ {
++  "id": "marteau",
++  "nom": "Marteau de guerre",
++  "type": "arme",
++  "emplacement": "arme",
++  "valeur": 650,
++  "poids": 7.0,
++  "rarete": "commun",
++  "degats": 10,
++  "armure": 0,
++  "description": "Il écrase la cible et secoue le sol autour d'elle.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/marteau.svg",
++  "modele": "res://assets/armes_heros/marteau.glb",
++  "tenue": {
++   "repos": "2H_Melee_Idle",
++   "haut": "2H_Melee_Idle",
++   "frappe": "2H_Melee_Attack_Chop",
++   "puissant": "2H_Melee_Attack_Chop",
++   "garde": "2H_Melee_Idle"
++  },
++  "systeme": "armes_a_deux_mains",
++  "sans_bouclier": true,
++  "rythme": 2.0,
++  "force": 0.97,
++  "balayage": 0.4,
++  "zone": "onde",
++  "zone_m": 2.0,
++  "recul_coup": 1.5,
++  "recul_voisins": true
++ },
++ {
++  "id": "lance",
++  "nom": "Lance",
++  "type": "arme",
++  "emplacement": "arme",
++  "valeur": 550,
++  "poids": 3.0,
++  "rarete": "commun",
++  "degats": 10,
++  "armure": 0,
++  "description": "Elle touche de loin et traverse ceux qui se suivent.",
++  "tags": [],
++  "icone": "res://assets/icones/objets/lance.svg",
++  "modele": "res://assets/armes_heros/lance.glb",
++  "tenue": {
++   "repos": "2H_Melee_Idle",
++   "haut": "2H_Melee_Idle",
++   "frappe": "2H_Melee_Attack_Stab",
++   "puissant": "2H_Melee_Attack_Stab",
++   "garde": "2H_Melee_Idle"
++  },
++  "systeme": "armes_a_deux_mains",
++  "sans_bouclier": true,
++  "rythme": 1.2,
++  "force": 0.97,
++  "portee_coup": 4.0,
++  "balayage": 0.4,
++  "zone": "ligne",
++  "zone_m": 0.8,
++  "recul_coup": 1.0
+  }
+ ]
+diff --git a/scripts/coup_automatique.gd b/scripts/coup_automatique.gd
+index b422139e7..fdc4d4f06 100644
+--- a/scripts/coup_automatique.gd
++++ b/scripts/coup_automatique.gd
+@@ -4,8 +4,9 @@ extends Node
+ ## =============================================================================
+ ## Posé par combat_joueur.gd quand le système "auto_attaque_joueur" est allumé.
+ ## Attaque engagée, cible à portée d'épée et devant : un coup toutes les
+-## "auto_attaque_intervalle_s" secondes, sans touche ni mana. Il ne bloque aucune
+-## capacité ; dû pendant le geste de l'une d'elles, il part juste après.
++## "auto_attaque_intervalle_s" secondes (× le rythme de l'arme), sans touche ni
++## mana. Il ne bloque aucune capacité ; dû pendant le geste de l'une d'elles, il
++## part juste après.
+ ## Avec un arc ou une arbalète, c'est le tir simple : une flèche à la portée de
+ ## l'arme (celle des tirs), de "auto_attaque_degats_distance", toutes les
+ ## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
+@@ -25,6 +26,7 @@ const Projectile := preload("res://scripts/projectile.gd")
+ const CoupDonne := preload("res://scripts/coup_donne.gd")
+ const Etourdissement := preload("res://scripts/etourdissement.gd")
+ const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
++const Controles := preload("res://scripts/controles_ennemi.gd")
+ ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
+ const PORTEE_DE := "coup_puissant"
+ const GESTE_DE := "coup_rapide"
+@@ -51,6 +53,7 @@ var _attente := 0.0   # secondes avant le prochain coup
+ var _impact := -1.0   # secondes avant que le coup parti porte
+ var _part := 1.0      # celle du coup parti (combats_dynamiques.gd)
+ var _cible: Node3D
++var _arme_notee := ""
+ 
+ 
+ func _ready() -> void:
+@@ -99,10 +102,9 @@ func _physics_process(delta: float) -> void:
+ 		return
+ 	_cible = _combat._cible_du_clic()
+ 	var tir := _tir()
+-	var geste := "frappe_auto" if tir.is_empty() else "tir_auto"
+-	var rythme := {"delai_recharge": _talents().valeur(geste + ".intervalle",
+-		Catalogue.reglage("auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s"))}
+ 	var joueur := get_node("/root/Joueur")
++	var rythme := {"delai_recharge": _coup()["delai_recharge"] if tir.is_empty()
++		else _talents().valeur("tir_auto.intervalle", Catalogue.reglage("auto_attaque_intervalle_distance_s"))}
+ 	rythme = joueur.personnage.presser(rythme)
+ 	if _combat.sans_recharge:
+ 		_attente = INTERVALLE_SANS_ATTENTE
+@@ -116,8 +118,9 @@ func _physics_process(delta: float) -> void:
+ 		_part = CombatsDynamiques.reglages()["coup_simple"]["part_epee" if tir.is_empty() else "part_distance"]
+ 		_attente *= _part
+ 		duree = _attente
+-	_impact = DELAI_IMPACT
+-	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""), duree)
++	_impact = minf(DELAI_IMPACT, _attente * 0.8)  # une dague pressée porte avant le coup suivant
++	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE).merged(_coup(), true) if tir.is_empty() else tir).get("animation", ""),
++		duree)
+ 	var sons := get_node_or_null("/root/Sons")
+ 	if sons != null:
+ 		sons.jouer("auto_attaque" if tir.is_empty() else tir.get("son", ""), _joueur.global_position)
+@@ -131,6 +134,16 @@ func _voulue() -> bool:
+ 	return cible != null and not (cible.has_method("est_neutre") and cible.est_neutre())
+ 
+ 
++# Le coup simple de l'arme de mêlée en main : les talents, puis le rythme de l'arme.
++func _coup() -> Dictionary:
++	var melee := Catalogue.obtenir_capacite(PORTEE_DE)
++	return Catalogue.au_rythme_de_l_arme({"id": "auto_attaque", "effet": "frappe", "automatique": true,
++		"degats": roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
++		"delai_recharge": _talents().valeur("frappe_auto.intervalle", Catalogue.reglage("auto_attaque_intervalle_s")),
++		"portee": melee["portee"], "hauteur_max": melee.get("hauteur_max", _combat.HAUTEUR_MELEE)},
++		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
++
++
+ # Ce que tire l'arme à distance en main ; vide avec une arme de mêlée.
+ func _tir() -> Dictionary:
+ 	var arme: String = get_node("/root/Joueur").personnage.equipement.obtenir("arme")
+@@ -160,7 +173,7 @@ func _atteint(cible: Node3D) -> bool:
+ 	if cible == null or not cible.est_vivant():
+ 		return false
+ 	var tir := _tir()
+-	var capacite := Catalogue.obtenir_capacite(PORTEE_DE)
++	var capacite := _coup()
+ 	var vers := cible.global_position - _joueur.global_position
+ 	vers.y = 0.0
+ 	# Sous les pieds ou sur la tête (vol), il n'y a pas de dos.
+@@ -196,15 +209,32 @@ func _porter() -> void:
+ 		_combat._cible_designee = designee
+ 		return
+ 	var heros: Personnage = get_node("/root/Joueur").personnage
+-	var degats := CombatsDynamiques.part(heros.degats_portes(
+-		roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
+-		_combat.bonus_degats, heros.caracteristique_de({})), _part)
++	var coup := _coup()
++	_noter_le_rythme(coup)
++	if coup.has("recul"):  # des coups plus serrés poussent chacun moins loin
++		coup["recul"] *= _part
++	var degats := CombatsDynamiques.part(heros.degats_portes(coup["degats"], _combat.bonus_degats,
++		heros.caracteristique_de({})), _part)
+ 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
+ 	get_node("/root/Debug").annoncer_coup("auto_attaque")
+-	degats = CoupDonne.porter(_cible, degats)
+-	Projectile.journaliser(get_tree(), "auto_attaque", _cible, [[_cible, degats, ecart]])
++	var donnes := CoupDonne.porter(_cible, degats)
++	Controles.appliquer(_cible, coup, _cible.global_position - _joueur.global_position)
++	var touches: Array = [[_cible, donnes, ecart]] + _combat.balayer(_cible, coup, degats)
++	Projectile.journaliser(get_tree(), "auto_attaque", _cible, touches)
+ 	var regeneration := _joueur.get_node_or_null("Regeneration")
+ 	if regeneration != null:
+ 		regeneration.signaler_combat()
+-	frappe.emit(_cible, degats)
+-	_combat.coup_porte.emit(_cible, degats)
++	frappe.emit(_cible, donnes)
++	for t: Array in touches:
++		_combat.coup_porte.emit(t[0], t[1])
++
++
++# Au journal de partie, au premier coup de chaque arme prise en main : son rythme
++# explique les nombres qui suivent.
++func _noter_le_rythme(coup: Dictionary) -> void:
++	var arme: String = get_node("/root/Joueur").personnage.equipement.obtenir("arme")
++	if not coup.has("balayage") or arme == _arme_notee:
++		return
++	_arme_notee = arme
++	get_node("/root/Debug").noter("combat", "rythme de l'arme : %s, un coup toutes les %.1f s, balayage %d %%" % [
++		arme, coup["delai_recharge"] * _part, roundi(coup["balayage"] * 100.0)])
+diff --git a/scripts/ennemi.gd b/scripts/ennemi.gd
+index 0f2b0f550..e8757ef80 100644
+--- a/scripts/ennemi.gd
++++ b/scripts/ennemi.gd
+@@ -347,6 +347,17 @@ func _variete() -> Dictionary:
+ 	return reglages if reglages.get("actif", false) else {}
+ 
+ 
++# Sculpté avec ses armes, il garde les gestes où ses deux mains les tiennent : ils sont réglés sur elles.
++func _garde_son_geste(nom: String) -> bool:
++	return donnees.get("armes_dans_le_modele", false) \
++		and reglages_animation()["gestes_realistes"]["gestes_du_modele"].any(func(debut: String) -> bool:
++			return nom.begins_with(debut))
++
++
++func _maniere_de_bouger() -> String:
++	return reglages_animation()["gestes_realistes"]["styles"].get(donnees.get("famille", ""), "")
++
++
+ # La même image pour moins cher : une vague en montre des dizaines à la fois.
+ func _installer_modele() -> void:
+ 	super()
+@@ -431,6 +442,10 @@ func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
+ 			cadence = vitesse / float(allures.get(nom, ALLURE_COURSE))
+ 		elif recule:
+ 			cadence = vitesse * 0.6 / float(allures.get(nom, ALLURE_RECUL))
++	# Agrandi, il fait de plus grands pas : ses pieds glisseraient à la même cadence.
++	var clip := bibliotheque_animations + "/" + nom
++	if lecteur.has_animation(clip) and lecteur.get_animation(clip).has_meta("course"):
++		cadence /= modele_racine.scale.y
+ 	# vitesse vaut 0 avant la fin de _ready : seul le repos est joué alors.
+ 	lecteur.speed_scale = minf(cadence, CADENCE_MAX) if cadence > 0.0 else 1.0
+ 
+diff --git a/scripts/heros_visible.gd b/scripts/heros_visible.gd
+index 0d550e48f..9a9d7ebd2 100644
+--- a/scripts/heros_visible.gd
++++ b/scripts/heros_visible.gd
+@@ -34,9 +34,12 @@ const DOS_DEBOUT := 0.7
+ ## La main du chevalier, sur le corps, quand l'outil frappe et quand il est levé (m).
+ const OUTIL_BAS := 0.8
+ const OUTIL_LEVE := 1.3
+-## Écart entre les mains du chevalier : sur le même manche, puis chacune de son côté (m).
+-const MAINS_JOINTES := 0.15
+-const MAINS_ECARTEES := 0.35
++## Écart entre les mains du chevalier : sur la même arme, puis chacune de son côté (m).
++const MAINS_JOINTES := 0.6
++const MAINS_ECARTEES := 0.8
++## Le temps de passer d'une prise à l'autre : arme portée, en joue, sort (s).
++const POIGNET_MAX := deg_to_rad(60.0)
++const FONDU_DES_PRISES := 0.12
+ 
+ ## Seuls les tests le changent.
+ static var chemin_fiches := "res://scripts/bdd/data/heros.json"
+@@ -49,6 +52,9 @@ var _appuis_pilote: Array = []    # [os, distance au bord du corps]
+ var _appuis_corps: Array = []
+ var _appuis_tronc: Array = []
+ var _membres: Array = []          # [os du pivot, ses appuis]
++var _prises := {}   # comment il tient chaque arme : la même table pour tous les corps
++var _etats := {"repos": 0.0, "visee": 0.0, "sort": 0.0, "garde": 0.0}  # AnimationChevalier.etat_de_l_arme(), adouci
++var _animations: Node
+ var _mains := {}    # "l"/"r" -> ce qui ne change pas d'une image à l'autre
+ var _places := {}   # os du chevalier -> sa place sur le corps visible
+ var _serrees := {}  # "l"/"r" -> la main tient quelque chose
+@@ -75,6 +81,7 @@ static func habiller(chevalier: Node3D) -> HerosVisible:
+ 		return null
+ 	var heros := HerosVisible.new()
+ 	heros.name = "HerosVisible"
++	heros._prises = fiches.get("prises", {})
+ 	heros._installer(pilotes[0], scene.instantiate(), fiche, fiches["chevalier"]["appuis"])
+ 	_noter(chevalier, "corps visible : %s" % fiche["nom"])
+ 	return heros
+@@ -209,7 +216,7 @@ func _passer_en_dernier() -> void:
+ 	pilote.move_child(self, -1)
+ 
+ 
+-func _process_modification_with_delta(_delta: float) -> void:
++func _process_modification_with_delta(delta: float) -> void:
+ 	var pilote := get_skeleton()
+ 	if pilote == null or _corps == null:
+ 		return
+@@ -220,15 +227,21 @@ func _process_modification_with_delta(_delta: float) -> void:
+ 	var droite := pilote.get_bone_global_pose(_mains["r"]["prise"])
+ 	var gauche := pilote.get_bone_global_pose(_mains["l"]["prise"])
+ 	var outil := _tenu(pilote, "handslot.r")
+-	var a_deux_mains: bool = outil != null and String(outil.name) in _fiche["outils_a_deux_mains"]
+-	if a_deux_mains:
++	var prise := _prise(outil)
++	if prise.get("penche", false):
+ 		_se_pencher(droite.origin.y / _echelle)
+ 	_placer(pilote, "chest", _corps.find_bone("chest"), _fiche["echelle_objets"])
+ 	_placer(pilote, "head", _corps.find_bone("head"), _fiche["echelle_tete"])
++	_suivre_les_etats(delta)
++	for etat: String in ["repos", "visee", "sort"]:
++		if prise.has(etat) and _etats[etat] > 0.0:
++			_porter(pilote, "r", prise[etat], smoothstep(0.0, 1.0, _etats[etat]))
++	var bouclier := _bouclier_en_main(pilote)
++	if bouclier.has("garde") and _etats["garde"] > 0.0:
++		_porter(pilote, "l", bouclier["garde"], smoothstep(0.0, 1.0, _etats["garde"]))
+ 	_placer_la_main(pilote, "r")
+-	if a_deux_mains:
+-		_tenir_a_deux_mains(pilote, droite.origin.distance_to(gauche.origin))
+-	_placer_la_main(pilote, "l")
++	var aide := _tenir_a_deux_mains(pilote, outil, prise, droite.origin.distance_to(gauche.origin))
++	_placer_la_main(pilote, "l", aide > 0.5)
+ 
+ 
+ # Debout, accroupi, en roulade, couché ou en l'air : le point le plus bas des deux
+@@ -346,18 +359,84 @@ func _dans_la_paume(pilote: Skeleton3D, cote: String) -> Transform3D:
+ 		main.origin * _echelle + main.basis * creux)
+ 
+ 
+-func _placer_la_main(pilote: Skeleton3D, cote: String) -> void:
++func _placer_la_main(pilote: Skeleton3D, cote: String, serree := false) -> void:
+ 	var objet := _tenu(pilote, "handslot." + cote)
+ 	var place := _dans_la_paume(pilote, cote)
+ 	if objet != null and String(objet.name).containsn("bouclier"):
++		place.basis = _redresser(place.basis, _prise(objet))
+ 		# Le bras derrière lui, au lieu de le traverser.
+ 		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
+ 	_poser_os(pilote, "handslot." + cote, place)
+-	var tient := objet != null or _poings
++	var tient := objet != null or serree or _poings
+ 	if tient != _serrees.get(cote, false):
+ 		_plier_les_doigts(cote, tient)
+ 
+ 
++# Comment il tient [param arme] (« prises » de heros.json), {} : comme le chevalier. Un
++# outil est cherché par son nom, une arme par son modèle, le même pour celle du Néant.
++func _prise(arme: BoneAttachment3D) -> Dictionary:
++	if arme == null:
++		return {}
++	var modele := arme.get_child(0).scene_file_path.get_file().get_basename().trim_suffix("_neant")
++	return _prises.get(String(arme.name), _prises.get(modele, {}))
++
++
++# La prise du bouclier qu'il a au bras, {} sans bouclier.
++func _bouclier_en_main(pilote: Skeleton3D) -> Dictionary:
++	var objet := _tenu(pilote, "handslot.l")
++	return _prise(objet) if objet != null and String(objet.name).containsn("bouclier") else {}
++
++
++# Un bouclier « debout » reste droit le long du buste, quoi que fasse le poignet : il est
++# sanglé au bras. Quand il pare, sa face regarde vers « garde / face ».
++func _redresser(base: Basis, prise: Dictionary) -> Basis:
++	if not prise.get("debout", false):
++		return base
++	var face := base.z.normalized()
++	if prise.get("garde", {}).has("face"):
++		face = face.slerp(_vecteur(prise["garde"]["face"]).normalized(), smoothstep(0.0, 1.0, _etats["garde"]))
++	var buste := _corps.get_bone_global_pose(_corps.find_bone("chest")).origin - _corps.get_bone_global_pose(_corps.find_bone("hips")).origin
++	var haut := buste.normalized().slide(face)
++	var part := smoothstep(0.2, 0.5, haut.length())  # à plat au-dessus de lui, il n'a plus de haut
++	if part <= 0.0:
++		return base
++	haut = haut.normalized()
++	var droit := Basis(haut.cross(face), haut, face).get_rotation_quaternion()
++	return Basis(base.get_rotation_quaternion().slerp(droit, part)).scaled(base.get_scale())
++
++
++func _suivre_les_etats(delta: float) -> void:
++	if not is_instance_valid(_animations):
++		var parent := get_parent()
++		while parent != null and _animations == null:
++			_animations = parent.get_node_or_null("ArbreAnimation")
++			parent = parent.get_parent()
++		if _animations == null:
++			return
++	var voulus: Dictionary = _animations.etat_de_l_arme()
++	for etat: String in _etats:
++		_etats[etat] = move_toward(_etats[etat], voulus[etat], delta / FONDU_DES_PRISES)
++
++
++# La main [param cote] va à sa place, l'arme se redresse avec le poignet : [param part] de 0
++# (la pose du chevalier) à 1. "main" : depuis l'épaule ; "vers" : où pointe le manche.
++func _porter(pilote: Skeleton3D, cote: String, fiche: Dictionary, part: float) -> void:
++	var os: int = _mains[cote]["corps"]
++	if fiche.has("vers"):
++		var manche := _dans_la_paume(pilote, cote).basis.y.normalized()
++		var tour := Quaternion(manche, _vecteur(fiche["vers"]).normalized())
++		_tourner(os, Basis(Quaternion.IDENTITY.slerp(tour, part)) * _corps.get_bone_global_pose(os).basis)
++	if fiche.has("main"):
++		var epaule := _corps.get_bone_global_pose(_corps.find_bone("upperarm." + cote)).origin * _echelle
++		# Un peu du balancement du bras reste : la main n'est pas clouée.
++		_tendre_la_main(pilote, cote, _dans_la_paume(pilote, cote).origin.lerp(
++			epaule + _vecteur(fiche["main"]), part * (1.0 - float(fiche.get("balance", 0.0)))))
++
++
++static func _vecteur(nombres: Array) -> Vector3:
++	return Vector3(nombres[0], nombres[1], nombres[2])
++
++
+ # Ses épaules sont plus hautes que celles du chevalier : sans se pencher, il
+ # frapperait trop haut. Seulement quand l'outil descend, à [param hauteur] du sol.
+ func _se_pencher(hauteur: float) -> void:
+@@ -367,13 +446,41 @@ func _se_pencher(hauteur: float) -> void:
+ 		_lever(_corps.find_bone("spine"), main, -minf(main.y - hauteur, float(_fiche["penche_max"])), part)
+ 
+ 
+-# La main gauche va sur le manche, devant la droite, quand celles du chevalier se
+-# rejoignent ([param ecart] entre elles, en mètres).
+-func _tenir_a_deux_mains(pilote: Skeleton3D, ecart: float) -> void:
+-	var droite: Transform3D = _places["handslot.r"]
+-	var sur_le_manche := droite.origin + droite.basis.y.normalized() * float(_fiche["entre_les_mains"])
+-	_tendre_la_main(pilote, "l", _dans_la_paume(pilote, "l").origin.lerp(sur_le_manche,
+-		1.0 - smoothstep(MAINS_JOINTES, MAINS_ECARTEES, ecart)))
++# La main gauche aide la droite tant que celles du chevalier sont proches ([param ecart]
++# entre elles, en mètres). Renvoie 1 quand elle tient [param arme], 0 quand elle est libre.
++func _tenir_a_deux_mains(pilote: Skeleton3D, arme: BoneAttachment3D, prise: Dictionary, ecart: float) -> float:
++	var part := 1.0 - smoothstep(MAINS_JOINTES, MAINS_ECARTEES, ecart)
++	# Tant qu'il la porte, une arme à deux mains les garde, même si le geste les écarte.
++	var portee := smoothstep(0.0, 1.0, _etats["repos"]) if prise.get("tient", false) else 0.0
++	part = maxf(part, portee)
++	if part <= 0.0 or not prise.has("gauche"):
++		return 0.0
++	var ici := (_places["handslot.r"] as Transform3D).orthonormalized()
++	ici.basis *= (arme.get_child(0) as Node3D).basis.orthonormalized()
++	if prise.has("paume"):
++		_tourner_la_paume("l", ici.basis * _vecteur(prise["paume"]), part)
++	elif portee > 0.0:
++		_suivre_le_manche(pilote, "l", ici.basis.y, portee)
++	_tendre_la_main(pilote, "l", _dans_la_paume(pilote, "l").origin.lerp(ici * _vecteur(prise["gauche"]), part))
++	return part
++
++
++# Tourne le poignet autour de l'avant-bras : le creux de la main regarde vers [param voulu].
++func _tourner_la_paume(cote: String, voulu: Vector3, part: float) -> void:
++	var main := _corps.get_bone_global_pose(_mains[cote]["corps"])
++	var axe := _corps.get_bone_global_pose(_corps.find_bone("lowerarm." + cote)).origin.direction_to(main.origin)
++	var creux: Vector3 = -(main.basis * _mains[cote]["ecart"]).z
++	_tourner(_mains[cote]["corps"], Basis(axe, creux.slide(axe).signed_angle_to(voulu.slide(axe), axe) * part) * main.basis)
++
++
++# Tourne le poignet, de [constant POIGNET_MAX] au plus : le poing enserre le manche au
++# lieu de le longer.
++func _suivre_le_manche(pilote: Skeleton3D, cote: String, manche: Vector3, part: float) -> void:
++	var os: int = _mains[cote]["corps"]
++	var poing := _dans_la_paume(pilote, cote).basis.y.normalized()
++	var tour := Quaternion(poing, (manche if poing.dot(manche) > 0.0 else -manche).normalized())
++	var permis := minf(1.0, POIGNET_MAX / maxf(tour.get_angle(), 0.001))
++	_tourner(os, Basis(Quaternion.IDENTITY.slerp(tour, part * permis)) * _corps.get_bone_global_pose(os).basis)
+ 
+ 
+ # Plie le bras pour que le creux de la main arrive en [param vise]. TwoBoneIK3D
+diff --git a/scripts/joueur.gd b/scripts/joueur.gd
+index 56c891fb7..3906b9ad7 100644
+--- a/scripts/joueur.gd
++++ b/scripts/joueur.gd
+@@ -239,7 +239,7 @@ func equiper(emplacement: String, id_objet: String) -> bool:
+ 	if personnage.equipement.obtenir(emplacement) == id_objet:
+ 		return true  # déjà équipé : rien à faire
+ 
+-	if not inventaire.possede(id_objet, 1):
++	if not inventaire.possede(id_objet, 1) or refus_d_equiper(id_objet) != "":
+ 		return false
+ 
+ 	if emplacement == "arme":
+@@ -252,6 +252,8 @@ func equiper(emplacement: String, id_objet: String) -> bool:
+ 		_noter("retiré", ancien)
+ 	inventaire.retirer(id_objet, 1)
+ 	_noter("équipé", id_objet)
++	if emplacement == "arme" and Catalogue.a_deux_mains(id_objet):
++		desequiper("bouclier")
+ 	if is_inside_tree() and Caracteristiques.actif():
+ 		get_node("/root/Debug").noter("stats", ", ".join(Caracteristiques.reglage("liste").map(
+ 			func(fiche: Dictionary) -> String: return "%s %s" % [
+@@ -259,6 +261,33 @@ func equiper(emplacement: String, id_objet: String) -> bool:
+ 	return true
+ 
+ 
++## Pourquoi [param cle], qu'il a dans son sac, ne s'équipe pas : "" s'il le peut. Une
++## arme à deux mains verrouille l'emplacement du bouclier, qui doit tenir dans le sac.
++func refus_d_equiper(cle: String) -> String:
++	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
++	if sorte == "bouclier" and bouclier_verrouille():
++		return "Arme à deux mains : pas de bouclier"
++	var bouclier := personnage.equipement.obtenir("bouclier")
++	if sorte != "arme" or bouclier == "" or not Catalogue.a_deux_mains(cle):
++		return ""
++	# Le sac une fois l'échange fait : l'arme en sort, l'ancienne et le bouclier y vont.
++	var sac := inventaire.vers_dictionnaire()
++	sac[cle] = int(sac.get(cle, 0)) - 1
++	if sac[cle] <= 0:
++		sac.erase(cle)
++	for rendu: String in [personnage.equipement.obtenir("arme"), bouclier]:
++		if rendu != "":
++			sac[rendu] = int(sac.get(rendu, 0)) + 1
++	return "" if inventaire.places_prises(sac) <= inventaire.nombre_de_cases() \
++		else "Sac plein : pas de place pour ranger ton bouclier"
++
++
++## Vrai quand son arme prend les deux mains. Un outil tenu à la place (la longue-vue)
++## n'y change rien : l'arme va revenir.
++func bouclier_verrouille() -> bool:
++	return Catalogue.a_deux_mains(personnage.arme_de_combat())
++
++
+ ## Ce qui changerait en équipant [param cle] : {} s'il n'y a rien à comparer, sinon
+ ## "ecarts" (voir Caracteristiques.ecarts()) et "arme", le nom de celle qu'il aurait
+ ## alors en main.
+@@ -271,10 +300,12 @@ func comparer(cle: String) -> Dictionary:
+ 		portes[place] = personnage.equipement.obtenir(place)
+ 	portes["arme"] = personnage.arme_de_combat()
+ 	var place := _emplacement_a_remplir(sorte)
+-	if portes[place] == cle:
++	if portes[place] == cle or place == "bouclier" and bouclier_verrouille():
+ 		return {}
+ 	var avant := personnage.bilan()
+ 	portes[place] = cle
++	if place == "arme" and Catalogue.a_deux_mains(cle):
++		portes["bouclier"] = ""  # ce qu'il perd compte dans la comparaison
+ 	return {
+ 		"ecarts": Caracteristiques.ecarts(avant, personnage.caracteristiques.bilan(personnage, portes.values())),
+ 		"arme": Catalogue.obtenir_objet(portes["arme"]).get("nom", "mains nues"),
+diff --git a/scripts/pnj_amical.gd b/scripts/pnj_amical.gd
+index a88f73884..6ddbef204 100644
+--- a/scripts/pnj_amical.gd
++++ b/scripts/pnj_amical.gd
+@@ -38,7 +38,8 @@ func _ready() -> void:
+ 	_actualiser_marque()
+ 	if not donnees["rejoint"].is_empty():
+ 		if modele_racine.get_child_count() > 0:
+-			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "course", [COURSE], [COURSE])
++			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "course", [COURSE], [COURSE],
++				AnimationsKayKit.FICHIERS_ANIMATIONS, false)
+ 		add_child(Accompagnement.new(self))
+ 
+ 
+diff --git a/scripts/test_armes_heros.gd b/scripts/test_armes_heros.gd
+new file mode 100644
+index 000000000..318db6969
+--- /dev/null
++++ b/scripts/test_armes_heros.gd
+@@ -0,0 +1,333 @@
++extends SceneTree
++## =============================================================================
++## test_armes_heros.gd — Les armes moins cartoon de la carte d'essai
++## =============================================================================
++##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_armes_heros.gd
++## Dans le même sens que celles de KayKit qu'elles remplacent, à une taille réelle, la
++## main autour du manche. Le rôdeur porte la hache tête haute, l'arbalète à deux mains et
++## la crosse à l'épaule. Le bâton garde son ancien modèle. La carte de jeu et une carte qui
++## hérite de l'essai gardent les anciennes.
++
++const Cartes := preload("res://scripts/cartes.gd")
++const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
++const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
++const NOUVELLES := "res://assets/armes_heros/"
++const KAYKIT := "res://assets/kaykit/adventurers/Assets/gltf/"
++const TAILLE := 0.7  # "echelle_objets" du rôdeur
++const LIGNES := "res://outils/armes/armes.json"
++## objet : [ce qu'il remplace, emplacement, longueur sur le rôdeur (m, au moins et au plus)]
++const ARMES := {
++	"epee": ["sword_1handed", "arme", 0.9, 1.3], "epee_neant": ["sword_1handed", "arme", 0.9, 1.35],
++	"hache": ["axe_1handed", "arme", 0.7, 1.0], "hache_neant": ["axe_1handed", "arme", 0.7, 1.0],
++	"dague": ["dagger", "arme", 0.35, 0.65], "dague_neant": ["dagger", "arme", 0.35, 0.65],
++	"arbalete": ["crossbow_1handed", "arme", 0.7, 1.0], "arbalete_neant": ["crossbow_1handed", "arme", 0.7, 1.0],
++	"arc": ["bow_withString", "arme", 1.2, 1.5], "arc_neant": ["bow_withString", "arme", 1.2, 1.5],
++	"ecu": ["shield_badge", "bouclier", 0.6, 1.0], "bouclier_rond": ["shield_round", "bouclier", 0.5, 0.75],
++}
++## Une prise vaut pour un outil (le nom de son nœud) ou pour un modèle (le nom de son fichier).
++const OUTILS := ["Pioche", "HacheBucheron"]
++## Prises réglées d'avance, sans modèle encore : les armes à deux mains d'Isaure, un nouveau bâton.
++const PRISES_EN_ATTENTE := ["epee_deux_mains", "lance", "marteau", "baton"]
++## Ce qu'une capacité montre : ce qui part de sa main, et le bouclier de garde.
++const LANCES := {"lancer_poignards": "dague", "tir_rapide": "fleche", "tir_puissant": "fleche", "blocage": "bouclier_rond"}
++
++var _nb := 0
++var _echecs := 0
++var _joueur: CharacterBody3D
++var _donnees: Node
++var _pilote: Skeleton3D
++var _journal: Node
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _lancer() -> void:
++	root.get_node("Sauvegarde").actif = false
++	_donnees = root.get_node("Joueur")
++	_ouvrir_un_journal()
++	await _ouvrir("essai")
++	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
++	for id: String in ARMES:
++		_comparer(id, ARMES[id][0])
++	_comparer_les_lances()
++	_verifier_les_lignes()
++	_verifier_les_prises()
++	for id: String in ARMES:
++		if ARMES[id][1] == "bouclier":  # avec un arc, il irait dans le dos
++			_donnees.equiper("arme", "epee")
++		await _tenir(id, ARMES[id][1])
++	_donnees.desequiper("bouclier")
++	for suffixe: String in ["", "_neant"]:
++		await _tester_la_hache("hache" + suffixe)
++		await _tester_la_lame("epee" + suffixe)
++		await _tester_la_lame("dague" + suffixe)
++		await _tester_l_arbalete("arbalete" + suffixe)
++		_verifier(Catalogue.obtenir_objet("baton" + suffixe)["modele"] == KAYKIT + "staff.gltf", "bâton%s : l'ancien, en attendant" % suffixe)
++	for id: String in ["epee_deux_mains", "lance", "marteau", "arbalete"]:
++		await _tester_les_deux_mains(id)
++	for id: String in ["ecu", "bouclier_rond"]:
++		await _tester_le_bouclier(id)
++	await _ouvrir("jeu")
++	await _garder_les_anciennes("carte de jeu")
++	CarteHeritiere.preparer()
++	await _ouvrir("essai")
++	_verifier(Catalogue.systeme_actif("pique"), "une carte qui hérite a les réglages de la carte d'essai")
++	await _garder_les_anciennes("carte qui hérite")
++	CarteHeritiere.ranger()
++	var fichier: String = _journal._chemin_fichier
++	root.get_node("Debug")._modules.erase("log")
++	_journal.free()
++	DirAccess.remove_absolute(fichier)
++	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
++	quit(1 if _echecs > 0 else 0)
++
++
++func _verifier(condition: bool, intitule: String) -> void:
++	_nb += 1
++	if not condition:
++		_echecs += 1
++	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
++
++
++# Le vrai module du journal, comme dans test_fichier_de_partie.gd.
++func _ouvrir_un_journal() -> void:
++	_journal = load("res://scripts/debug_log.gd").new()
++	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
++	_journal.verbosite = "minimal"
++	root.add_child(_journal)
++	root.get_node("Debug")._modules["log"] = _journal
++
++
++func _images(n: int) -> void:
++	for i in n:
++		await physics_frame
++	await process_frame
++	await process_frame
++
++
++func _ouvrir(carte: String) -> void:
++	var chemin: String = Cartes.CARTES[carte]["scene"]
++	change_scene_to_file(chemin)
++	for i in 600:
++		await process_frame
++		if current_scene != null and current_scene.scene_file_path == chemin:
++			break
++	await _images(10)
++	_joueur = current_scene.get_node("Player")
++	_joueur.get_node("StatsVitales").invincible = true
++	for ennemi in get_nodes_in_group("ennemis"):
++		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
++	_pilote = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
++
++
++# Les points d'un modèle, dans le repère de sa racine.
++func _points(chemin: String) -> PackedVector3Array:
++	var racine: Node3D = load(chemin).instantiate()
++	var points := PackedVector3Array()
++	for maille: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false) + ([racine] if racine is MeshInstance3D else []):
++		var place := Transform3D.IDENTITY
++		var noeud: Node = maille
++		while noeud != racine:
++			place = (noeud as Node3D).transform * place
++			noeud = noeud.get_parent()
++		points.append_array(place * maille.mesh.get_faces())
++	racine.free()
++	return points
++
++
++static func _boite(points: PackedVector3Array) -> AABB:
++	var boite := AABB(points[0], Vector3.ZERO)
++	for point in points:
++		boite = boite.expand(point)
++	return boite
++
++
++func _comparer(id: String, ancienne: String) -> void:
++	var chemin: String = Catalogue.obtenir_objet(id)["modele"]
++	_verifier(chemin == NOUVELLES + id + ".glb", "%s : %s" % [id, chemin.get_file()])
++	var points := _points(chemin)
++	var neuve := _boite(points)
++	var avant := _boite(_points(KAYKIT + ancienne + ".gltf"))
++	var axe := avant.size.max_axis_index()
++	if id.begins_with("arbalete"):
++		axe = Vector3.AXIS_Z  # son arc peut être plus large que son fût n'est long
++	else:
++		_verifier(neuve.size.max_axis_index() == axe or absf(avant.size.x - avant.size.y) < 0.2, "%s : même sens qu'avant" % id)
++	var long := neuve.size[axe] * TAILLE
++	_verifier(long > ARMES[id][2] and long < ARMES[id][3], "%s : une taille réelle (%.2f m)" % [id, long])
++	if ARMES[id][1] == "arme":
++		var pres := INF
++		for point in points:
++			pres = minf(pres, Vector2(point[(axe + 1) % 3], point[(axe + 2) % 3]).length() if absf(point[axe]) < 0.12 else INF)
++		_verifier(pres < 0.07, "%s : la main est autour du manche (%.3f m)" % [id, pres])
++	if id.begins_with("hache"):
++		var part := -neuve.position.y / neuve.size.y
++		_verifier(part < 0.18, "%s : tenue par le bas du manche (à %d %% de sa longueur)" % [id, roundi(part * 100.0)])
++
++
++func _comparer_les_lances() -> void:
++	for id: String in LANCES:
++		_verifier(Catalogue.obtenir_capacite(id)["modele"] == NOUVELLES + LANCES[id] + ".glb", "%s : %s" % [id, LANCES[id]])
++	var points := _points(NOUVELLES + "fleche.glb")
++	var boite := _boite(points)
++	_verifier(boite.size.max_axis_index() == Vector3.AXIS_Y and boite.size.y > 0.6 and boite.size.y < 0.9,
++		"flèche : le long de Y, une taille réelle (%.2f m)" % boite.size.y)
++	var plumes := points[0]  # le point le plus loin de l'axe
++	for point in points:
++		if Vector2(point.x, point.z).length() > Vector2(plumes.x, plumes.z).length():
++			plumes = point
++	_verifier(plumes.y < 0.0, "flèche : la pointe devant, les plumes derrière (%.2f)" % plumes.y)
++
++
++# Changer une arme, c'est changer sa ligne : chacune en a une, et son modèle est là.
++func _verifier_les_lignes() -> void:
++	var lignes := {}
++	for ligne: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(LIGNES))["armes"]:
++		lignes[ligne["id"]] = ligne
++	for fiche: Dictionary in Catalogue.lister_objets() + Catalogue.lister_capacites():
++		var chemin := String(fiche.get("modele", ""))
++		if not chemin.begins_with(NOUVELLES):
++			continue
++		var nom := chemin.get_file().get_basename()
++		var ligne: Dictionary = lignes.get(nom.trim_suffix("_neant"), {})
++		_verifier(FileAccess.file_exists("res://" + String(ligne.get("modele", "-"))), "%s : sa ligne et son modèle de départ" % nom)
++		_verifier(not nom.ends_with("_neant") or ligne.get("neant", true), "%s : sa ligne fait aussi celle du Néant" % nom)
++
++
++# Une faute dans un nom de prise ne se verrait pas : l'arme se tiendrait comme avant.
++func _verifier_les_prises() -> void:
++	for nom: String in JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["prises"]:
++		_verifier(nom in OUTILS or nom in PRISES_EN_ATTENTE or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
++			"prise « %s » : un outil, un modèle, ou une arme attendue" % nom)
++
++
++func _garder_les_anciennes(carte: String) -> void:
++	for id: String in ARMES:
++		var avant := KAYKIT + String(ARMES[id][0]) + ".gltf"
++		_verifier(Catalogue.obtenir_objet(id)["modele"] == avant, "%s : %s inchangé" % [carte, id])
++	# L'épée à deux mains, la lance et le marteau n'ont jamais eu d'autre modèle : pas concernés.
++	_verifier(Catalogue.lister_objets().all(func(o: Dictionary) -> bool:
++		return String(o["id"]) in PRISES_EN_ATTENTE or not String(o["modele"]).begins_with(NOUVELLES)),
++		"%s : aucun objet n'a un nouveau modèle" % carte)
++	_verifier(Catalogue.lister_capacites().all(func(c: Dictionary) -> bool: return not String(c.get("modele", "")).begins_with(NOUVELLES)),
++		"%s : aucune capacité non plus" % carte)
++	_donnees.inventaire.ajouter("epee")
++	_donnees.equiper("arme", "epee")
++	await _images(5)
++	var attache := _pilote.get_node("Equipement_arme")
++	_verifier(attache.get_child(0).scene_file_path == KAYKIT + "sword_1handed.gltf", "%s : son épée en main" % carte)
++
++
++func _tenir(id: String, emplacement: String) -> void:
++	if not _donnees.inventaire.possede(id):
++		_donnees.inventaire.ajouter(id)
++	_donnees.equiper(emplacement, id)
++	await _images(20)
++	var objet := Catalogue.obtenir_objet(id)
++	var attache := _pilote.get_node_or_null("Equipement_" + emplacement) as BoneAttachment3D
++	var os: String = objet["main"] if emplacement == "arme" else "handslot.l"
++	_verifier(attache != null and attache.bone_name == os and attache.get_child(0).scene_file_path == objet["modele"],
++		"%s : dans la main (%s)" % [id, os])
++	_verifier(attache.global_position.distance_to(_pilote.global_transform * HerosVisible.pose(_pilote, os).origin) < 0.02,
++		"%s : au creux de la main que l'on voit" % id)
++	_verifier(FileAccess.get_file_as_string(_journal._chemin_fichier).contains("équipé : %s" % id), "%s : journal, équipé" % id)
++
++
++# --- Les prises ----------------------------------------------------------------
++
++func _prendre(id: String) -> Node3D:
++	_donnees.equiper("arme", id)
++	await _images(30)
++	return _pilote.get_node("Equipement_arme").get_child(0)
++
++
++# Une direction du monde, vue du héros : x vers sa gauche, y en haut, z devant lui.
++func _vu_de_lui(direction: Vector3) -> Vector3:
++	return (_joueur.get_node("Knight") as Node3D).global_basis.orthonormalized().inverse() * direction.normalized()
++
++
++func _os(nom: String) -> Vector3:
++	var corps: Skeleton3D = _pilote.get_node("CopieDesPoses/Corps")
++	return corps.global_transform * corps.get_bone_global_pose(corps.find_bone(nom)).origin
++
++
++func _tester_la_hache(id: String) -> void:
++	var hache := await _prendre(id)
++	var manche := _vu_de_lui(hache.global_basis.y)
++	_verifier(manche.y > 0.5 and manche.z > 0.2, "%s : au repos, la tête en haut et devant %s" % [id, manche.snappedf(0.01)])
++	var tranchant := _vu_de_lui(-hache.global_basis.x)
++	_verifier(tranchant.z > 0.3, "%s : le tranchant vers l'avant %s" % [id, tranchant.snappedf(0.01)])
++
++
++func _tester_la_lame(id: String) -> void:
++	var lame := await _prendre(id)
++	var pointe := _vu_de_lui(lame.global_basis.y)
++	_verifier(pointe.y < -0.3 and pointe.z > 0.5, "%s : au repos, la pointe vers le bas et l'avant %s" % [id, pointe.snappedf(0.01)])
++
++
++# Droit au bras, pointe en bas ; en garde, devant le buste et tourné vers l'ennemi.
++func _tester_le_bouclier(id: String) -> void:
++	_donnees.equiper("arme", "epee")
++	_donnees.equiper("bouclier", id)
++	await _images(40)
++	var bouclier: Node3D = _pilote.get_node("Equipement_bouclier").get_child(0)
++	_verifier(_vu_de_lui(bouclier.global_basis.y).y > 0.9, "%s : droit au repos (%.2f)" % [id, _vu_de_lui(bouclier.global_basis.y).y])
++	_joueur.get_node("CombatJoueur")._recharges.clear()
++	_verifier(_joueur.get_node("CombatJoueur").lancer("blocage"), "%s : il pare" % id)
++	await _images(30)
++	var face := _vu_de_lui(bouclier.global_basis.z)
++	var place := (_joueur.get_node("Knight") as Node3D).global_transform.orthonormalized().affine_inverse() * bouclier.global_position
++	_verifier(_vu_de_lui(bouclier.global_basis.y).y > 0.9 and face.z > 0.9, "%s : en garde, droit et de face %s" % [id, face.snappedf(0.01)])
++	_verifier(place.z > 0.3 and absf(place.x) < 0.3, "%s : en garde, devant le buste %s" % [id, place.snappedf(0.01)])
++	await _images(150)
++
++
++# À l'arrêt puis en courant, sa main gauche ne quitte pas l'arme, et reste fermée dessus.
++func _tester_les_deux_mains(id: String) -> void:
++	if Catalogue.obtenir_objet(id).is_empty():
++		print("  [ABSENT] %s : pas encore dans cette version" % id)
++		return
++	var heros: HerosVisible = _pilote.get_node("HerosVisible")
++	var place: Array = heros._prises[id]["gauche"]
++	var arme := await _prendre(id)
++	for allure: String in ["à l'arrêt", "en courant"]:
++		if allure == "en courant":
++			Input.action_press("avancer")
++		await _images(40)
++		var loin := 0.0
++		var ouverte := 0
++		for i in 60:  # deux foulées au moins
++			await _images(1)
++			var but := arme.global_transform.orthonormalized() * Vector3(place[0], place[1], place[2])
++			loin = maxf(loin, but.distance_to((_pilote.global_transform * HerosVisible.pose(_pilote, "handslot.l")).origin))
++			ouverte += 0 if heros._serrees.get("l", false) else 1
++		Input.action_release("avancer")
++		_verifier(loin < 0.06 and ouverte == 0, "%s, %s : la main gauche sur l'arme (%.3f m au pire, ouverte %d fois)" % [id, allure, loin, ouverte])
++	await _images(60)
++
++
++func _tester_l_arbalete(id: String) -> void:
++	var arbalete := await _prendre(id)
++	var gauche := func() -> Vector3:  # sa paume gauche, dans les axes de l'arbalète (m)
++		var paume := _os("hand.l").lerp(_os("middle_01_l"), 0.8)
++		return arbalete.global_transform.orthonormalized().affine_inverse() * paume
++	var place: Vector3 = gauche.call()
++	_verifier(Vector2(place.x, place.y).length() < 0.12 and place.z > 0.1, "%s : portée à deux mains %s" % [id, place.snappedf(0.01)])
++	for allure: String in ["à l'arrêt", "en courant"]:
++		if allure == "en courant":
++			Input.action_press("avancer")
++			await _images(30)
++		_joueur.get_node("CombatJoueur").geste_joue.emit("2H_Ranged_Shoot", 0.6)
++		await _images(45)
++		var fut := _vu_de_lui(arbalete.global_basis.z)
++		_verifier(fut.z > 0.95, "%s, en joue %s : droit devant %s" % [id, allure, fut.snappedf(0.01)])
++		var crosse := arbalete.global_transform * Vector3(0.0, 0.0, -0.42)
++		var loin := crosse.distance_to(_os("upperarm.r"))
++		_verifier(loin < 0.2, "%s, en joue %s : la crosse à l'épaule (%.2f m)" % [id, allure, loin])
++		place = gauche.call()
++		_verifier(absf(place.x) < 0.08 and place.y < 0.0 and place.z > 0.1,
++			"%s, en joue %s : la main gauche soutient le fût %s" % [id, allure, place.snappedf(0.01)])
++		Input.action_release("avancer")
++		await _images(150)
+diff --git a/scripts/test_jeanzantest.gd b/scripts/test_jeanzantest.gd
+index 1ce8f8580..663b3a104 100644
+--- a/scripts/test_jeanzantest.gd
++++ b/scripts/test_jeanzantest.gd
+@@ -146,7 +146,7 @@ func _controler_ses_regles() -> void:
+ 	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
+ 		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "nage", "textes_clic_droit", "boss_final", "roi_dechu",
+ 		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
+-		"esquive_parfaite", "mise_a_mort",
++		"esquive_parfaite", "mise_a_mort", "gestes_realistes",
+ 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
+ 		"meteorites", "lieu_sorcier", "portails_de_pierre", "chemins_ennemis", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
+ 		"actions_essai", "chat_lisible", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
+diff --git a/scripts/test_rythme_armes.gd b/scripts/test_rythme_armes.gd
+new file mode 100644
+index 000000000..70df77c02
+--- /dev/null
++++ b/scripts/test_rythme_armes.gd
+@@ -0,0 +1,307 @@
++extends SceneTree
++## =============================================================================
++## test_rythme_armes.gd — Dague rapide, épée moyenne, hache lente
++## =============================================================================
++##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_rythme_armes.gd
++## De vrais combats, touche 1 dès qu'elle est prête et arme qui frappe seule, avec
++## et sans le rythme : dégâts en 10 s, coups et secondes pour un squelette puis
++## pour cinq. Affiche le tableau.
++
++const Regle := preload("res://scripts/regle_degats.gd")
++const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
++const Butin := preload("res://scripts/butin.gd")
++const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
++const ARMES := ["dague", "epee", "hache"]
++const SYSTEME := "rythme_des_armes"
++## Devant le héros : la cible, puis ses voisins (degrés), à DISTANCE.
++const PLACES := [0.0, 30.0, -30.0, 60.0, -60.0]
++const DISTANCE := 1.8
++const DUREE_MAX_S := 40.0
++
++var _echecs := 0
++var _scene: Node
++var _joueur: CharacterBody3D
++var _combat: Node
++var _p: Personnage
++var _coups := 0
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _verifier(condition: bool, texte: String) -> void:
++	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
++	if not condition:
++		_echecs += 1
++
++
++func _images(nombre: int) -> void:
++	for i in nombre:
++		await physics_frame
++	await process_frame
++
++
++func _lancer() -> void:
++	Catalogue.choisir_reglages("")
++	var coup := Catalogue.obtenir_capacite("coup_puissant")
++	_verifier(Catalogue.capacite_selon_arme("coup_puissant", "hache") == coup, "carte de jeu : rien ne change")
++	CarteHeritiere.preparer()
++	Catalogue.choisir_reglages("essai")
++	var frappes := Regle.attaques().filter(func(a) -> bool: return a["effet"] == "frappe")
++	_verifier(not frappes.is_empty() and frappes.all(func(a) -> bool:
++		return ARMES.all(func(arme) -> bool: return Catalogue.au_rythme_de_l_arme(a, arme) == a)),
++		"une carte qui reprend les réglages d'essai (Jeanzantest) : rien ne change non plus")
++	CarteHeritiere.ranger()
++	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
++	_donnees()
++	_scene = load("res://scenes/essai.tscn").instantiate()
++	root.add_child(_scene)
++	current_scene = _scene
++	await _images(20)
++	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
++	Catalogue.forcer_systeme(Regle.TOUCHE_1, false)  # l'outil de test remplacerait le balayage
++	_joueur = _scene.get_node("Player")
++	_combat = _joueur.get_node("CombatJoueur")
++	_p = root.get_node("Joueur").personnage
++	_combat.capacite_appliquee.connect(func(_c: Dictionary) -> void: _coups += 1)
++	_automatique().frappe.connect(func(_e: Node, _d: int) -> void: _coups += 1)
++	_joueur.global_position = Vector3(30.0, 1.0, -20.0)
++	await _images(60)
++	_info_bulles()
++	await _dix_secondes()
++	await _contre_un_ennemi_qui_revient()
++	_coups_au_rythme_fixe()
++	await _qui_est_balaye()
++	await _combats()
++	_scene.free()
++	print("=== %d échec(s) ===" % _echecs)
++	quit(1 if _echecs > 0 else 0)
++
++
++func _automatique() -> Node:
++	for enfant in _combat.get_children():
++		if enfant.has_signal("frappe"):
++			return enfant
++	return null
++
++
++# --- Les données ---------------------------------------------------------------
++
++func _donnees() -> void:
++	print("\n-- Chaque arme reste dans la règle des dégâts --")
++	var contact := Regle.attaques().filter(func(a) -> bool: return a["effet"] == "frappe")
++	for arme: String in ARMES:
++		for attaque: Dictionary in contact:
++			var a := Catalogue.au_rythme_de_l_arme(attaque, arme)
++			_verifier(Regle.dans_la_regle(a), "%s, %s : %d toutes les %.1f s (la règle donne %.0f)" % [
++				arme, a["nom"], a["degats"], a["delai_recharge"], Regle.attendu(a)])
++	var gestes := ARMES.map(func(arme): return Catalogue.capacite_selon_arme("coup_puissant", arme))
++	_verifier(gestes[0]["degats"] < gestes[1]["degats"] and gestes[1]["degats"] < gestes[2]["degats"]
++		and gestes[0]["delai_recharge"] < gestes[1]["delai_recharge"]
++		and gestes[1]["delai_recharge"] < gestes[2]["delai_recharge"], "dague rapide et faible, épée moyenne, hache lente et forte")
++	_verifier(gestes[2]["duree_action"] == gestes[1]["duree_action"] and gestes[2]["delai_impact"] == gestes[1]["delai_impact"],
++		"le geste de la hache n'est pas ralenti")
++	_verifier(gestes[0]["recul"] > float(Catalogue.reglages_controles()["repousser"]["petit_recul_m"])
++		and gestes[2]["recul"] > gestes[1]["recul"], "recul : %.1f m, %.1f m, %.1f m" % [
++			gestes[0]["recul"], gestes[1]["recul"], gestes[2]["recul"]])
++	_verifier(Catalogue.au_rythme_de_l_arme(Catalogue.obtenir_capacite("foudre"), "hache") == Catalogue.obtenir_capacite("foudre"),
++		"un sort ne dépend pas du rythme de l'arme")
++	_sorts_contre_hache()
++
++
++# Sur cinq ennemis, incanter doit encore valoir la peine à la hache.
++func _sorts_contre_hache() -> void:
++	var cinq := func(capacite: Dictionary, part: float) -> Dictionary:
++		return capacite.merged({"degats": capacite["degats"] * (1.0 + 4.0 * part)}, true)
++	var hache := Catalogue.capacite_selon_arme("coup_puissant", "hache")
++	var part: float = hache["balayage"]
++	var gestes := [cinq.call(hache, part)]
++	var sorts := [cinq.call(Catalogue.obtenir_capacite("boule_de_feu"), 1.0), Catalogue.obtenir_capacite("foudre")]
++	var auto := roundi(Catalogue.reglage("auto_attaque_degats") * (1.0 + 4.0 * part))
++	var par_s := []
++	for fiches: Array in [gestes, gestes + sorts]:
++		var compte := {}
++		var barre := VieSelonNiveau.enchainer(fiches, 60.0, compte, auto)
++		par_s.append((barre + auto * (60.0 - compte.get("incantation_s", 0.0))) / 60.0)
++	_verifier(par_s[1] >= par_s[0] * 1.15, "cinq ennemis, hache : %.0f par seconde sans incanter, %.0f avec les sorts" % par_s)
++
++
++func _info_bulles() -> void:
++	print("\n-- Ce que lit le joueur --")
++	var donnees = _scene.get_node("Hud").fournisseur_donnees
++	for arme: String in ARMES:
++		_equiper(arme, "commun")
++		var texte := " / ".join(PackedStringArray(donnees._effets(Catalogue.obtenir_objet(arme))))
++		var coup := Catalogue.capacite_selon_arme("coup_puissant", arme)
++		_verifier(donnees._detail_du_sort("coup_puissant") == "Dégâts : %d" % _p.degats_de(coup["degats"], _p.bonus_de_degats())
++			and texte.contains("Balayage") == (coup["balayage"] > 0.0), "%s : « %s » ; coup puissant « %s »" % [
++				arme, texte, donnees._detail_du_sort("coup_puissant")])
++
++
++# --- De vrais combats ----------------------------------------------------------
++
++func _equiper(arme: String, rarete: String) -> void:
++	_p.equipement.equiper_objet("arme", Butin.cle(arme, rarete, 1))
++
++
++func _groupe(nombre: int, vie := 0) -> Array:
++	var devant := _joueur.devant() as Vector3
++	var groupe := []
++	for i in nombre:
++		var ennemi: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
++		ennemi.id_pnj = "squelette_guerrier"
++		ennemi.set_meta("poste_bulle", true)
++		_scene.add_child(ennemi)
++		ennemi.set_physics_process(false)
++		ennemi.niveaux_donnes = 0
++		ennemi.global_position = _joueur.global_position + devant.rotated(Vector3.UP, deg_to_rad(PLACES[i])) * DISTANCE
++		if vie > 0:
++			ennemi.personnage.definir_pv_max(vie)
++			ennemi.personnage.restaurer_tout()
++		groupe.append(ennemi)
++	return groupe
++
++
++# La touche 1 dès qu'elle est prête ; l'ennemi suivant dès que la cible tombe.
++# Renvoie [coups, secondes].
++func _tuer(groupe: Array, duree_max := DUREE_MAX_S) -> Array:
++	await _images(200)  # les recharges sont finies
++	_coups = 0
++	var images := 0
++	var ciblage := _joueur.get_node("Ciblage")
++	while images < duree_max * 60.0:
++		var debout := groupe.filter(func(e) -> bool: return is_instance_valid(e) and e.est_vivant())
++		if debout.is_empty():
++			break
++		if ciblage.cible_actuelle() == null or images == 0:
++			ciblage.attaquer(debout[0])
++		_p.restaurer_tout()
++		_combat.lancer("coup_puissant")
++		await physics_frame
++		images += 1
++	return [_coups, images / 60.0]
++
++
++func _perdu(ennemi: Node) -> int:
++	return ennemi.personnage.obtenir_pv_max() - ennemi.personnage.obtenir_pv()
++
++
++func _liberer(groupe: Array) -> void:
++	_joueur.get_node("Ciblage").perdre()
++	for ennemi in groupe:
++		if is_instance_valid(ennemi):
++			ennemi.free()
++
++
++func _dix_secondes() -> void:
++	print("\n-- Une cible, dix secondes, arme commune puis légendaire --")
++	var lignes: Array[String] = []
++	var ecouter := func(ligne: String) -> void:
++		if ligne.contains("rythme de l'arme"):
++			lignes.append(ligne)
++	root.get_node("Debug").ligne_notee.connect(ecouter)
++	for rarete in ["commun", "legendaire"]:
++		var totaux := []
++		for arme: String in ARMES:
++			_equiper(arme, rarete)
++			var cible := _groupe(1, 1000000)
++			var bilan: Array = await _tuer(cible, 10.0)
++			totaux.append(_perdu(cible[0]))
++			print("       %s, %s : %d dégâts en %d coups" % [arme, rarete, totaux[-1], bilan[0]])
++			_liberer(cible)
++		_verifier(totaux.min() > 0 and totaux.max() <= totaux.min() * 1.15,
++			"%s : les trois armes se valent (%d, %d, %d)" % [rarete, totaux[0], totaux[1], totaux[2]])
++	root.get_node("Debug").ligne_notee.disconnect(ecouter)
++	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/fiches_essais/rythme_des_armes.json"))
++	var trace := RegEx.create_from_string(fiche["trace"])
++	_verifier(lignes.size() == 6 and lignes.filter(func(l: String) -> bool: return trace.search(l) != null).size() == 4,
++		"au journal, une ligne par arme prise en main : %s" % ["" if lignes.is_empty() else lignes[-1]])
++
++
++# Il est poussé, il revient : la dague ne doit pas y perdre plus que les autres.
++func _contre_un_ennemi_qui_revient() -> void:
++	print("\n-- Un guerrier qui marche, repoussé par les coups, vingt secondes --")
++	var totaux := []
++	for arme: String in ARMES:
++		_equiper(arme, "commun")
++		var cible := _groupe(1, 1000000)
++		cible[0]._joueur = _joueur
++		cible[0].set_physics_process(true)
++		var bilan: Array = await _tuer(cible, 20.0)
++		totaux.append(_perdu(cible[0]))
++		print("       %s : %d dégâts en %d coups" % [arme, totaux[-1], bilan[0]])
++		_liberer(cible)
++	_verifier(totaux.min() > 0 and totaux.max() <= totaux.min() * 1.25,
++		"les trois armes se valent encore (%d, %d, %d)" % totaux)
++
++
++# Une mise à mort et le coup brutal : les mêmes avec toutes les armes, sans balayage.
++func _coups_au_rythme_fixe() -> void:
++	print("\n-- Les coups au rythme fixe --")
++	for id: String in ["mise_a_mort", "mise_a_mort_pied", "coup_brutal_chevalier"]:
++		var fiche := Catalogue.obtenir_capacite(id)
++		_verifier(fiche.get("rythme_fixe", false) and ["dague", "epee", "hache"].all(func(arme: String) -> bool:
++			return Catalogue.capacite_selon_arme(id, arme) == fiche), "%s : le même coup avec la dague, l'épée et la hache" % id)
++
++
++func _qui_est_balaye() -> void:
++	print("\n-- Un seul coup de hache légendaire sur un groupe --")
++	_equiper("hache", "legendaire")
++	var groupe := _groupe(5)
++	var dos: CharacterBody3D = _groupe(1)[0]
++	dos.global_position = _joueur.global_position - _joueur.devant() * DISTANCE
++	await _images(200)
++	_joueur.get_node("Ciblage").choisir(groupe[0])
++	_combat.lancer("coup_puissant")
++	await _images(60)
++	_automatique().engagee = false
++	var pertes := groupe.map(_perdu)
++	var vie: int = groupe[0].personnage.obtenir_pv_max()
++	_verifier(pertes[0] > 3 * pertes[1] and pertes[1] > 0 and pertes.slice(1).min() == pertes.slice(1).max(),
++		"la cible perd %d, chaque voisin %d, sur %d PV" % [pertes[0], pertes[1], vie])
++	_verifier(pertes[0] < vie, "personne ne tombe en un coup")
++	_verifier(_perdu(dos) == 0, "celui qui est derrière le héros n'a rien")
++	groupe.append(dos)
++	_liberer(groupe)
++	groupe = _groupe(3)
++	Catalogue.forcer_systeme(Regle.TOUCHE_1, true)
++	_combat._en_cours = Regle.touche_1(Catalogue.capacite_selon_arme("coup_puissant", "hache"))
++	_combat._frapper(groupe[0])
++	_combat._en_cours = {}
++	Catalogue.forcer_systeme(Regle.TOUCHE_1, false)
++	pertes = groupe.map(_perdu)
++	_verifier(pertes[0] > 0 and pertes.min() == pertes.max(),
++		"touche 1 en zone allumée : elle remplace le balayage, sans s'y ajouter %s" % [pertes])
++	_liberer(groupe)
++
++
++func _combats() -> void:
++	print("\n-- Combien de coups, combien de secondes (squelette guerrier du même niveau) --")
++	print("| Arme | Un squelette, avant | après | Cinq squelettes, avant | après |\n|---|---|---|---|---|")
++	var cinq := {}
++	for rarete in ["commun", "legendaire"]:
++		for arme: String in ARMES:
++			var cases := []
++			for nombre in [1, 5]:
++				for allume in [false, true]:
++					Catalogue.forcer_systeme(SYSTEME, allume)
++					_equiper(arme, rarete)
++					var groupe := _groupe(nombre)
++					var bilan: Array = await _tuer(groupe)
++					_liberer(groupe)
++					cases.append("%d coups, %.1f s" % bilan)
++					if nombre == 5 and allume:
++						cinq[arme + rarete] = bilan
++					if nombre == 1 and allume:
++						_seul(arme, rarete, bilan)
++			print("| %s %s | %s |" % [arme, rarete, " | ".join(PackedStringArray(cases))])
++		_verifier(cinq["hache" + rarete][1] < cinq["epee" + rarete][1] and cinq["epee" + rarete][1] < cinq["dague" + rarete][1],
++			"%s, un groupe : la hache d'abord, puis l'épée, puis la dague" % rarete)
++		_verifier(cinq["hache" + rarete][0] >= 4 and cinq["hache" + rarete][1] >= 4.0,
++			"%s : la hache ne vide plus un groupe d'un coup (%d coups, %.1f s)" % ([rarete] + cinq["hache" + rarete]))
++
++
++func _seul(arme: String, rarete: String, bilan: Array) -> void:
++	if bilan[0] < 2 or bilan[1] > 6.0:
++		_verifier(false, "%s %s : un squelette en %d coups, %.1f s" % [arme, rarete, bilan[0], bilan[1]])
