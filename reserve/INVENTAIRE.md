@@ -78,3 +78,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/chantier-train-c46/scripts/grand_siege/flot.gd`, `reserve/autres-versions/chantier-train-c46/scripts/grand_siege/soldat_simple.gdshader`, `reserve/autres-versions/chantier-train-c46/scripts/test_flot_du_siege.gd`.
 - **Changements** : `reserve/changements/train-c46.patch` (1522 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## dragons-une-boucle-2
+- **Quoi** : Vorndrak en vol en trois temps, et les runes de Cethiel qu'on lui renvoie.
+- **D'où** : `chantier-dragons-une-boucle-2`, commit 8312082f971803ce73d2bbf458c3a77525dfe24b.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/dragons-une-boucle-2.patch` (4757 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Pas repris** : `scripts/bdd/data/duel_dragons.json (écarté au contrôle)`, `scripts/duel_dragons/moments_dragons.gd (écarté au contrôle)`.
