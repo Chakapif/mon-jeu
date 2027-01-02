@@ -91,3 +91,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-essai-a-froid-2`, commit 83087a93f6351eb5fc5cd3a25d2016763927f41a.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/a_froid/a_froid.sh`, `outils/a_froid/joueur_a_froid.gd`, `outils/a_froid/verifier_clone.py`, `outils/facons_pilote/arc.gd`, `outils/facons_pilote/tisseombre.gd`, `outils/pilote_alpha_arc.gd`, `outils/pilote_alpha_tisseombre.gd`, `scripts/pieds_au_sol.gd`, `scripts/test_pieds_au_sol.gd`.
+
+## histoire-acte3-suite
+- **Quoi** : autre version du joueur à froid.
+- **D'où** : `chantier-histoire-acte3-suite`, commit effbbb76f93a05dd50bff64af3b048552dc68bf9.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-histoire-acte3-suite/outils/a_froid/joueur_a_froid.gd`.
