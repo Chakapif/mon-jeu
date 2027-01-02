@@ -57,3 +57,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/test_heros_leger.gd`.
 - **Changements** : `reserve/changements/fluidite-heros.patch` (76 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## ennemis-sans-se-chercher
+- **Quoi** : les ennemis ne se cherchent plus un par un.
+- **D'où** : `chantier-ennemis-sans-se-chercher`, commit 4f9ea95b1820cba35e825be28906e27b3356eb3a.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/test_ennemis_sans_se_chercher.gd`.
+- **Changements** : `reserve/changements/ennemis-sans-se-chercher.patch` (117 lignes). À relire et reposer à la main, pas à appliquer tel quel.
