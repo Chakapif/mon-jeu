@@ -1,0 +1,23 @@
+{
+ "uid": "188c5a603ca64993b89bdc57ae0e047d",
+ "nom": "My other cat",
+ "auteur": "Abby Crawford",
+ "compte": "abby",
+ "licence": "CC-BY 4.0",
+ "triangles": 259733,
+ "gestes": 0,
+ "likes": 141,
+ "vues_sketchfab": 5635,
+ "adresse": "https://sketchfab.com/3d-models/188c5a603ca64993b89bdc57ae0e047d",
+ "tags": [
+  "cat",
+  "agisoft",
+  "photoscan"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 024)",
+ "sujet": "chats",
+ "ou_dans_le_jeu": "chat endormi sur une couverture, près de l'âtre d'une maison",
+ "scan": true,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}

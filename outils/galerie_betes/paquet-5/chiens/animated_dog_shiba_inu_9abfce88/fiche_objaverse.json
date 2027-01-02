@@ -1,0 +1,33 @@
+{
+ "uid": "9abfce885a834399b2c3ccaed51cd474",
+ "nom": "Animated Dog, Shiba Inu",
+ "auteur": "quander",
+ "compte": "quander",
+ "licence": "CC-BY 4.0",
+ "triangles": 33384,
+ "gestes": 5,
+ "likes": 233,
+ "vues_sketchfab": 25604,
+ "adresse": "https://sketchfab.com/3d-models/9abfce885a834399b2c3ccaed51cd474",
+ "tags": [
+  "mesh",
+  "dog",
+  "play",
+  "family",
+  "pets",
+  "anim",
+  "hund",
+  "movement",
+  "shiba",
+  "partner",
+  "animate",
+  "inu",
+  "animation"
+ ],
+ "source_vues": "rendus Cap3D (Hugging Face tiange/Cap3D, zip 040)",
+ "sujet": "chiens",
+ "ou_dans_le_jeu": "chien du village, cinq gestes (marche, assis, repos) : place, ferme, auberge",
+ "scan": false,
+ "choix": "provisoire : retenu sur planche, à juger dans la galerie",
+ "vues": "PNG d'origine des rendus Cap3D, fond transparent, 512 px"
+}
