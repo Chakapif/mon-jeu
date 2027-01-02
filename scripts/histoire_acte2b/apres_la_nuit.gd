@@ -1,16 +1,19 @@
 extends Node
 ## =============================================================================
-## apres_la_nuit.gd — Après la nuit du grand siège : qui vend, qui entraîne
+## apres_la_nuit.gd — Un marchand mort dans l'histoire : qui vend, qui entraîne à sa place
 ## =============================================================================
-## Histoire « Là où rien ne meurt ». Gaspard et Roland sont morts dans la gorge (quête 11) :
-## leur place reste vide pour de bon (histoire.gd les cache). Choix provisoires :
-##   - Isaure prend les étagères de Gaspard : elle vend tout (potions comprises).
-##   - Thibault, s'il a survécu aux dix vagues, ne vend plus : il entraîne, à la place de
-##     Roland. Mort, personne n'entraîne plus : les talents restent ce qu'ils sont.
+## Histoire « Là où rien ne meurt ». Gaspard et Roland meurent dans la gorge (quête 11), Thibault
+## parfois dans la brèche (quête 10) : leur place reste vide pour de bon (histoire.gd les cache).
+## Choix provisoires :
+##   - Isaure a repris l'étal de Gaspard : un bouton chez elle (« reprend », personnages.json).
+##   - Thibault mort, elle vend aussi ce qu'il vendait : armures, bijoux, et son sac.
+##   - Thibault vivant après la gorge ne vend plus : il entraîne, à la place de Roland, et
+##     Isaure vend ce qu'il vendait. Mort, personne n'entraîne plus : les talents se changent
+##     toujours dans leur panneau.
 ## Le catalogue est changé pendant la partie seulement (rien n'est écrit dans les données),
-## et remis comme avant pour un autre héros. Un seul nœud veille, sous /root/Histoire.
-## Tant que l'histoire ne le relance pas à l'ouverture d'une carte, il ne vit qu'après un
-## script des quêtes 10 et 11 (demandé à l'agent « histoire »).
+## et remis comme avant pour un autre héros. Un seul nœud veille, sous /root/Histoire, posé à
+## chaque ouverture de carte (histoire.gd) : tout se déduit de la mémoire de la partie, une partie
+## commencée avant ce réglage est donc réparée aussi.
 
 const NOM := "ApresLaNuit"
 const ISAURE := "pnj_marchande_armes"
@@ -33,13 +36,14 @@ static func veiller(depuis: Node) -> void:
 	histoire.add_child.call_deferred(veilleur)
 
 
-## Ce qui doit être, selon la mémoire : "" (rien), "isaure", "isaure+thibault".
+## Ce qui doit être, selon la mémoire : "" (rien), "isaure" (elle vend ce que vendait Thibault),
+## "isaure+thibault" (et lui entraîne).
 static func voulu(memoire) -> String:
-	if memoire == null or not (memoire.est_mort("gaspard") and memoire.est_mort("roland")):
+	if memoire == null or memoire.est_mort("isaure"):
 		return ""
-	if memoire.est_mort("isaure"):
-		return ""
-	return "isaure" if memoire.est_mort("thibault") else "isaure+thibault"
+	if memoire.est_mort("thibault"):
+		return "isaure"
+	return "isaure+thibault" if memoire.est_mort("gaspard") and memoire.est_mort("roland") else ""
 
 
 func _process(delta: float) -> void:
@@ -64,8 +68,9 @@ func appliquer() -> void:
 		var rayons: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
 		_garder("rayons", rayons.duplicate())
 		_garder(THIBAULT, Catalogue.obtenir_pnj(THIBAULT).duplicate())
-		rayons[ISAURE] = ["tout"]
+		rayons[ISAURE] = rayons.get(ISAURE, []) + rayons.get(THIBAULT, [])
 		_rayons_vus = rayons
+		Catalogue.reglages_marchand()["remplacants"] = {THIBAULT: ISAURE}
 		if cible == "isaure+thibault":
 			var thibault := Catalogue.obtenir_pnj(THIBAULT)
 			rayons.erase(THIBAULT)
@@ -75,8 +80,8 @@ func appliquer() -> void:
 	_applique = cible
 	get_node("/root/Debug").noter("histoire", "après la nuit : %s" % {
 		"": "chacun à sa place d'avant",
-		"isaure": "Isaure vend tout, personne n'entraîne plus",
-		"isaure+thibault": "Isaure vend tout, Thibault entraîne"}[cible])
+		"isaure": "Thibault est mort, Isaure vend ses armures",
+		"isaure+thibault": "Isaure vend les armures de Thibault, il entraîne"}[cible])
 
 
 func _garder(cle: String, valeur: Dictionary) -> void:
@@ -85,6 +90,7 @@ func _garder(cle: String, valeur: Dictionary) -> void:
 
 
 func _remettre() -> void:
+	Catalogue.reglages_marchand().erase("remplacants")
 	if _avant.has("rayons"):
 		var rayons: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
 		rayons.clear()

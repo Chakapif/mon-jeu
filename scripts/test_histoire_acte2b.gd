@@ -952,9 +952,12 @@ func _tester_apres_la_nuit() -> void:
 	_verifier(ApresLaNuit.voulu(m) == "", "avant la nuit : chacun à sa place")
 	m.noter("mort:gaspard")
 	m.noter("mort:roland")
-	_verifier(ApresLaNuit.voulu(m) == "isaure+thibault", "Thibault vivant : Isaure vend tout, Thibault entraîne")
+	_verifier(ApresLaNuit.voulu(m) == "isaure+thibault", "Thibault vivant : Isaure vend ses armures, il entraîne")
 	m.noter("mort:thibault")
-	_verifier(ApresLaNuit.voulu(m) == "isaure", "Thibault mort : Isaure vend tout, personne n'entraîne")
+	_verifier(ApresLaNuit.voulu(m) == "isaure", "Thibault mort : Isaure vend ses armures, personne n'entraîne")
+	var avant_la_gorge = (load("res://scripts/histoire/memoire_du_monde.gd") as GDScript).new()
+	avant_la_gorge.noter("mort:thibault")
+	_verifier(ApresLaNuit.voulu(avant_la_gorge) == "isaure", "Thibault mort dans la brèche, Gaspard encore là : Isaure vend déjà ses armures")
 	var joueur := root.get_node("Joueur")
 	joueur.histoire.charger_dictionnaire({"faits": {"mort:gaspard": true, "mort:roland": true}})
 	var veilleur: Node = ApresLaNuit.new()
@@ -962,12 +965,14 @@ func _tester_apres_la_nuit() -> void:
 	veilleur.appliquer()
 	var rayons: Dictionary = Catalogue.reglages_marchand()["rayons"]
 	var thibault := Catalogue.obtenir_pnj(ApresLaNuit.THIBAULT)
-	_verifier(rayons.get(ApresLaNuit.ISAURE) == ["tout"] and thibault.get("maitre_d_armes", false) and not thibault.get("marchand", true),
-		"le catalogue suit : Isaure vend tout, Thibault est maître d'armes")
+	_verifier("equipement" in rayons.get(ApresLaNuit.ISAURE) and "arme" in rayons.get(ApresLaNuit.ISAURE) and thibault.get("maitre_d_armes", false) and not thibault.get("marchand", true),
+		"le catalogue suit : Isaure vend les armures, Thibault est maître d'armes")
+	_verifier(Marchand.vendeur_de("sac_64") == ApresLaNuit.ISAURE and Marchand.vendeur_de("potion_vie") == "pnj_marchand",
+		"le sac de Thibault se vend chez Isaure ; les potions restent à l'étal de Gaspard, qu'elle a repris")
 	joueur.histoire.charger_dictionnaire({})
 	veilleur.appliquer()
-	_verifier(rayons.get(ApresLaNuit.ISAURE) != ["tout"] and Catalogue.obtenir_pnj(ApresLaNuit.THIBAULT).get("marchand", false),
+	_verifier("equipement" not in rayons.get(ApresLaNuit.ISAURE) and Catalogue.obtenir_pnj(ApresLaNuit.THIBAULT).get("marchand", false),
 		"un autre héros : tout redevient comme avant")
-	_verifier(_au_journal("\\[histoire\\] après la nuit : Isaure vend tout, Thibault entraîne") and _au_journal("\\[histoire\\] après la nuit : chacun à sa place"),
+	_verifier(_au_journal("\\[histoire\\] après la nuit : Isaure vend les armures de Thibault, il entraîne") and _au_journal("\\[histoire\\] après la nuit : chacun à sa place"),
 		"au journal : qui vend, qui entraîne")
 	veilleur.free()

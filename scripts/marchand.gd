@@ -302,7 +302,8 @@ func articles_de(id_pnj: String) -> Dictionary:
 ## Un outil qui se tient (la longue-vue) reste un outil, pas une arme.
 static func vendeur_de(cle: String) -> String:
 	if Sacs.vendeur(cle) != "":
-		return Sacs.vendeur(cle)
+		var vendeur := Sacs.vendeur(cle)
+		return Catalogue.reglages_marchand().get("remplacants", {}).get(vendeur, vendeur)  # apres_la_nuit.gd
 	var emplacement: String = Catalogue.obtenir_objet(cle)["emplacement"] if Butin.a_un_niveau(cle) else ""
 	var rayons: Dictionary = Catalogue.reglages_marchand().get("rayons", {})
 	for id_pnj: String in rayons:

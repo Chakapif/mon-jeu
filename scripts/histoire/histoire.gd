@@ -18,6 +18,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const ApresLaNuit := preload("res://scripts/histoire_acte2b/apres_la_nuit.gd")
 
 const SYSTEME := "histoire"
 const NOM := "Histoire"
@@ -182,6 +183,7 @@ func carte_ouverte() -> void:
 	PiecesDesQuetes.rattraper(deroulement.joueur, deroulement, deroulement._noter)
 	_lancer_l_ouverture()
 	_cacher_les_morts()
+	ApresLaNuit.veiller(self)
 	_rafraichir()
 	carte_rouverte.emit(get_tree().current_scene)
 
