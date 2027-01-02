@@ -3,7 +3,9 @@
 Une réserve de modèles libres dans laquelle piocher pour les essais.
 
 Godot n'importe pas ce dossier (fichier `.gdignore`), donc le jeu et les tests ne ralentissent pas.
-Quand un modèle sert, on le copie dans `assets/`.
+Quand un modèle sert, on le copie dans [assets/](../assets/README_assets.md). Le fichier source et la ressource importée peuvent donc être identiques. Le [relevé des doublons](../docs/doublons.md) distingue ces cas des copies internes à `assets/`.
+
+Le [répertoire des sources](../outils/banque/LISTE.md) se régénère avec `python3 outils/banque/lister.py`. Un nom dans cette liste indique une provenance. Il ne garantit ni que le jeu utilise le fichier ni que sa licence autorise tous les usages.
 
 Rangement : `banque/<source>/<pack>/`, un fichier `.glb` par modèle (sauf `quaternius/maison-modulaire`,
 en `.gltf` à images partagées), et un `SOURCES.md` par pack (auteur, licence, page d'origine). Les fichiers marqués CC-BY obligent à **créditer l'auteur** :
