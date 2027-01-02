@@ -125,3 +125,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `reserve/autres-versions/essai-passe-chemin-7/scripts/arete_cachee.gd`.
 - **Changements** : `reserve/changements/essai-passe-chemin-7.patch` (103 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## longue-vue-sans-arret
+- **Quoi** : longue-vue sans arrêt au premier usage.
+- **D'où** : `chantier-longue-vue-sans-arret`, commit b48ad8af87493a98b0830d30639f95e8b7974aff.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/longue-vue-sans-arret.patch` (98 lignes). À relire et reposer à la main, pas à appliquer tel quel.

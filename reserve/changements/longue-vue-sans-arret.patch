@@ -1,0 +1,98 @@
+diff --git a/scripts/longue_vue.gd b/scripts/longue_vue.gd
+index d1750b1bd..6c72ca121 100644
+--- a/scripts/longue_vue.gd
++++ b/scripts/longue_vue.gd
+@@ -61,6 +61,7 @@ const PORTEE := 3000.0         # plus que la diagonale de la carte
+ const TANGAGE_MAX := 89.0
+ const PAS_MAX := 1.0 / 30.0    # une image lente (l'ouverture) ne fait pas sauter la vue
+ const JAMAIS_VU := 1000000.0   # mètres : plus loin que tout
++const BRUME_PARTIE := 1.0e7    # mètres : la brume commence après tout ce qui se dessine
+ const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
+ const AIDE_ENVOI := "Clic gauche : envoyer une remarque   ·   "  # avec le terminal
+ 
+@@ -437,12 +438,29 @@ func _tout_montrer(carte: Node) -> void:
+ 		FonduArbres.poser_bornes(matiere, Vector2(0.0, 0.001))
+ 	camera.environment = null
+ 	var monde := carte.get_node_or_null("WorldEnvironment") as WorldEnvironment
+-	if monde != null and (monde.environment.fog_enabled or monde.environment.volumetric_fog_enabled):
+-		camera.environment = monde.environment.duplicate()
+-		camera.environment.fog_enabled = false
++	# Dans un monde à part (passage_monde.gd), la caméra du jeu porte l'ambiance de ce monde : son ciel, sa brume.
++	var air: Environment = _jeu.environment
++	if air == null and monde != null:
++		air = monde.environment
++	if air != null and (_jeu.environment != null or air.fog_enabled or air.volumetric_fog_enabled):
++		camera.environment = air.duplicate()
++		vider_la_brume(camera.environment)
+ 		camera.environment.volumetric_fog_enabled = false
+ 
+ 
++# La même image que sans brume. L'éteindre (fog_enabled) ferait refabriquer les matières de tout ce qu'on
++# voit : Godot en garde une version avec, une sans. De 1,5 à 2,9 s d'arrêt sur un vrai PC, à chaque endroit neuf.
++# La brume « de distance » s'éloigne au lieu de s'éclaircir : sa force, elle, ferait recalculer les reflets du ciel.
++static func vider_la_brume(air: Environment) -> void:
++	if air.fog_mode == Environment.FOG_MODE_DEPTH:
++		air.fog_depth_end = BRUME_PARTIE * 2.0
++		air.fog_depth_begin = BRUME_PARTIE
++	else:
++		air.fog_density = 0.0
++	air.fog_height_density = 0.0
++	air.fog_sky_affect = 0.0
++
++
+ # Grossi vingt fois, un corps lointain se voit de près : son détail reste, et la version simple
+ # qui le remplace au loin (visibility_range_begin) ne se dessine plus.
+ func _montrer_en_detail(racine: Node) -> void:
+diff --git a/scripts/prechauffage_effets.gd b/scripts/prechauffage_effets.gd
+index 6639f5c0e..2dee03e03 100644
+--- a/scripts/prechauffage_effets.gd
++++ b/scripts/prechauffage_effets.gd
+@@ -6,9 +6,8 @@ extends RefCounted
+ ## départ. Une matière se prépare à son premier dessin, et tout le jeu l'attend : jusqu'à
+ ## plusieurs secondes en plein combat. Ici, chacune est dessinée une fois pendant le chargement :
+ ##   - les acteurs, les portails et le feu de la vague 10 (prechauffage_evenement.gd) ;
+-##   - les zones des gardiens des îles, de l'annonce au coup (effets_zone/choc.gd) ;
+-##   - le décor sans brouillard, comme le montre la longue-vue : ses matières ont alors une
+-##     autre version.
++##   - les zones des gardiens des îles, de l'annonce au coup (effets_zone/choc.gd).
++## La longue-vue n'a plus besoin d'être préparée : elle garde la brume, repoussée au loin (vider_la_brume).
+ 
+ const SYSTEME := "effets_prepares"
+ const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+@@ -18,7 +17,6 @@ const GARDIENS := "res://scripts/bdd/data/gardiens_iles.json"
+ const ANNONCE := 12   # images : le sol se découpe dans un fil à part, il faut lui laisser le temps
+ const COUP := 8
+ const DEVANT_M := 10.0
+-const DIRECTIONS := 4
+ 
+ 
+ ## [param pivot] : celui de la caméra. Rend la main quand tout a été dessiné.
+@@ -31,8 +29,6 @@ static func preparer(pivot: Node3D) -> void:
+ 	for evenement in arbre.get_nodes_in_group("evenement_manche"):
+ 		evenement.preparer_d_avance()
+ 	await _zones(arbre, camera)
+-	if Catalogue.systeme_actif("longue_vue"):
+-		await _sans_brouillard(arbre, pivot, camera)
+ 	arbre.root.get_node("Debug").noter("carte", "effets préparés d'avance en %d ms" % (Time.get_ticks_msec() - debut))
+ 
+ 
+@@ -64,19 +60,3 @@ static func _zones(arbre: SceneTree, camera: Camera3D) -> void:
+ 	for effet in effets:
+ 		if is_instance_valid(effet):
+ 			effet.queue_free()
+-
+-
+-static func _sans_brouillard(arbre: SceneTree, pivot: Node3D, camera: Camera3D) -> void:
+-	var monde := arbre.current_scene.get_node_or_null("WorldEnvironment") as WorldEnvironment
+-	if monde == null or not monde.environment.fog_enabled:
+-		return
+-	var avant := camera.environment
+-	var depart := pivot.rotation.y
+-	camera.environment = monde.environment.duplicate()
+-	camera.environment.fog_enabled = false
+-	for i in DIRECTIONS:
+-		pivot.rotation.y = depart + i * TAU / DIRECTIONS
+-		for j in 2:
+-			await arbre.process_frame
+-	pivot.rotation.y = depart
+-	camera.environment = avant
