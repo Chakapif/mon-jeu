@@ -163,3 +163,13 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-poseur-4-etal-brule`, commit fe8066ce5abfcc84ac81aff3237982060be2b71c.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Changements** : `reserve/changements/poseur-4-etal-brule.patch` (146 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## poseur-4-pierre-galerie-2
+- **Quoi** : trois pierres pour les murs du château, à choisir.
+- **D'où** : `chantier-poseur-4-pierre-galerie-2`, commit 8fce5ca8f5c28c0d91974d3fbbfdc25fb7520a3e.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `banque/pierre_chateau/SOURCES.md`, `banque/pierre_chateau/ardoises.webp`, `banque/pierre_chateau/ardoises_relief.webp`, `banque/pierre_chateau/briques.webp`, `banque/pierre_chateau/briques_relief.webp`, `banque/pierre_chateau/moellons.webp`, `banque/pierre_chateau/moellons_relief.webp`, `banque/pierre_chateau/pierre_monde.gdshader`, `outils/lieux/photos_pierre_chateau.gd`.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `ardoises`, `ardoises_relief` | https://polyhaven.com/a/castle_wall_slates | Rob Tuytel (Poly Haven) | 2,5 × 2,5 m
+  - `moellons`, `moellons_relief` | https://polyhaven.com/a/broken_wall | Rob Tuytel (Poly Haven) | 3 × 3 m
+  - `briques`, `briques_relief` | https://ambientcg.com/view?id=Bricks089 | ambientCG | 2,2 × 1,1 m
