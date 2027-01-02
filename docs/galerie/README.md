@@ -4,6 +4,24 @@
 
 Analyse documentaire du 2 janvier 2027. La version du jeu examinée est `57c05b01f`. Les constats sur l'installation locale sont datés. Ils peuvent différer de ce qu'on obtient en clonant le dépôt.
 
+## Par où commencer ?
+
+| Question | Résultat principal |
+|---|---|
+| [Que deviennent les modèles à 4 ou moins et ceux sous 7 ?](classement-et-reserve.md) | Le calcul courant conserve des notes anciennes. Une campagne après mise en réserve demande de revoir toute la collection active. |
+| [Peut-on se fier aux comparaisons ?](fiabilite.md) | L'ordre de qualité change pour 25 des 169 paires de même genre revues. Il manque un jugement indépendant en jeu pour savoir quel ordre était préférable. |
+| [Qu'ont fait DINOv2 et CLIP ?](tri-visuel.md) | L'ancienne archive couvre 3 411 vignettes. Le trieur examiné attend un autre format. |
+| [Que voit-on des shaders ?](rendu-et-shaders.md) | La fiche à noter, le personnage exposé et le personnage en combat peuvent différer. Vorndrak et le Sorcier illustrent deux causes distinctes. |
+
+## Plan proposé pour la prochaine campagne
+
+1. **Définir la liste de départ.** Distinguer les modèles actifs, la réserve, les variantes du même modèle et les choix protégés. Conserver la date et la vue de référence de chaque fiche.
+2. **Contrôler d'abord les décisions fragiles.** Revoir des paires du même usage des deux côtés de 4 et de 7, en masquant les notes. Commencer par les cas où la qualité et le réalisme tirent la moyenne dans des sens opposés. Une fiche observée obtient 7,3 en qualité et 0,7 en réalisme, soit 4 de moyenne. Deux variantes de même qualité peuvent rester ensemble.
+3. **Décider manuellement de la réserve, puis renoter tous les actifs.** Vérifier que chaque modèle restant a été revu. Distinguer les changements dus au nouveau groupe de ceux dus à une nouvelle image.
+4. **Mesurer l'apport du tri visuel séparément.** Sur des choix gardés à part, compter les bonnes découvertes manquées et les propositions inutiles. Évaluer le classement graphique à partir des comparaisons en 3D.
+
+Cette étude n'a modifié aucun choix, aucune note, aucun modèle ni aucun shader. Les pages distinguent les données du dépôt, les relevés agrégés de l'installation locale et les vérifications encore à faire.
+
 ## Où se prend chaque décision ?
 
 | Question | Où regarder | Ce qui reste enregistré |
