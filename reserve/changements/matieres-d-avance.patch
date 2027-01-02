@@ -1,0 +1,321 @@
+diff --git a/scripts/accueil.gd b/scripts/accueil.gd
+index 3a59d83d6..dd23d0cf3 100644
+--- a/scripts/accueil.gd
++++ b/scripts/accueil.gd
+@@ -25,6 +25,7 @@ const OuvertureDAvance := preload("res://scripts/ouverture_d_avance.gd")
+ const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
+ const Mots := preload("res://scripts/mots_du_chargement.gd")
+ const Passage := preload("res://scripts/passage_de_carte.gd")
++const MesureFluidite := preload("res://scripts/mesure/mesure_fluidite.gd")
+ ## Sans fenêtre, la carte se lit d'un coup comme avant, sauf avec cette option (mesures).
+ const FORCER_D_AVANCE := "--ouverture-d-avance"
+ ## Un test sans fenêtre l'allume aussi.
+@@ -82,7 +83,9 @@ func _ready() -> void:
+ 		set_process(false)
+ 	if not _saut_fait:
+ 		RelanceRendu.noter_le_depart(get_node("/root/Debug"))
+-	if OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
++	if MesureFluidite.au_lancement(self):
++		_saut_fait = true  # la mesure ouvre la carte elle-même
++	elif OS.get_cmdline_user_args().has(RelanceRendu.DECOUVERTE) and not _saut_fait:
+ 		_saut_fait = true  # relancé pour la découverte guidée : on la rouvre
+ 		ouvrir_la_decouverte.call_deferred()
+ 	elif PartieDecouverte.demandee() and not _saut_fait:
+diff --git a/scripts/actions_essai.gd b/scripts/actions_essai.gd
+index ee0c74a7f..2a720b87f 100644
+--- a/scripts/actions_essai.gd
++++ b/scripts/actions_essai.gd
+@@ -18,6 +18,7 @@ const Mots := preload("res://scripts/mots_proches.gd")
+ const Benkei := preload("res://scripts/mondes/benkei/benkei.gd")
+ const SYSTEME := "actions_essai"
+ const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
++const MesureFluidite := preload("res://scripts/mesure/mesure_fluidite.gd")
+ const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
+ const ORIGINE := "appelé par une action d'essai"
+ const PRES := 60.0        # m : les ennemis que donne « etat »
+@@ -39,6 +40,8 @@ static func declarer(arbre: SceneTree) -> void:
+ 
+ 	_ajouter(arbre, "etat", "où en est la partie : héros, sac, équipement, quêtes, ennemis proches, cible",
+ 		_etat, {}, LECTURE)
++	_ajouter(arbre, "mesure", "mesure les arrêts d'image sur ce PC, sans puis avec la préparation ; le jeu se rouvre tout seul, ta partie n'y sert pas",
++		func(a: SceneTree, _recus: Dictionary) -> Dictionary: return _oui(MesureFluidite.demander(a)), {}, HORS_PARTIE)
+ 	_ajouter(arbre, "reglages", "les systèmes et les réglages du panneau F1, allumés ou non", _reglages, {}, LECTURE)
+ 	_ajouter(arbre, "fenetre", "petites fenêtres de l'écran : ajouter, enlever, deplacer, liste", _fenetre, {
+ 		"faire": texte.call("ajouter, enlever, deplacer ou liste", "liste"),
+diff --git a/scripts/bdd/data/a_tester.json b/scripts/bdd/data/a_tester.json
+index 94619d211..4ab129aee 100644
+--- a/scripts/bdd/data/a_tester.json
++++ b/scripts/bdd/data/a_tester.json
+@@ -676,6 +676,12 @@
+ 					"commande": "/longue_vue prendre",
+ 					"trace": "\\[longue_vue\\] envol en"
+ 				},
++				{
++					"id": "mesure_fluidite",
++					"texte": "Mesure la fluidité sur ton PC, avant et après",
++					"trace": "\\[mesure\\] lancée par le joueur",
++					"commande": "/mesure"
++				},
+ 				{
+ 					"id": "image",
+ 					"fiche": "reglages_image",
+diff --git a/scripts/bdd/data/a_tester_details.json b/scripts/bdd/data/a_tester_details.json
+index 9383b156b..748a8180a 100644
+--- a/scripts/bdd/data/a_tester_details.json
++++ b/scripts/bdd/data/a_tester_details.json
+@@ -107,6 +107,7 @@
+ 		"planeur": {"faire": "Saute du tremplin, puis plane aussi loin que tu veux.", "regarder": "Le plaisir du vol, et jusqu'où tu vas."},
+ 		"geant": {"faire": "Suis l'allée de feux jusqu'à ses pieds, puis retourne-toi.", "regarder": "Les feux qui s'éteignent derrière toi, et sa taille."},
+ 		"longue_vue": {"faire": "V de nouveau la range.", "regarder": "Pratique pour te déplacer d'un essai à l'autre."},
++		"mesure_fluidite": {"faire": "Réponds « Lancer la mesure » et ne touche à rien : le jeu se ferme, puis se rouvre deux fois tout seul. Échap arrête.", "regarder": "Le tableau à la fin : combien d'arrêts avant, combien après."},
+ 		"image": {"faire": "Essaie Haute, Moyenne et Basse, face aux arbres.", "regarder": "Laquelle est à la fois belle et fluide chez toi ?"},
+ 		"loup": {"faire": "Bats les trois squelettes, puis clic droit sur lui.", "regarder": "T'aide-t-il assez en combat ?"},
+ 		"colline_des_feux": {"faire": "Monte en haut, jusqu'au bûcher : personne ne t'attaque. Ses deux gardes viennent avec la quête 10 bis.", "regarder": "Le début te paraît-il plus juste, le loup sans eux à côté ?"},
+diff --git a/scripts/bdd/data/chat_lisible.json b/scripts/bdd/data/chat_lisible.json
+index 6eb5a802d..10ba71346 100644
+--- a/scripts/bdd/data/chat_lisible.json
++++ b/scripts/bdd/data/chat_lisible.json
+@@ -113,6 +113,7 @@
+ 		"print": {"famille": "reglages", "exemple": "/print l'arbre vole"},
+ 		"p": {"famille": "reglages", "exemple": "/p l'arbre vole"},
+ 		"montrer": {"famille": "reglages", "exemple": "/montrer cethiel vorndrak", "systeme": "actions_essai"},
++		"mesure": {"famille": "reglages", "groupe": "technique", "exemple": "/mesure", "systeme": "actions_essai", "phrase": "mesure les arrêts d'image sur ce PC : le jeu se rouvre deux fois, ta partie n'y sert pas"},
+ 		"fenetre": {"famille": "reglages", "groupe": "technique", "exemple": "/fenetre ajouter degats sous la minimap", "systeme": "petites_fenetres"},
+ 		"essais_lire": {"famille": "reglages", "exemple": "/essais_lire", "systeme": "actions_essai"},
+ 		"essai_ajouter": {"famille": "reglages", "exemple": "/essai_ajouter fiche=longue_vue", "systeme": "actions_essai"},
+@@ -171,7 +172,7 @@
+ 		{"id": "photo", "nom": "prendre une photo ; un texte après la commente", "seul": "/print", "libre": "/print {suite}", "anciens": ["p"]}
+ 	],
+ 	"_techniques": "Les outils : /aide technique.",
+-	"techniques": ["etat", "systeme", "reglage", "reglages", "essais_lire", "essai_ajouter", "essai_cocher", "essai_retirer", "talents_lire", "geste", "fin", "chateau"],
++	"techniques": ["etat", "mesure", "systeme", "reglage", "reglages", "essais_lire", "essai_ajouter", "essai_cocher", "essai_retirer", "talents_lire", "geste", "fin", "chateau"],
+ 
+ 	"_phrases_des_boutons": "Dans F1 > Lancer, à la place de la phrase du chat quand elle parle de ce qu'on tape.",
+ 	"phrases_des_boutons": {
+diff --git a/scripts/bdd/data/mots_du_chargement.json b/scripts/bdd/data/mots_du_chargement.json
+index df45c10be..c5aa3254f 100644
+--- a/scripts/bdd/data/mots_du_chargement.json
++++ b/scripts/bdd/data/mots_du_chargement.json
+@@ -7,5 +7,7 @@
+ 	"pose": "Les lieux se mettent en place : encore %d",
+ 	"regard": "Préparation de l'image : regard %d sur %d\nElle peut s'arrêter un instant, c'est normal.",
+ 	"effets": "Préparation des effets",
++	"matieres": "Préparation de l'image\n%d sur %d",
++	"matieres_premiere_fois": "Premier lancement : préparation de l'image, une seule fois\n%d sur %d",
+ 	"voyage": "En route vers %s"
+ }
+diff --git a/scripts/longue_vue.gd b/scripts/longue_vue.gd
+index d1750b1bd..02e3054b3 100644
+--- a/scripts/longue_vue.gd
++++ b/scripts/longue_vue.gd
+@@ -61,6 +61,7 @@ const PORTEE := 3000.0         # plus que la diagonale de la carte
+ const TANGAGE_MAX := 89.0
+ const PAS_MAX := 1.0 / 30.0    # une image lente (l'ouverture) ne fait pas sauter la vue
+ const JAMAIS_VU := 1000000.0   # mètres : plus loin que tout
++const BRUME_PARTIE := 1.0e7    # mètres : la brume commence après tout ce qui se dessine
+ const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
+ const AIDE_ENVOI := "Clic gauche : envoyer une remarque   ·   "  # avec le terminal
+ 
+@@ -102,6 +103,8 @@ var _avant := {}            # ce que la visée change, à remettre
+ var _texte: Label
+ 
+ static var _modeles := {}
++## La mesure de l'avant et de l'après (mesure_fluidite.gd) : la brume éteinte, comme autrefois.
++static var brume_eteinte := false
+ 
+ 
+ ## Ce que permet la longue-vue [param id] (« modeles », longue_vue.json) : {"vol": bool}, et
+@@ -437,12 +440,32 @@ func _tout_montrer(carte: Node) -> void:
+ 		FonduArbres.poser_bornes(matiere, Vector2(0.0, 0.001))
+ 	camera.environment = null
+ 	var monde := carte.get_node_or_null("WorldEnvironment") as WorldEnvironment
+-	if monde != null and (monde.environment.fog_enabled or monde.environment.volumetric_fog_enabled):
+-		camera.environment = monde.environment.duplicate()
+-		camera.environment.fog_enabled = false
++	# Dans un monde à part (passage_monde.gd), la caméra du jeu porte l'ambiance de ce monde : son ciel, sa brume.
++	var air: Environment = _jeu.environment
++	if air == null and monde != null:
++		air = monde.environment
++	if air != null and (_jeu.environment != null or air.fog_enabled or air.volumetric_fog_enabled):
++		camera.environment = air.duplicate()
++		vider_la_brume(camera.environment)
+ 		camera.environment.volumetric_fog_enabled = false
+ 
+ 
++# La même image que sans brume. L'éteindre (fog_enabled) ferait refabriquer les matières de tout ce qu'on
++# voit : Godot en garde une version avec, une sans. De 1,5 à 2,9 s d'arrêt sur un vrai PC, à chaque endroit neuf.
++# La brume « de distance » s'éloigne au lieu de s'éclaircir : sa force, elle, ferait recalculer les reflets du ciel.
++static func vider_la_brume(air: Environment) -> void:
++	if brume_eteinte:
++		air.fog_enabled = false
++		return
++	if air.fog_mode == Environment.FOG_MODE_DEPTH:
++		air.fog_depth_end = BRUME_PARTIE * 2.0
++		air.fog_depth_begin = BRUME_PARTIE
++	else:
++		air.fog_density = 0.0
++	air.fog_height_density = 0.0
++	air.fog_sky_affect = 0.0
++
++
+ # Grossi vingt fois, un corps lointain se voit de près : son détail reste, et la version simple
+ # qui le remplace au loin (visibility_range_begin) ne se dessine plus.
+ func _montrer_en_detail(racine: Node) -> void:
+diff --git a/scripts/prechauffage.gd b/scripts/prechauffage.gd
+index a4338358d..989dff8fa 100644
+--- a/scripts/prechauffage.gd
++++ b/scripts/prechauffage.gd
+@@ -8,22 +8,28 @@ extends CanvasLayer
+ ## (« Reducing stutter from shader compilations »). On fait donc faire un tour
+ ## à la caméra derrière un écran noir, puis ce nœud s'efface.
+ ##
+-## Ne couvre que ce qui est visible depuis le point de départ : un effet qui
+-## n'existe pas encore (sort, montée de niveau) se compile à sa première vue.
+-## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie.
++## Le tour de caméra ne couvre que ce qui est visible depuis le point de départ. Avant lui, sur la carte
++## d'essai, les matières de tout le jeu se préparent une par une (matieres/preparation.gd), même celles
++## de ce qui n'existe pas encore ; prechauffage_effets.gd ajoute quelques effets entiers.
+ 
+ ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
+ const DIRECTIONS := 4
+ const Effets := preload("res://scripts/prechauffage_effets.gd")
++const Matieres := preload("res://scripts/matieres/preparation.gd")
++const MatieresEnJeu := preload("res://scripts/matieres/matieres_en_jeu.gd")
+ const Etalement := preload("res://scripts/etalement.gd")
+ const Mots := preload("res://scripts/mots_du_chargement.gd")
+ const BarreDeChargement := preload("res://scripts/barre_de_chargement.gd")
+ ## Au plus, en images, l'attente de ce qui se pose une chose par image (etalement.gd).
+ const ETALEMENT_MAX := 600
++## Images sans nouvelle de la préparation des matières : au-delà, le jeu s'ouvre sans elle.
++const SANS_NOUVELLE := 120
+ 
+ var pivot: Node3D
+ var _texte: Label  # null derrière l'écran de la mort : rien à dire, il a le sien
+ var _barre: BarreDeChargement
++var _matieres_pretes := false
++var _silence := 0
+ 
+ 
+ func _ready() -> void:
+@@ -32,6 +38,7 @@ func _ready() -> void:
+ 		queue_free()
+ 		return
+ 	add_to_group("prechauffage")
++	process_mode = Node.PROCESS_MODE_ALWAYS
+ 	_prechauffer()
+ 	# Rechargée derrière l'écran noir de la mort, qui attend la fin de ce tour. Sa dernière ligne, s'il
+ 	# en a une (retour_au_spawn.gd), dit où on en est.
+@@ -76,22 +83,57 @@ func _prechauffer() -> void:
+ 	var images := 0
+ 	var a_poser := maxi(Etalement.en_attente(), 1)
+ 	while Etalement.en_attente() > 0 and images < ETALEMENT_MAX:
+-		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.5 * (1.0 - float(Etalement.en_attente()) / a_poser))
++		_dire(Mots.dire("pose", [Etalement.en_attente()]), 0.1 * (1.0 - float(Etalement.en_attente()) / a_poser))
+ 		await get_tree().process_frame
+ 		images += 1
+ 	if images > 0:
+ 		get_node("/root/Debug").noter("ouverture", "écran de chargement : %d images pour ce qui se pose une chose par image%s" % [
+ 			images, "" if Etalement.en_attente() == 0 else ", %d pas encore posés" % Etalement.en_attente()])
+ 	get_viewport().disable_3d = false
++	# Avant le tour de la caméra : lui les fabriquerait toutes en une image, et la fenêtre ne répondrait plus.
++	if Catalogue.systeme_actif(Effets.SYSTEME) and get_tree().get_first_node_in_group("ecran_mort") == null:
++		await _preparer_les_matieres()
+ 	var depart := pivot.rotation.y
+ 	for i in DIRECTIONS:
+-		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.5 + 0.5 * float(i) / DIRECTIONS)
++		_dire(Mots.dire("regard", [i + 1, DIRECTIONS]), 0.8 + 0.1 * float(i) / DIRECTIONS)
+ 		pivot.rotation.y = depart + i * TAU / DIRECTIONS
+ 		# Deux images : la première peut être celle d'avant la rotation.
+ 		for j in 2:
+ 			await get_tree().process_frame
+ 	pivot.rotation.y = depart
+ 	if Catalogue.systeme_actif(Effets.SYSTEME):
+-		_dire(Mots.dire("effets"), 0.95)
++		_dire(Mots.dire("effets"), 0.9)
+ 		await Effets.preparer(pivot)
++		MatieresEnJeu.poser(get_tree())
+ 	queue_free()
++
++
++# Un gain, jamais une condition pour jouer : arrêtée par une erreur, la préparation ne rendrait pas la main.
++# Sans nouvelle d'elle, le jeu s'ouvre quand même, et le journal le dit. Le monde attend en pause : la nuit
++# et les combats n'avancent pas derrière l'écran. La pause est rendue comme on l'a trouvée.
++func _preparer_les_matieres() -> void:
++	var en_pause := get_tree().paused
++	get_tree().paused = true
++	_matieres_pretes = false
++	_silence = 0
++	_lancer_les_matieres()
++	while not _matieres_pretes and _silence < SANS_NOUVELLE:
++		_silence += 1
++		await get_tree().process_frame
++	get_tree().paused = en_pause
++	# Une erreur de script rend la main comme si tout allait bien : c'est ce qui reste qui le dit.
++	var vue := get_tree().root.get_node_or_null(Matieres.NOM)
++	if vue != null and not vue.is_queued_for_deletion():
++		get_node("/root/Debug").noter("matieres", "PRÉPARATION ABANDONNÉE (%s) : le jeu s'ouvre quand même" % (
++			"erreur en route" if _matieres_pretes else "plus de nouvelle depuis %d images" % SANS_NOUVELLE))
++		vue.queue_free()
++
++
++func _lancer_les_matieres() -> void:
++	await Matieres.preparer(get_tree(), _avancer_les_matieres)
++	_matieres_pretes = true
++
++
++func _avancer_les_matieres(texte: String, part: float) -> void:
++	_silence = 0
++	_dire(texte, 0.1 + 0.7 * part)
+diff --git a/scripts/prechauffage_effets.gd b/scripts/prechauffage_effets.gd
+index 6639f5c0e..2dee03e03 100644
+--- a/scripts/prechauffage_effets.gd
++++ b/scripts/prechauffage_effets.gd
+@@ -6,9 +6,8 @@ extends RefCounted
+ ## départ. Une matière se prépare à son premier dessin, et tout le jeu l'attend : jusqu'à
+ ## plusieurs secondes en plein combat. Ici, chacune est dessinée une fois pendant le chargement :
+ ##   - les acteurs, les portails et le feu de la vague 10 (prechauffage_evenement.gd) ;
+-##   - les zones des gardiens des îles, de l'annonce au coup (effets_zone/choc.gd) ;
+-##   - le décor sans brouillard, comme le montre la longue-vue : ses matières ont alors une
+-##     autre version.
++##   - les zones des gardiens des îles, de l'annonce au coup (effets_zone/choc.gd).
++## La longue-vue n'a plus besoin d'être préparée : elle garde la brume, repoussée au loin (vider_la_brume).
+ 
+ const SYSTEME := "effets_prepares"
+ const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+@@ -18,7 +17,6 @@ const GARDIENS := "res://scripts/bdd/data/gardiens_iles.json"
+ const ANNONCE := 12   # images : le sol se découpe dans un fil à part, il faut lui laisser le temps
+ const COUP := 8
+ const DEVANT_M := 10.0
+-const DIRECTIONS := 4
+ 
+ 
+ ## [param pivot] : celui de la caméra. Rend la main quand tout a été dessiné.
+@@ -31,8 +29,6 @@ static func preparer(pivot: Node3D) -> void:
+ 	for evenement in arbre.get_nodes_in_group("evenement_manche"):
+ 		evenement.preparer_d_avance()
+ 	await _zones(arbre, camera)
+-	if Catalogue.systeme_actif("longue_vue"):
+-		await _sans_brouillard(arbre, pivot, camera)
+ 	arbre.root.get_node("Debug").noter("carte", "effets préparés d'avance en %d ms" % (Time.get_ticks_msec() - debut))
+ 
+ 
+@@ -64,19 +60,3 @@ static func _zones(arbre: SceneTree, camera: Camera3D) -> void:
+ 	for effet in effets:
+ 		if is_instance_valid(effet):
+ 			effet.queue_free()
+-
+-
+-static func _sans_brouillard(arbre: SceneTree, pivot: Node3D, camera: Camera3D) -> void:
+-	var monde := arbre.current_scene.get_node_or_null("WorldEnvironment") as WorldEnvironment
+-	if monde == null or not monde.environment.fog_enabled:
+-		return
+-	var avant := camera.environment
+-	var depart := pivot.rotation.y
+-	camera.environment = monde.environment.duplicate()
+-	camera.environment.fog_enabled = false
+-	for i in DIRECTIONS:
+-		pivot.rotation.y = depart + i * TAU / DIRECTIONS
+-		for j in 2:
+-			await arbre.process_frame
+-	pivot.rotation.y = depart
+-	camera.environment = avant

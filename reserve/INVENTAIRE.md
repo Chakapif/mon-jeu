@@ -8,3 +8,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/fluidite/relever_matieres.gd`, `scripts/bdd/data/matieres_a_preparer.json`, `scripts/matieres/ambiance_matiere.gd`, `scripts/matieres/fiche_matiere.gd`, `scripts/matieres/matieres_en_jeu.gd`, `scripts/matieres/preparation.gd`, `scripts/matieres/releve_des_matieres.gd`, `scripts/test_matieres_d_avance.gd`.
 - **Changements** : `reserve/changements/premieres-fois.patch` (177 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## matieres-d-avance
+- **Quoi** : même sujet : mesure et relance.
+- **D'où** : `chantier-matieres-d-avance`, commit d9c80b50d844cbb8a6635a33c781732e9dda64ac.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-matieres-d-avance/outils/fluidite/relever_matieres.gd`, `reserve/autres-versions/chantier-matieres-d-avance/scripts/matieres/fiche_matiere.gd`, `reserve/autres-versions/chantier-matieres-d-avance/scripts/matieres/preparation.gd`, `scripts/mesure/mesure_fluidite.gd`, `scripts/mesure/relance.gd`, `scripts/test_longue_vue_sans_arret.gd`, `reserve/autres-versions/chantier-matieres-d-avance/scripts/test_matieres_d_avance.gd`, `scripts/test_mesure_fluidite.gd`.
+- **Changements** : `reserve/changements/matieres-d-avance.patch` (321 lignes). À relire et reposer à la main, pas à appliquer tel quel.
