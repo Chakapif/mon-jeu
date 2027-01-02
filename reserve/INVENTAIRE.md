@@ -7,3 +7,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-pilote-combats-essai-c-235246`, commit a1b35b41b94b88b1bc4f42e0aa9da0b0c99b55ac.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/essai_combats_10_13.gd`, `outils/essai_dragon_combat_final.gd`, `outils/essai_dragon_maelle.gd`, `outils/essai_dragon_touche.gd`, `outils/pilote_alpha.gd`, `outils/pilote_combats/05_trois_coups_de_cloche.gd`, `outils/pilote_combats_essai/mesure_quete_16.gd`.
+
+## pilote-traites-31125744
+- **Quoi** : comparer plusieurs façons de jouer un même combat.
+- **D'où** : `chantier-pilote-traites-31125744`, commit d44e4c54d8b2b42f66133cd77c62fbc8ffd0b145.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/chaine/traites.py`, `reserve/autres-versions/chantier-pilote-traites-31125744/outils/pilote_alpha.gd`, `reserve/autres-versions/chantier-pilote-traites-31125744/outils/pilote_combats/05_trois_coups_de_cloche.gd`, `outils/pilote_combats/12_le_visiteur.gd`, `outils/pilote_combats/16_les_cinq_prisonniers/montee.gd`, `outils/pilote_combats/16_les_cinq_prisonniers/sorcier.gd`, `outils/pilote_combats/18_le_nord_s_endort.gd`, `outils/pilote_combats_essai/plusieurs_fois.py`.
