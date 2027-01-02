@@ -1,8 +1,22 @@
 # Vérification du projet
 
-`outils/verifier.sh` est la seule commande à lancer pour savoir si le projet
-est en bon état. Elle ne modifie rien, elle répond juste "oui" (code de
-sortie 0) ou "non" (code de sortie 1).
+[Le script complet](verifier.sh) rassemble six contrôles du projet source. Il faut une copie complète des ressources. Une copie légère convient pour lire les fichiers. Elle ne suffit pas pour vérifier le chargement des scènes.
+
+## Premier import dans un worktree
+
+Un worktree est un répertoire de travail avec sa propre branche. Depuis le dépôt principal, après avoir repéré le commit de départ avec `git status` et `git log -1 main`, un exemple pour un nouveau sujet est donné ci-dessous. Choisir un nom et un répertoire encore libres.
+
+```bash
+git worktree add -b chantier-exemple ../skydown-exemple main
+cd ../skydown-exemple
+git status --short
+```
+
+Pour du texte seul, aucune importation n’est nécessaire. Pour ouvrir le projet ou diagnostiquer un script, attendre la fin de l’import de [project.godot](../project.godot) dans Godot 4.8. En ligne de commande, l’équivalent pour préparer le cache est `godot --headless --path . --import`. La procédure complète ci-dessous inclut déjà cet import.
+
+- Le cache local `.godot/` contient notamment la liste des classes globales. Avant le premier import, des erreurs en cascade sur `Styles`, `Ameliorations` ou une ressource absente peuvent masquer le vrai problème. Relire d’abord la première erreur d’import. Un bilan de 0 contrôle sur 0 ne valide rien.
+- L’import peut écrire des métadonnées `.import`, des `.uid` et des textures extraites. Comparer `git status --short` avant et après. Examiner chaque différence avant de l’ajouter à un commit. Conserver les modifications locales des autres.
+- Deux worktrees du même projet peuvent ouvrir les mêmes [fichiers de partie](../scripts/README_donnees.md). Pour un diagnostic qui écrit, choisir un profil de travail séparé et conserver une copie des parties à protéger.
 
 ## Lancer
 
@@ -17,14 +31,13 @@ pas le cas, indique le chemin exact :
 GODOT_BIN=/chemin/vers/Godot_v4.8-stable_linux.x86_64 outils/verifier.sh
 ```
 
-Premier lancement un peu plus long (Godot importe tout, ~20 s). Les suivants
-sont rapides (import incrémental) si rien n'a changé côté assets.
+Le temps d’import dépend des ressources et du cache. Pour une relecture des scripts uniquement, [verifier_scripts.gd](verifier_scripts.gd) charge les scripts sous `scripts/`, y compris les fichiers de test, et recherche des appels incompatibles avec l’export. Il n’exécute pas la suite de tests.
 
 ## Ce qu'elle vérifie, dans l'ordre
 
 1. **Import du projet** — Godot importe tous les fichiers (modèles,
    textures, scènes...) ; on compte les erreurs et les avertissements. Une
-   erreur ici veut dire qu'un asset est cassé ou mal configuré.
+   erreur peut venir d’une ressource, de ses dépendances ou d’un script.
 2. **Chargement des scènes** — l'écran d'accueil, `scenes/main.tscn` (carte de
    jeu) et `scenes/essai.tscn` (carte d'essai) doivent pouvoir se charger et
    s'instancier (pas de ressource manquante, pas de structure cassée).
@@ -33,7 +46,7 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
    dans un script qui ne se déclenche qu'en jouant (`_ready`, `_process`,
    une référence à un nœud qui n'existe pas, etc.).
 4. **Tests automatiques** — tous les fichiers nommés `test_*.gd` trouvés
-   n'importe où dans le dépôt sont exécutés. Chacun affiche ses propres
+   hors des dossiers cachés sont exécutés. Chacun affiche ses propres
    `[OK]` / `[ECHEC]` et se termine par un code de sortie (0 = tout est passé,
    1 = au moins un échec).
 5. **Syntaxe de tous les `.gd`** — chaque script du projet est relu par
@@ -43,6 +56,12 @@ sont rapides (import incrémental) si rien n'a changé côté assets.
    géométrie : zones interdites, objets qui flottent ou s'enfoncent,
    arbres et collisions, pentes, caméra au démarrage. Aucun contrôle ne doit
    être « IGNORE » : un nœud renommé ou un fichier absent fait échouer.
+
+## Limites du résultat
+
+Les étapes 2 et 3 ciblent l’accueil, la base `main.tscn` et `essai.tscn`. Elles ne démarrent pas directement Jeanzantest ni Le Grand Siège. Pour ces entrées, distinguer la couverture des tests individuels, un démarrage direct et un passage par le menu ou un portail. Les [chemins de transition](../docs/architecture.md) initialisent des états différents.
+
+Un démarrage sans affichage ne mesure ni les images par seconde sur la carte graphique, ni les pauses de compilation des ombres et des matériaux. Voir [les mesures de performance](../docs/performances.md). Un export utilise aussi des règles d’inclusion particulières, décrites dans [le guide de livraison](livraison/README.md).
 
 ## Plusieurs Godot à la fois
 
@@ -75,7 +94,7 @@ tests partagent ce dossier-là et passent l'un après l'autre.
   (une erreur de script saute des contrôles sans les compter) ;
 - une limite de temps dépassée (le test n'a jamais appelé `quit()`).
 
-Une ligne `ERROR:` seule ne fait pas échouer un test : certains en provoquent
+Le texte `[ECHEC]` seul ne fixe pas le code de sortie. L’import et le démarrage des scènes comptent les lignes `ERROR:`. À l’étape 4, une ligne `ERROR:` seule ne fait pas échouer un test : certains en provoquent
 exprès (`test_donnees.gd` lit un JSON volontairement cassé).
 
 Chaque lancement de Godot est limité à 600 s. Sur une machine lente :
@@ -133,14 +152,11 @@ Chaque contrôle affiche `OK` ou `ECHEC` sur sa ligne, avec un résumé chiffré
 En cas d'échec, des lignes `->` juste en dessous montrent le message
 d'erreur de Godot (souvent `SCRIPT ERROR: ...` ou `ERROR: ...`), avec le
 fichier et la ligne en cause — pas besoin de lire le reste du GDScript pour
-comprendre quel fichier est fautif. Dès qu'un seul contrôle échoue, le
-script se termine avec le code de sortie 1 (0 si tout est vert).
+comprendre quel fichier est fautif. Le script rassemble les échecs dans le bilan final. Un seul échec suffit pour un code de sortie 1. Le succès donne 0.
 
 Après un échec, les journaux complets sont gardés : leur dossier temporaire
 s'affiche à la fin. Si tout est vert, il est supprimé.
 
-## Avant de committer
+## Avant une livraison
 
-Il n'y a pas de hook pré-commit automatique (volontairement : on ne veut
-rien imposer). Lance `outils/verifier.sh` à la main quand tu veux vérifier
-ton travail avant un commit ou un push.
+Consulter les [règles de travail](REGLES_DE_TRAVAIL.md) et les [consignes du dépôt](../AGENTS.md). Garder dans le compte rendu la révision, la version du moteur, le périmètre réellement couvert et les erreurs encore ouvertes. Une relecture documentaire ne fournit aucun verdict d’exécution.

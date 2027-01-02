@@ -1,7 +1,6 @@
 # Les outils de développement
 
-Ils servent à fabriquer et à vérifier le jeu. Aucun n'est dans une version exportée. Chacun dit son usage complet en tête
-de fichier, ou dans le `LISEZMOI.md` de son dossier. Comment on travaille : [`REGLES_DE_TRAVAIL.md`](./REGLES_DE_TRAVAIL.md).
+Ces scripts servent à fabriquer et à vérifier le jeu. La [copie d’export](livraison/README.md) écarte `outils/` avec une exception pour `terrain_modifications.json`, lu par le jeu. Les consignes d’utilisation figurent en tête de script ou dans le guide du dossier. Consulter les [règles de travail](REGLES_DE_TRAVAIL.md).
 Tous les outils, un par ligne : [`TOUS_LES_OUTILS.md`](./TOUS_LES_OUTILS.md). Ce qu'il y a dans la banque : [`banque/LISTE.md`](./banque/LISTE.md).
 
 ## Diagnostic technique
@@ -15,7 +14,7 @@ Choisir l’instrument d’après la question. Les résultats à distinguer sont
 | Comparer les deux premières ouvertures | [mesure_premiere_partie.sh](rendu/mesure_premiere_partie.sh) |
 | Isoler foule, décor, ombres ou premier affichage d’un lieu | [mesure_lenteur.gd](rendu/mesure_lenteur.gd), [mesure_ombres.gd](rendu/mesure_ombres.gd), [mesurer_arrivee.gd](mesurer_arrivee.gd) |
 | Distinguer copie de source et ressource chargée | [Relevé des doublons](../docs/doublons.md) |
-| Préparer un paquet joueurs | [fabriquer.py](livraison/fabriquer.py) et [modèle de la notice](livraison/INSTALLATION.md) |
+| Préparer un paquet joueurs | [Guide d’export](livraison/README.md) et [modèle de la notice](livraison/INSTALLATION.md) |
 
 ## Fabrication et exploitation
 
