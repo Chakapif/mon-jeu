@@ -4,8 +4,6 @@
 
 ## Limites connues de la pré-alpha
 
-Le jeu se finit avec elles.
-
 - **Changer de carte** peut arrêter l'image plusieurs secondes, jusqu'à 18 au retour du grand siège sur la version e du 31 décembre ([mesures](docs/performances.md)).
 - **Navire fantôme** : il glisse sur l'herbe, à l'ouest des arbres ; il lui manque une mer. Son arrivée bloque l'image [de 624 à 1 542 ms, cinq fois](docs/performances.md#apparition-du-navire).
 - **Cethiel** : le combat peut durer dix minutes, cinq sont voulues. Le héros perché sur l'escalier ou les îles, elle ne l'atteint pas et attend au sol (#131).
@@ -13,9 +11,9 @@ Le jeu se finit avec elles.
 - **Gardiens des îles** : au niveau 1, ils tombent trop vite au bâton et trop lentement à l'épée ; plus tard, trop vite. Monter les six îles est un peu long.
 - **Combat final** : l'orbe du Sorcier est coupé à plat par le sol ; un joueur maladroit bat trop souvent le Griffon. Le reste à regarder est dans [BOSS_FINAL.md](BOSS_FINAL.md#à-regarder-en-essayant).
 - **Château** : un ennemi peut se coincer devant le donjon ; deux ferrures de portes sont toutes noires.
-- **Obstacles** : en courant droit, le héros bute sur une quarantaine d'endroits hors de la zone des combats (`test_obstacles.gd`) : surtout des tombes, l'épave, le train et des rebords de moins de 60 cm. Ces choses se voient.
+- **Obstacles** : en courant droit, le héros bute sur une quarantaine d'endroits hors de la zone des combats (`test_obstacles.gd`) : surtout des tombes, l'épave, le train et des rebords de moins de 60 cm.
 - **Objets** : cinq os de métier tombent par terre en image plate ; les cinq images de nourriture sont des dessins simples.
-- **Maëlle**, fin de la quête 1 : un clic droit pendant qu'elle marche n'a rien fait, une fois. Recliquer suffit.
+- **Maëlle**, fin de la quête 1 : un clic droit pendant qu'elle marche n'a rien fait, une fois.
 - **Carcasse du phare** : un modèle très lourd, vu de loin aussi.
 
 ## Priorités techniques
