@@ -83,6 +83,12 @@ func _tester_fichiers_lisibles() -> void:
 			illisibles.append(fichier)
 	_verifier(jsons.size() > 100 and illisibles.is_empty(),
 		"%d .json de scripts/bdd/data : chacun se lit et n'est pas vide %s" % [jsons.size(), illisibles])
+	var repetees := []
+	for fichier: String in jsons:
+		for cle: String in _cles_repetees(FileAccess.get_file_as_string(fichier)):
+			repetees.append("%s : %s" % [fichier, cle])
+	_verifier(_cles_repetees('{"a": {"b": 1}, "c": [{"b": "a:"}], "a": 2}') == ["a"] and repetees.is_empty(),
+		"aucune clé écrite deux fois au même endroit (la première serait oubliée sans rien dire) %s" % [repetees])
 	var marques := []
 	var vus := 0
 	for dossier: String in ["res://scripts", "res://scenes"]:
@@ -98,6 +104,27 @@ func _tester_fichiers_lisibles() -> void:
 					break
 	_verifier(vus > 1000 and marques.is_empty(),
 		"%d fichiers de scripts/ et scenes/ : aucune marque de conflit %s" % [vus, marques])
+
+
+# Les clés écrites deux fois dans le même objet : JSON garde la dernière et ne prévient pas.
+func _cles_repetees(texte: String) -> Array:
+	var motif := RegEx.create_from_string('"((?:[^"\\\\]|\\\\.)*)"(\\s*:)?|[{}]')
+	var ouverts: Array[Dictionary] = []
+	var trouvees := []
+	for m in motif.search_all(texte):
+		match m.get_string():
+			"{":
+				ouverts.append({})
+			"}":
+				ouverts.pop_back()
+			_:
+				if m.get_string(2) == "" or ouverts.is_empty():
+					continue  # une valeur
+				var cle := m.get_string(1)
+				if ouverts.back().has(cle):
+					trouvees.append(cle)
+				ouverts.back()[cle] = true
+	return trouvees
 
 
 # Tous les fichiers sous ce dossier, sous-dossiers compris.
