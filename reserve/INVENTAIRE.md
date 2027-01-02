@@ -144,3 +144,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/test_plateforme_lue_avant.gd`.
 - **Changements** : `reserve/changements/plateforme-lue-avant.patch` (67 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## lecture-d-avance-2
+- **Quoi** : sons et effets du combat lus d'avance.
+- **D'où** : `chantier-lecture-d-avance-2`, commit a0e9c363ee70f46976e365f3fd44e625a45f9030.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/chargements/combat.json`.
+- **Changements** : `reserve/changements/lecture-d-avance-2.patch` (335 lignes). À relire et reposer à la main, pas à appliquer tel quel.

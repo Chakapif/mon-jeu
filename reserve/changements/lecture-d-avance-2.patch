@@ -1,0 +1,335 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 0472dd985..114e2ab43 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -117,6 +117,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Aussi : barre d'objets (`Alt` + `1` à `6`), rachat chez les marchands, animations et sensation d'impact (`animations.json`), obstacles invisibles retirés, vent en vol, corps des boss gardés jusqu'à la fouille (`corps_boss.gd` ; durée de corps à 0 dans leurs données).
+ - Ambiance spatiale (nœud `Ambiance`, valeurs dans `ambiance.json`) : ciel, lumière, matières du sol et du château, et dôme violet entre quatre tours (`TourNord`, `TourEst`, `TourSud`, `TourOuest`). Le groupe `dome_magique` donne le dôme : `eteindre_pan("Nord")` et `rallumer_pan("Nord")`. Les matières sont partagées avec la carte de jeu : `ambiance_matieres.gd` les remet comme avant en quittant la carte.
+ - Ombres légères (carte d'essai, système `ombres_legeres`) : le soleil dessine ses ombres sur 2048 pixels au lieu de 4096 (`ambiance.json`, « ombres »), toujours jusqu'à 70 m. Les deux autres cartes gardent 4096.
++- Lecture d'avance (carte d'essai, système `lecture_d_avance`, `lecture_d_avance.gd`) : une fois la carte affichée, les bruitages et les fichiers de `scripts/chargements/combat.json` sont lus en tâche de fond, trois à la fois. Un sort, un ennemi ou un effet nouveau : relancer `outils/lister_combat.gd`.
+ - Reflets du ciel (`reflets_du_ciel`, carte d'essai seulement) : le métal reflète un dégradé fixe, calculé une seule fois ; l'eau et le Néant n'en reflètent rien. Coût : 0,16 ms par image. Réglages : `ciel.reflet` dans `ambiance.json`, provisoires (#252).
+ - Étoiles rondes (carte d'essai, système `etoiles_rondes`) : le ciel spatial dessine lui-même ses étoiles vives (`ambiance_ciel.gdshader`), sur une Voie lactée sans étoiles (`voie_lactee.webp`). Jeanzantest garde `etoiles.webp`.
+ - Des cascades tombent de trois îles dans le lac et la rivière.
+diff --git a/outils/lister_combat.gd b/outils/lister_combat.gd
+new file mode 100644
+index 000000000..ac04de77e
+--- /dev/null
++++ b/outils/lister_combat.gd
+@@ -0,0 +1,107 @@
++extends SceneTree
++## =============================================================================
++## lister_combat.gd — Écrit la liste des fichiers lus pour la première fois en combat
++## =============================================================================
++##   godot --headless --fixed-fps 60 --path . -s res://outils/lister_combat.gd
++## Pour scripts/lecture_d_avance.gd. Sur la carte d'essai, une fois la carte ouverte : chaque
++## sort du héros, avec chaque sorte d'arme, contre chaque sorte d'ennemi, jusqu'à sa mort et à
++## la fouille. À relancer quand des sorts, des ennemis ou des effets entrent dans le jeu.
++
++const SORTIE := "res://scripts/chargements/combat.json"
++const SORTES := ["glb", "gltf", "fbx", "obj", "webp", "png", "jpg", "exr", "svg", "res", "mesh", "scn", "tscn", "tres", "gdshader", "material"]
++const ARMES := ["epee", "hache", "dague", "baton", "arc", "arbalete"]
++const ENNEMIS := ["squelette_guerrier", "squelette_hache", "squelette_bretteur", "squelette_hache_bouclier",
++	"squelette_arbaletrier", "squelette_mage_feu", "squelette_mage_foudre", "squelette_chevalier", "squelette_golem",
++	"infernal", "gobelin_voleur"]
++const DALLE := Vector3(30, 0.1, 0)
++
++
++## Godot lui demande, pour chaque fichier, s'il sait le lire : il note, et répond non.
++class Oreille extends ResourceFormatLoader:
++	var vus := {}
++
++	func _recognize_path(chemin: String, _sorte: StringName) -> bool:
++		if chemin.begins_with("res://") and not chemin.begins_with("res://.godot/") and chemin.get_extension() in SORTES:
++			vus[chemin] = true
++		return false
++
++
++var _oreille := Oreille.new()
++var _heros: CharacterBody3D
++var _donnees: Node
++
++
++func _initialize() -> void:
++	_lister.call_deferred()
++
++
++func _lister() -> void:
++	seed(1)
++	root.get_node("Sauvegarde").actif = false
++	Catalogue.choisir_reglages("essai")
++	Catalogue.forcer_systeme("lecture_d_avance", false)  # sinon, il n'y aurait plus rien à voir
++	change_scene_to_file("res://scenes/essai.tscn")
++	for i in 900:
++		await process_frame
++		if current_scene != null and current_scene.is_node_ready() and i > 60:
++			break
++	await _images(300)
++	_donnees = root.get_node("Joueur")
++	_donnees.personnage.definir_niveau(60)
++	_donnees.personnage.invulnerable = true
++	_heros = current_scene.get_node("Player")
++	_heros.global_position = DALLE
++	await _images(30)
++	ResourceLoader.add_resource_format_loader(_oreille, true)
++	var sorts := _ids_des_sorts()
++	var rang := 0
++	for arme: String in ARMES:
++		_donnees.equiper("arme", arme)
++		await _images(10)
++		for sort: String in sorts:
++			var cible := _ennemi(ENNEMIS[rang % ENNEMIS.size()])
++			rang += 1
++			await _images(20)
++			_donnees.personnage.restaurer_tout()
++			var combat: Node = _heros.get_node("CombatJoueur")
++			combat._recharges.clear()
++			if combat.lancer(sort):
++				await _images(90)
++			if is_instance_valid(cible):
++				if cible.est_vivant():
++					cible.subir_degats(100000000)
++				await _images(40)
++				if is_instance_valid(cible) and cible.has_method("prendre_butin") and not cible.butin.is_empty():
++					cible.prendre_butin()
++				await _images(10)
++				if is_instance_valid(cible):
++					cible.queue_free()
++	ResourceLoader.remove_resource_format_loader(_oreille)
++	var fichiers := _oreille.vus.keys().filter(func(c: String) -> bool: return ResourceLoader.exists(c))
++	fichiers.sort()
++	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SORTIE.get_base_dir()))
++	var sortie := FileAccess.open(SORTIE, FileAccess.WRITE)
++	sortie.store_string(JSON.stringify({"_": "Écrit par outils/lister_combat.gd : ne pas modifier à la main.",
++		"fichiers": fichiers}, "\t") + "\n")
++	sortie.close()
++	print("LISTE : %d fichiers lus pour la première fois en combat, %d sorts essayés par arme" % [fichiers.size(), sorts.size()])
++	quit()
++
++
++func _ids_des_sorts() -> Array:
++	var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/capacites.json"))
++	var liste: Array = lu if lu is Array else lu.get("capacites", lu.values())
++	return liste.filter(func(c: Variant) -> bool: return c is Dictionary and c.has("id")).map(func(c: Dictionary) -> String: return c["id"])
++
++
++func _ennemi(id: String) -> CharacterBody3D:
++	var ennemi: CharacterBody3D = load("res://scripts/apparition.gd").creer(id)
++	ennemi.set_meta("poste_bulle", true)
++	ennemi.position = _heros.global_position + Vector3(0, 0.3, 6)
++	current_scene.add_child(ennemi)
++	return ennemi
++
++
++func _images(nombre: int) -> void:
++	for i in nombre:
++		await process_frame
+diff --git a/scripts/bdd/data/fiches_essais/lecture_d_avance.json b/scripts/bdd/data/fiches_essais/lecture_d_avance.json
+new file mode 100644
+index 000000000..d9883c033
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/lecture_d_avance.json
+@@ -0,0 +1,16 @@
++{
++	"id": "lecture_d_avance",
++	"nom": "Rien à lire en plein combat",
++	"description": "Les sons et les effets du combat sont lus sur le disque juste après l'ouverture de la carte, sans arrêter le jeu. Avant, il se figeait au premier coup porté et à la première mort.",
++	"ou": "Partout sur la carte d'essai.",
++	"lieu": null,
++	"commande": "/ennemis_appeler squelette_guerrier",
++	"comment": "Ouvrir la carte, attendre quelques secondes, puis « Y aller » : un squelette arrive. Le frapper et le tuer : le jeu ne doit pas se figer.",
++	"trace": "\\[disque\\] lus d'avance",
++	"reglages": [],
++	"etat": "jouable",
++	"issue": 130,
++	"passer_au_jeu": "Ajouter \"jeu\" à \"lecture_d_avance\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
++	"noeud": "",
++	"systeme": "lecture_d_avance"
++}
+diff --git a/scripts/lecture_d_avance.gd b/scripts/lecture_d_avance.gd
+new file mode 100644
+index 000000000..344a64ea9
+--- /dev/null
++++ b/scripts/lecture_d_avance.gd
+@@ -0,0 +1,95 @@
++extends Node
++## =============================================================================
++## lecture_d_avance.gd — Lire avant le combat ce que le combat lira
++## =============================================================================
++## Un son, une image, un effet est lu sur le disque la première fois qu'on en a besoin, et
++## tout le jeu l'attend : au premier coup porté, puis à la première mort. Ici, Godot les lit
++## dans d'autres fils (ResourceLoader.load_threaded_request), quelques-uns à la fois, une fois
++## la carte affichée. Le jeu les trouve ensuite en mémoire.
++##
++## Deux listes : tous les bruitages de sons.json, et scripts/chargements/combat.json, écrite
++## par outils/lister_combat.gd. Un fichier absent de la liste est lu comme avant ; un fichier
++## disparu est sauté.
++## Système « lecture_d_avance », posé par player.gd.
++
++const SYSTEME := "lecture_d_avance"
++const NOM := "LectureDAvance"
++const LISTE := "res://scripts/chargements/combat.json"
++const A_LA_FOIS := 3
++const HORS_BRUITAGES := ["Musique", "Ambiance"]  # longs, et déjà lus par leurs boucles
++
++## Gardés d'une carte à l'autre : relire les mêmes ne servirait à rien.
++static var _gardes := {}  # chemin -> Resource
++
++var _a_lire: PackedStringArray = []
++var _en_cours: PackedStringArray = []
++var _lus := 0
++var _debut := 0
++var _sons: Node
++
++
++static func poser(heros: Node) -> void:
++	if not Catalogue.systeme_actif(SYSTEME):
++		return
++	var lecture: Node = new()
++	lecture.name = NOM
++	heros.add_child(lecture)
++
++
++func _ready() -> void:
++	process_mode = PROCESS_MODE_ALWAYS
++	_sons = get_node_or_null("/root/Sons")
++	_a_lire = a_lire(_sons.evenements if _sons != null else {})
++
++
++## Ce qui reste à lire, sans doublon : les bruitages de [param evenements], puis la liste.
++static func a_lire(evenements: Dictionary) -> PackedStringArray:
++	var chemins := {}
++	for fiche: Dictionary in evenements.values():
++		if not fiche.get("bus", "") in HORS_BRUITAGES:
++			for chemin: String in fiche.get("fichiers", []):
++				chemins[chemin] = true
++	var liste: Variant = JSON.parse_string(FileAccess.get_file_as_string(LISTE)) if FileAccess.file_exists(LISTE) else null
++	if liste is Dictionary:
++		for chemin: String in liste["fichiers"]:
++			chemins[chemin] = true
++	return PackedStringArray(chemins.keys().filter(func(c: String) -> bool:
++		return not _gardes.has(c) and ResourceLoader.exists(c)))
++
++
++func _process(_delta: float) -> void:
++	# L'écran de chargement d'abord : ici, rien ne presse.
++	if _debut == 0:
++		if get_tree().get_first_node_in_group("prechauffage") != null:
++			return
++		_debut = Time.get_ticks_msec()
++	for chemin in _en_cours.duplicate():
++		var etat := ResourceLoader.load_threaded_get_status(chemin)
++		if etat == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
++			continue
++		_en_cours.remove_at(_en_cours.find(chemin))
++		if etat == ResourceLoader.THREAD_LOAD_LOADED:
++			_garder(chemin, ResourceLoader.load_threaded_get(chemin))
++	while _en_cours.size() < A_LA_FOIS and not _a_lire.is_empty():
++		var chemin := _a_lire[0]
++		_a_lire.remove_at(0)
++		if ResourceLoader.load_threaded_request(chemin) == OK:
++			_en_cours.append(chemin)
++	if _a_lire.is_empty() and _en_cours.is_empty():
++		get_node("/root/Debug").noter("disque", "lus d'avance, en tâche de fond : %d fichiers en %.1f s" % [
++			_lus, (Time.get_ticks_msec() - _debut) / 1000.0])
++		set_process(false)
++
++
++func _garder(chemin: String, fichier: Resource) -> void:
++	_gardes[chemin] = fichier
++	_lus += 1
++	if fichier is AudioStream and _sons != null:
++		_sons.enregistrer_flux(chemin, fichier)
++
++
++# La carte se ferme pendant une lecture : Godot veut qu'on la reprenne.
++func _exit_tree() -> void:
++	for chemin in _en_cours:
++		_gardes[chemin] = ResourceLoader.load_threaded_get(chemin)
++	_en_cours.clear()
+diff --git a/scripts/test_lecture_d_avance.gd b/scripts/test_lecture_d_avance.gd
+new file mode 100644
+index 000000000..db90879a0
+--- /dev/null
++++ b/scripts/test_lecture_d_avance.gd
+@@ -0,0 +1,81 @@
++extends SceneTree
++## =============================================================================
++## test_lecture_d_avance.gd — Au premier coup, plus rien à lire sur le disque
++## =============================================================================
++##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_lecture_d_avance.gd
++## Sur la carte d'essai, une fois la lecture d'avance finie : le premier coup et la première
++## mort ne lisent aucun son ni aucune image. Éteinte sur les autres cartes.
++
++const Cartes := preload("res://scripts/cartes.gd")
++const Lecture := preload("res://scripts/lecture_d_avance.gd")
++
++
++## Godot lui demande, pour chaque fichier, s'il sait le lire : il note, et répond non.
++class Oreille extends ResourceFormatLoader:
++	var vus: Array[String] = []
++
++	func _recognize_path(chemin: String, _sorte: StringName) -> bool:
++		if OS.get_thread_caller_id() == OS.get_main_thread_id() and chemin.begins_with("res://") and not chemin in vus:
++			vus.append(chemin)
++		return false
++
++
++var _echecs := 0
++
++
++func _initialize() -> void:
++	_lancer.call_deferred()
++
++
++func _verifier(condition: bool, texte: String) -> void:
++	print(("[OK]    " if condition else "[ECHEC] ") + texte)
++	if not condition:
++		_echecs += 1
++
++
++func _lancer() -> void:
++	print("=== Lire d'avance ===")
++	root.get_node("Sauvegarde").actif = false
++	for carte: String in ["jeu", "jeanzantest", "essai"]:
++		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
++		change_scene_to_file(Cartes.CARTES[carte]["scene"])
++		while current_scene == null or current_scene.scene_file_path != Cartes.CARTES[carte]["scene"]:
++			await process_frame
++		await _images(10)
++		var pose: bool = current_scene.get_node("Player").has_node(Lecture.NOM)
++		_verifier(pose == (carte == "essai"), "carte « %s » : %s" % [carte, "allumée" if pose else "éteinte"])
++	var lecture: Node = current_scene.get_node("Player").get_node(Lecture.NOM)
++	var debut := Time.get_ticks_msec()
++	while lecture.is_processing() and Time.get_ticks_msec() - debut < 60000:
++		await process_frame
++	_verifier(not lecture.is_processing() and lecture._lus > 50, "%d fichiers lus en tâche de fond en %.1f s" % [
++		lecture._lus, (Time.get_ticks_msec() - debut) / 1000.0])
++	_verifier(Lecture.a_lire(root.get_node("Sons").evenements).is_empty(), "rien ne reste à lire")
++	await _premier_coup()
++	print("=== %d échec(s) ===" % _echecs)
++	quit(1 if _echecs > 0 else 0)
++
++
++func _premier_coup() -> void:
++	var heros: CharacterBody3D = current_scene.get_node("Player")
++	heros.global_position = Vector3(30, 0.1, 0)
++	root.get_node("Joueur").personnage.invulnerable = true
++	var ennemi: Node3D = load("res://scripts/apparition.gd").creer("squelette_guerrier")
++	ennemi.set_meta("poste_bulle", true)
++	ennemi.position = heros.global_position + Vector3(0, 0.3, 3)
++	current_scene.add_child(ennemi)
++	await _images(30)
++	var oreille := Oreille.new()
++	ResourceLoader.add_resource_format_loader(oreille, true)
++	ennemi.subir_degats(1)
++	await _images(30)
++	ennemi.subir_degats(100000000)
++	await _images(60)
++	ResourceLoader.remove_resource_format_loader(oreille)
++	var lus := oreille.vus.filter(func(c: String) -> bool: return not c.get_extension() in ["gd", "json"])
++	_verifier(lus.is_empty(), "premier coup, puis première mort : %d fichier(s) lu(s) %s" % [lus.size(), lus])
++
++
++func _images(nombre: int) -> void:
++	for i in nombre:
++		await process_frame
