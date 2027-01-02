@@ -332,20 +332,26 @@ func _afficher() -> void:
 	panneau.theme_type_variation = &"Fenetre"
 
 
+## La place vide d'un mort (histoire/place_d_un_mort.gd) : ce qu'on y lit, et le bouton de son
+## métier s'il s'ouvre encore là. [param metiers] comme dans histoire.gd, reprise() ; [] : rien.
+func ouvrir_une_place(place: Node3D, son_nom: String, phrase: String, metiers: Array) -> void:
+	_ouvrir_la_reprise(place, {"nom": son_nom, "texte": phrase, "metiers": metiers})
+
+
 # Le mort avait un métier, celui-ci le fait à sa place : il dit sa phrase, et deux boutons
 # mènent à son métier à lui et à celui du mort (ou un seul, s'il n'en avait pas).
 func _ouvrir_la_reprise(pnj: Node3D, reprise: Dictionary) -> void:
 	_signaler_dialogue(false)
 	_interlocuteur = pnj
 	_signaler_dialogue(true)
-	if _joueur() != null:
+	if _joueur() != null and pnj.has_method("tourner_vers"):
 		pnj.tourner_vers(_joueur().global_position)
 	_reprise = reprise["metiers"]
-	nom.text = _donnees(pnj).get("nom", "?")
+	nom.text = reprise["nom"] if reprise.has("nom") else _donnees(pnj).get("nom", "?")
 	texte.text = reprise["texte"]
 	texte.remove_theme_color_override("font_color")
-	bouton_accepter.text = _reprise[0][0]
-	bouton_accepter.visible = true
+	bouton_accepter.text = _reprise[0][0] if not _reprise.is_empty() else ""
+	bouton_accepter.visible = not _reprise.is_empty()
 	bouton_refuser.text = _reprise[1][0] if _reprise.size() > 1 else ""
 	bouton_refuser.visible = _reprise.size() > 1
 	bouton_rendre.visible = false
