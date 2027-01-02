@@ -316,9 +316,12 @@ func _chercher(quoi: Variant, ou: String, trouvees: Dictionary, profondeur: int)
 					_chercher(un, ou + "[]", trouvees, profondeur + 1)
 		TYPE_DICTIONARY:
 			if profondeur < 3 and quoi.size() < 2000:
-				for cle: Variant in quoi:
+				# Par listes : parcourir un dictionnaire dont deux clés sont des nœuds libérés, passés par la même adresse,
+				# tourne sans fin (Godot les prend l'une pour l'autre, et repart de la première).
+				for cle: Variant in quoi.keys():
 					_chercher(cle, ou + "{clé}", trouvees, profondeur + 1)
-					_chercher(quoi[cle], ou + "{}", trouvees, profondeur + 1)
+				for valeur: Variant in quoi.values():
+					_chercher(valeur, ou + "{}", trouvees, profondeur + 1)
 
 
 # --- La photo de la carte ---------------------------------------------------------------
