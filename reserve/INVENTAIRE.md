@@ -213,3 +213,11 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-iles-cascades`.
 - **Étapes du travail** : feat: cascades qui tombent des iles dans le lac, avec ecume et brume ; refactor: mecanisme des iles commun, disposition du lac dans sa scene; outil de mesure ; refactor: les iles volantes vont dans la carte d'essai, main.tscn reste intacte ; feat: le tremplin se pose au sommet des iles quand sa scene existe ; test: parcours, chutes, lac, camera et chemins des iles volantes ; fix: un squelette rentre quand le joueur est perche hors d'atteinte ; feat: iles volantes autour du lac, reliees par des ponts et un seul escalier.
+
+## nourriture-loup
+- **Quoi** : le loup se nourrit et mord plus fort.
+- **D'où** : `chantier-nourriture-loup`, commit b294f5b07ba2fb38b9bca84101f206e4f8bcd012.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/nourriture-loup.patch` (13 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-nourriture-loup`.
+- **Étapes du travail** : Nourriture : le loup sauvé se nourrit, mord plus fort nourri et moins fort affamé.

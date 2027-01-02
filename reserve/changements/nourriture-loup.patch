@@ -1,0 +1,13 @@
+diff --git a/scripts/bdd/data/loup.json b/scripts/bdd/data/loup.json
+index 290c9fdb4..e5670386a 100644
+--- a/scripts/bdd/data/loup.json
++++ b/scripts/bdd/data/loup.json
+@@ -31,6 +31,8 @@
+ 		"retient_s": 2.5,
+ 		"retient_recharge_s": 9.0
+ 	},
++	"_repas": "Le nourrir (loup.gd, système « nourriture »), CHOIX PROVISOIRES : une portion de nourriture du sac (clic droit ou F quand il a faim) remet sa vie au plein ; nourri, il mord « morsure_nourri » fois plus fort pendant « nourri_s » secondes. « faim_apres_s » après son dernier repas (ou après son sauvetage), il a faim : il mord « morsure_affame » fois moins fort, et un signe (« signe ») flotte au-dessus de lui, jusqu'au prochain repas. Entre les deux, sa morsure est l'ordinaire.",
++	"repas": {"nourri_s": 600.0, "faim_apres_s": 600.0, "morsure_nourri": 1.5, "morsure_affame": 0.6, "signe": "a faim", "couleur_signe": "e0a050"},
+ 	"vie": {
+ 		"coups_avant_de_tomber": 7,
+ 		"portee_des_coups_m": 2.4,
