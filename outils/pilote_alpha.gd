@@ -7126,6 +7126,13 @@ func _est_en_chemin(etape: Dictionary) -> bool:
 func _chose_en_chemin(der, etape: Dictionary, cle: String) -> String:
 	var regle: Dictionary = etape.get("en_chemin", {})
 	var lieu: Array = etape.get("lieu", [])
+	# « Ton sac est plein. Fais une place. » (en_chemin.gd, 060982) : ce que l'étape donne attend des cases.
+	var dons: Dictionary = regle.get("donne", {})
+	for fois in dons.size():
+		if not dons.keys().any(func(c: String) -> bool: return not _joueur_commun.inventaire.peut_recevoir(c, int(dons[c]))):
+			break
+		if not await _jeter_une_pile():
+			break
 	if lieu.size() >= 3 and _traversee != "":
 		# Où la fiche le dit (son journal le dit au joueur) : il y marche ; ceux qui gardent la
 		# place, il les bat ; une bête à terre (loup_de_la_carte.gd), il va à côté (F ensuite).
