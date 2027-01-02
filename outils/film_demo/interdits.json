@@ -1,0 +1,11 @@
+{
+	"_": "Ce que la vidéo ne montre jamais (garde.gd). textes : expressions régulières, majuscules ou non. fenetres : la fin du chemin du script.",
+	"textes": [
+		"(res|user|file|https?)://", "[a-z]:\\\\", "/(home|mnt|tmp|users)/", "\\.(gd|json|tscn|glb|ogg|cfg)\\b",
+		"script error", "\\berror\\b", "\\berreur\\b", "<null>", "\\bnil\\b", "invalid call", "\\bnan\\b",
+		"\\bsauron\\b", "\\bmordor\\b", "\\bgandalf\\b", "\\bskyrim\\b", "\\bzelda\\b", "\\bwarcraft\\b",
+		"\\bF1\\b", "à tester", "(^|\\n)essai\\b", "essais? \\(F", "à ranger dans la barre", "carte d'essai", "\\bimmortel", "\\bfps\\b", "images/s", "\\bdebug\\b",
+		"^/[a-z_]+", "\\btodo\\b", "placeholder", "provisoire"
+	],
+	"fenetres": ["panneau_essais.gd", "panneau_f1.gd", "liste_a_tester.gd", "terminal_test.gd", "onglets_f1.gd", "decouverte_fenetres.gd", "panneau_chauffe.gd", "fenetre_quel_bruit.gd"]
+}
