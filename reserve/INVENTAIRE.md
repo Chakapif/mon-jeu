@@ -206,3 +206,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Changements** : `reserve/changements/tremplin-idees-2.patch` (23 lignes). À relire et reposer à la main, pas à appliquer tel quel.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-tremplin-idees-2`.
 - **Étapes du travail** : Tremplins à choisir : réglages mesurés de la catapulte et du trébuchet ; Tremplins à choisir : roche du geyser, sac du trébuchet à taille d'homme ; Tremplin des îles : catapulte plus claire, trébuchet écarté du pin ; Tremplin des îles : la catapulte et le trébuchet trouvés, armés et posés (à choisir, modèles pas encore au dépôt) ; Tremplin des îles : un geyser entre des rochers numérisés (Poly Haven, CC0), à choisir ; Tremplin des îles : trois autres dessins à choisir (faille, trébuchet, main du géant), le jeu garde les mâts.
+
+## iles-cascades
+- **Quoi** : cascades qui tombent des îles.
+- **D'où** : `chantier-iles-cascades`, commit 650213b6cd075717143220d9fae34f9a8cd9d430.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-iles-cascades`.
+- **Étapes du travail** : feat: cascades qui tombent des iles dans le lac, avec ecume et brume ; refactor: mecanisme des iles commun, disposition du lac dans sa scene; outil de mesure ; refactor: les iles volantes vont dans la carte d'essai, main.tscn reste intacte ; feat: le tremplin se pose au sommet des iles quand sa scene existe ; test: parcours, chutes, lac, camera et chemins des iles volantes ; fix: un squelette rentre quand le joueur est perche hors d'atteinte ; feat: iles volantes autour du lac, reliees par des ponts et un seul escalier.
