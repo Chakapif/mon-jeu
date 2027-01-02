@@ -157,3 +157,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-poseur-3-bucher`, commit 0962f1cfeb93eaa295bfa5b7e9954b1c543148ae.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scenes/lieux/bucher_funeraire.tscn`, `scripts/bdd/data/bucher_funeraire.json`, `scripts/lieux/bucher_funeraire.gd`.
+
+## poseur-4-etal-brule
+- **Quoi** : matière de bois brûlé pour les étals.
+- **D'où** : `chantier-poseur-4-etal-brule`, commit fe8066ce5abfcc84ac81aff3237982060be2b71c.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/poseur-4-etal-brule.patch` (146 lignes). À relire et reposer à la main, pas à appliquer tel quel.
