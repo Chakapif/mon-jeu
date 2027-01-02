@@ -66,3 +66,12 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Fichiers** : `scripts/README_themes.md`, `scripts/bdd/data/themes.json`, `themes/bois.tres`, `themes/pierre.tres`, `themes/sobre.tres`.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-themes`.
 - **Étapes du travail** : interface: regenere les trois themes (info-bulles foncees, barres de defilement, reputation) ; interface: les themes habillent le sac, la boutique, la reputation et le cadre de cible ; test: les styles de hud.tscn ne masquent pas les themes ; tests et notes des themes d'interface ; interface: trois themes d'habillage et bouton sous la minimap pour en changer.
+
+## tornades-colonnes
+- **Quoi** : Vorndrak : des tornades en colonne qui portent le héros, et des souffles chauds.
+- **D'où** : `chantier-tornades-colonnes`, commit f2111c7bfae7282324ad8427915cf763961a3b7b.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `scripts/bdd/data/tornades.json`.
+- **Changements** : `reserve/changements/tornades-colonnes.patch` (77 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-tornades-colonnes`.
+- **Étapes du travail** : Tornades en colonne : pas fini : photos avant et après à lire et à faire juger, duel de l'histoire à rejouer ; Photos des tornades en vol : rien n'est dessiné entre deux vues ; Photos des tornades en vol : un type à donner ; Tornades : une colonne pleine et sombre qui tourne, du sol jusqu'en haut, vue de loin le jour comme la nuit ; Photos des tornades vues du héros en vol, de jour et de nuit, et leur coût ; test_duel_dragons : un nom de variable déjà pris ; Inventaire : Vorndrak avec les tornades, un essai à trancher ; test_duel_dragons : mort à plus de 80 m du sol ne se lit plus « 0 m de haut » ; À tester : quoi faire et regarder avec les tornades ; Tornades : la force des coups en vol ne change que dans leur essai, le duel de l'histoire garde la sienne ; Tornades : elles portent jusqu'à 150 m, sous la couche où le héros se posait sans pouvoir repartir ; on les voit monter jusqu'à 220 m ; Tornades : posé haut (île, sommet), il saute et la voile s'ouvre en tombant ; le pilote saute vers une tornade au lieu de rester sur place ; test_duel_dragons : l'essai des tornades se juge à l'instant où il s'arrête, avant que la mana remonte.

@@ -1,0 +1,77 @@
+diff --git a/outils/inventaire_release/inventaire.json b/outils/inventaire_release/inventaire.json
+index e9206b8c8..fda5a7cec 100644
+--- a/outils/inventaire_release/inventaire.json
++++ b/outils/inventaire_release/inventaire.json
+@@ -65,6 +65,7 @@
+ 		{"genre": "boss", "id": "garlon", "nom": "Garlon, dans sa clairière", "acces": "quete:12", "couvre": [], "quete": 12, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "dragon_boss", "nom": "Cethiel", "acces": "quete:13", "couvre": ["pnj:dragon_boss", "systeme:cethiel_resculpte", "systeme:dragon_nomme", "systeme:dragon_toujours_ciblable", "systeme:effets_dragons", "systeme:souffle_gueule", "systeme:runes_a_parer", "systeme:runes_boss", "systeme:flammes_legeres"], "quete": 13, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "vorndrak", "nom": "Vorndrak, en plein ciel", "acces": "quete:14", "couvre": ["systeme:corps_vorndrak", "systeme:vol_combat_vif"], "quete": 14, "etat": "dans l'histoire", "etape": ""},
++		{"genre": "boss", "id": "vorndrak_tornades", "nom": "Vorndrak, avec les tornades", "acces": "", "comment": "Un essai, à trancher : À tester, « Vorndrak, avec les tornades ». L'histoire garde le duel en vol sans elles.", "couvre": ["systeme:tornades_vorndrak"], "quete": "", "etat": "outil d'essai", "etape": ""},
+ 		{"genre": "boss", "id": "duel_dragons", "nom": "Cethiel et Vorndrak ensemble", "acces": "hasard", "comment": "L'horloge du monde, toutes les heures environ.", "couvre": ["systeme:duel_dragons"], "quete": "", "etat": "à mettre dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "gardiens_iles", "nom": "Les gardiens des îles (la tisseuse, le fléau, le cerf, la brute, le passeur, l'ossuaire ; l'ogre, le yéti, l'élémentaire, le géant)", "acces": "quete:16", "couvre": ["pnj:gardien_ogre", "pnj:gardien_yeti", "pnj:gardien_elementaire", "pnj:gardien_geant", "systeme:gardiens_iles", "systeme:gardiens_realistes", "gardien:gardien_tisseuse", "gardien:gardien_fleau", "gardien:gardien_cerf", "gardien:gardien_brute", "gardien:gardien_passeur", "gardien:gardien_ossuaire"], "quete": 16, "etat": "dans l'histoire", "etape": ""},
+ 		{"genre": "boss", "id": "griffon", "nom": "Le Griffon (monde de l'air)", "acces": "quete:16", "couvre": [], "quete": 16, "etat": "dans l'histoire", "etape": ""},
+diff --git a/scripts/bdd/data/a_tester.json b/scripts/bdd/data/a_tester.json
+index c1105e986..e440a3f0f 100644
+--- a/scripts/bdd/data/a_tester.json
++++ b/scripts/bdd/data/a_tester.json
+@@ -381,6 +381,12 @@
+ 					"commande": "/dragons vol",
+ 					"trace": "\\[duel\\] Vorndrak est mort en l'air"
+ 				},
++				{
++					"id": "vorndrak_tornades",
++					"texte": "Vorndrak, avec les tornades",
++					"commande": "/dragons tornades",
++					"trace": "\\[duel\\] essai des tornades fini"
++				},
+ 				{
+ 					"id": "garm",
+ 					"fiche": "essai_garm",
+diff --git a/scripts/bdd/data/a_tester_details.json b/scripts/bdd/data/a_tester_details.json
+index 7549da055..ee3f1b21c 100644
+--- a/scripts/bdd/data/a_tester_details.json
++++ b/scripts/bdd/data/a_tester_details.json
+@@ -51,6 +51,7 @@
+ 		"sauron_ombre": {"faire": "Ton ombre sort et se bat contre toi ; morte, une autre revient.", "regarder": "Comprend-on que c'est ton ombre, et comment la battre ?"},
+ 		"sauron_regard": {"faire": "Son œil s'ouvre, le gong sonne : tourne-lui le dos à temps.", "regarder": "Qui ne le regarde plus ne perd rien ; qui le regarde perd le sol qu'il voit."},
+ 		"sauron": {"faire": "Passe le portail du sorcier. Ici, la mort compte.", "regarder": "L'arrivée devant lui."},
++		"vorndrak_tornades": {"faire": "Plane autour de Vorndrak, frappe-le au passage, remonte dans une tornade.", "regarder": "Les tornades se voient-elles de loin ? Sait-on où remonter ?"},
+ 		"dragons": {"faire": "Fais charger Cethiel dans un rocher : sa roche s'ouvre.", "regarder": "Le combat à deux est-il lisible ?"},
+ 		"infernaux": {"faire": "Abats le gardien, puis le voleur tout près de Cethiel.", "regarder": "Comprends-tu le rôle de chacun ?"},
+ 		"runes": {"faire": "Bouclier ou dash au moment où l'or cesse de clignoter.", "regarder": "Le moment est-il juste ?"},
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index 24fbbbfac..5031b5968 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -42,6 +42,7 @@
+ 	"duel_dragons": true,
+ 	"runes_boss": true,
+ 	"eau_qui_bout": true,
++	"tornades_vorndrak": true,
+ 	"lac_deserte": true,
+ 	"runes_a_parer": true,
+ 	"vie_selon_niveau": true,
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index 48ef390c3..df6542e2c 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -55,6 +55,7 @@
+ 	"runes_boss": false,
+ 	"dragonnets": false,
+ 	"eau_qui_bout": false,
++	"tornades_vorndrak": false,
+ 	"lac_deserte": false,
+ 	"runes_a_parer": false,
+ 	"vie_selon_niveau": false,
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index f1cb7e963..a36ce954e 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -16,6 +16,7 @@
+ 	"runes_boss": ["essai"],
+ 	"dragonnets": ["essai"],
+ 	"eau_qui_bout": ["essai"],
++	"tornades_vorndrak": ["essai"],
+ 	"lac_deserte": ["essai"],
+ 	"runes_a_parer": ["essai"],
+ 	"equipement_de_reference": ["essai"],
