@@ -50,3 +50,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : non, son auteur le dit.
 - **Fichiers** : `reserve/autres-versions/chantier-siege-renforts-2/scripts/grand_siege/archer.gd`, `reserve/autres-versions/chantier-siege-renforts-2/scripts/grand_siege/flot.gd`, `reserve/autres-versions/chantier-siege-renforts-2/scripts/grand_siege/soldat_simple.gdshader`, `reserve/autres-versions/chantier-siege-renforts-2/scripts/test_flot_du_siege.gd`, `scripts/test_herse_retient.gd`, `scripts/test_soldats_du_siege.gd`.
 - **Changements** : `reserve/changements/siege-renforts-2.patch` (1777 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## siege-seigneur-2
+- **Quoi** : siège : le seigneur des morts en trois moments ; des coups ne comptent plus, à corriger d'abord.
+- **D'où** : `chantier-siege-seigneur-2`, commit aa65822d62885d4fe0ede4cdeb7c076c3c5f108e.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `scripts/grand_siege/seigneur.gd`, `scripts/test_seigneur_du_siege.gd`.
+- **Changements** : `reserve/changements/siege-seigneur-2.patch` (76 lignes). À relire et reposer à la main, pas à appliquer tel quel.
