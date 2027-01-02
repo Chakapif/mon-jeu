@@ -122,3 +122,10 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **D'où** : `chantier-banc-image`, commit b2660fca8f2c48b4048f74c386935db7bf5dbec2.
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `outils/banc/banc_image.gd`, `outils/banc/banc_windows.sh`, `outils/banc/charge.ps1`, `outils/banc/essai_serveur.sh`.
+
+## tests-efficaces
+- **Quoi** : lancer les essais par groupes.
+- **D'où** : `chantier-tests-efficaces`, commit 6518f9034d8e992689e7b6cdc7c73bf7408a54f8.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `outils/tests_groupes/arbre.gd`, `outils/tests_groupes/essai_casse_bloque.gd`, `outils/tests_groupes/essai_casse_echec.gd`, `outils/tests_groupes/essai_casse_erreur.gd`, `outils/tests_groupes/essai_casse_tombe.gd`, `outils/tests_groupes/essai_nomme_un_singleton.gd`, `outils/tests_groupes/essai_propre.gd`, `outils/tests_groupes/essai_salir.gd`, `outils/tests_groupes/grouper.py`, `outils/tests_groupes/lanceur.gd`, `outils/tests_groupes/pilote.gd`, `outils/tests_groupes/sonde.gd`.
+- **Pas repris** : `outils/tests_groupes/liste.txt (écarté au contrôle)`, `outils/tests_groupes/preuve.txt (écarté au contrôle)`.
