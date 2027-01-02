@@ -13,6 +13,26 @@ Pas fait :
 - [ ] Le démon laisse 500 à 900 pièces de cuivre (5 à 9 d'argent), comme Cethiel. La bourse que propose le nain, elle, en vaut 25 d'argent.
 - [ ] Le son de mort d'un gobelin est encore un bruit d'os.
 
+## Fluidité (30/12)
+
+Les deux cartes mesurées en même temps, en 1920 par 1080 sans limite d'images, avec 5 à 7 autres Godot à côté : seul l'écart entre les deux compte.
+Images par seconde en moyenne, les mines puis Jeanzantest :
+
+| Scène | Mines | Jeanzantest |
+|---|---|---|
+| Vide | 298 | 249 |
+| 36 ennemis au tombeau, ou autour du héros à Jeanzantest | 126 | 97 |
+| 72, pareil | 73 | 49 |
+| 72 collés au héros | 60 | 48 |
+| 72 qui poursuivent un héros qui court | 31 | 7 |
+| 72 en marche vers la porte | 60 | 8 |
+
+La mine n'est donc pas plus lente, et rien n'a été changé.
+Ce qui coûte, avec 72 gobelins : leurs calculs, environ 11 ms sur les 13 d'un pas de physique. Les torches et leurs flammes coûtent moins d'une milliseconde, les ombres rien (il n'y en a pas), les chemins une demi-milliseconde au plus.
+
+- [ ] Le meilleur gain possible, à décider : allumer ici « ennemis_debout », réservé à la carte d'essai (`systemes_reserves.json`). Essayé sans le garder : le pas passe de 12 à 8 ms avec la foule sur le tombeau, 81 images par seconde au lieu de 37 à 52 dans la même minute.
+- [ ] Les manches 9 et 10 entières, avec trolls, grand troll et sorts, et la deuxième phase du démon : pas mesurées.
+
 # Les fondations
 
 Contrôle léger déjà fait : le projet s'importe sans erreur de script, la carte s'ouvre, le héros marche du tombeau à la galerie du nord, la manche 3 casse la herse et abîme le tombeau (`test_mines`).

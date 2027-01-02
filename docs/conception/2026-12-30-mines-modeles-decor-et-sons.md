@@ -1,8 +1,8 @@
-# Les mines : le décor et les sons, prêts à poser
+# Les mines : le décor et les sons
 
 Les choix de la personne, mis en forme le 30 décembre 2026.
-**Rien n'est branché dans le jeu.** Le branchement vient après l'assemblage de la première version.
-Personne n'a encore écouté ces sons ni vu ces pièces dans Godot : ce qui reste à regarder est dans [`TODO/mines-modeles-a-verifier-decor-et-sons.md`](../../TODO/mines-modeles-a-verifier-decor-et-sons.md).
+**Tout est posé dans la carte des mines**, sauf ce qui est dit dans « Ce qui manque ».
+Personne n'a encore écouté ces sons : ce qui reste à regarder et à écouter est dans [`TODO/mines-modeles-a-verifier-decor-et-sons.md`](../../TODO/mines-modeles-a-verifier-decor-et-sons.md).
 
 ## Où c'est
 
@@ -14,6 +14,26 @@ Personne n'a encore écouté ces sons ni vu ces pièces dans Godot : ce qui rest
 | Musique du démon | `assets/musiques/mines/` |
 | Le petit script des feux | `scripts/mines/decor/feu.gd` |
 | Les outils qui ont tout fabriqué | `outils/mines_decor/` |
+
+## Où c'est posé
+
+| Quoi | Où dans la carte | Script |
+|---|---|---|
+| Cercueil, plaque vers la porte, marteau dessus | le tombeau (0, 28) | `scripts/mines/lieu_tombeau.gd` |
+| Six piliers bleu et or de 13 m, quatre niches, autel, urnes, bougies, tapis, deux braseros en cage | la salle du tombeau | le même |
+| Six piliers bleu et or de 26 m, le long de l'allée ; six colonnes antiques, derrière | la grande salle | `scripts/mines/lieu_salle.gd` |
+| Deux gardiens et deux grandes vasques | de part et d'autre de la porte, dehors | le même |
+| Le cadre de la porte, sur les deux faces du mur | (0, 0) | le même |
+| Les deux battants : fermer, ouvrir, enfoncer, casser | (0, 0) | `scripts/mines/lieu_porte.gd` |
+| Arches des galeries et du boyau, pierres à runes, rochers | les murs de la grande salle | `scripts/mines/lieu_salle.gd` |
+| Pont du vide, vasques, braseros en coupe | la galerie du nord | `scripts/mines/lieu_galeries.gd` |
+| Cadres, longs rails, un wagonnet de chaque sorte, tonneaux, jarres, outils, os, gravats | la galerie de l'est | le même |
+| Quel fichier pour quel son | les mines seulement | `scripts/bdd/data/mondes/mines/sons_mines.json` |
+| Caverne, gouttes, foule, cris, musique du démon | partout | `scripts/mines/lieu_sons.gd` |
+
+- **La porte garde les règles de la herse** : seuls les ennemis s'y heurtent, elle tient aussi longtemps, le troll la casse d'un coup. Les battants ne sont qu'un dessin.
+- **L'arche du nord est posée sur deux piles de 7 m** : le démon à venir a des ailes de 14,1 m à la marche. Rien au-dessous de 15 m sur son chemin, et `test_mines_lieu` le contrôle.
+- **Une carte peut avoir ses sons** : un fichier `sons.json` ou `sons_*.json` dans son dossier remplace les communs, un par un (`scripts/sons.gd`). Les autres cartes n'en ont pas, rien n'y change.
 
 ## Les règles de pose
 
@@ -163,7 +183,9 @@ Musique : `assets/musiques/mines/demon_boucle.ogg`, 2 min 04. C'est exactement 8
 
 ## Ce qui manque
 
-- La colonne de droite « Remplace » est une proposition : rien n'est branché.
+- Pas posés, faute de place prévue : la salle des rois entière, les marches du tombeau, le petit pilier, la petite arche, le petit pont, la barrière, les rails courbes et en pente. La salle des rois ferait un nouveau passage : à décider avec la personne.
+- Pas branchés : `tambour_geant_boucle`, `tambours_loin_boucle` et `fouet_tournoie`.
+- Le gardien fait 6 m. Les statues de blocs en faisaient 9.
 - Le démon de feu, les gobelins, le troll et le nain sont faits par d'autres.
 - Le démon : pas de bruit de pas ni de cri de mort choisi. `demon_rugissement_long` peut servir de cri de mort.
 - Le jeu n'a pas d'écran de crédits (`TODO.md`, « Écran de crédits »). Les auteurs en CC-BY sont dans `assets/CREDITS.md`, `assets/mines/decor/CREDITS.md` et les `License.txt`. **Avant de distribuer le jeu, il faudra les citer dedans.**

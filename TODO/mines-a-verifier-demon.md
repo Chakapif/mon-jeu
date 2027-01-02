@@ -18,7 +18,7 @@ La vraie dixième manche aussi : les derniers gobelins s'enfuient, il vient, la 
 
 - [ ] `test_vagues_chateau` : rien n'a changé pour Jeanzantest. `test_infernal` est déjà vert ici.
 - [ ] La chute du tombeau pendant le combat finit bien la partie.
-- [ ] Fluidité, surtout en deuxième phase, avec la fenêtre en grand. Relevé pendant les photos seulement, en 1280 par 720 : 88 images par seconde au plus bas.
+- [ ] Fluidité, surtout en deuxième phase, avec la fenêtre en grand. Mesurée le 30/12 en 1920 par 1080, première phase, sans se battre : de 232 à 304 images par seconde. La deuxième phase reste à mesurer.
 
 ## Plus tard
 

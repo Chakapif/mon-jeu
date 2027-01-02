@@ -84,15 +84,17 @@ func tambours_battent() -> bool:
 	return _tambours
 
 
-# D'abord tout près et très fort, avec la poussière qui tombe du noir. Ensuite au loin, par
-# une galerie puis l'autre : plus il y en a sur le tombeau, moins ils respirent.
+# D'abord une longue annonce, tout près et très fort, avec la poussière qui tombe du noir en
+# rythme. Ensuite coup par coup, au loin, par une galerie puis l'autre : plus il y en a sur
+# le tombeau, moins ils respirent.
 func _battre() -> void:
 	var fiche: Dictionary = Assaut.reglages()["tambours"]
 	var rythme: Array = fiche["entre_coups_s"]
 	var temps := _battus % rythme.size()
 	var sons := get_node("/root/Sons")
 	if _battus < int(fiche["coups_d_annonce"]):
-		sons.jouer("tambour_annonce")
+		if _battus == 0:
+			sons.jouer("tambour_annonce")
 		if temps == 0:
 			Poussiere.souffler(get_parent(), _heros.global_position + Vector3.UP * 7.0, Vector3(7.0, 0.5, 7.0), 14, 1.1,
 				Vector3.DOWN * 2.0)

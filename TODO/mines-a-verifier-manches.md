@@ -23,5 +23,5 @@
 - [ ] Jeanzantest ne change pas : `vagues_chateau`, `assaut`, `ecran_bilan`, `jeanzantest`, `quitter_la_vague`, `partie_neuve`, `plaisirs`, `combat_du_lac`, `herse`, `brute`, `tireurs_de_vague`.
 - [ ] Carte d'essai, écran de récompense de Maëlle : `quete_en_jeu`, `styles`.
 - [ ] `sons` : trois évènements ajoutés dans `sons.json`.
-- [ ] Fluidité avec 72 gobelins autour du tombeau.
+- [x] Fluidité avec 72 gobelins autour du tombeau : mesurée le 30/12, voir « Fluidité » dans `mines-a-verifier.md`.
 - [ ] Une partie quittée en pleine manche, puis rouverte : la foule reprend ses places, les tambours reprennent.

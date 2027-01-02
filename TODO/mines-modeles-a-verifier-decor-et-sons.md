@@ -1,7 +1,7 @@
 # Les mines, décor et sons : à vérifier
 
-Tout a été contrôlé sans fenêtre : ça se charge, c'est à la bonne taille, solide où il faut.
-Des images ont été faites avec Blender, mais **aucune avec Godot**, et **personne n'a écouté les sons**.
+Tout est posé dans la carte. Des images ont été faites avec Godot, sur un bureau à part.
+**Personne n'a joué avec, et personne n'a écouté les sons.**
 La note : [`docs/conception/2026-12-30-mines-modeles-decor-et-sons.md`](../docs/conception/2026-12-30-mines-modeles-decor-et-sons.md).
 
 ## À regarder dans Godot
@@ -9,19 +9,21 @@ La note : [`docs/conception/2026-12-30-mines-modeles-decor-et-sons.md`](../docs/
 - [ ] Les couleurs dans le noir de la mine : le bleu et l'or de la crypte, l'arche, la porte. Trop sombres, trop vifs ?
 - [ ] Le bois et la rouille des wagonnets et des rails : le rouge est-il assez adouci ?
 - [ ] La lueur de la pierre dressée, de près et de loin, avec le brouillard.
-- [ ] Les braseros : la flamme sort-elle bien de la coupe ? Éteints, reste-t-il de beaux charbons noirs ?
+- [x] Les braseros : la flamme sort de la coupe. Éteints, les braises disparaissent.
 - [ ] Le tapis : ses déchirures ont-elles un bord clair ?
 - [ ] La colonne antique à 45 m : voit-on le changement de version ?
 - [ ] Deux colonnes l'une sur l'autre : le raccord à 13 m se voit-il, ou le brouillard le cache ?
 - [ ] Les gravats, les urnes et les longs rails : le grain de roche est-il à la bonne taille ?
-- [ ] La porte ouverte : les planches passent-elles dans le cadre ?
-- [ ] La grande arche contre la roche des galeries.
+- [x] La porte ouverte : les planches tiennent dans le cadre.
+- [x] La grande arche contre la roche des galeries.
 - [ ] Le wagonnet rouillé dans ses trois gestes.
-- [ ] La salle des rois : elle est belle sans plafond ?
+- [ ] La salle des rois n'est posée nulle part : la veut-on, et où ?
 
 ## À essayer dans la partie
 
-- [ ] 72 ennemis avec les douze colonnes, les feux et les wagonnets : la fluidité.
+- [x] La fluidité, mesurée le 30/12 en 1920 par 1080, avec 60 gobelins au tombeau : 0,67 ms de carte graphique par image, contre 0,60 à 0,65 avant. 337 dessins, contre 326. Pas mesurée au milieu de la grande salle.
+- [ ] La porte : elle s'écarte à l'œil quand le héros passe, même avec la foule derrière. Est-ce clair que les gobelins, eux, restent bloqués ?
+- [x] La manche 7 toute seule, avant et après : la porte tient pareil, 71 entrés sur 71 en 80 s, à 4,3 m du milieu du tombeau pour la moitié, contre 4,2 m. 28 ont passé la bosse du pont, aucun coincé.
 - [ ] La foule autour du cercueil : elle s'arrête au bord du socle, comme avant.
 - [ ] Le pont du vide : les ennemis et les trolls suivent la bosse, sans rester bloqués ni être jugés tombés.
 - [ ] La caméra dans la salle des rois et sous les arches.
