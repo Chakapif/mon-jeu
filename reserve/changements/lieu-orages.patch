@@ -1,0 +1,252 @@
+diff --git a/MON_JEU_CONTEXT.md b/MON_JEU_CONTEXT.md
+index 22c85b89e..ec2f3d2a7 100644
+--- a/MON_JEU_CONTEXT.md
++++ b/MON_JEU_CONTEXT.md
+@@ -126,6 +126,10 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
+ - Boss final (système `boss_final`, éteint) : le récit et les règles sont dans [`BOSS_FINAL.md`](./BOSS_FINAL.md). `scripts/boss_final/ossature/combat_final.gd` décide de tout l'enchaînement ; les plateformes, les fantômes et le vrai Sorcier se branchent tout seuls dès que leur scène existe (`LISEZMOI.md` du même dossier). Règles partagées : `scripts/boss_final/commun/`. Nombres : `scripts/bdd/data/boss_final/`. Commandes d'essai, sans perte ni sauvegarde : `/phase`, `/plateforme`, `/element`, `/chrono`. `combat_joueur.gd` signale chaque coup porté (`coup_porte`).
+ - Vagues (`vagues.gd`, `vagues.json`) : chaque vague ajoute 10 % de vie et 5 % de dégâts, cinq fois moins après la vague 20, sans plafond (`Vagues.renfort()`, donné à l'ennemi par `renforcer()`). Un squelette de vague ne garde que 35 % de son coup (`part_du_coup`, avec l'équipement de référence), car ils frappent à plusieurs. Toutes les dix vagues, des boss à la place des squelettes : la même hausse, comptée depuis la vague 10. Plus la vague est dure, plus un squelette donne d'expérience et de butin (`Vagues.gain_en_plus()`, système `recompenses_des_vagues`, réservé à la carte d'essai) : rien en plus à la vague 1, +50 % dès la vague 20 (`gain_en_plus_max`). Les boss de vague ne donnent rien de plus. Essai éteint (`vagues_solides`, F1, réservé à la carte d'essai) : 7 ennemis au plus, dont des chevaliers morts et un golem d'os (`renforts_vague.gd`, liste `renforts_vague`), qui attaquent chacun leur tour (`tours_de_frappe.gd`).
+ - Météorites (système `meteorites`, `meteorites.json`) : `meteorites.gd` choisit quand et où (toutes les 90 s sur la carte d'essai, à l'écart du départ et du château, ou `/meteorite`), `meteorite.gd` décide du choc (zone annoncée 2,5 s, 25 % de la vie, recul), `meteorite_vue.gd` montre la chute et le cratère, sans collision. `bousculade.gd` : le recul, commun au héros et aux ennemis.
++- Lieux vivants (`scripts/lieux/`, réglages `data/lieux_vivants/<id>.json`) : des endroits où il se passe quelque chose, avec ou sans le joueur. `lieu_vivant.gd` est la base commune : place lue dans les données, étapes qui s'enchaînent, engagement (gagné, perdu, quitté), état gardé dans la partie, commande `/lieu`. Un lieu de plus : un script qui l'étend, une scène, un fichier de réglages, un système.
++- Le cercle des orages (système `lieu_orages`, `scripts/lieux/orages/`) : `cercle_des_orages.gd` tient l'orage et les lances (`objets_portes.json`, « lance_orage »), `gardien_orages.gd` le colosse que seule la foudre fend. Son corps est celui de l'infernal, roche éteinte ; la lance vient d'`outils/lance_orage.py`.
++- Le chevalier du pont (système `lieu_duelliste`) : `duelliste_du_pont.gd` tient le lieu (feux, passants, salut, retour avec un coup de plus), `duelliste.gd` le combat (or : parer ; braise : s'écarter ; sa garde dévie tout), `corps_duelliste.gd` l'allure, `signes_duel.gd` les signes au sol. Le pont vient d'`outils/pont_pierre.py`, ses gestes d'`outils/recopier_gestes.gd`.
++- Le retour du sorcier (système `lieu_sorcier`) : `retour_du_sorcier.gd` le fait revenir dans la foudre, ouvrir son portail et partir. Le portail mène aux mondes nommés dans `lieux_vivants/sorcier.json` (clé `mondes`, noms de `mondes.json`), l'un après l'autre ; le voyage est à `mondes/passage_monde.gd`. Premier monde : `arene_vide` (`outils/arene_vide.py`). Un boss s'y branche au repère `Boss` ; `retenir()` et `liberer()` éteignent et rallument le retour.
+ - Géants des vagues (système `geants_vague`, `geants_vague.gd`, réglages `geants_vague.json`) : dès la vague 3, chaque vague a 4 chances sur 10 d'amener un éléphant ou un infernal, à la place de quatre petits. Passe par le signal `vague_preparee` ; `Vagues.faire_arriver()` dit comment il vient (de loin et là où il a la place, ou par une météorite). Sans place pour l'éléphant, les petits reviennent. `/geant` en impose un à la prochaine vague. Avec les vagues du château (`assauts`), il vient à côté des paquets : `geant_du_chateau.gd`.
+ - Infernal (`infernal.gd`, qui étend `ennemi.gd` ; `infernal_vue.gd` ; fiche `infernal` de `pnjs.json`) : il sort du cratère d'une météorite (`/infernal`). Coup annoncé 1,3 s devant lui, chaleur qui brûle qui reste collé, rien ne l'interrompt. Une carte en met dans ses vagues avec `renforts_vague`, `"arrivee": "meteorite"` et `ou` ([exemple](./scripts/README_donnees.md)), ou au hasard (`geants_vague`). `apparition.gd` crée un ennemi avec la scène de sa fiche. Infernal ou éléphant entre la caméra et le héros : on voit au travers (`geant_transparent.gd`, enfant de leur scène ; `geant_transparence` de `reglages.json`).
+ - Canon (`canon.gd`, `scenes/canon.tscn`, nœud `Essais/Canon`, réglages `canon.json`) au sommet de la tour de guet : clic droit ou `F` pour entrer, la souris vise, clic gauche pour partir. La courbe montrée et le vol viennent de `vol_plane.gd` (`prevoir()`, `tirer()`). Barrière de l'escalier des îles fermée : un tir vers les îles, ou qui les frôle, est refusé, et y planer quand même tue (barrière de foudre, ci-dessus).
+diff --git a/TODO.md b/TODO.md
+index 996450ec4..159dbbe95 100644
+--- a/TODO.md
++++ b/TODO.md
+@@ -64,6 +64,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
+ - [ ] Carte d'essai : clic gauche pour choisir, clic droit pour attaquer, tir automatique toutes les 2 s : naturel ? (#157, #213)
+ - [ ] Carte d'essai : mort : chute, écran noir, partie neuve et carte rechargée : assez court ?
+ - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
++- [ ] Carte d'essai : le cercle des orages (`Entrée`, puis `/lieu orages`) : comprend-on que la foudre suit le fer ? a-t-on le temps de planter la lance et de s'écarter ? le nuage se voit-il de loin ?
++- [ ] Carte d'essai : le chevalier du pont (`Entrée`, puis `/lieu duelliste`) : voit-on assez tôt s'il faut parer (or) ou s'écarter (braise) ? feintes trop méchantes ? duel trop long ? la fumée de ses feux se repère-t-elle de loin ?
++- [ ] Carte d'essai : le retour du sorcier (`Entrée`, puis `/lieu sorcier signe`) : la foudre donne-t-elle envie d'aller voir ? le portail reste-t-il assez longtemps ? l'arène vide plaît-elle ?
+ - [ ] Carte d'essai : infernal (`Entrée`, puis `/infernal`) : voit-on venir son coup ? trop fort, trop long à tuer (environ 16 s de coups) ? sa chaleur gêne-t-elle à l'épée ?
+ - [ ] Carte d'essai : météorites (`Entrée`, puis `/meteorite`) : 2,5 s suffisent pour sortir de la zone ? un quart de la vie et 5 m de recul, assez ? une toutes les 90 s, trop souvent ?
+ - [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
+diff --git a/assets/CREDITS.md b/assets/CREDITS.md
+index ae0cdb5fd..a4e8686aa 100644
+--- a/assets/CREDITS.md
++++ b/assets/CREDITS.md
+@@ -13,6 +13,7 @@
+ | `creatures/gobelin_voleur` — « Goblin » (https://sketchfab.com/3d-models/goblin-be36443ae66e487aaca4f84c014bff5a), épaulettes retirées, mis à l'échelle, repeint, gestes renommés | C. Anastasiadis (bagatir) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `quaternius/rodeur` — tenue de « Modular Character Outfits - Fantasy » et tête de « Universal Base Characters », réunies | Quaternius | CC0 | aucune |
+ | `heros_realiste/rodeur.glb` — « GA Free_251_The Shrewd Scoundrel » (https://sketchfab.com/3d-models/8d4a8044ab7b4a7e84357efa8698d83e), allégé, images recuites, traits blancs éteints, couleurs éclaircies, peau hâlée, squelette et os de cape ajoutés | Galaxy Abundant | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
++| `creatures/duelliste` — « Paladin » (https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9), os renommés, taille et textures réduites, armure et cape assombries en jeu, gestes de KayKit (CC0) recopiés | DJMaesen (compte bumstrum) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `creatures/elephant_guerre` — « Elephant » (https://poly.pizza/m/a27MA0rXyyj), arrondi, repeint, armure, nacelle, squelette et animations ajoutés | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+ | `creatures/elephant_sauvage` — éléphant d'Asie du jeu libre 0 A.D. (https://github.com/0ad/0ad, `elephant_asian_male.dae`) : arrondi, plis sculptés, peau refaite avec le cuir « Leather007 » d'ambientCG (CC0), défenses, armure de fer, tour de rondins, squelette et animations ajoutés | Wildfire Games (http://www.wildfiregames.com/) | CC-BY-SA 4.0, d'après une œuvre CC-BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/) | citer auteur, page, licences et modifications, aussi dans le jeu distribué ; ces fichiers, même modifiés, se partagent sous la même licence (le code du jeu n'est pas concerné) |
+ | `quaternius/sorcier` — « Animated Wizard » (https://poly.pizza/m/kttbFvCl2C), fichier renommé | Quaternius | CC-BY 3.0 | citer auteur, titre, page et licence, aussi dans le jeu distribué |
+diff --git a/scripts/bdd/data/essai/systemes.json b/scripts/bdd/data/essai/systemes.json
+index ecf262f40..746f7d134 100644
+--- a/scripts/bdd/data/essai/systemes.json
++++ b/scripts/bdd/data/essai/systemes.json
+@@ -83,6 +83,9 @@
+ 	"heros_rodeur": true,
+ 	"heros_realiste": true,
+ 	"meteorites": true,
++	"lieu_orages": true,
++	"lieu_duelliste": true,
++	"lieu_sorcier": true,
+ 	"geants_vague": true,
+ 	"elephant_sauvage": true,
+ 	"elephants_guerre": true,
+diff --git a/scripts/bdd/data/fiches_essais/cercle_des_orages.json b/scripts/bdd/data/fiches_essais/cercle_des_orages.json
+new file mode 100644
+index 000000000..6ccca4589
+--- /dev/null
++++ b/scripts/bdd/data/fiches_essais/cercle_des_orages.json
+@@ -0,0 +1,22 @@
++{
++	"id": "cercle_des_orages",
++	"nom": "Le cercle des orages",
++	"description": "Un nuage noir ne bouge jamais au-dessus de neuf pierres dressées et de quatre lances de fer : la foudre tombe sur l'une, puis sur l'autre. Au milieu, un gardien de pierre. Tes coups ricochent sur lui ; seule la foudre le fend, et là il faut frapper. Arrache une lance (plus de bouclier), plante-la près de lui, écarte-toi. À la moitié, il jette les lances. À la fin, la foudre tombe sur celui qui porte la lance : lance-la sur lui.",
++	"ou": "Au sud-ouest du départ : le nuage noir et ses éclairs se voient de loin.",
++	"lieu": [-108, 0.2, 102],
++	"comment": "Écrire /lieu orages dans le terminal (Entrée) pour y aller. S'avancer au milieu, ou prendre une lance, réveille le gardien. Clic droit ou F sur une lance : la prendre ; F : la planter ; la touche du bouclier : la lancer. /lieu orages orage remet tout en place.",
++	"trace": "\\[lieu\\] orages : engagé",
++	"reglages": [
++		{"nom": "Entre le crépitement et l'éclair (s)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "foudre.annonce_s"},
++		{"nom": "Rayon de l'éclair (m)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "foudre.rayon_m"},
++		{"nom": "Temps où le gardien reste fendu (s)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "foudre.fend_s"},
++		{"nom": "Vitesse du gardien (m/s)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "gardien.marche_m_s"},
++		{"nom": "Il jette les lances sous (part de sa vie)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "gardien.jette_sous"},
++		{"nom": "La foudre cherche le porteur sous (part de sa vie)", "fichier": "scripts/bdd/data/lieux_vivants/orages.json", "cle": "fente_sous"}
++	],
++	"etat": "jouable",
++	"issue": 0,
++	"passer_au_jeu": "Ajouter \"jeu\" à \"lieu_orages\" dans scripts/bdd/data/systemes_reserves.json, mettre \"lieu_orages\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/cercle_des_orages.tscn dans la carte (sa place : data/lieux_vivants/orages.json).",
++	"noeud": "CercleDesOrages",
++	"systeme": "lieu_orages"
++}
+diff --git a/scripts/bdd/data/lieux_vivants/orages.json b/scripts/bdd/data/lieux_vivants/orages.json
+new file mode 100644
+index 000000000..56aefd6c8
+--- /dev/null
++++ b/scripts/bdd/data/lieux_vivants/orages.json
+@@ -0,0 +1,44 @@
++{
++	"_lisez_moi": "Le cercle des orages (scripts/lieux/orages/cercle_des_orages.gd ; le gardien : gardien_orages.gd). Sa place : « x », « z ». Temps en secondes, distances en mètres. Étapes : voir lieu_vivant.gd. Choix provisoires : le game designer tranche.",
++	"systeme": "lieu_orages",
++	"nom": "Le cercle des orages",
++	"x": -108,
++	"z": 75,
++	"cap_deg": 0,
++	"rayon_m": 24,
++	"arrivee_m": [0, 0, 27],
++	"depart": "orage",
++	"etapes": {
++		"orage": {},
++		"combat": {"reprise": "orage"},
++		"calme": {}
++	},
++	"reveil_m": 8.0,
++	"pierres_m": 17.0,
++	"lances_m": 10.5,
++	"pieces": [120, 180],
++	"nuage": {"rayon_m": 34, "haut_m": 30},
++	"_foudre": "« annonce_s » : entre le crépitement et l'éclair. « fend_s » : le gardien reste ouvert. « brule_s » : avant de reprendre une lance foudroyée. « porteur_... » : au dernier tiers, sur celui qui porte la lance.",
++	"foudre": {"rayon_m": 4.0, "annonce_s": 2.0, "seule_s": 2.6, "combat_s": 5.0, "fend_s": 6.0, "brule_s": 2.5, "porteur_apres_s": 1.0, "porteur_s": 3.0, "fente_s": 1.2},
++	"_fente": "Sous « fente_sous » de sa vie, une lance lancée à moins de « fente_m » de lui reste fichée : « fente_coups » éclairs de suite.",
++	"fente_sous": 0.34,
++	"fente_m": 2.8,
++	"fente_coups": 2,
++	"gardien": {
++		"_lisez_moi": "« tient_s » (pnjs.json, « gardien_orages ») : sa vie en secondes de coups pleins. « de_m », « a_m » : à quelle distance il donne ce coup. « impact_du_geste_s » : quand le poing touche le sol dans l'animation.",
++		"corps_m": 1.1,
++		"eveil_s": 2.4,
++		"marche_m_s": 4.4,
++		"approche_m": 2.8,
++		"tourne_deg_s": 150,
++		"entre_deux_s": 0.9,
++		"impact_du_geste_s": 1.3,
++		"fautes": {"majeure": 0.25, "mineure": 0.15},
++		"coups": {
++			"poings": {"forme": "rond", "de_m": 0.0, "a_m": 5.0, "devant_m": 2.6, "portee_m": 3.0, "annonce_s": 1.1, "apres_s": 1.0, "faute": "majeure", "recul_m": 3.0},
++			"onde": {"forme": "bande", "de_m": 5.0, "a_m": 13.0, "devant_m": 1.0, "portee_m": 13.0, "largeur_m": 2.6, "annonce_s": 1.2, "apres_s": 0.9, "faute": "mineure", "recul_m": 2.0}
++		},
++		"jette_sous": 0.5,
++		"lance": {"forme": "bande", "portee_m": 15.0, "largeur_m": 1.8, "annonce_s": 1.2, "apres_s": 0.9, "toutes_les_s": 9.0, "faute": "majeure", "recul_m": 2.0}
++	}
++}
+diff --git a/scripts/bdd/data/objets_portes.json b/scripts/bdd/data/objets_portes.json
+new file mode 100644
+index 000000000..4ff26cc5d
+--- /dev/null
++++ b/scripts/bdd/data/objets_portes.json
+@@ -0,0 +1,25 @@
++{
++	"_lisez_moi": "Ce qui se porte à la main du bouclier (scripts/lieux/porteur.gd et objet_porte.gd), carte d'essai. « commun » : le geste et le vol. Un objet par ligne : « nom » pour le texte du clic, « lancer_m » la distance d'un appui bref, « vers_la_cible » : cet appui bref vise l'ennemi désigné, « main » sa place dans la main, « pose » sa tenue une fois au sol (m et degrés). Valeurs provisoires : le game designer tranche.",
++	"commun": {
++		"portee_m": 2.8,
++		"appui_long_s": 0.2,
++		"portee_du_lancer_m": 16.0,
++		"vitesse": 20.0,
++		"gravite": 22.0,
++		"duree_min_s": 0.35,
++		"hauteur_depart": 1.6,
++		"geste_s": 0.4,
++		"chute_s": 0.25,
++		"apercu_rayon_m": 0.6
++	},
++	"couronne": {
++		"nom": "la couronne", "lancer_m": 9.0, "vers_la_cible": false,
++		"main": {"position": [0.0, 0.06, 0.0], "rotation_degres": [70.0, 0.0, 0.0]},
++		"pose": {"hauteur_m": 0.03, "rotation_degres": [0.0, 0.0, 0.0]}
++	},
++	"lance_orage": {
++		"nom": "la lance de fer", "lancer_m": 11.0, "vers_la_cible": true,
++		"main": {"position": [0.0, 0.0, 0.9], "rotation_degres": [-90.0, 0.0, 0.0]},
++		"pose": {"hauteur_m": -0.32, "rotation_degres": [9.0, 0.0, 5.0]}
++	}
++}
+diff --git a/scripts/bdd/data/pnjs.json b/scripts/bdd/data/pnjs.json
+index d758b18bb..3bd37a620 100644
+--- a/scripts/bdd/data/pnjs.json
++++ b/scripts/bdd/data/pnjs.json
+@@ -664,5 +664,55 @@
+ 			"rotation_degres": [12.0, 180.0, 0.0],
+ 			"taille": 0.42
+ 		}
++	},
++	{
++		"id": "gardien_orages",
++		"nom": "Le gardien des orages",
++		"famille": "gardien",
++		"attitude": "hostile",
++		"niveau": 5,
++		"description": "Un colosse de pierre au milieu du cercle. Seule la foudre le fend. Son combat : data/lieux_vivants/orages.json.",
++		"scene": "res://scenes/lieux/gardien_orages.tscn",
++		"modele": "res://assets/creatures/infernal/infernal.glb",
++		"orientation": 0.0,
++		"animations": {
++			"repos": "Repos",
++			"poursuite": "Marche",
++			"attaque": "Ecrase",
++			"touche": "Touche",
++			"mort": "Mort"
++		},
++		"points_de_vie": 700,
++		"tient_s": 25.0,
++		"degats": 0,
++		"distance_detection": 0.0,
++		"distance_abandon": 0.0,
++		"vitesse": 4.4,
++		"duree_reaction": 0.0,
++		"niveaux_donnes": 1,
++		"experience_donnee": 0,
++		"reapparition": 0.0,
++		"duree_cadavre": 0.0
++	},
++	{
++		"id": "duelliste_pont",
++		"nom": "Le Chevalier du pont",
++		"famille": "gardien",
++		"attitude": "hostile",
++		"niveau": 5,
++		"description": "Il barre un vieux pont de pierre, un contre un. En garde, il dévie tout. Son combat : data/lieux_vivants/duelliste.json.",
++		"scene": "res://scenes/lieux/duelliste.tscn",
++		"modele": "res://assets/creatures/duelliste/duelliste.glb",
++		"points_de_vie": 600,
++		"tient_s": 82.0,
++		"degats": 0,
++		"distance_detection": 0.0,
++		"distance_abandon": 0.0,
++		"vitesse": 4.2,
++		"duree_reaction": 0.0,
++		"niveaux_donnes": 1,
++		"experience_donnee": 0,
++		"reapparition": 0.0,
++		"duree_cadavre": 0.0
+ 	}
+ ]
+diff --git a/scripts/bdd/data/systemes.json b/scripts/bdd/data/systemes.json
+index 165200add..0a6af9841 100644
+--- a/scripts/bdd/data/systemes.json
++++ b/scripts/bdd/data/systemes.json
+@@ -93,6 +93,9 @@
+ 	"heros_rodeur": false,
+ 	"heros_realiste": false,
+ 	"meteorites": false,
++	"lieu_orages": false,
++	"lieu_duelliste": false,
++	"lieu_sorcier": false,
+ 	"elephants_guerre": false,
+ 	"gobelin_voleur": false,
+ 	"camera_dos_au_mur": false,
+diff --git a/scripts/bdd/data/systemes_reserves.json b/scripts/bdd/data/systemes_reserves.json
+index 0e8cf6b55..bb1c2cc54 100644
+--- a/scripts/bdd/data/systemes_reserves.json
++++ b/scripts/bdd/data/systemes_reserves.json
+@@ -23,6 +23,9 @@
+ 	"sol_lande": ["essai"],
+ 	"traverser_personnages": ["essai"],
+ 	"arbre_talents": ["essai"],
++	"lieu_orages": ["essai"],
++	"lieu_duelliste": ["essai"],
++	"lieu_sorcier": ["essai"],
+ 	"meteorites": ["essai", "jeanzantest?"],
+ 	"chemins_ennemis": ["essai"],
+ 	"ennemis_dans_les_tours": ["essai"],

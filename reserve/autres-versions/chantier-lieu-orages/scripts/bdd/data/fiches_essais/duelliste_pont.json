@@ -1,0 +1,60 @@
+{
+	"id": "duelliste_pont",
+	"nom": "Le chevalier du pont",
+	"description": "Un chevalier en armure noire barre un vieux pont de pierre. Un contre un : lame d'or, il faut parer ; lame de braise, il faut s'écarter. Lever le bouclier quand sa lame s'embrase l'ouvre en grand ; levé trop tôt, il arrête le coup, mais le duel continue. Parfois il retient son bras. En garde, il dévie tout, sorts compris. À chaque tiers de sa vie, il s'adapte à ce que tu fais le plus. Battu, il s'incline et laisse passer ; il revient avec un coup de plus.",
+	"ou": "À l'est de la carte, au nord, sur la rivière : deux colonnes de fumée noire.",
+	"lieu": [
+		110.8,
+		0.8,
+		-158.6
+	],
+	"comment": "Écrire /lieu duelliste dans le terminal (Entrée) pour y aller. Poser le pied sur le pont, il salue, et le duel commence. En ressortir l'arrête. /lieu duelliste garde le fait revenir tout de suite ; /lieu duelliste revanche mène à sa dernière rencontre, la plus dure.",
+	"trace": "\\[lieu\\] duelliste : engagé",
+	"reglages": [
+		{
+			"nom": "Le chevalier garde ses distances (m)",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "duel.distance_m"
+		},
+		{
+			"nom": "Temps ouvert après un enchaînement (s)",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "duel.ouvert_s.fin"
+		},
+		{
+			"nom": "Temps ouvert après une parade (s)",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "duel.ouvert_s.pare"
+		},
+		{
+			"nom": "Le bon moment pour parer (s avant le coup)",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "duel.parade_juste_s"
+		},
+		{
+			"nom": "Coup retenu : combien de fois plus long",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "duel.retenu"
+		},
+		{
+			"nom": "Faute lourde (part de la vie)",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "duel.fautes.majeure"
+		},
+		{
+			"nom": "Faute légère (part de la vie)",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "duel.fautes.mineure"
+		},
+		{
+			"nom": "Rencontres avant qu'il s'en aille pour de bon",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "rencontres"
+		}
+	],
+	"etat": "jouable",
+	"issue": 562,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"lieu_duelliste\" dans scripts/bdd/data/systemes_reserves.json, mettre \"lieu_duelliste\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/duelliste_du_pont.tscn dans la carte (sa place : data/lieux_vivants/duelliste.json).",
+	"noeud": "DuellisteDuPont",
+	"systeme": "lieu_duelliste"
+}

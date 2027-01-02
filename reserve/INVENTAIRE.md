@@ -120,3 +120,16 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
   - `creatures/duelliste` — « Paladin » (https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9), os renommés, taille et textures réduites, armure et cape assombries en jeu, gestes de KayKit (CC0) recopiés | DJMaesen (compte bumstrum) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué
   - gestes.res : gestes de KayKit Character Animations (CC0), recopies sur ce corps par
 - **Origine** : le pont et le brasero sont faits par le projet (`outils/pont_pierre.py`).
+
+## lieu-orages
+- **Quoi** : le cercle des orages : la foudre n'obéit qu'au fer.
+- **D'où** : `chantier-lieu-orages`, commit bfb6a5e7f09e21551182d56df0ea5606fd7352d3.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `reserve/autres-versions/chantier-lieu-orages/assets/creatures/duelliste/gestes.res`, `reserve/autres-versions/chantier-lieu-orages/assets/lieux/pont_pierre/brasero.glb`, `reserve/autres-versions/chantier-lieu-orages/assets/lieux/pont_pierre/pont_pierre.glb`, `reserve/autres-versions/chantier-lieu-orages/scripts/bdd/data/fiches_essais/duelliste_pont.json`, `reserve/autres-versions/chantier-lieu-orages/scripts/bdd/data/lieux_vivants/duelliste.json`.
+- **Changements** : `reserve/changements/lieu-orages.patch` (252 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-lieu-orages`.
+- **Étapes du travail** : Le cercle des orages : la foudre n'obéit qu'au fer ; Le chevalier du pont : un duel à lire, qui s'adapte ; Le retour du sorcier : son portail et un premier monde vide ; Lieux vivants : base commune ; Un héros peut partir dans un autre monde et en revenir ; Un sol peut glisser : ce qu'on y pousse part plus loin.
+- **Auteurs et licences** (lignes de la branche, à recopier dans `assets/CREDITS.md` avec le modèle) :
+  - `creatures/duelliste` — « Paladin » (https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9), os renommés, taille et textures réduites, armure et cape assombries en jeu, gestes de KayKit (CC0) recopiés | DJMaesen (compte bumstrum) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué
+  - gestes.res : gestes de KayKit Character Animations (CC0), recopies sur ce corps par
+- **Origine** : le pont est fait par le projet (`outils/pont_pierre.py`).
