@@ -1,0 +1,39 @@
+{
+	"_lisez_moi": "Le corps du chevalier du pont (scripts/lieux/corps_duelliste.gd) : son allure et ses gestes, rien de ses coups. « gestes » : ce que le code demande -> le geste de KayKit (fichier/nom) ; après un changement, relancer outils/recopier_gestes.gd. « leve » et « impact » : les parts du geste où l'arme est levée, puis où elle frappe ; il la garde levée jusqu'au moment du coup. « tenue » : il s'arrête à cette part. « jambes » : vrai, ses jambes suivent le geste au lieu de marcher.",
+	"modele": "res://assets/creatures/duelliste/duelliste.glb",
+	"gestes_prets": "res://assets/creatures/duelliste/gestes.res",
+	"hauteur_m": 2.0,
+	"taille_m": 2.15,
+	"gestes": {
+		"attente": {"clip": "CombatMelee/Melee_2H_Idle", "boucle": true},
+		"repos": {"clip": "General/Idle_B", "boucle": true},
+		"marche": {"clip": "MovementBasic/Walking_C", "boucle": true},
+		"recule": {"clip": "MovementAdvanced/Walking_Backwards", "boucle": true},
+		"taille": {"clip": "CombatMelee/Melee_2H_Attack_Slice", "leve": 0.22, "impact": 0.38},
+		"revers": {"clip": "CombatMelee/Melee_1H_Attack_Slice_Diagonal", "leve": 0.15, "impact": 0.42},
+		"fendant": {"clip": "CombatMelee/Melee_2H_Attack_Chop", "leve": 0.25, "impact": 0.5, "jambes": true},
+		"estoc": {"clip": "CombatMelee/Melee_2H_Attack_Stab", "leve": 0.12, "impact": 0.28, "jambes": true},
+		"tour": {"clip": "CombatMelee/Melee_2H_Attack_Spin", "leve": 0.17, "impact": 0.31, "jambes": true},
+		"saut": {"clip": "CombatMelee/Melee_1H_Attack_Jump_Chop", "leve": 0.37, "impact": 0.56, "jambes": true},
+		"riposte": {"clip": "CombatMelee/Melee_Block_Attack", "leve": 0.25, "impact": 0.42},
+		"pied": {"clip": "CombatMelee/Melee_Unarmed_Attack_Kick", "leve": 0.14, "impact": 0.34, "jambes": true},
+		"pare": {"clip": "CombatMelee/Melee_Block_Hit"},
+		"coupe": {"clip": "CombatMelee/Melee_1H_Attack_Slice_Horizontal", "leve": 0.08, "impact": 0.21},
+		"rejete": {"clip": "General/Hit_B", "vitesse": 0.6, "jambes": true},
+		"touche": {"clip": "General/Hit_A"},
+		"salut": {"clip": "CombatRanged/Ranged_Magic_Raise", "tenue": 0.45},
+		"genou": {"clip": "General/Death_B", "tenue": 0.577, "jambes": true}
+	},
+	"bras_serres_deg": 12.0,
+	"marche_m_s": 1.5,
+	"recule_m_s": 1.3,
+	"pas_max": 2.2,
+
+	"_matieres": "Par-dessus les vraies matières du modèle : « teinte » assombrit, « rugueux », « metal » et « arete » (la lumière sur ses bords) de 0 à 1.",
+	"matieres": {
+		"paladin": {"teinte": "9a9ca6", "metal": 0.45, "arete": 0.55},
+		"weapons": {"teinte": "8f9299", "metal": 0.95},
+		"cloth": {"teinte": "3a3230"},
+		"cape": {"teinte": "2a221e", "rugueux": 1.0, "deux_faces": true}
+	}
+}
