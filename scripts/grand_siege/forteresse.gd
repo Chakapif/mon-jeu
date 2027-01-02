@@ -11,6 +11,8 @@ const Calques := preload("res://scripts/calques.gd")
 const PAROI := preload("res://scripts/grand_siege/paroi.gdshader")
 const PIECES := "res://assets/grand_siege/"
 const DONNEES := "res://scripts/bdd/data/mondes/grand_siege/forteresse.json"
+const PAROI_HAUT_M := 40.0  # plus haut que tout saut
+const CREUX_TIC_S := 0.5
 
 static var _chocs := {}  # pièce -> ses formes, lues une fois
 
@@ -32,6 +34,8 @@ func _ready() -> void:
 		piece.name = "%s_%d_%d" % [p[0], int(p[1]), int(p[3])]
 	for f: Array in donnees["falaises"]:
 		_poser_une_falaise(f[0], Vector3(f[1], f[2], f[3]), f[4], f[5], f.size() > 6)
+	for c: Dictionary in donnees["creux"]:
+		_fermer_un_creux(c)
 	for t: Array in donnees["torches"]:
 		var torche := poser(self, "torche", Vector3(t[0], t[1], t[2]), t[3])
 		torche.set_meta("torche", true)
@@ -52,6 +56,68 @@ func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: floa
 			dessin.create_trimesh_collision()
 			(dessin.get_child(-1) as StaticBody3D).collision_layer = Calques.DECOR
 	add_child(paroi)
+
+
+# Un creux derrière une falaise, où rien ne se voit et d'où l'on ne sort presque jamais : une paroi
+# invisible ferme son entrée, du même calque que la roche qu'elle prolonge, et ce qui reste quand même
+# dans le creux (tombé de haut) revient dans la cour. Pas decoincer.gd : on y marche, on n'y est pas coincé.
+func _fermer_un_creux(c: Dictionary) -> void:
+	var milieu := (float(c["haut"]) + float(c["bas"])) / 2.0
+	var a := Vector3(c["entree"][0], milieu, c["entree"][1])
+	var b := Vector3(c["entree"][2], milieu, c["entree"][3])
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(0.3, PAROI_HAUT_M, a.distance_to(b))
+	var paroi := CollisionShape3D.new()
+	paroi.shape = boite
+	var corps := StaticBody3D.new()
+	corps.name = "ParoiDuCreux"
+	corps.collision_layer = Calques.DECOR
+	corps.collision_mask = 0
+	corps.add_child(paroi)
+	add_child(corps, true)
+	corps.look_at_from_position((a + b) / 2.0, b)
+
+	var contour := PackedVector2Array()
+	for p: Array in c["contour"]:
+		contour.append(Vector2(p[0], p[1]))
+	var forme := CollisionPolygon3D.new()
+	forme.polygon = contour
+	forme.depth = float(c["haut"]) - float(c["bas"])
+	forme.rotation.x = PI / 2.0  # le contour est au sol, la profondeur devient la hauteur
+	var zone := Area3D.new()
+	zone.name = "Creux"
+	zone.position.y = milieu
+	zone.collision_layer = 0
+	zone.collision_mask = Calques.DECOR | Calques.PERSONNAGES  # le héros est sur DECOR
+	zone.add_child(forme)
+	add_child(zone, true)
+	var montre := Timer.new()
+	montre.wait_time = CREUX_TIC_S
+	montre.autostart = true
+	var depuis := {}  # corps -> ses secondes dans le creux, d'affilée
+	montre.timeout.connect(func() -> void: _surveiller_le_creux(zone, contour, c, depuis))
+	zone.add_child(montre)
+
+
+# Le milieu du corps doit être derrière la roche : celui qui se bat contre elle, dans la cour, n'y est jamais.
+func _surveiller_le_creux(zone: Area3D, contour: PackedVector2Array, c: Dictionary, depuis: Dictionary) -> void:
+	var avant := depuis.duplicate()
+	depuis.clear()
+	for qui: Node3D in zone.get_overlapping_bodies():
+		if not qui is CharacterBody3D or not Geometry2D.is_point_in_polygon(Vector2(qui.global_position.x, qui.global_position.z), contour):
+			continue
+		var s: float = avant.get(qui, 0.0) + CREUX_TIC_S
+		if s < float(c["apres_s"]):
+			depuis[qui] = s
+		else:
+			_ramener(qui, Vector3(c["retour"][0], c["retour"][1], c["retour"][2]))
+
+
+func _ramener(qui: CharacterBody3D, ou: Vector3) -> void:
+	get_node("/root/Debug").noter("siege", "%s était dans la roche, en %s : ramené dans la cour" % [qui.name, qui.global_position.snappedf(0.1)])
+	qui.velocity = Vector3.ZERO
+	qui.global_position = ou
+	qui.reset_physics_interpolation()
 
 
 # La roche scannée, mouillée, avec un grain fin par-dessus : de près, l'image seule serait floue.
