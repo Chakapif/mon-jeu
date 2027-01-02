@@ -229,3 +229,12 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Fichiers** : `reserve/autres-versions/chantier-cibles-des-ennemis/scripts/bdd/data/cibles_des_ennemis.json`.
 - **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-cibles-des-ennemis`.
 - **Étapes du travail** : Essais : chaque genre d'ennemi face à un allié d'essai, trace avant/après, mesure à trente (pas encore joués) ; Ennemis : un allié déclaré peut les attirer un moment, puis ils reviennent au héros (écrit, pas encore essayé) ; Ennemis : « _joueur » devient « _cible », rien d'autre ne change (même valeur, même moment).
+
+## butin-6
+- **Quoi** : pierres d'expérience en trois tailles.
+- **D'où** : `chantier-butin-6`, commit 2dc916588ee1c7b21e49b830152805d46bcef17d.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Fichiers** : `assets/icones/objets/pierre_experience.svg`, `scripts/bdd/data/fiches_essais/experience_sans_squelette.json`.
+- **Changements** : `reserve/changements/butin-6.patch` (389 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+- **Le code** n'est pas repris ici : il est dans l'archive, sous la référence `refs/sauvegarde/2027-01-02/chantier-butin-6`.
+- **Étapes du travail** : Butin sans hasard : une source vidée est notée entière, relue même à l'accueil ; le test des coffres garde la note de l'objet remplacé ; Test du fichier de partie : la fouille ne prend que l'objet posé sur le corps ; Butin sans hasard : la ligne du journal d'un objet ramassé suit la fiche ; la fiche le dit ; Sac du héros : une seule ligne pour le butin sans hasard ; Butin sans hasard : chaque objet est gagné quand il est ramassé, pas à la mort du boss ; un coffre garde ce qui n'est pas pris ; Butin sans hasard et expérience : leurs fiches d'essai ; les notes restent dans les réglages communs ; Test du coffre de l'aube : une condition sur deux lignes, entre parenthèses ; Grand siège : le coffre de l'aube sans hasard, ses jambières bleues en trois versions, une fois par héros ; Test des caractéristiques du butin : la boutique tirée au sort vérifiée sans le butin sans hasard ; Tests des marchands : sans hasard, jamais mieux que vert ; le tirage d'avant vérifié après chaque relecture ; Test du marchand de la carte d'essai : le tirage selon la réputation vérifié sans le butin sans hasard ; Marchands sans hasard : un stock fixe sur la carte d'essai, blanc puis vert, écrit au journal.
