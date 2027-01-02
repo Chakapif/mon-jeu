@@ -1,0 +1,37 @@
+diff --git a/scripts/nage.gd b/scripts/nage.gd
+index d5b86f129..5b384be11 100644
+--- a/scripts/nage.gd
++++ b/scripts/nage.gd
+@@ -27,6 +27,9 @@ var _maillage: Mesh
+ var _surface: TriangleMesh  # le dessin de l'eau
+ var _depuis := 0            # ms, à l'entrée dans l'eau
+ 
++static var _eau_de_la_carte: MeshInstance3D
++static var _au_sec_des := INF  # hauteur du monde où l'on est sûrement au sec
++
+ 
+ ## Celle du héros, ou null si le système est éteint.
+ static func du_heros() -> RefCounted:
+@@ -53,6 +56,9 @@ static func _creer(part: float) -> RefCounted:
+ 
+ ## Part de son allure que garde [param corps] là où il est.
+ func facteur(corps: CharacterBody3D) -> float:
++	# Presque toujours, il est plus haut que le lac : rien à chercher.
++	if not nage and is_instance_valid(_eau_de_la_carte) and corps.global_position.y >= _au_sec_des:
++		return 1.0
+ 	var profondeur := _profondeur(corps)
+ 	var avant := nage
+ 	if profondeur >= Catalogue.reglage("nage_profondeur_m"):
+@@ -71,8 +77,12 @@ func _profondeur(corps: CharacterBody3D) -> float:
+ 		# La carte est le parent du héros ; un ennemi est rangé plus bas.
+ 		var heros := corps.get_tree().get_first_node_in_group("joueur")
+ 		_eau = heros.get_node_or_null("../Terrain/Eau") as MeshInstance3D if heros != null else null
++		_eau_de_la_carte = null
+ 	if _eau == null or _eau.mesh == null:
+ 		return 0.0
++	if _eau_de_la_carte != _eau:
++		_eau_de_la_carte = _eau
++		_au_sec_des = (_eau.global_transform * _eau.mesh.get_aabb()).end.y
+ 	var pieds := _eau.to_local(corps.global_position)
+ 	if pieds.y >= _eau.mesh.get_aabb().end.y:
+ 		return 0.0  # au sec, comme presque toujours : on s'arrête là

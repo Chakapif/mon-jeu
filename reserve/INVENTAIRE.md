@@ -64,3 +64,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : pas sur le main du 2 janvier.
 - **Fichiers** : `scripts/test_ennemis_sans_se_chercher.gd`.
 - **Changements** : `reserve/changements/ennemis-sans-se-chercher.patch` (117 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## decision-legere
+- **Quoi** : au-dessus du lac, un corps ne cherche plus l'eau à chaque pas.
+- **D'où** : `chantier-decision-legere`, commit 398297b00c22b3ead81ec9d06cc4f5f24b0ce5ee.
+- **Essayé** : pas sur le main du 2 janvier.
+- **Changements** : `reserve/changements/decision-legere.patch` (37 lignes). À relire et reposer à la main, pas à appliquer tel quel.
