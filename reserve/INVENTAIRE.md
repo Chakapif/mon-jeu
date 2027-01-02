@@ -91,3 +91,9 @@ Rassemblé le 2 janvier 2027 depuis des branches jamais fusionnées, pour en avo
 - **Essayé** : non, son auteur le dit.
 - **Fichiers** : `outils/rendu/photo_double.gd`, `outils/rendu/photo_sol.gd`.
 - **Changements** : `reserve/changements/rendu-sol.patch` (109 lignes). À relire et reposer à la main, pas à appliquer tel quel.
+
+## rendu-porte-nord
+- **Quoi** : mesure de la porte du nord ; rien de changé encore.
+- **D'où** : `chantier-rendu-porte-nord`, commit 013460305b08982c767a00868cc075e2f34dbc9b.
+- **Essayé** : non, son auteur le dit.
+- **Fichiers** : `outils/rendu/mesure_porte_nord.gd`.
